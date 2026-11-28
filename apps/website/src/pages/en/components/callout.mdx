@@ -57,7 +57,11 @@ heading, and a body. There is no dismiss button.
   document order instead of announcing it.
 - The outline and icon use themed status accents (`sys.color.border.*` / `sys.color.icon.*`) that
   keep at least 3:1 against every surface in light and dark themes. The heading and body text meet
-  4.5:1. The variant icon is decorative; put the meaning in the heading.
+  4.5:1.
+- The variant icon has an accessible name (`Note`, `Tip` or `Warning` by default), so screen readers
+  announce the kind of aside with or without a heading. Set `variantLabel` (React) or the
+  `variant-label` attribute (Web Components) to a translated word to localize it, or to an empty
+  string to keep the icon decorative when the heading already names the variant.
 - React: pass `role` / `aria-label` to override the default role or name the aside.
 - Web Components: set a `role` / `aria-label` attribute on `<gh-callout>` to override the default
   role (exposed through `ElementInternals`) or name the aside.
@@ -79,6 +83,7 @@ code, a short list).
         { name: 'variant', type: "'info' | 'tip' | 'warning'", default: "'info'", description: 'Kind of aside.' },
         { name: 'heading', type: 'ReactNode', description: 'Optional bold heading.' },
         { name: 'children', type: 'ReactNode', description: 'Body content (required).' },
+        { name: 'variantLabel', type: 'string', default: "'Note' | 'Tip' | 'Warning'", description: "Accessible name of the variant icon. Pass a translation to localize it, or '' to make the icon decorative." },
         { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'Forwarded to the root, including role and aria-*.' },
       ],
     },
@@ -88,6 +93,7 @@ code, a short list).
       rows: [
         { name: 'variant', type: "'info' | 'tip' | 'warning'", default: "'info'", description: 'Kind of aside (reflected).' },
         { name: 'heading', type: 'string', description: 'Optional bold heading.' },
+        { name: 'variant-label', type: 'string', default: "'Note' | 'Tip' | 'Warning'", description: "Accessible name of the variant icon (property variantLabel). Set a translation to localize it, or '' to make the icon decorative." },
         { name: 'default slot', type: 'Node', description: 'Body content.' },
       ],
     },

@@ -16,6 +16,13 @@ const ICON: Record<GhCalloutVariant, IconName> = {
   warning: 'warning',
 };
 
+/** Default (English) accessible names of the variant icons. */
+const DEFAULT_VARIANT_LABEL: Record<GhCalloutVariant, string> = {
+  info: 'Note',
+  tip: 'Tip',
+  warning: 'Warning',
+};
+
 /**
  * `<gh-callout>` — a hand-drawn, static aside for documentation and other
  * long-form content (a note, a tip, a caveat). A sketchy box
@@ -23,7 +30,9 @@ const ICON: Record<GhCalloutVariant, IconName> = {
  * `heading`, and a slotted body.
  *
  * Unlike `<gh-alert>` it is not a live region and cannot be dismissed: it
- * exposes `role="note"` and dispatches no events. Token-driven (`comp.callout.*`).
+ * exposes `role="note"` and dispatches no events. The variant icon carries an
+ * accessible name (`variant-label`, localizable) so the kind of aside is
+ * announced even without a heading. Token-driven (`comp.callout.*`).
  */
 @customElement('gh-callout')
 export class GhCallout extends SketchyBase {
@@ -81,6 +90,13 @@ export class GhCallout extends SketchyBase {
   @property({ type: String, reflect: true }) variant: GhCalloutVariant = 'info';
   /** Optional bold heading shown above the body. */
   @property({ type: String }) heading = '';
+  /**
+   * Accessible name of the variant icon, so assistive technology announces the
+   * kind of aside (WCAG 1.3.1). Unset, it defaults to an English word per
+   * variant (`Note`, `Tip`, `Warning`); set a translated string to localize it,
+   * or `''` to keep the icon decorative when the heading already names it.
+   */
+  @property({ type: String, attribute: 'variant-label' }) variantLabel?: string | null;
 
   private readonly internals: ElementInternals = this.attachInternals();
 
@@ -105,9 +121,11 @@ export class GhCallout extends SketchyBase {
 
   protected override render(): unknown {
     const icon = ICON[this.variant] ?? ICON.info;
+    const label =
+      this.variantLabel ?? DEFAULT_VARIANT_LABEL[this.variant] ?? DEFAULT_VARIANT_LABEL.info;
     return html`<div class="callout" part="callout">
       ${this.renderSketch()}
-      <span class="icon" part="icon"><gh-icon name=${icon} size="sm"></gh-icon></span>
+      <span class="icon" part="icon"><gh-icon name=${icon} size="sm" label=${label || nothing}></gh-icon></span>
       <div class="content" part="content">
         ${this.heading ? html`<div class="heading" part="heading">${this.heading}</div>` : nothing}
         <div class="body"><slot></slot></div>

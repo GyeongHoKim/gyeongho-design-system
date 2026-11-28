@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Alert } from './Alert.js';
+import { Alert, type AlertVariant } from './Alert.js';
 
 describe('Alert', () => {
   it('renders the title and body with a status role', () => {
@@ -41,5 +41,45 @@ describe('Alert', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[AlertVariant, 'status' | 'alert', string]>([
+    ['info', 'status', 'Info'],
+    ['success', 'status', 'Success'],
+    ['warning', 'status', 'Warning'],
+    ['danger', 'alert', 'Error'],
+  ])('announces the %s variant (%s role) as "%s" without a title', (variant, role, label) => {
+    render(<Alert variant={variant}>Message</Alert>);
+    const region = screen.getByRole(role);
+    expect(within(region).getByRole('img', { name: label })).toBeInTheDocument();
+  });
+
+  it('announces the variant alongside a title', () => {
+    render(
+      <Alert variant="danger" title="Upload failed">
+        Try again.
+      </Alert>,
+    );
+    expect(within(screen.getByRole('alert')).getByRole('img', { name: 'Error' })).toBeVisible();
+  });
+
+  it('lets callers localize the variant label', () => {
+    render(
+      <Alert variant="success" variantLabel="성공">
+        저장했어요.
+      </Alert>,
+    );
+    const region = screen.getByRole('status');
+    expect(within(region).getByRole('img', { name: '성공' })).toBeInTheDocument();
+    expect(within(region).queryByRole('img', { name: 'Success' })).toBeNull();
+  });
+
+  it('keeps the icon decorative when the variant label is empty', () => {
+    render(
+      <Alert variant="danger" title="Error" variantLabel="">
+        Boom
+      </Alert>,
+    );
+    expect(within(screen.getByRole('alert')).queryByRole('img')).toBeNull();
   });
 });
