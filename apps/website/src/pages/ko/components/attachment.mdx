@@ -106,8 +106,10 @@ import { withBase } from '../../../lib/withBase';
 // React — @ghds/react
 import { Attachment } from '@ghds/react/attachment';
 
-<Attachment name="newsletter.eml" meta="12 KB" icon="mail" />
-<Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />;
+<>
+  <Attachment name="newsletter.eml" meta="12 KB" icon="mail" />
+  <Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />
+</>;
 ```
 
 ```html
