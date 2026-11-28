@@ -3,25 +3,8 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { type LineBox, measureLineBoxes, sameLineBoxes, wrappingAncestor } from '../line-boxes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-/** One line box of the inline host, relative to the highlight layer. */
-interface LineBox {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-function sameLines(a: readonly LineBox[], b: readonly LineBox[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every(
-      (l, i) =>
-        l.x === b[i]?.x && l.y === b[i]?.y && l.width === b[i]?.width && l.height === b[i]?.height,
-    )
-  );
-}
 
 /** Highlight tone of a `<gh-marker>`. */
 export type GhMarkerVariant = 'default' | 'success' | 'info' | 'danger';
@@ -93,15 +76,23 @@ export class GhMarker extends SketchyBase {
   /** Line boxes of the inline host, relative to the highlight layer's origin. */
   @state() private lines: readonly LineBox[] = [];
   private blockObserver?: ResizeObserver;
+  private contentObserver?: MutationObserver;
   private readonly remeasure = (): void => this.measure();
 
   override connectedCallback(): void {
     super.connectedCallback();
-    // An inline host's own box never reports a resize; its block's does.
-    const block = this.parentElement;
+    // An inline host's own box never reports a resize — nor does an inline
+    // ancestor like <em> or <a>; the block that wraps the lines does.
+    const block = wrappingAncestor(this);
     if (block !== null && typeof ResizeObserver !== 'undefined') {
       this.blockObserver = new ResizeObserver(this.remeasure);
       this.blockObserver.observe(block);
+    }
+    // Editing light-DOM text never runs Lit's update cycle and need not resize
+    // any observed box, yet it moves the line boxes.
+    if (typeof MutationObserver !== 'undefined') {
+      this.contentObserver = new MutationObserver(this.remeasure);
+      this.contentObserver.observe(this, { childList: true, characterData: true, subtree: true });
     }
     document.fonts?.addEventListener?.('loadingdone', this.remeasure);
   }
@@ -109,31 +100,24 @@ export class GhMarker extends SketchyBase {
   override disconnectedCallback(): void {
     this.blockObserver?.disconnect();
     this.blockObserver = undefined;
+    this.contentObserver?.disconnect();
+    this.contentObserver = undefined;
     document.fonts?.removeEventListener?.('loadingdone', this.remeasure);
     super.disconnectedCallback();
   }
 
   /**
    * Measure every line box of the inline host (`getClientRects()`, one rect per
-   * line fragment) against the highlight layer's on-screen origin. Updates
-   * state only when a rounded box changed, so reflow never re-rolls geometry.
+   * line fragment) in the highlight layer's local coordinates — through its
+   * screen CTM, so ancestor transforms are undone and the layer's own size
+   * never shifts the origin it is measured against. Updates state only when a
+   * rounded box changed, so reflow never re-rolls geometry.
    */
   override measure(): void {
     super.measure();
-    const layer = this.renderRoot?.querySelector<SVGSVGElement>('svg.sketch');
-    const origin = (layer ?? this).getBoundingClientRect();
-    let rects = Array.from(this.getClientRects()).filter((r) => r.width > 0 && r.height > 0);
-    if (rects.length === 0) {
-      const box = this.getBoundingClientRect();
-      rects = box.width > 0 && box.height > 0 ? [box] : [];
-    }
-    const next = rects.map((r) => ({
-      x: Math.round(r.left - origin.left),
-      y: Math.round(r.top - origin.top),
-      width: Math.round(r.width),
-      height: Math.round(r.height),
-    }));
-    if (!sameLines(this.lines, next)) {
+    const layer = this.renderRoot?.querySelector<SVGSVGElement>('svg.sketch') ?? null;
+    const next = measureLineBoxes(this, layer);
+    if (!sameLineBoxes(this.lines, next)) {
       this.lines = next;
     }
   }
@@ -187,7 +171,7 @@ export class GhMarker extends SketchyBase {
   }
 
   protected override render(): unknown {
-    return html`${this.renderSketch()}<mark part="mark"><slot></slot></mark>`;
+    return html`${this.renderSketch()}<mark part="mark"><slot @slotchange=${this.remeasure}></slot></mark>`;
   }
 }
 
