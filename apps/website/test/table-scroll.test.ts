@@ -149,6 +149,25 @@ describe('built site', () => {
     }
     expect(unnamed).toEqual([]);
   });
+
+  // A screen-reader user picking a landmark from a list cannot tell apart
+  // regions with the same name (e.g. three "React @ghds/react props" tables
+  // on the Card page), so names must be unique within a page.
+  it('gives the .table-scroll regions on a page distinct names', () => {
+    const duplicates: string[] = [];
+    for (const file of htmlFiles(dist)) {
+      const html = readFileSync(file, 'utf8');
+      const seen = new Set<string>();
+      for (const [, label] of html.matchAll(
+        /<div class="table-scroll"[^>]*\baria-label="([^"]*)"/g,
+      )) {
+        if (label === undefined) continue;
+        if (seen.has(label)) duplicates.push(`${relative(dist, file)}: ${label}`);
+        seen.add(label);
+      }
+    }
+    expect(duplicates).toEqual([]);
+  });
 });
 
 describe('global.css narrow-viewport rules', () => {

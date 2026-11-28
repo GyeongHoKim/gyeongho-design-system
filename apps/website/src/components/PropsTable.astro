@@ -23,10 +23,20 @@ interface PlatformGroup {
 
 interface Props {
   groups: PlatformGroup[];
+  /**
+   * Name of the enclosing section. Pass it when a page has more than one
+   * props table, so each table's scroll region gets a distinct accessible
+   * name (otherwise every table reads e.g. "React @ghds/react props").
+   */
+  section?: string;
 }
 
-const { groups } = Astro.props;
+const { groups, section } = Astro.props;
 const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
+const labelFor = (group: PlatformGroup): string => {
+  const label = `${group.platform} ${group.packageName} ${UI[locale].propsTableLabel}`;
+  return section ? `${section}, ${label}` : label;
+};
 ---
 
 {
@@ -35,7 +45,7 @@ const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
       <h3>
         {group.platform} <code>{group.packageName}</code>
       </h3>
-      <TableScroll label={`${group.platform} ${group.packageName} ${UI[locale].propsTableLabel}`}>
+      <TableScroll label={labelFor(group)}>
         <table class="token-table">
           <thead>
             <tr>
