@@ -1,7 +1,7 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse, roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css } from 'lit';
+import { css, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -97,15 +97,18 @@ export class GhSkeleton extends SketchyBase {
     return this.variant === 'rect' ? 'var(--comp-skeleton-radius)' : 'var(--sys-radius-pill)';
   }
 
-  /** The `resolvedRadius` token in px, for tracing the rounded outline. */
-  private get radiusPx(): number {
+  /** The `resolvedRadius` token in px; the outline radius when none is computed. */
+  protected override cornerRadiusFallback(): number {
     return Number.parseFloat(
       this.variant === 'rect' ? tokens.comp.skeleton.radius : tokens.sys.radius.pill,
     );
   }
 
-  protected override updated(): void {
-    // Size the host box; changing it triggers the base ResizeObserver → measure.
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    // Size and round the host box before rendering, so the outline reads the
+    // radius of the current variant. A size change triggers the base
+    // ResizeObserver → measure.
     this.style.width = this.resolvedWidth;
     this.style.height = this.resolvedHeight;
     this.style.borderRadius = this.resolvedRadius;
@@ -114,7 +117,7 @@ export class GhSkeleton extends SketchyBase {
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
     return this.variant === 'circle'
       ? ellipse(0, 0, width, height, options)
-      : roundedRectangle(0, 0, width, height, this.radiusPx, options);
+      : roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
   }
 
   protected override sketchParams(): SketchParams {

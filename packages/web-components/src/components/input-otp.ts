@@ -73,14 +73,11 @@ export class GhInputOtpCell extends SketchyBase {
   @property({ type: Boolean, reflect: true }) disabled = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(
-      0,
-      0,
-      width,
-      height,
-      Number.parseFloat(tokens.comp.inputOtp.radius),
-      options,
-    );
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.inputOtp.radius);
   }
 
   protected override sketchParams(): SketchParams {

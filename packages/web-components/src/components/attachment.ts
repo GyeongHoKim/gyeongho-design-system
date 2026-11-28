@@ -98,14 +98,16 @@ export class GhAttachment extends SketchyBase {
   @property({ type: Boolean, reflect: true }) removable = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(
-      0,
-      0,
-      width,
-      height,
-      Number.parseFloat(tokens.comp.attachment.radius),
-      options,
-    );
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The rounded background is painted by `.attachment`; trace its rendered radius. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.attachment');
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.attachment.radius);
   }
 
   protected override sketchParams(): SketchParams {

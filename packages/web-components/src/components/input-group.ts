@@ -90,14 +90,16 @@ export class GhInputGroup extends SketchyBase {
   @property({ type: Boolean, reflect: true }) invalid = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(
-      0,
-      0,
-      width,
-      height,
-      Number.parseFloat(tokens.comp.inputGroup.radius),
-      options,
-    );
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The rounded background is painted by `.group`; trace its rendered radius. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.group');
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.inputGroup.radius);
   }
 
   protected override sketchParams(): SketchParams {

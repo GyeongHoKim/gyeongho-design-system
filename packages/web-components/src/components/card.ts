@@ -389,14 +389,16 @@ export class GhCard extends SketchyBase {
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(
-      0,
-      0,
-      width,
-      height,
-      Number.parseFloat(tokens.comp.card.radius),
-      options,
-    );
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The rounded background is painted by `.content`; trace its rendered radius. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.content');
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.card.radius);
   }
 
   protected override sketchParams(): SketchParams {
