@@ -1,5 +1,54 @@
 # @ghds/web-components
 
+## 0.14.0
+
+### Minor Changes
+
+- a64412b: Screen readers now announce the variant of `Callout` and `Alert`, with or without a heading (GHD-70, WCAG 1.3.1). The variant icon gets an accessible name: `Note`, `Tip` or `Warning` for Callout and `Info`, `Success`, `Warning` or `Error` for Alert. A new `variantLabel` prop (React, React Native) and `variant-label` attribute (`gh-callout`, `gh-alert`) sets a translated name, or keeps the icon decorative when set to an empty string.
+
+  In React Native, a labelled `Icon` is now also marked `accessible`, so VoiceOver on iOS can focus it and read its label.
+
+- 0129908: `gh-button` and `gh-card` accept a light-DOM link, so the link is in the static HTML before any JavaScript runs. Crawlers that do not run JavaScript and visitors with JavaScript disabled now get a real link. (GHD-71)
+
+  - When a `gh-button`'s only child is an `<a href>`, that anchor is the control. The button renders no inner `<button>` or `<a>` and styles the slotted anchor to fill the button: `<gh-button variant="primary"><a href="/start/">Start</a></gh-button>`. While the button is `disabled`, the anchor gets `aria-disabled="true"` and clicks, middle-clicks and Enter are cancelled once the component has upgraded. Before JavaScript runs, the anchor keeps its `href` and navigates, so leave `href` off it in the HTML if it must never be followed. Like React `Button asChild`, the anchor stays in the tab order so assistive technology can still discover it, and its own `aria-disabled` is restored when the button is enabled again. The new read-only `linkMode` property reports whether the button is a link, and `gh-input` uses it to skip link buttons when it looks for the default button.
+  - When a `gh-card`'s only element child is an `<a href>`, the anchor covers the whole card. The surface padding moves onto the anchor, and the paper shows the focus ring while the anchor has keyboard focus. Like an `href` card and React `Card asChild`, a link card is interactive by nature: it lifts and changes stroke on hover, and lifts on keyboard focus (not on mouse focus). Any other element child, including a `slot="title"` heading, turns link mode off. The card's `label` becomes the anchor's `aria-label`, unless the anchor has its own.
+  - Anchors never nest: when any child is an `<a href>`, even next to other content, `href` on the host is ignored and neither component renders its own `<a>` (or, for `gh-button`, `<button>`) around it. Only a sole-child anchor fills the button or card. A disabled `gh-button` marks and blocks that anchor either way.
+  - Both components switch in and out of link mode after render: when the anchor is added or removed, when it gains or loses `href`, when another child (such as a card title) is added or removed, and when they are reattached after any of these changed while detached. A card that enters link mode while its anchor has keyboard focus moves the focus ring onto the paper at once.
+  - A tilted `sticky` or `lined` link card (light-DOM anchor or `href`) now lifts on keyboard focus, as it does on hover; the resting tilt used to override the lift.
+  - The `href` attribute still works and still renders the anchor in the shadow root.
+
+  The website's hero calls to action, home page link cards and language switcher now use light-DOM anchors. Home page cards are no longer stretched to the grid row, so the area that lifts on hover is exactly the area that follows the link.
+
+### Patch Changes
+
+- e901948: Primary and danger `gh-button` are now filled, like the React `Button`. The box is painted with `comp.button.bg.<variant>.*` (default, hover and active), the label uses `comp.button.text.<variant>` and the outline uses `comp.button.stroke.<variant>`. `neutral` stays outline-only until it is hovered or pressed. A disabled button uses `comp.button.text.disabled` and `comp.button.bg.primary.disabled`. Before this change, `gh-button` drew only a primary-coloured outline. (GHD-77)
+
+  A pressed `gh-toggle` is now filled too. Web components used to draw the solid sketch fill as a thin line, so the toggle looked empty.
+
+  Token changes, which apply to React, Web Components and React Native alike:
+
+  - `comp.toggle.bg.pressed` now points to `sys.color.bg.primary.default` (was `sys.color.bg.subtle`), and `comp.toggle.text.pressed` points to `sys.color.text.onPrimary` (was `sys.color.text.primary`). A pressed `Toggle` and the selected items in a `ToggleGroup` are now filled like a primary button.
+  - Every `Marker` colour now uses a light paper tone, so `sys.color.text.primary` on a highlight meets WCAG AA (4.5:1) in light and dark themes. `comp.marker.color.default` points to `sys.color.paper.warning` (was `sys.color.bg.warning.default`), `success` to `sys.color.paper.success` (was `sys.color.bg.success.default`), `info` to `sys.color.paper.info` (was `sys.color.bg.info.default`) and `danger` to `sys.color.paper.danger` (was `sys.color.bg.danger.default`).
+
+- 0d04531: `gh-button` is now exactly one button (or link) in the accessibility tree. The host no longer gets `role="button"` through `ElementInternals`, so it is not exposed as a second button around the inner `<button>`. An `aria-label` set on the host is forwarded to the inner `<button>` or `<a>` and names it, so role-based queries such as `getByRole('button', { name })` find it by that label. Icon-only buttons, such as the `gh-carousel` previous/next controls, now get their accessible name from `aria-label`. The host ARIA states `aria-expanded`, `aria-pressed`, `aria-haspopup` and `aria-current` are forwarded the same way, so a disclosure or toggle button keeps its state. `aria-controls`, `aria-describedby` and `aria-labelledby` are forwarded as element references (ARIA element reflection), because an ID cannot reach outside the shadow root; they follow their targets like the native ID lookup, picking up an element with a referenced ID that is added, removed or replaced later. Browsers without element reflection do not expose them. Other ARIA on the host is not exposed. (GHD-67)
+- ba6ad96: Marker: draw highlighter strokes only, on every line of the text (GHD-85).
+
+  - `@ghds/react`: `Marker` now paints in every browser. It measured its inline `<mark>` with a `ResizeObserver`, which reports 0×0 for inline boxes, so Chromium drew nothing. It now reads the mark's line boxes with `getClientRects()` and draws a hachure fill into each one, so wrapped text is highlighted on every line. The line boxes are mapped into the highlight's own coordinate space, so a Marker inside a scaled or rotated container still lines up with its text, and it re-measures when the block that wraps it resizes (even through an inline wrapper such as `<em>` or `<a>`). The sketched outline box is gone, matching `gh-marker`.
+  - `@ghds/react-native`: `Marker` no longer draws an outline box around the highlight; only the hachure strokes are painted.
+  - `@ghds/web-components`: `gh-marker` highlights each line box of wrapped text instead of one box spanning the whole union rectangle (which could miss the text, or draw nothing when the marker started at the end of a line). The highlight lines up inside scaled or rotated containers, follows edits to the slotted text, and re-measures when the block that wraps it resizes, even through an inline wrapper such as `<em>` or `<a>`.
+
+- 12b705b: `gh-navigation-menu` now normalizes `current` and item `href` paths with a linear string scan instead of the `/[?#].*$/` and `/\/+$/` regexes, which backtracked quadratically on long runs of `#`, `?` or `/` (GHD-73). Matching behavior is unchanged.
+- fbba34b: Progress and Skeleton hand-drawn outlines now follow their rounded clip instead of drawing square corners that the clip cuts off at the ends (GHD-75). The progress rail and fill trace a pill (`comp.progress.radius`), and the `rect` / `text` skeletons trace `comp.skeleton.radius` / `sys.radius.pill`, on `gh-progress` / `gh-skeleton`, React `Progress` / `Skeleton` and React Native `Progress` / `Skeleton`.
+- 873057a: Hand-drawn outlines now follow the rounded background of the component instead of drawing square corners over it (GHD-74). Web components: `gh-bubble`, `gh-item` (outline), `gh-attachment`, `gh-card` (plain), `gh-input-otp` cells, `gh-input-group`, `gh-native-select` and the `gh-select` listbox. React: `Item` and the plain `Card`. React Native: `Item`, `Kbd`, `Input`, `Textarea`, `Select` and `Combobox` (trigger and panel), the plain `Card`, `ContextMenu`, `HoverCard`, `Popover`, `NavigationMenu`, `DatePicker` and `Command`.
+
+  `comp.card.radius` now aliases `sys.radius.md` (8px; it was `sys.radius.lg` and unused) and is the plain Card corner radius. React `Card`, `gh-card` and the React Native `Card` (via the new `borderRadii.card` theme entry) use it for the background, the sketch outline and the focus ring, so all three platforms share one token. Rendering is unchanged: the cards already used 8px corners.
+
+  The outlines trace the radius the background actually renders with, so theming overrides reshape both together. Web components read the surface's computed `border-radius` (falling back to the radius token), so overriding `--sys-radius-*` or a component's `--comp-*-radius` (for example `--comp-skeleton-radius: 0px` for square placeholders) also changes the outline, including `gh-progress` and `gh-skeleton`; the radius is re-read on render, on resize and when the document root's `style`, `class` or `data-theme` changes. React `Card`, `Item`, `Skeleton` and the `Progress` rail trace a caller's `style.borderRadius` (a number or px length) instead of the token. React Native components take no style override and read the radius from the theme, which they already share with the background.
+
+- Updated dependencies [e901948]
+- Updated dependencies [873057a]
+  - @ghds/tokens@0.14.1
+
 ## 0.13.2
 
 ### Patch Changes
