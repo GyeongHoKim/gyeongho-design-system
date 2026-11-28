@@ -20,12 +20,28 @@ export function slottedLink(host: HTMLElement): HTMLAnchorElement | null {
 }
 
 /**
+ * The host's first element child that is an `<a href>`, or `null`.
+ *
+ * Wider than {@link slottedLink}: a light-DOM link next to other content does
+ * not fill the component, but the component must still never render its own
+ * shadow `<a>` (or `<button>`) around it, or the two controls would nest.
+ */
+export function childLink(host: HTMLElement): HTMLAnchorElement | null {
+  for (const child of host.children) {
+    if (child instanceof HTMLAnchorElement && child.hasAttribute('href')) return child;
+  }
+  return null;
+}
+
+/**
  * Re-renders its host whenever the result of {@link slottedLink} may change.
  *
  * `slotchange` alone misses two cases: a child anchor gaining or losing `href`
  * (an attribute change never reassigns a slot), and a child added to or removed
  * from a different slot than the one listening (e.g. a `gh-card` title heading).
- * A MutationObserver on the host's children covers both.
+ * A MutationObserver on the host's children covers both. The observer is off
+ * while the host is detached, so reconnecting re-renders once to pick up any
+ * change made in the meantime.
  */
 export class SlottedLinkController implements ReactiveController {
   private readonly observer: MutationObserver;
@@ -46,6 +62,7 @@ export class SlottedLinkController implements ReactiveController {
       subtree: true,
       attributeFilter: ['href'],
     });
+    this.host.requestUpdate();
   }
 
   hostDisconnected(): void {

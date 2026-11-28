@@ -401,6 +401,44 @@ describe('gh-card', () => {
       await settle(el);
       expect(content()?.classList.contains('link')).toBe(false);
     });
+
+    it('never renders a shadow anchor around a light-DOM link next to a sibling, even with href', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/inner/">Body</a><p>More</p>';
+      el.href = '/outer/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      // Not the sole child, so the anchor does not fill the card either.
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
+    it('moves the focus ring onto the paper when link mode starts while the anchor is focused', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title">Title</h3><a href="/x/">Body</a>';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.focus();
+      await el.updateComplete;
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(false);
+      // Link mode suppresses the anchor's own outline, so the paper must take the ring.
+      el.querySelector('h3')?.remove();
+      await settle(el);
+      expect(document.activeElement).toBe(anchor);
+      expect(content()?.classList.contains('link')).toBe(true);
+      expect(content()?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('reconciles link mode after reconnecting when the anchor changed while detached', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a>Body</a>';
+      await mount(el);
+      el.remove();
+      el.querySelector('a')?.setAttribute('href', '/x/');
+      document.body.append(el);
+      await settle(el);
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(true);
+    });
   });
 
   describe('paper variants', () => {

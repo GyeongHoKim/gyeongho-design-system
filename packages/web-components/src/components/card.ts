@@ -6,7 +6,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { SlottedLinkController, slottedLink } from '../slotted-link.js';
+import { childLink, SlottedLinkController, slottedLink } from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -29,13 +29,15 @@ export type CardTilt = 'none' | 'left' | 'right';
  * no-JS visitors), wrap the card content in a light-DOM anchor instead:
  * `<gh-card><a href="/docs/"><h3>Docs</h3><p>…</p></a></gh-card>`. When the
  * card's only child is an `<a href>`, the surface stays a `<div>` (no shadow
- * anchor, so anchors never nest, even with `href` set), the surface padding
+ * anchor), the surface padding
  * moves onto the anchor so the whole card is clickable, and the paper shows the
  * focus ring while the anchor has keyboard focus. Like an `href` card (and
  * React's `Card asChild`) it is interactive by nature: it lifts and changes
  * stroke on hover, and lifts on keyboard focus. Any other element child (including
  * a `slot="title"` heading) turns link mode off: put the heading inside the
- * anchor. `label` becomes the anchor's `aria-label` unless it has its own.
+ * anchor. Whenever any child is an `<a href>`, the card never renders its own
+ * shadow anchor, so anchors never nest, even with `href` set. `label` becomes
+ * the anchor's `aria-label` unless it has its own.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -315,8 +317,10 @@ export class GhCard extends SketchyBase {
       }
 
       @media (hover: hover) {
+        /* :host([tilt]) out-ranks the resting tilt rules (see the focus rule below). */
         :host([interactive]) .content:hover,
         :host(:hover) .content.link,
+        :host([tilt]) a.content:hover,
         a.content:hover {
           transform: translateY(calc(var(--comp-card-hover-lift) * -1))
             rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -334,9 +338,14 @@ export class GhCard extends SketchyBase {
 
       /* The host form also matches when the host itself is focused (tabindex on gh-card).
          Scoped to the plain div surface: a link card (shadow or light-DOM anchor)
-         lifts only on keyboard focus (focus-visible), like React's Card asChild. */
+         lifts only on keyboard focus (focus-visible), like React's Card asChild.
+         The :host([tilt]) forms out-rank the resting tilt rules
+         (:host([variant][tilt]) .content), so a tilted link card lifts on
+         keyboard focus as it does on hover. */
       :host([interactive]) div.content:not(.link):focus-within,
       :host([interactive]:focus-within) div.content:not(.link),
+      :host([tilt]) .content.link.focus-visible,
+      :host([tilt]) a.content:focus-visible,
       .content.link.focus-visible,
       a.content:focus-visible {
         transform: translateY(calc(var(--comp-card-hover-lift) * -1))
@@ -419,12 +428,17 @@ export class GhCard extends SketchyBase {
   /** Anchor `rel`, forwarded only when `href` is set. */
   @property({ type: String }) rel?: string;
 
-  /** Whether the light-DOM link has keyboard focus (draws the ring on the paper). */
-  @state() private linkFocusVisible = false;
+  /**
+   * The light-DOM child anchor that has keyboard focus (`:focus-visible`), if
+   * any. Tracked whether or not the card is in link mode, so a card that enters
+   * link mode while its anchor is focused (e.g. a title heading is removed)
+   * draws the ring on the paper at once, without a new `focusin`.
+   */
+  @state() private focusVisibleLink: HTMLAnchorElement | null = null;
 
   /** True when the surface renders as a (shadow) link. */
   private get isLink(): boolean {
-    return this.href !== undefined && this.href !== '' && this.slottedAnchor === null;
+    return this.href !== undefined && this.href !== '' && childLink(this) === null;
   }
 
   /** The consumer's light-DOM `<a href>` when it is the card's only child (GHD-71). */
@@ -443,7 +457,7 @@ export class GhCard extends SketchyBase {
     // `href`, and when a title heading is added or removed (only the title slot
     // changes then, so the default slot's `slotchange` never fires).
     new SlottedLinkController(this);
-    this.addEventListener('focusin', this.handleFocusIn);
+    this.addEventListener('focusin', this.refreshLinkFocusVisible);
     this.addEventListener('focusout', this.handleFocusOut);
     // Keyboard input after a mouse focus makes :focus-visible match without a
     // new focusin; re-read it so the paper ring follows (the anchor's own
@@ -458,23 +472,17 @@ export class GhCard extends SketchyBase {
     return this.isLink ? this.renderRoot.querySelector<HTMLAnchorElement>('a.content') : null;
   }
 
-  private readonly handleFocusIn = (event: FocusEvent): void => {
-    const anchor = this.slottedAnchor;
-    if (anchor && event.target === anchor) {
-      this.linkFocusVisible = matchesFocusVisible(anchor);
-    }
-  };
-
-  private readonly refreshLinkFocusVisible = (event: KeyboardEvent): void => {
-    const anchor = this.slottedAnchor;
-    if (anchor && event.target === anchor) {
-      this.linkFocusVisible = matchesFocusVisible(anchor);
+  /** Re-read `:focus-visible` on a focused child anchor (focusin, keydown, keyup). */
+  private readonly refreshLinkFocusVisible = (event: Event): void => {
+    const target = event.target;
+    if (target instanceof HTMLAnchorElement && target.parentElement === this) {
+      this.focusVisibleLink = matchesFocusVisible(target) ? target : null;
     }
   };
 
   private readonly handleFocusOut = (event: FocusEvent): void => {
-    if (event.target === this.slottedAnchor) {
-      this.linkFocusVisible = false;
+    if (event.target === this.focusVisibleLink) {
+      this.focusVisibleLink = null;
     }
   };
 
@@ -602,9 +610,14 @@ export class GhCard extends SketchyBase {
         >${surface}</a
       >`;
     }
-    const linked = this.slottedAnchor !== null;
+    const anchor = this.slottedAnchor;
+    const linked = anchor !== null;
     return html`<div
-      class=${classMap({ content: true, link: linked, 'focus-visible': linked && this.linkFocusVisible })}
+      class=${classMap({
+        content: true,
+        link: linked,
+        'focus-visible': linked && this.focusVisibleLink === anchor,
+      })}
       part="content"
     >
       ${surface}

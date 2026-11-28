@@ -469,5 +469,71 @@ describe('gh-button', () => {
       el.click();
       expect(clicked).toBe(anchor);
     });
+
+    it('never wraps a light-DOM link in a shadow <a> or <button>, even next to a sibling', async () => {
+      const el = withAnchor('<a href="/inner/">Go</a><span>!</span>');
+      el.href = '/outer/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+      expect(el.linkMode).toBe(true);
+      // Disabling still marks and blocks that link, as for a sole-child link.
+      el.disabled = true;
+      await el.updateComplete;
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-disabled')).toBe('true');
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      anchor.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('reconciles link mode after reconnecting when the anchor changed while detached', async () => {
+      const el = await mount(withAnchor('<a>Go</a>'));
+      expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
+      el.remove();
+      el.querySelector('a')?.setAttribute('href', '/x/');
+      document.body.append(el);
+      await settle(el);
+      expect(el.linkMode).toBe(true);
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+    });
+  });
+
+  describe('ARIA reference targets (GHD-67)', () => {
+    type RefControl = HTMLElement & { ariaDescribedByElements?: readonly Element[] | null };
+
+    it('picks up a described-by target inserted after the button rendered', async () => {
+      const el = new GhButton();
+      el.setAttribute('aria-describedby', 'later-hint');
+      await mount(el);
+      const button = el.shadowRoot?.querySelector('button') as RefControl;
+      expect(button.ariaDescribedByElements ?? null).toBeNull();
+      const hint = document.createElement('p');
+      hint.id = 'later-hint';
+      document.body.append(hint);
+      await settle(el);
+      expect(button.ariaDescribedByElements?.[0]).toBe(hint);
+    });
+
+    it('follows a target replaced by a new element with the same id', async () => {
+      const first = document.createElement('p');
+      first.id = 'swap-hint';
+      document.body.append(first);
+      const el = new GhButton();
+      el.setAttribute('aria-describedby', 'swap-hint');
+      await mount(el);
+      const button = el.shadowRoot?.querySelector('button') as RefControl;
+      expect(button.ariaDescribedByElements?.[0]).toBe(first);
+      const second = document.createElement('p');
+      second.id = 'swap-hint';
+      first.replaceWith(second);
+      await settle(el);
+      // Identity, not deep equality: both paragraphs serialise the same.
+      expect(button.ariaDescribedByElements?.length).toBe(1);
+      expect(button.ariaDescribedByElements?.[0]).toBe(second);
+      second.remove();
+      await settle(el);
+      expect(button.ariaDescribedByElements ?? null).toBeNull();
+    });
   });
 });
