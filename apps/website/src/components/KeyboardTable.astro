@@ -1,4 +1,6 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
 import TableScroll from './TableScroll.astro';
 
 /** Reused by each component page's Accessibility section and the standalone Accessibility Guide. */
@@ -8,13 +10,17 @@ interface KeyRow {
 }
 
 interface Props {
+  /** Accessible name of the scroll region; defaults to a localized generic name. */
+  label?: string;
   rows: KeyRow[];
 }
 
-const { rows } = Astro.props;
+const { rows, label } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
+const regionLabel = label ?? UI[locale].keyboardTableLabel;
 ---
 
-<TableScroll>
+<TableScroll label={regionLabel}>
   <table class="token-table">
     <thead>
       <tr>

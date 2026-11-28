@@ -16,6 +16,33 @@ function table(): Element {
   return { type: 'element', tagName: 'table', properties: {}, children: [] };
 }
 
+function heading(tagName: string, text: string): Element {
+  return { type: 'element', tagName, properties: {}, children: [{ type: 'text', value: text }] };
+}
+
+function headerTable(...cells: string[]): Element {
+  return {
+    type: 'element',
+    tagName: 'table',
+    properties: {},
+    children: [
+      {
+        type: 'element',
+        tagName: 'thead',
+        properties: {},
+        children: [
+          {
+            type: 'element',
+            tagName: 'tr',
+            properties: {},
+            children: cells.map((cell) => heading('th', cell)),
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function run(tree: Root): Root {
   rehypeTableScroll()(tree);
   return tree;
@@ -29,6 +56,37 @@ describe('rehypeTableScroll', () => {
     expect(wrapper?.properties.className).toEqual(['table-scroll']);
     expect(wrapper?.properties.tabIndex).toBe(0);
     expect((wrapper?.children[0] as Element).tagName).toBe('table');
+  });
+
+  // The wrapper is a tab stop, so it must be a named region (WAI scrollable
+  // region pattern); otherwise a screen reader announces nothing on focus.
+  it('makes the wrapper a region named after the nearest preceding heading', () => {
+    const tree = run({
+      children: [
+        heading('h2', 'Props'),
+        {
+          type: 'element',
+          tagName: 'section',
+          properties: {},
+          children: [heading('h3', 'Keyboard'), table()],
+        },
+        table(),
+      ],
+    });
+    const section = tree.children[1] as Element;
+    const nested = section.children[1] as Element;
+    expect(nested.properties.role).toBe('region');
+    expect(nested.properties.ariaLabel).toBe('Keyboard');
+    const later = tree.children[2] as Element;
+    expect(later.properties.role).toBe('region');
+    expect(later.properties.ariaLabel).toBe('Keyboard');
+  });
+
+  it('names the region after the header cells when no heading precedes it', () => {
+    const tree = run({ children: [headerTable('Key', 'Action')] });
+    const wrapper = tree.children[0] as Element;
+    expect(wrapper.properties.role).toBe('region');
+    expect(wrapper.properties.ariaLabel).toBe('Key, Action');
   });
 
   it('wraps tables nested inside other elements', () => {
@@ -78,6 +136,18 @@ describe('built site', () => {
         unwrapped.push(`${relative(dist, file)} (${tables - wrapped} unwrapped)`);
     }
     expect(unwrapped).toEqual([]);
+  });
+
+  it('gives every focusable .table-scroll wrapper role="region" and a non-empty aria-label', () => {
+    const unnamed: string[] = [];
+    for (const file of htmlFiles(dist)) {
+      const html = readFileSync(file, 'utf8');
+      for (const [tag] of html.matchAll(/<div class="table-scroll"[^>]*>/g)) {
+        if (!/\brole="region"/.test(tag) || !/\baria-label="[^"]+"/.test(tag))
+          unnamed.push(`${relative(dist, file)}: ${tag}`);
+      }
+    }
+    expect(unnamed).toEqual([]);
   });
 });
 

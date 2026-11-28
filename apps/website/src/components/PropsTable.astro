@@ -1,4 +1,6 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
 import TableScroll from './TableScroll.astro';
 
 /**
@@ -24,6 +26,7 @@ interface Props {
 }
 
 const { groups } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
 ---
 
 {
@@ -32,7 +35,7 @@ const { groups } = Astro.props;
       <h3>
         {group.platform} <code>{group.packageName}</code>
       </h3>
-      <TableScroll>
+      <TableScroll label={`${group.platform} ${group.packageName} ${UI[locale].propsTableLabel}`}>
         <table class="token-table">
           <thead>
             <tr>

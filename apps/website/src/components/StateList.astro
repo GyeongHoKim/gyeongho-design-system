@@ -1,4 +1,6 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
 import TableScroll from './TableScroll.astro';
 
 /**
@@ -14,13 +16,17 @@ interface StateRow {
 }
 
 interface Props {
+  /** Accessible name of the scroll region; defaults to a localized generic name. */
+  label?: string;
   states: StateRow[];
 }
 
-const { states } = Astro.props;
+const { states, label } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
+const regionLabel = label ?? UI[locale].stateTableLabel;
 ---
 
-<TableScroll>
+<TableScroll label={regionLabel}>
   <table class="token-table">
     <thead>
       <tr>
