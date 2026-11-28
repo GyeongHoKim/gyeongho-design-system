@@ -70,7 +70,7 @@ export function Card({
     inset: theme.borderWidths.default,
     roughness: theme.sketch.roughness,
     bowing: theme.sketch.bowing,
-    radius: theme.borderRadii.md,
+    radius: theme.borderRadii.card,
     elevation: elevated ? theme.spacing.xs : undefined,
   });
   const [linedHeight, setLinedHeight] = useState(0);
@@ -91,7 +91,7 @@ export function Card({
     <Box
       onLayout={onLayout}
       backgroundColor={paper ? undefined : 'bgSurface'}
-      borderRadius={paper ? undefined : 'md'}
+      borderRadius={paper ? undefined : 'card'}
       padding={paper ? undefined : 'md'}
       testID={testID}
       accessibilityRole={accessibilityLabel ? 'summary' : undefined}

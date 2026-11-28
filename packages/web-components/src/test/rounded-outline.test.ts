@@ -42,8 +42,8 @@ const cases: Case[] = [
     create: () => new GhAttachment(),
     radius: tokens.comp.attachment.radius,
   },
-  // The plain card's background is `sys.radius.md` (shared with RN Card).
-  { name: 'gh-card (plain)', create: () => new GhCard(), radius: tokens.sys.radius.md },
+  // The plain card's background is `comp.card.radius` (shared with React and RN Card).
+  { name: 'gh-card (plain)', create: () => new GhCard(), radius: tokens.comp.card.radius },
   {
     name: 'gh-input-otp-cell',
     create: () => new GhInputOtpCell(),

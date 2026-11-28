@@ -78,7 +78,7 @@ const cases: Case[] = [
         <Text>Body</Text>
       </Card>
     ),
-    radii: [r.md],
+    radii: [r.card],
   },
   {
     name: 'Combobox (trigger, panel)',

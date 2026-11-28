@@ -25,7 +25,7 @@ function Counter() {
 }
 
 describe('Card', () => {
-  it('draws the plain surface with sys.radius.md corners, like gh-card and RN Card (GHD-74)', () => {
+  it('draws the plain surface with comp.card.radius corners, like gh-card and RN Card (GHD-74)', () => {
     setForcedSeed(0x5eed);
     try {
       const { container } = render(<Card>Body</Card>);
@@ -36,7 +36,7 @@ describe('Card', () => {
         inset,
         160 - 2 * inset,
         48 - 2 * inset,
-        toPx(tokens.sys.radius.md),
+        toPx(tokens.comp.card.radius),
         {
           fillStyle: 'solid',
           roughness: tokens.comp.card.sketch.roughness,
@@ -50,7 +50,7 @@ describe('Card', () => {
       expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
       // The root shares the radius, so the focus ring follows the rounded corners.
       expect((container.firstElementChild as HTMLElement).style.borderRadius).toBe(
-        tokens.sys.radius.md,
+        tokens.comp.card.radius,
       );
     } finally {
       setForcedSeed(null);

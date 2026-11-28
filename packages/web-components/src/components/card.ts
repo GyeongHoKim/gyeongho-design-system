@@ -14,7 +14,7 @@ export type CardTilt = 'none' | 'left' | 'right';
 /**
  * `<gh-card>` — a hand-drawn surface container.
  *
- * Draws a sketchy rounded-rectangle outline (radius `sys.radius.md`, matching
+ * Draws a sketchy rounded-rectangle outline (radius `comp.card.radius`, matching
  * the background) around slotted content. When `elevated`,
  * the sketch engine emits an offset "drop shadow" outline (`shadowPaths`) using
  * the `sys.sketch.elevation` token to fake depth. Background, padding, radius
@@ -42,7 +42,7 @@ export class GhCard extends SketchyBase {
         box-sizing: border-box;
         padding: var(--sys-spacing-lg);
         background: var(--sys-color-bg-surface);
-        border-radius: var(--sys-radius-md);
+        border-radius: var(--comp-card-radius);
         color: var(--sys-color-text-primary);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
@@ -389,7 +389,14 @@ export class GhCard extends SketchyBase {
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(0, 0, width, height, Number.parseFloat(tokens.sys.radius.md), options);
+    return roundedRectangle(
+      0,
+      0,
+      width,
+      height,
+      Number.parseFloat(tokens.comp.card.radius),
+      options,
+    );
   }
 
   protected override sketchParams(): SketchParams {

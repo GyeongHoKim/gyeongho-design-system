@@ -54,6 +54,13 @@ describe('Card', () => {
     expect(screen.getByTestId('labelled')).toHaveAttribute('aria-label', 'Summary card');
   });
 
+  it('rounds the plain surface with the comp.card.radius theme entry', () => {
+    renderWithTheme(<Card testID="plain" />);
+    expect(getComputedStyle(screen.getByTestId('plain')).borderTopLeftRadius).toBe(
+      `${lightTheme.borderRadii.card}px`,
+    );
+  });
+
   describe('paper variants', () => {
     const { card } = lightTheme;
 

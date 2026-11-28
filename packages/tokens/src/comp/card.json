@@ -29,7 +29,7 @@
       },
       "padding": { "$type": "dimension", "$value": "{sys.spacing.lg}" },
       "gap": { "$type": "dimension", "$value": "{sys.spacing.sm}" },
-      "radius": { "$type": "dimension", "$value": "{sys.radius.lg}" },
+      "radius": { "$type": "dimension", "$value": "{sys.radius.md}" },
       "sketch": {
         "$type": "number",
         "roughness": { "$value": "{sys.sketch.roughness}" },
