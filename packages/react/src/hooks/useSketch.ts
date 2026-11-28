@@ -39,6 +39,12 @@ export interface UseSketchParams {
    * clamped to half the shorter inset side. Omit or `<= 0` for square corners.
    */
   radius?: number;
+  /**
+   * Whether to generate geometry. Defaults to `true`. When `false` the element
+   * is still measured (so turning it back on draws immediately) but `drawable`
+   * stays `null` — for components that only render a sketch in some states.
+   */
+  enabled?: boolean;
 }
 
 /** The measured border-box size of the observed element. */
@@ -89,6 +95,7 @@ export function useSketch<E extends Element = HTMLElement>(
     hachureAngle,
     inset = 0,
     radius = 0,
+    enabled = true,
   } = params;
 
   const seed = useMemo(randomSeed, []);
@@ -119,7 +126,7 @@ export function useSketch<E extends Element = HTMLElement>(
 
   const drawable = useMemo<SketchDrawable | null>(() => {
     const { width, height } = size;
-    if (width <= 0 || height <= 0) {
+    if (!enabled || width <= 0 || height <= 0) {
       return null;
     }
     const options: SketchOptions = {
@@ -138,7 +145,19 @@ export function useSketch<E extends Element = HTMLElement>(
     return radius > 0
       ? roundedRectangle(inset, inset, w, h, radius, options)
       : rectangle(inset, inset, w, h, options);
-  }, [size, shape, roughness, bowing, seed, fillStyle, hachureGap, hachureAngle, inset, radius]);
+  }, [
+    enabled,
+    size,
+    shape,
+    roughness,
+    bowing,
+    seed,
+    fillStyle,
+    hachureGap,
+    hachureAngle,
+    inset,
+    radius,
+  ]);
 
   return { ref, drawable, size, seed };
 }

@@ -89,4 +89,15 @@ describe('useSketch', () => {
       rectangle(2, 2, 156, 44, { roughness: 1.4, bowing: 2, seed: 0x5eed }),
     );
   });
+
+  it('skips geometry while disabled but keeps measuring, then draws once enabled', () => {
+    const result: ResultHolder = { current: null };
+    const params: UseSketchParams = { roughness: 1.4, bowing: 2, radius: 8 };
+    const { rerender } = render(<Probe params={{ ...params, enabled: false }} result={result} />);
+    expect(result.current?.drawable).toBeNull();
+    expect(result.current?.size.width).toBeGreaterThan(0);
+
+    rerender(<Probe params={params} result={result} />);
+    expect(result.current?.drawable?.strokePaths.length).toBeGreaterThan(0);
+  });
 });

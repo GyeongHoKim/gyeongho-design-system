@@ -54,6 +54,8 @@ export function Item({
     roughness: theme.itemSketch.roughness,
     bowing: theme.itemSketch.bowing,
     radius: theme.borderRadii.item,
+    // Only the outline variant renders a sketch; keep measuring, skip geometry.
+    enabled: outline,
   });
 
   let backgroundColor: 'itemBgSelected' | 'itemBgHover' | 'transparent';

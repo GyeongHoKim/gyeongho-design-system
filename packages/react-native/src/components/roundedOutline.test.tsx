@@ -152,4 +152,28 @@ describe('rounded sketch outlines (GHD-74, GHD-75)', () => {
       expect(calls.slice(0, radii.length).map((c) => c.radius)).toEqual(radii);
     });
   }
+
+  // Only the outline variant renders a sketch, so the others must not pay for
+  // generating (rounded) geometry on every layout.
+  it.each(['default', 'muted'] as const)('Item (%s) disables sketch generation', (variant) => {
+    renderWithTheme(
+      <Item variant={variant} selected>
+        <ItemContent>
+          <ItemTitle>Row</ItemTitle>
+        </ItemContent>
+      </Item>,
+    );
+    expect(calls[0]?.enabled).toBe(false);
+  });
+
+  it('Item (outline) keeps sketch generation enabled', () => {
+    renderWithTheme(
+      <Item variant="outline">
+        <ItemContent>
+          <ItemTitle>Row</ItemTitle>
+        </ItemContent>
+      </Item>,
+    );
+    expect(calls[0]?.enabled).not.toBe(false);
+  });
 });

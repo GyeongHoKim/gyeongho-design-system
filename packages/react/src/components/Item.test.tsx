@@ -1,12 +1,34 @@
-import { roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from './Item.js';
 
+vi.mock('@ghds/sketch-core', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@ghds/sketch-core')>();
+  return { ...mod, rectangle: vi.fn(mod.rectangle), roundedRectangle: vi.fn(mod.roundedRectangle) };
+});
+
 describe('Item', () => {
-  afterEach(() => setForcedSeed(null));
+  afterEach(() => {
+    setForcedSeed(null);
+    vi.mocked(rectangle).mockClear();
+    vi.mocked(roundedRectangle).mockClear();
+  });
+
+  it.each(['default', 'muted'] as const)(
+    'does not generate sketch geometry for the %s variant, which draws no outline',
+    (variant) => {
+      render(
+        <Item variant={variant} selected>
+          x
+        </Item>,
+      );
+      expect(rectangle).not.toHaveBeenCalled();
+      expect(roundedRectangle).not.toHaveBeenCalled();
+    },
+  );
 
   it('traces the outline with comp.item.radius, like its rounded background (GHD-74)', () => {
     setForcedSeed(0x5eed);

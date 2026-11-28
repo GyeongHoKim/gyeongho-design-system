@@ -50,6 +50,8 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
     inset: INSET,
     // Follow the rounded (selected/muted) background instead of squaring it off.
     radius: toPx(item.radius),
+    // Only the outline variant renders a sketch; keep measuring, skip geometry.
+    enabled: outline,
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);
