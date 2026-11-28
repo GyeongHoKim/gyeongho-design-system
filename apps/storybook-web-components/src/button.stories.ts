@@ -1,4 +1,4 @@
-import { expect, fn, userEvent } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 import '@ghds/web-components/button';
 import type { GhButtonVariant } from '@ghds/web-components/button';
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -72,6 +72,45 @@ export const DisabledBlocksClick: Story = {
     await expect(inner.disabled).toBe(true);
     await userEvent.click(inner, { pointerEventsCheck: 0 });
     await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/**
+ * GHD-67: one `gh-button` is exactly one button in the accessibility tree. The
+ * host stays role-less; the inner `<button>` is the only button, and an
+ * `aria-label` set on the host names it (overriding the visible text, e.g. for
+ * an icon toggle whose label describes the action).
+ */
+export const AccessibleName: Story = {
+  name: 'Accessibility: aria-label names the single button',
+  parameters: { controls: { disable: true } },
+  render: () =>
+    html`<gh-button variant="neutral" aria-label="Switch to dark mode">Dark Mode</gh-button>`,
+  play: async ({ canvasElement }) => {
+    const host = requireEl(canvasElement, 'gh-button');
+    // No button role in the light DOM (the host itself is not a button)…
+    await expect(within(canvasElement).queryAllByRole('button')).toHaveLength(0);
+    // …and exactly one inside the shadow root, named by the host's aria-label.
+    // `query*` (not `get*`): Testing Library cannot pretty-print a ShadowRoot
+    // container in its "not found" error, so assert on the result instead.
+    const shadow = within(host.shadowRoot as unknown as HTMLElement);
+    await expect(shadow.queryAllByRole('button')).toHaveLength(1);
+    await expect(shadow.queryAllByRole('button', { name: 'Switch to dark mode' })).toHaveLength(1);
+  },
+};
+
+/** GHD-67: in link mode the host `aria-label` names the single link. */
+export const AccessibleLinkName: Story = {
+  name: 'Accessibility: aria-label names the single link',
+  parameters: { controls: { disable: true } },
+  render: () =>
+    html`<gh-button variant="neutral" href="#ko" aria-label="View in Korean">한국어</gh-button>`,
+  play: async ({ canvasElement }) => {
+    const host = requireEl(canvasElement, 'gh-button');
+    const shadow = within(host.shadowRoot as unknown as HTMLElement);
+    await expect(shadow.queryAllByRole('button')).toHaveLength(0);
+    await expect(shadow.queryAllByRole('link')).toHaveLength(1);
+    await expect(shadow.queryAllByRole('link', { name: 'View in Korean' })).toHaveLength(1);
   },
 };
 

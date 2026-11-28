@@ -1,7 +1,7 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, type PropertyValues } from 'lit';
+import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -17,6 +17,10 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * semantics. Colors, padding and sketch roughness/bowing all come from
  * `comp.button.*` / `sys.*` tokens. Form-associated, so `type="submit"`/`"reset"`
  * drive the containing form.
+ *
+ * Accessibility: the host is role-less and the inner `<button>`/`<a>` is the
+ * single control in the accessibility tree. An `aria-label` set on the host is
+ * forwarded to that control and names it.
  *
  * Set `href` to render the control as a link (`<a>`) instead of a `<button>` —
  * for navigation actions that should look like a button (e.g. a language
@@ -134,30 +138,31 @@ export class GhButton extends SketchyBase {
     return this.href !== undefined && this.href !== '' && !this.disabled;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.syncRole();
+  /**
+   * Re-render when the host's `aria-label` changes so it can be forwarded to the
+   * inner control (see {@link hostAriaLabel}).
+   */
+  static override get observedAttributes(): string[] {
+    return [...super.observedAttributes, 'aria-label'];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (name === 'aria-label' && old !== value) {
+      this.requestUpdate();
+    }
   }
 
   /**
-   * The inner `<a>`/`<button>` owns the semantics; the host role is only set for
-   * the button case (a link's role comes from the anchor). An explicit `role`
-   * attribute always wins.
+   * The host's `aria-label`, forwarded to the inner `<button>`/`<a>` (GHD-67).
+   *
+   * The inner control is the only element with a role: the host stays role-less
+   * (no `ElementInternals.role`), so one `<gh-button>` is exactly one button
+   * (or link) in the accessibility tree, and an `aria-label` set on the host
+   * names that one control.
    */
-  private syncRole(): void {
-    if (this.hasAttribute('role')) {
-      return;
-    }
-    this.internals.role = this.isLink ? null : 'button';
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    if (changed.has('disabled')) {
-      this.internals.ariaDisabled = this.disabled ? 'true' : 'false';
-    }
-    if (changed.has('href') || changed.has('disabled')) {
-      this.syncRole();
-    }
+  private get hostAriaLabel(): string | undefined {
+    return this.getAttribute('aria-label') ?? undefined;
   }
 
   /** Button outline: a sketchy rectangle filling the measured box. */
@@ -203,6 +208,7 @@ export class GhButton extends SketchyBase {
         href=${ifDefined(this.href)}
         target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel)}
+        aria-label=${ifDefined(this.hostAriaLabel)}
         >${contents}</a
       >`;
     }
@@ -210,6 +216,7 @@ export class GhButton extends SketchyBase {
       part="button"
       type=${this.type}
       ?disabled=${this.disabled}
+      aria-label=${ifDefined(this.hostAriaLabel)}
       @click=${this.handleClick}
     >
       ${contents}

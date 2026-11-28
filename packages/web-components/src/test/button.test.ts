@@ -77,6 +77,59 @@ describe('gh-button', () => {
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
   });
 
+  describe('accessibility tree (GHD-67)', () => {
+    const internalsOf = (el: GhButton): ElementInternals =>
+      (el as unknown as { internals: ElementInternals }).internals;
+
+    it('leaves the host role-less so the inner <button> is the only button', async () => {
+      const el = await mount(new GhButton());
+      expect(internalsOf(el).role).toBeNull();
+      expect(el.hasAttribute('role')).toBe(false);
+      expect(el.shadowRoot?.querySelectorAll('button').length).toBe(1);
+    });
+
+    it('does not expose aria-disabled on the role-less host', async () => {
+      const el = await mount(new GhButton());
+      el.disabled = true;
+      await el.updateComplete;
+      expect(internalsOf(el).ariaDisabled).toBeNull();
+      expect(el.shadowRoot?.querySelector('button')?.disabled).toBe(true);
+    });
+
+    it('forwards the host aria-label to the inner <button>', async () => {
+      const el = new GhButton();
+      el.setAttribute('aria-label', 'Switch to dark mode');
+      el.textContent = 'Dark Mode';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('button')?.getAttribute('aria-label')).toBe(
+        'Switch to dark mode',
+      );
+    });
+
+    it('keeps the forwarded aria-label in sync when it changes or is removed', async () => {
+      const el = await mount(new GhButton());
+      expect(el.shadowRoot?.querySelector('button')?.hasAttribute('aria-label')).toBe(false);
+      el.setAttribute('aria-label', 'Switch to light mode');
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('button')?.getAttribute('aria-label')).toBe(
+        'Switch to light mode',
+      );
+      el.removeAttribute('aria-label');
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('button')?.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('forwards the host aria-label to the inner <a> in link mode', async () => {
+      const el = new GhButton();
+      el.href = '/ko/';
+      el.setAttribute('aria-label', 'View in Korean');
+      await mount(el);
+      const anchor = el.shadowRoot?.querySelector('a');
+      expect(anchor?.getAttribute('aria-label')).toBe('View in Korean');
+      expect(internalsOf(el).role).toBeNull();
+    });
+  });
+
   describe('as a link (href)', () => {
     it('renders an <a href> instead of a <button> when href is set', async () => {
       const el = await mount(new GhButton());
