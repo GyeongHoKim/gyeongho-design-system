@@ -522,9 +522,17 @@ code {
   grid-row: span 2;
 }
 
-.playground-output pre {
-  margin: 0;
+.playground-snippet {
   overflow-x: auto;
+}
+
+.playground-snippet pre {
+  margin: 0;
+}
+
+.playground-snippet:focus-visible {
+  outline: var(--sys-border-width-thick) solid var(--sys-color-border-focus);
+  outline-offset: var(--sys-border-width-thick);
 }
 
 /* ---- Prose (MDX content pages) -------------------------------------- */

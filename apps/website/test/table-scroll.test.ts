@@ -167,7 +167,21 @@ describe('global.css narrow-viewport rules', () => {
   });
 
   it('lets the theme playground snippet scroll inside its own box', () => {
-    expect(rule('.playground-output pre')).toMatch(/overflow-x:\s*auto/);
+    expect(rule('.playground-snippet')).toMatch(/overflow-x:\s*auto/);
+  });
+
+  // The snippet box is a scroll container, so (like .table-scroll) it must be
+  // a tab stop for keyboard users in browsers that do not focus scrollers on
+  // their own (Safari), and a named region so focus is announced. A <section>
+  // with an accessible name is a region landmark.
+  it('makes the theme playground snippet a focusable, named region', () => {
+    const source = readFileSync(
+      join(dirname(fileURLToPath(import.meta.url)), '..', 'src/components/ThemePlayground.tsx'),
+      'utf8',
+    );
+    const box = source.match(/<section className="playground-snippet"[^>]*>/)?.[0] ?? '';
+    expect(box).toMatch(/tabIndex=\{0\}/);
+    expect(box).toMatch(/aria-label(ledby)?=/);
   });
 
   it('lets long inline code in prose wrap instead of widening the page', () => {
