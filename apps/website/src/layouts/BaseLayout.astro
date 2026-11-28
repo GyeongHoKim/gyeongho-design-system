@@ -136,12 +136,13 @@ function switchLocaleHref(target: Locale): string {
         </ul>
       </nav>
       <div class="header-actions">
-        <gh-button
-          variant="neutral"
-          href={switchLocaleHref(locale === 'en' ? 'ko' : 'en')}
-          aria-label={locale === 'en' ? '한국어로 보기' : 'View in English'}
-        >
-          {locale === 'en' ? '한국어' : 'EN'}
+        <gh-button variant="neutral">
+          <a
+            href={switchLocaleHref(locale === 'en' ? 'ko' : 'en')}
+            aria-label={locale === 'en' ? '한국어로 보기' : 'View in English'}
+          >
+            {locale === 'en' ? '한국어' : 'EN'}
+          </a>
         </gh-button>
         <gh-button id="theme-toggle" variant="neutral" aria-live="polite">
           {/* Decorative: no `label`, so gh-icon hides its SVG from assistive tech;

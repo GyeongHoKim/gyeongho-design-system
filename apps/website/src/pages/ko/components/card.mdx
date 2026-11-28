@@ -154,6 +154,18 @@ Button이나 Input과 달리 Card는 주로 **정적 컨테이너**예요 — �
 </gh-card>
 ```
 
+`href`는 shadow root 안에 앵커를 렌더하므로, 브라우저에서 요소가 업그레이드된 뒤에야 링크가 생겨요. JavaScript가 실행되기 전부터 정적 HTML에 링크가 있어야 한다면(크롤러, JS를 끈 방문자) 카드 콘텐츠를 라이트 DOM `<a href>`로 감싸세요. 앵커가 카드의 유일한 자식이면 카드는 패딩을 앵커로 옮겨 카드 전체를 클릭할 수 있게 하고, 키보드 포커스를 받으면 종이에 포커스 링을 그리며, shadow 앵커는 렌더하지 않아요(`href`를 함께 지정해도 앵커가 중첩되지 않아요). `href` 카드나 React `Card asChild`처럼 원래 상호작용하는 카드예요. 마우스를 올리면 떠오르고 외곽선이 진해지며, 키보드로 포커스해도 떠올라요. `slot="title"` 제목처럼 다른 자식 요소가 있으면 링크 카드가 되지 않으니, 제목도 앵커 안에 넣으세요. 앵커 안의 제목은 슬롯된 제목이 아니므로 직접 스타일링하세요. 카드의 `label`은 앵커의 `aria-label`이 돼요. 앵커에 이미 `aria-label`이 있으면 그 값을 유지해요.
+
+```html
+<!-- Web Components — 라이트 DOM 링크 -->
+<gh-card variant="sticky" tone="info">
+  <a href="/docs/tokens">
+    <h3>토큰</h3>
+    <p>모든 플랫폼의 디자인 값.</p>
+  </a>
+</gh-card>
+```
+
 링크 카드 안에는 버튼, 입력 필드, 다른 링크를 넣지 마세요. 인터랙티브 요소는 링크 안에 중첩할 수 없어요. 카드의 텍스트 콘텐츠가 링크의 접근 가능한 이름이 되니 짧게 유지하세요.
 
 ## 사용법
@@ -172,7 +184,7 @@ Button이나 Input과 달리 Card는 주로 **정적 컨테이너**예요 — �
 ## 접근성
 
 - **React**: 일반 `<div>`를 렌더해요. role이나 라벨이 자동으로 설정되지 않아요 — "어떤 ARIA role/랜드마크든 호출자가 설정해요"(컴포넌트의 문서 주석에 따름). `asChild`를 쓰면 자식 요소가 자신의 시맨틱(예: 링크)을 그대로 유지해요.
-- **Web Components**: `label`이 제공되면 `gh-card`가 자동으로 `internals.role = 'group'`과 `internals.ariaLabel`을 설정해요 — React가 *복제하지 않는* 실제 동작이에요. `href`를 쓰면 호스트에는 role이 없고 내부 `<a>`가 링크가 돼요. 이때 `label`은 그 링크의 `aria-label`이 되어 텍스트 콘텐츠 대신 접근 가능한 이름으로 쓰여요.
+- **Web Components**: `label`이 제공되면 `gh-card`가 자동으로 `internals.role = 'group'`과 `internals.ariaLabel`을 설정해요 — React가 *복제하지 않는* 실제 동작이에요. `href`를 쓰면 호스트에는 role이 없고 내부 `<a>`가 링크가 돼요. 이때 `label`은 그 링크의 `aria-label`이 되어 텍스트 콘텐츠 대신 접근 가능한 이름으로 쓰여요. 라이트 DOM 링크 카드도 같아요. `label`은 슬롯된 앵커의 `aria-label`로 지정되고, 앵커에 이미 `aria-label`이 있으면 그 값을 유지해요.
 - **React Native**: `accessibilityLabel`이 전달될 때만 `accessibilityRole="summary"`를 설정해요.
 - 일반적인 관례는 <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 

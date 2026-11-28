@@ -242,6 +242,21 @@ describe('gh-input', () => {
       expect(submitters).toEqual([native]);
     });
 
+    it('skips a gh-button wrapping a light-DOM <a href> (GHD-71)', async () => {
+      const { el, form } = await mountInForm();
+      const link = new GhButton();
+      link.type = 'submit';
+      link.innerHTML = '<a href="/elsewhere">Elsewhere</a>';
+      const native = document.createElement('button');
+      native.type = 'submit';
+      form.append(link, native);
+      await link.updateComplete;
+      const submitters = captureSubmits(form);
+      pressKey(el, { key: 'Enter' });
+      await afterDispatch();
+      expect(submitters).toEqual([native]);
+    });
+
     it('does not submit when the default gh-button is disabled', async () => {
       const { el, form } = await mountInForm();
       const ghButton = new GhButton();

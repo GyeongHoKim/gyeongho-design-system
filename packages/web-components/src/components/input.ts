@@ -49,15 +49,14 @@ function defaultButton(form: HTMLFormElement): HTMLElement | null {
 }
 
 /**
- * An enabled `gh-button` with an `href` renders an anchor, not a submit
- * button, so it cannot be the default button.
+ * A `gh-button` in link mode (an enabled `href`, or a light-DOM `<a href>`)
+ * is a link, not a submit button, so it cannot be the default button.
  */
 function isLinkModeButton(element: HTMLElement): boolean {
   if (element.localName !== 'gh-button') {
     return false;
   }
-  const { href, disabled } = element as { href?: unknown; disabled?: unknown };
-  return typeof href === 'string' && href !== '' && disabled !== true;
+  return (element as { linkMode?: unknown }).linkMode === true;
 }
 
 /** `:disabled` also covers a button inside a disabled `<fieldset>`. */
