@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cleanup, mount, setSize, settle } from './fixture.js';
 
 describe('gh-button', () => {
   afterEach(cleanup);
@@ -391,6 +391,21 @@ describe('gh-button', () => {
       el.shadowRoot?.querySelector('slot')?.dispatchEvent(new Event('slotchange'));
       await el.updateComplete;
       expect(el.shadowRoot?.querySelector('button')).toBeNull();
+    });
+
+    it('follows a slotted anchor gaining or losing href after render', async () => {
+      const el = await mount(withAnchor('<a>Go</a>'));
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
+      // An attribute change does not reassign the slot, so no slotchange fires.
+      anchor.setAttribute('href', '/x/');
+      await settle(el);
+      expect(el.linkMode).toBe(true);
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+      anchor.removeAttribute('href');
+      await settle(el);
+      expect(el.linkMode).toBe(false);
+      expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
     });
 
     it('styles the slotted anchor from button tokens, with a focus ring', () => {

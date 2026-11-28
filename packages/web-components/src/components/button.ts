@@ -5,7 +5,7 @@ import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { slottedLink } from '../slotted-link.js';
+import { SlottedLinkController, slottedLink } from '../slotted-link.js';
 
 /** Host ARIA attributes copied verbatim onto the inner `<button>`/`<a>` (GHD-67). */
 const FORWARDED_ARIA = [
@@ -67,7 +67,8 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * `Button asChild`, it marks the anchor `aria-disabled="true"` and blocks
  * clicks, middle-clicks and Enter, but leaves it in the tab order so assistive
  * technology can still discover it. The anchor's own `aria-disabled` is
- * restored when the button is re-enabled.
+ * restored when the button is re-enabled. Blocking needs the upgraded
+ * component: before JavaScript runs, the anchor navigates like any link.
  */
 @customElement('gh-button')
 export class GhButton extends SketchyBase {
@@ -267,6 +268,8 @@ export class GhButton extends SketchyBase {
 
   constructor() {
     super();
+    // Re-render when the child anchor appears, disappears, or gains/loses `href`.
+    new SlottedLinkController(this);
     // Capture phase: runs before the slotted anchor's own listeners. Enter on a
     // link fires `click`, so this also blocks keyboard activation.
     this.addEventListener('click', this.blockDisabledLink, { capture: true });

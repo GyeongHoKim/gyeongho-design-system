@@ -86,7 +86,10 @@ Exactly three variants exist: `primary`, `danger`, `neutral` — there is no `se
   (anchors never nest, even with `href` set). A light-DOM link cannot be removed by `disabled`, so,
   like React `asChild`, a disabled button marks it `aria-disabled="true"` and cancels clicks,
   middle-clicks, and Enter until it is enabled again, but leaves it in the tab order so assistive
-  technology can still discover it. Put ARIA for a light-DOM link on the anchor itself.
+  technology can still discover it. That cancellation needs the component to have upgraded: before
+  JavaScript runs (or with JavaScript disabled) the anchor keeps its `href` and navigates normally,
+  so leave `href` off the anchor in the HTML if it must never be followable. Put ARIA for a
+  light-DOM link on the anchor itself.
 - `<gh-button>` has no role of its own; the inner `<button>`/`<a>` is the one control. ARIA set on
   the host is forwarded to it: `aria-label`, `aria-expanded`, `aria-pressed`, `aria-haspopup`, and
   `aria-current` as attributes, and `aria-controls`, `aria-describedby`, and `aria-labelledby` as
@@ -120,7 +123,7 @@ trailing punctuation.
       rows: [
         { name: 'variant', type: "'primary' | 'danger' | 'neutral'", default: "'primary'", description: 'Reflected attribute.' },
         { name: 'type', type: "'button' | 'submit' | 'reset'", default: "'button'", description: 'Drives form association (formAssociated = true).' },
-        { name: 'disabled', type: 'boolean', default: 'false', description: 'Reflected attribute. Wins over href — a disabled button never renders a link.' },
+        { name: 'disabled', type: 'boolean', default: 'false', description: 'Reflected attribute. Wins over href — a disabled button renders a <button>, not a shadow link. A light-DOM <a href> child stays a link: it gets aria-disabled="true" and its activation is cancelled once the component upgrades.' },
         { name: 'href', type: 'string', description: 'When set (and not disabled), renders a real <a href> instead of a <button>, keeping variant/focus styling.' },
         { name: 'target', type: 'string', description: 'Forwarded to the inner <a> when href is set.' },
         { name: 'rel', type: 'string', description: "Forwarded to the inner <a> when href is set (e.g. 'noopener noreferrer' with target='_blank')." },

@@ -6,7 +6,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { slottedLink } from '../slotted-link.js';
+import { SlottedLinkController, slottedLink } from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -35,7 +35,7 @@ export type CardTilt = 'none' | 'left' | 'right';
  * React's `Card asChild`) it is interactive by nature: it lifts and changes
  * stroke on hover, and lifts on keyboard focus. Any other element child (including
  * a `slot="title"` heading) turns link mode off: put the heading inside the
- * anchor.
+ * anchor. `label` becomes the anchor's `aria-label` unless it has its own.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -434,10 +434,22 @@ export class GhCard extends SketchyBase {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
+  /** The slotted anchor `label` was forwarded to, and the value forwarded. */
+  private labelledLink: { anchor: HTMLAnchorElement; label: string } | null = null;
+
   constructor() {
     super();
+    // Re-render when the child anchor appears, disappears, or gains/loses
+    // `href`, and when a title heading is added or removed (only the title slot
+    // changes then, so the default slot's `slotchange` never fires).
+    new SlottedLinkController(this);
     this.addEventListener('focusin', this.handleFocusIn);
     this.addEventListener('focusout', this.handleFocusOut);
+    // Keyboard input after a mouse focus makes :focus-visible match without a
+    // new focusin; re-read it so the paper ring follows (the anchor's own
+    // outline is suppressed in favour of the paper's).
+    this.addEventListener('keydown', this.refreshLinkFocusVisible);
+    this.addEventListener('keyup', this.refreshLinkFocusVisible);
   }
 
   /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
@@ -447,6 +459,13 @@ export class GhCard extends SketchyBase {
   }
 
   private readonly handleFocusIn = (event: FocusEvent): void => {
+    const anchor = this.slottedAnchor;
+    if (anchor && event.target === anchor) {
+      this.linkFocusVisible = matchesFocusVisible(anchor);
+    }
+  };
+
+  private readonly refreshLinkFocusVisible = (event: KeyboardEvent): void => {
     const anchor = this.slottedAnchor;
     if (anchor && event.target === anchor) {
       this.linkFocusVisible = matchesFocusVisible(anchor);
@@ -486,6 +505,36 @@ export class GhCard extends SketchyBase {
       this.internals.role = null;
       this.internals.ariaLabel = null;
     }
+    this.syncLinkLabel();
+  }
+
+  /**
+   * Forward `label` to a light-DOM link as its `aria-label`, like the shadow
+   * anchor of an `href` card. A consumer-authored `aria-label` wins and is never
+   * touched; the forwarded one is removed when `label` is cleared or the anchor
+   * stops being the card's link.
+   */
+  private syncLinkLabel(): void {
+    const anchor = this.slottedAnchor;
+    const previous = this.labelledLink;
+    if (previous && (previous.anchor !== anchor || !this.label)) {
+      if (previous.anchor.getAttribute('aria-label') === previous.label) {
+        previous.anchor.removeAttribute('aria-label');
+      }
+      this.labelledLink = null;
+    }
+    if (!anchor || !this.label) return;
+    if (this.labelledLink) {
+      if (anchor.getAttribute('aria-label') !== this.labelledLink.label) {
+        // The consumer replaced the forwarded label: it is theirs now.
+        this.labelledLink = null;
+        return;
+      }
+    } else if (anchor.hasAttribute('aria-label')) {
+      return;
+    }
+    anchor.setAttribute('aria-label', this.label);
+    this.labelledLink = { anchor, label: this.label };
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {

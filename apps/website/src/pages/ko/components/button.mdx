@@ -61,7 +61,7 @@ import { withBase } from '../../../lib/withBase';
 - 네이티브 `<button>` 키보드 동작(Space/Enter 활성화, 네이티브 탭 순서)은 무료로 제공돼요 — 구현에 커스텀 `onKeyDown`이나 `tabIndex`가 없어요.
 - 비활성화는 렌더 경로마다 **균일하지 않아요**: 네이티브 `<button disabled>` 경로는 요소를 탭 순서에서 완전히 제거하지만(브라우저의 네이티브 동작), `asChild` 경로는 `aria-disabled="true"`를 설정하고 클릭, 가운데 버튼 클릭, 키보드 Enter를 자식의 클릭 핸들러가 실행되기 전에 취소해요. 다만 보조 기술이 요소를 찾을 수 있도록 탭 순서에는 남아 있어요. 링크의 `href`는 그대로 남아 있으므로 컨텍스트 메뉴로 열거나, 드래그하거나, 크롤러가 따라갈 수는 있어요. 비활성화 상태에서 링크를 전혀 따라갈 수 없어야 한다면 자식에서 `href`를 제거하세요.
 - Web Components에서는 `disabled`가 항상 `href`보다 우선해요: 비활성화된 `<gh-button href>`는 이동 가능한 `<a>`가 아니라 비활성화된 `<button>`으로 렌더돼요. 활성화된 `<gh-button href>`는 내부 `<a>`에서 링크 역할을 받으므로(호스트에 `role="button"` 없음) 링크로 읽히고, 새 탭에서 열 수 있으며, Space가 아니라 Enter로 이동해요.
-- `<gh-button>`의 유일한 자식이 `<a href>`이면 그 라이트 DOM 앵커가 링크가 돼요. JavaScript가 실행되기 전부터 정적 HTML에 있고, 컴포넌트는 내부 `<button>`이나 `<a>`를 렌더하지 않아요(`href`를 함께 지정해도 앵커가 중첩되지 않아요). 라이트 DOM 링크는 `disabled`로 없앨 수 없으므로, 비활성화된 버튼은 React `asChild`처럼 앵커에 `aria-disabled="true"`를 지정하고 다시 활성화될 때까지 클릭, 가운데 버튼 클릭, Enter를 취소해요. 다만 보조 기술이 찾을 수 있도록 탭 순서에는 남겨 둬요. 라이트 DOM 링크의 ARIA는 앵커에 직접 지정하세요.
+- `<gh-button>`의 유일한 자식이 `<a href>`이면 그 라이트 DOM 앵커가 링크가 돼요. JavaScript가 실행되기 전부터 정적 HTML에 있고, 컴포넌트는 내부 `<button>`이나 `<a>`를 렌더하지 않아요(`href`를 함께 지정해도 앵커가 중첩되지 않아요). 라이트 DOM 링크는 `disabled`로 없앨 수 없으므로, 비활성화된 버튼은 React `asChild`처럼 앵커에 `aria-disabled="true"`를 지정하고 다시 활성화될 때까지 클릭, 가운데 버튼 클릭, Enter를 취소해요. 다만 보조 기술이 찾을 수 있도록 탭 순서에는 남겨 둬요. 이 취소는 컴포넌트가 업그레이드된 뒤에만 동작해요. JavaScript가 실행되기 전이나 JavaScript를 끈 환경에서는 앵커에 `href`가 그대로 있어 평소처럼 이동하므로, 절대 따라갈 수 없어야 한다면 HTML의 앵커에서 `href`를 빼세요. 라이트 DOM 링크의 ARIA는 앵커에 직접 지정하세요.
 - `<gh-button>` 자체에는 역할이 없고, 내부 `<button>`/`<a>`가 유일한 컨트롤이에요. 호스트에 지정한 ARIA는 이 컨트롤로 전달돼요. `aria-label`, `aria-expanded`, `aria-pressed`, `aria-haspopup`, `aria-current`는 속성으로, `aria-controls`, `aria-describedby`, `aria-labelledby`는 요소 참조로 전달해요(ARIA 요소 반영을 지원하는 브라우저). 그 밖의 호스트 ARIA는 노출되지 않아요.
 - 모든 컴포넌트에 공통으로 적용되는 키보드 및 ARIA 관례는 <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
@@ -90,7 +90,7 @@ import { withBase } from '../../../lib/withBase';
       rows: [
         { name: 'variant', type: "'primary' | 'danger' | 'neutral'", default: "'primary'", description: 'reflected 속성.' },
         { name: 'type', type: "'button' | 'submit' | 'reset'", default: "'button'", description: '폼 연결을 구동해요(formAssociated = true).' },
-        { name: 'disabled', type: 'boolean', default: 'false', description: 'reflected 속성. href보다 우선해요 — 비활성화된 버튼은 링크로 렌더되지 않아요.' },
+        { name: 'disabled', type: 'boolean', default: 'false', description: 'reflected 속성. href보다 우선해요 — 비활성화된 버튼은 shadow 링크가 아니라 <button>으로 렌더돼요. 라이트 DOM <a href> 자식은 링크로 남고, aria-disabled="true"가 지정되며 컴포넌트가 업그레이드된 뒤 활성화가 취소돼요.' },
         { name: 'href', type: 'string', description: '지정하면(비활성화가 아닐 때) <button> 대신 실제 <a href>로 렌더하고, 변형·포커스 스타일은 그대로 유지해요.' },
         { name: 'target', type: 'string', description: 'href가 있을 때 내부 <a>로 전달돼요.' },
         { name: 'rel', type: 'string', description: "href가 있을 때 내부 <a>로 전달돼요(예: target='_blank'와 함께 'noopener noreferrer')." },

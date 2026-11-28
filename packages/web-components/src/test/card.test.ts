@@ -1,7 +1,7 @@
 import type { CSSResultGroup, CSSResultOrNative } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhCard } from '../components/card.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cleanup, mount, setSize, settle } from './fixture.js';
 
 /** Flatten a (recursively nested) Lit styles group into its leaf sheets. */
 function flattenStyles(group: CSSResultGroup): CSSResultOrNative[] {
@@ -313,6 +313,93 @@ describe('gh-card', () => {
       anchor.blur();
       await el.updateComplete;
       expect(content?.classList.contains('focus-visible')).toBe(false);
+    });
+
+    it('shows the ring when keyboard input follows a mouse focus, without a new focusin', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const content = el.shadowRoot?.querySelector('div.content');
+      // Mouse focus: the browser does not match :focus-visible.
+      let focusVisible = false;
+      const matches = anchor.matches.bind(anchor);
+      Object.defineProperty(anchor, 'matches', {
+        value: (selector: string): boolean =>
+          selector === ':focus-visible' ? focusVisible : matches(selector),
+      });
+      anchor.focus();
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(false);
+      // A key press switches the modality to keyboard while focus stays put.
+      focusVisible = true;
+      anchor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('forwards label to the slotted anchor and removes it when cleared', async () => {
+      const el = withAnchor();
+      el.label = 'Read token documentation';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Read token documentation');
+      el.label = 'Tokens';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it("keeps the consumer's own aria-label on the slotted anchor", async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/x/" aria-label="Own name">Body</a>';
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Own name');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Own name');
+    });
+
+    it('removes the forwarded label when the anchor stops being the link', async () => {
+      const el = withAnchor();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.append(document.createElement('p'));
+      await settle(el);
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('leaves link mode when a title heading is added, and re-enters it when removed', async () => {
+      const el = await mount(withAnchor());
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(true);
+      const title = document.createElement('h3');
+      title.slot = 'title';
+      title.textContent = 'Title';
+      el.prepend(title);
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(false);
+      title.remove();
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(true);
+    });
+
+    it('follows the slotted anchor gaining or losing href after render', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a>Body</a>';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(false);
+      anchor.setAttribute('href', '/x/');
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(true);
+      anchor.removeAttribute('href');
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(false);
     });
   });
 
