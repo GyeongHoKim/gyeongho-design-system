@@ -70,6 +70,7 @@ export function Card({
     inset: theme.borderWidths.default,
     roughness: theme.sketch.roughness,
     bowing: theme.sketch.bowing,
+    radius: theme.borderRadii.md,
     elevation: elevated ? theme.spacing.xs : undefined,
   });
   const [linedHeight, setLinedHeight] = useState(0);

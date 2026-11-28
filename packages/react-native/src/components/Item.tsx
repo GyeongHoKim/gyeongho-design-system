@@ -53,6 +53,7 @@ export function Item({
     inset: theme.borderWidths.default,
     roughness: theme.itemSketch.roughness,
     bowing: theme.itemSketch.bowing,
+    radius: theme.borderRadii.item,
   });
 
   let backgroundColor: 'itemBgSelected' | 'itemBgHover' | 'transparent';

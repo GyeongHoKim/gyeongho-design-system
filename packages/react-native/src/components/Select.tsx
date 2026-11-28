@@ -66,6 +66,7 @@ export function Select({
     inset: theme.borderWidths.default,
     roughness: theme.selectSketch.roughness,
     bowing: theme.selectSketch.bowing,
+    radius: theme.borderRadii.sm,
   });
 
   const {
@@ -76,6 +77,7 @@ export function Select({
     inset: theme.borderWidths.default,
     roughness: theme.selectSketch.roughness,
     bowing: theme.selectSketch.bowing,
+    radius: theme.borderRadii.md,
     elevation: theme.selectSketch.elevation,
   });
 
