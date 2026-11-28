@@ -297,6 +297,19 @@ code {
   color: var(--sys-color-text-secondary);
 }
 
+/* Wide tables scroll inside their own box so a narrow viewport never scrolls
+ * the whole page sideways (GHD-69). Applied by the TableScroll component and,
+ * for Markdown tables in MDX, by the rehypeTableScroll plugin. */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: var(--sys-border-width-thick) solid var(--sys-color-border-focus);
+  outline-offset: var(--sys-border-width-thick);
+}
+
 .token-table {
   width: 100%;
   border-collapse: collapse;
@@ -513,8 +526,17 @@ code {
   grid-row: span 2;
 }
 
-.playground-output pre {
+.playground-snippet {
+  overflow-x: auto;
+}
+
+.playground-snippet pre {
   margin: 0;
+}
+
+.playground-snippet:focus-visible {
+  outline: var(--sys-border-width-thick) solid var(--sys-color-border-focus);
+  outline-offset: var(--sys-border-width-thick);
 }
 
 /* ---- Prose (MDX content pages) -------------------------------------- */
@@ -546,6 +568,13 @@ code {
 
 .prose li {
   margin-bottom: var(--sys-spacing-xs);
+}
+
+/* A long inline token (e.g. `accessibilityRole="adjustable"`) has no break
+ * opportunity, so on a phone it would push the page sideways (GHD-69). */
+.prose p code,
+.prose li code {
+  overflow-wrap: anywhere;
 }
 
 .prose pre {

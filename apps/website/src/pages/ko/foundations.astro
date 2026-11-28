@@ -1,4 +1,5 @@
 ---
+import TableScroll from '../../components/TableScroll.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { foundations } from '../../lib/tokens';
 import { withBase } from '../../lib/withBase';
@@ -69,36 +70,38 @@ const zIndexNotes: Record<string, string> = {
       모바일 스타일이 기본이고 더 큰 중단점이 위에 쌓여요. 그리드 열 수와 컨테이너 최대 너비는 함께
       조정돼요 — 뷰포트가 커질수록 더 많은 열과 더 넓은 컨테이너가 적용돼요.
     </p>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">중단점</th>
-          <th scope="col"><code>sys.breakpoint.*</code></th>
-          <th scope="col">열 수</th>
-          <th scope="col">컨테이너 최대 너비</th>
-          <th scope="col">거터</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          breakpoint.map((bp) => {
-            const key = bp.path.replace('sys.breakpoint.', '');
-            const columns = gridColumnsByKey.get(key);
-            const maxWidth = containerMaxWidthByKey.get(key);
-            const gutter = gridGutterByKey.get(key);
-            return (
-              <tr>
-                <td>{key}</td>
-                <td><code set:text={bp.value} /></td>
-                <td>{columns ? columns.value : '—'}</td>
-                <td>{maxWidth ? <code set:text={maxWidth.value} /> : <em>유동 (100%)</em>}</td>
-                <td>{gutter ? <code set:text={gutter.value} /> : '—'}</td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
+    <TableScroll label="레이아웃 및 그리드">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">중단점</th>
+            <th scope="col"><code>sys.breakpoint.*</code></th>
+            <th scope="col">열 수</th>
+            <th scope="col">컨테이너 최대 너비</th>
+            <th scope="col">거터</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            breakpoint.map((bp) => {
+              const key = bp.path.replace('sys.breakpoint.', '');
+              const columns = gridColumnsByKey.get(key);
+              const maxWidth = containerMaxWidthByKey.get(key);
+              const gutter = gridGutterByKey.get(key);
+              return (
+                <tr>
+                  <td>{key}</td>
+                  <td><code set:text={bp.value} /></td>
+                  <td>{columns ? columns.value : '—'}</td>
+                  <td>{maxWidth ? <code set:text={maxWidth.value} /> : <em>유동 (100%)</em>}</td>
+                  <td>{gutter ? <code set:text={gutter.value} /> : '—'}</td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       <strong>Stack/Grid 레이아웃 기본 요소:</strong> 세 플랫폼 패키지 중 어디에도 전용
       <code>Stack</code>/<code>Grid</code> 컴포넌트가 아직 없어요. 출시 전까지(향후 컴포넌트 마일스톤에
@@ -121,36 +124,38 @@ const zIndexNotes: Record<string, string> = {
   <section class="section">
     <h2>모션 <code>sys.animation.duration.*</code> <code>sys.animation.easing.*</code></h2>
     <p>이름이 지정된 전환 패턴과 각각을 뒷받침하는 지속 시간/이징 쌍:</p>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">패턴</th>
-          <th scope="col">지속 시간</th>
-          <th scope="col">이징</th>
-          <th scope="col">사용 시기</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>진입</td>
-          <td><code set:text={durationByKey.get('normal')?.value} /></td>
-          <td><code>sys.animation.easing.enter</code></td>
-          <td>엘리먼트가 나타날 때 — 모달 열기, 드롭다운 열기, 토스트 등장. 감속하며 제자리에 들어와서 도착이 갑작스럽지 않고 반응적으로 느껴져요.</td>
-        </tr>
-        <tr>
-          <td>퇴장</td>
-          <td><code set:text={durationByKey.get('fast')?.value} /></td>
-          <td><code>sys.animation.easing.exit</code></td>
-          <td>엘리먼트가 사라질 때 — 모달 닫기, 드롭다운 닫기, 토스트 퇴장. 진입보다 빠르고 가속하며 사라져서 다음 동작을 결코 차단하지 않아요.</td>
-        </tr>
-        <tr>
-          <td>강조</td>
-          <td><code set:text={durationByKey.get('slow')?.value} /></td>
-          <td><code>sys.animation.easing.emphasized</code></td>
-          <td>나타나거나 사라지지 않고 주의를 끌 때 — 검증 에러 넛지, 펄스. 정확한 지속 시간은 제품 판단 사항이에요.</td>
-        </tr>
-      </tbody>
-    </table>
+    <TableScroll label="모션">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">패턴</th>
+            <th scope="col">지속 시간</th>
+            <th scope="col">이징</th>
+            <th scope="col">사용 시기</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>진입</td>
+            <td><code set:text={durationByKey.get('normal')?.value} /></td>
+            <td><code>sys.animation.easing.enter</code></td>
+            <td>엘리먼트가 나타날 때 — 모달 열기, 드롭다운 열기, 토스트 등장. 감속하며 제자리에 들어와서 도착이 갑작스럽지 않고 반응적으로 느껴져요.</td>
+          </tr>
+          <tr>
+            <td>퇴장</td>
+            <td><code set:text={durationByKey.get('fast')?.value} /></td>
+            <td><code>sys.animation.easing.exit</code></td>
+            <td>엘리먼트가 사라질 때 — 모달 닫기, 드롭다운 닫기, 토스트 퇴장. 진입보다 빠르고 가속하며 사라져서 다음 동작을 결코 차단하지 않아요.</td>
+          </tr>
+          <tr>
+            <td>강조</td>
+            <td><code set:text={durationByKey.get('slow')?.value} /></td>
+            <td><code>sys.animation.easing.emphasized</code></td>
+            <td>나타나거나 사라지지 않고 주의를 끌 때 — 검증 에러 넛지, 펄스. 정확한 지속 시간은 제품 판단 사항이에요.</td>
+          </tr>
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       <strong>원시 값</strong> — <code>sys.animation.duration.*</code>: <code set:text={durationSummary} />.
       <code>sys.animation.easing.*</code>: <code set:text={easingSummary} />.
@@ -174,29 +179,31 @@ const zIndexNotes: Record<string, string> = {
 
   <section class="section">
     <h2>Z-index / 레이어링 <code>sys.zIndex.*</code></h2>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">레이어</th>
-          <th scope="col">값</th>
-          <th scope="col">사용 시기</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          zIndex.map((token) => {
-            const key = token.path.replace('sys.zIndex.', '');
-            return (
-              <tr>
-                <td><code set:text={key} /></td>
-                <td><code set:text={token.value} /></td>
-                <td>{zIndexNotes[key]}</td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
+    <TableScroll label="Z-index / 레이어링">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">레이어</th>
+            <th scope="col">값</th>
+            <th scope="col">사용 시기</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            zIndex.map((token) => {
+              const key = token.path.replace('sys.zIndex.', '');
+              return (
+                <tr>
+                  <td><code set:text={key} /></td>
+                  <td><code set:text={token.value} /></td>
+                  <td>{zIndexNotes[key]}</td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       실제 예: 이 사이트의 <code>.site-header</code>는 <code>position: sticky</code>이므로,
       하드코딩된 숫자 대신 <code>var(--sys-zIndex-sticky)</code>를 사용해요.

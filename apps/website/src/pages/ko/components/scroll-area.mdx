@@ -93,6 +93,36 @@ N/A — ScrollArea는 고정된 콘텐츠 모델이 없어요. 안에 넣는 자
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { ScrollArea } from '@ghds/react/scroll-area';
+
+<ScrollArea orientation="vertical" style={{ maxHeight: 200, maxWidth: 360 }}>
+  {/* 긴 콘텐츠 */}
+</ScrollArea>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/scroll-area';
+</script>
+<gh-scroll-area orientation="vertical" style="max-height: 200px; max-width: 360px;">
+  <!-- 긴 콘텐츠 -->
+</gh-scroll-area>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { ScrollArea } from '@ghds/react-native/scroll-area';
+
+<ScrollArea orientation="vertical" style={{ maxHeight: 200 }}>
+  {/* 긴 콘텐츠 */}
+</ScrollArea>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼요 — 어느 쪽이든 스크롤하면 토큰으로 테마된 스크롤바가 나타나고, 헤더에서 다크 모드를 토글하면 둘이 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요. (React Native에서는 네이티브 스크롤바를 테마할 수 없어서 플랫폼 스크롤 인디케이터가 그대로 유지돼요.)
@@ -107,12 +137,3 @@ React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼�
     <ScrollAreaDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { ScrollArea } from '@ghds/react-native/scroll-area';
-
-<ScrollArea orientation="vertical" style={{ maxHeight: 200 }}>
-  {/* long content */}
-</ScrollArea>;
-```

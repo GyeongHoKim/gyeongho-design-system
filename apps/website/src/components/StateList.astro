@@ -1,4 +1,8 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
+import TableScroll from './TableScroll.astro';
+
 /**
  * Renders a component's variant/state matrix as an explicit table, including
  * states the component does NOT implement — an absent state renders as a
@@ -12,29 +16,35 @@ interface StateRow {
 }
 
 interface Props {
+  /** Accessible name of the scroll region; defaults to a localized generic name. */
+  label?: string;
   states: StateRow[];
 }
 
-const { states } = Astro.props;
+const { states, label } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
+const regionLabel = label ?? UI[locale].stateTableLabel;
 ---
 
-<table class="token-table">
-  <thead>
-    <tr>
-      <th scope="col">State</th>
-      <th scope="col">Status</th>
-      <th scope="col">Notes</th>
-    </tr>
-  </thead>
-  <tbody>
-    {
-      states.map((state) => (
-        <tr>
-          <td>{state.name}</td>
-          <td>{state.present ? 'Implemented' : 'Not implemented'}</td>
-          <td>{state.note ?? '—'}</td>
-        </tr>
-      ))
-    }
-  </tbody>
-</table>
+<TableScroll label={regionLabel}>
+  <table class="token-table">
+    <thead>
+      <tr>
+        <th scope="col">State</th>
+        <th scope="col">Status</th>
+        <th scope="col">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        states.map((state) => (
+          <tr>
+            <td>{state.name}</td>
+            <td>{state.present ? 'Implemented' : 'Not implemented'}</td>
+            <td>{state.note ?? '—'}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</TableScroll>

@@ -104,6 +104,47 @@ import { withBase } from '../../../lib/withBase';
 
 하위 컴포넌트 — `ItemMedia`, `ItemContent`, `ItemTitle`, `ItemDescription`, `ItemActions` — 는 각각 표준 `HTMLAttributes<HTMLDivElement>`를 받고 스타일이 지정된 `<div>`를 렌더해요.
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Item, ItemContent, ItemTitle, ItemDescription, ItemActions } from '@ghds/react/item';
+import { Badge } from '@ghds/react/badge';
+
+<Item variant="outline">
+  <ItemContent>
+    <ItemTitle>GyeongHo Kim</ItemTitle>
+    <ItemDescription>Maintainer · 3 open PRs</ItemDescription>
+  </ItemContent>
+  <ItemActions>
+    <Badge variant="success">Online</Badge>
+  </ItemActions>
+</Item>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/item';
+</script>
+<gh-item variant="outline">
+  <span slot="title">GyeongHo Kim</span>
+  <span slot="description">Maintainer · 3 open PRs</span>
+</gh-item>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Item, ItemContent, ItemTitle, ItemDescription } from '@ghds/react-native/item';
+
+<Item variant="outline" onPress={() => {}} accessibilityLabel="GyeongHo Kim">
+  <ItemContent>
+    <ItemTitle>GyeongHo Kim</ItemTitle>
+    <ItemDescription>Maintainer · 3 open PRs</ItemDescription>
+  </ItemContent>
+</Item>;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -118,15 +159,3 @@ import { withBase } from '../../../lib/withBase';
     <ItemDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Item, ItemContent, ItemTitle, ItemDescription } from '@ghds/react-native/item';
-
-<Item variant="outline" onPress={() => {}} accessibilityLabel="GyeongHo Kim">
-  <ItemContent>
-    <ItemTitle>GyeongHo Kim</ItemTitle>
-    <ItemDescription>Maintainer · 3 open PRs</ItemDescription>
-  </ItemContent>
-</Item>;
-```

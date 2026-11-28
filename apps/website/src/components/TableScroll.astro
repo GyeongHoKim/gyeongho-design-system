@@ -1,0 +1,19 @@
+---
+/**
+ * Horizontal scroll container for a wide table (GHD-69). On a narrow viewport
+ * the table scrolls inside this box instead of pushing the whole page sideways.
+ * `tabindex="0"` lets keyboard users focus the box and scroll it with the
+ * arrow keys. Because it is a tab stop it is also a named `role="region"`
+ * (the WAI scrollable-region pattern), so a screen reader announces what
+ * received focus. Markdown tables in MDX get the same wrapper from the
+ * `rehypeTableScroll` plugin (src/lib/rehypeTableScroll.ts).
+ */
+interface Props {
+  /** Accessible name of the scroll region, usually the section heading. */
+  label: string;
+}
+
+const { label } = Astro.props;
+---
+
+<div class="table-scroll" tabindex="0" role="region" aria-label={label}><slot /></div>

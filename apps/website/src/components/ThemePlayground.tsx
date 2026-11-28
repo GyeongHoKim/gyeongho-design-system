@@ -8,7 +8,7 @@ import { darkTokens, tokens } from '@ghds/tokens';
 // package ships. We parse its `:root` (light) and `[data-theme="dark"]` blocks
 // out of it (see THEME_BASE) to pin the preview to a chosen theme.
 import tokensCss from '@ghds/tokens/css?raw';
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 /**
  * Interactive theming playground.
@@ -183,6 +183,7 @@ export default function ThemePlayground(): React.JSX.Element {
     changedFor(overrides.dark, 'dark').length > 0;
 
   const [copied, setCopied] = useState(false);
+  const outputLabelId = useId();
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(snippet);
@@ -273,16 +274,23 @@ export default function ThemePlayground(): React.JSX.Element {
 
       <div className="playground-output">
         <div className="playground-output-head">
-          <span className="demo-label" style={{ margin: 0 }}>
+          <span id={outputLabelId} className="demo-label" style={{ margin: 0 }}>
             Your override — paste into your global stylesheet
           </span>
           <Button variant="neutral" onClick={copy} disabled={!hasAnyChange}>
             {copied ? 'Copied!' : 'Copy CSS'}
           </Button>
         </div>
-        <pre>
-          <code>{snippet}</code>
-        </pre>
+        {/* The snippet scrolls sideways on a phone, so its scroll box is a tab
+            stop for keyboard users (Safari does not focus scroll containers by
+            itself) and a named region so focus is announced, like the
+            .table-scroll wrappers. */}
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be focusable to be keyboard-scrollable */}
+        <section className="playground-snippet" tabIndex={0} aria-labelledby={outputLabelId}>
+          <pre>
+            <code>{snippet}</code>
+          </pre>
+        </section>
       </div>
     </div>
   );

@@ -100,6 +100,47 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/react/resizable';
+
+<div style={{ width: 480, height: 240 }}>
+  <ResizablePanelGroup direction="horizontal">
+    <ResizablePanel defaultSize={50}>One</ResizablePanel>
+    <ResizableHandle withHandle />
+    <ResizablePanel defaultSize={50}>Two</ResizablePanel>
+  </ResizablePanelGroup>
+</div>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/resizable-group';
+  import '@ghds/web-components/resizable-panel';
+  import '@ghds/web-components/resizable-handle';
+</script>
+<gh-resizable-group direction="horizontal">
+  <gh-resizable-panel default-size="50">One</gh-resizable-panel>
+  <gh-resizable-handle with-handle></gh-resizable-handle>
+  <gh-resizable-panel default-size="50">Two</gh-resizable-panel>
+</gh-resizable-group>
+```
+
+```tsx
+// React Native — @ghds/react-native
+// 터치 드래그만 지원해요 — React Native에서는 화살표 키로 크기를 조절할 수 없어요.
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/react-native/resizable';
+
+<ResizablePanelGroup direction="horizontal" style={{ height: 240 }}>
+  <ResizablePanel defaultSize={50}>{/* 첫 번째 */}</ResizablePanel>
+  <ResizableHandle withHandle />
+  <ResizablePanel defaultSize={50}>{/* 두 번째 */}</ResizablePanel>
+</ResizablePanelGroup>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼요 — 어느 쪽 구분선이든 드래그하거나, 포커스한 뒤 화살표 키로 크기를 조정하고, 헤더에서 다크 모드를 토글하면 둘이 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요. (React Native에서 핸들은 터치 드래그 전용이에요 — 화살표 키 리사이즈가 없어요.)
@@ -114,14 +155,3 @@ React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼�
     <ResizableDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/react-native/resizable';
-
-<ResizablePanelGroup direction="horizontal" style={{ height: 240 }}>
-  <ResizablePanel defaultSize={50}>{/* one */}</ResizablePanel>
-  <ResizableHandle withHandle />
-  <ResizablePanel defaultSize={50}>{/* two */}</ResizablePanel>
-</ResizablePanelGroup>;
-```

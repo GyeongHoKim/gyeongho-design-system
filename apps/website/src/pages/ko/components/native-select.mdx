@@ -103,6 +103,56 @@ import { withBase } from '../../../lib/withBase';
 
 > React Native에서 `NativeSelect`는 **선택적 peer 의존성**인 `@react-native-picker/picker`를 감싸요 — 앱에 `pnpm add @react-native-picker/picker`로 설치하세요.
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { NativeSelect } from '@ghds/react/native-select';
+
+// <option> 자식, onChange, error 문자열을 써요
+<NativeSelect label="Fruit" error="Please choose a fruit." onChange={(e) => setValue(e.target.value)}>
+  <option value="">Select a fruit…</option>
+  <option value="apple">Apple</option>
+  <option value="banana">Banana</option>
+  <option value="cherry">Cherry</option>
+</NativeSelect>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/native-select';
+</script>
+<!-- 실제 <select>를 슬롯에 넣어요. 오류 문자열 대신 `invalid`(불리언)를 써요 -->
+<gh-native-select label="Fruit" invalid>
+  <select>
+    <option value="">Select a fruit…</option>
+    <option value="apple">Apple</option>
+    <option value="banana">Banana</option>
+    <option value="cherry">Cherry</option>
+  </select>
+</gh-native-select>
+```
+
+```tsx
+// React Native — @ghds/react-native — picker 피어 의존성이 필요해요:
+//   pnpm add @react-native-picker/picker
+import { NativeSelect } from '@ghds/react-native/native-select';
+
+// items[]와 selectedValue/onValueChange로 데이터를 넘겨요(<option> 자식은 없어요)
+<NativeSelect
+  label="Fruit"
+  placeholder="Select a fruit…"
+  selectedValue={value}
+  onValueChange={setValue}
+  items={[
+    { label: 'Apple', value: 'apple' },
+    { label: 'Banana', value: 'banana' },
+    { label: 'Cherry', value: 'cherry' },
+  ]}
+/>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼요 — 둘 중 하나를 열면 네이티브 OS 피커가 나오고, 헤더에서 다크 모드를 토글하면 둘이 동일하게 반응해요. React는 메시지를 `error` 문자열로 노출하고, Web Components는 불리언 `invalid` 상태로 노출해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요 — 그리고 `<option>` 자식이 아니라 **데이터 기반**(`items` 배열)이에요.
@@ -117,21 +167,3 @@ React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼�
     <NativeSelectDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native — requires the picker peer dependency:
-//   pnpm add @react-native-picker/picker
-import { NativeSelect } from '@ghds/react-native/native-select';
-
-<NativeSelect
-  label="Fruit"
-  placeholder="Select a fruit…"
-  selectedValue={value}
-  onValueChange={setValue}
-  items={[
-    { label: 'Apple', value: 'apple' },
-    { label: 'Banana', value: 'banana' },
-    { label: 'Cherry', value: 'cherry' },
-  ]}
-/>;
-```

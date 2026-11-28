@@ -112,6 +112,10 @@ import { Alert } from '@ghds/react/alert';
   import '@ghds/web-components/alert';
 </script>
 <gh-alert variant="danger" heading="Error" dismissible>Something went wrong.</gh-alert>
+<script>
+  // gh-alert only emits `dismiss`: removing the alert is up to you
+  document.querySelector('gh-alert').addEventListener('dismiss', (e) => e.currentTarget.remove());
+</script>
 ```
 
 ```tsx
