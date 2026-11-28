@@ -254,4 +254,90 @@ describe('gh-button', () => {
       expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
     });
   });
+
+  describe('as a light-DOM link (slotted <a href>, GHD-71)', () => {
+    const withAnchor = (markup = '<a href="/getting-started/">Get Started</a>'): GhButton => {
+      const el = new GhButton();
+      el.innerHTML = markup;
+      return el;
+    };
+
+    it('uses the slotted anchor as the only control, rendering no shadow <button> or <a>', async () => {
+      const el = await mount(withAnchor());
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      const anchor = el.querySelector('a');
+      expect(anchor?.getAttribute('href')).toBe('/getting-started/');
+      // The anchor stays in light DOM, slotted into the label.
+      expect(anchor?.assignedSlot).toBe(el.shadowRoot?.querySelector('.label slot'));
+    });
+
+    it('never nests a shadow anchor around the slotted one, even when href is set', async () => {
+      const el = withAnchor();
+      el.href = '/elsewhere/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+    });
+
+    it('treats an anchor without href as plain label content', async () => {
+      const el = await mount(withAnchor('<a>Not a link</a>'));
+      expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
+    });
+
+    it('switches to link mode when an anchor is slotted after the first render', async () => {
+      const el = await mount(new GhButton());
+      expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
+      el.innerHTML = '<a href="/x/">Go</a>';
+      el.shadowRoot?.querySelector('slot')?.dispatchEvent(new Event('slotchange'));
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('button')).toBeNull();
+    });
+
+    it('styles the slotted anchor from button tokens, with a focus ring', () => {
+      const css = ([GhButton.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(/::slotted\(a\)[^{]*{[^}]*var\(--comp-button-padding-vertical\)/);
+      expect(css).toMatch(/::slotted\(a:focus-visible\)[^{]*{[^}]*var\(--comp-button-focus-ring\)/);
+    });
+
+    it('makes a disabled link inert and restores it when re-enabled', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.disabled = true;
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-disabled')).toBe('true');
+      expect(anchor.tabIndex).toBe(-1);
+      const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+      anchor.dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(true);
+
+      el.disabled = false;
+      await el.updateComplete;
+      expect(anchor.hasAttribute('aria-disabled')).toBe(false);
+      expect(anchor.hasAttribute('tabindex')).toBe(false);
+      const enabledClick = new MouseEvent('click', { bubbles: true, cancelable: true });
+      anchor.addEventListener('click', (e) => e.preventDefault(), { once: true });
+      let reached = false;
+      el.addEventListener('click', () => {
+        reached = true;
+      });
+      anchor.dispatchEvent(enabledClick);
+      expect(reached).toBe(true);
+    });
+
+    it('forwards click() to the slotted anchor', async () => {
+      const el = await mount(withAnchor('<a href="#target">Go</a>'));
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      let clicked: EventTarget | null = null;
+      anchor.addEventListener('click', (event) => {
+        clicked = event.target;
+        event.preventDefault();
+      });
+      el.click();
+      expect(clicked).toBe(anchor);
+    });
+  });
 });

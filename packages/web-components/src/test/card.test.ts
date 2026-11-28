@@ -216,6 +216,75 @@ describe('gh-card', () => {
     });
   });
 
+  describe('light-DOM link (slotted <a href>, GHD-71)', () => {
+    const withAnchor = (): GhCard => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/docs/tokens/"><h3>Tokens</h3><p>Body</p></a>';
+      return el;
+    };
+
+    it('keeps a div surface and slots the consumer anchor, with no shadow anchor', async () => {
+      const el = await mount(withAnchor());
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      const content = el.shadowRoot?.querySelector('div.content');
+      expect(content?.classList.contains('link')).toBe(true);
+      expect(el.querySelector('a')?.getAttribute('href')).toBe('/docs/tokens/');
+    });
+
+    it('never nests a shadow anchor around the slotted one, even when href is set', async () => {
+      const el = withAnchor();
+      el.href = '/elsewhere/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+    });
+
+    it('does not treat a card with other content as a link card', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<p>Text with <a href="/x">an inline link</a></p>';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
+    it('forwards focus() and click() to the slotted anchor', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.focus();
+      expect(document.activeElement).toBe(anchor);
+      let clicked: EventTarget | null = null;
+      anchor.addEventListener('click', (event) => {
+        clicked = event.target;
+        event.preventDefault();
+      });
+      el.click();
+      expect(clicked).toBe(anchor);
+    });
+
+    it('moves the surface padding onto the anchor so the whole card is clickable', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(/\.content\.link\s*{[^}]*padding: 0/);
+      expect(css).toMatch(/::slotted\(a\)\s*{[^}]*display: block/);
+      expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*var\(--comp-card-focus-ring\)/);
+      expect(css).toMatch(
+        /:host\(:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
+      );
+    });
+
+    it('shows the focus ring on the paper while the anchor has keyboard focus', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.focus();
+      await el.updateComplete;
+      const content = el.shadowRoot?.querySelector('div.content');
+      expect(content?.classList.contains('focus-visible')).toBe(true);
+      anchor.blur();
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(false);
+    });
+  });
+
   describe('paper variants', () => {
     const cssText = (): string =>
       flattenStyles(GhCard.styles)

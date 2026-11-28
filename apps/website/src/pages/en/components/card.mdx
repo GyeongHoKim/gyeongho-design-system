@@ -172,6 +172,23 @@ wrapper element.
 </gh-card>
 ```
 
+`href` renders the anchor inside the shadow root, so it exists only after the element upgrades in
+the browser. When the link must be in the static HTML before JavaScript runs (crawlers, no-JS
+visitors), wrap the card content in a light-DOM `<a href>` instead. When the anchor is the card's
+only child, the card keeps the same hover, lift and focus ring, moves its padding onto the anchor
+so the whole card is clickable, and renders no shadow anchor (anchors never nest, even with
+`href`). Headings inside the anchor are not slotted headings, so style them yourself.
+
+```html
+<!-- Web Components — light-DOM link -->
+<gh-card variant="sticky" tone="info">
+  <a href="/docs/tokens">
+    <h3>Tokens</h3>
+    <p>Design values for every platform.</p>
+  </a>
+</gh-card>
+```
+
 Don't put buttons, inputs or other links inside a link card: interactive elements can't be nested
 inside a link. The card's text content becomes the link's accessible name, so keep it short.
 

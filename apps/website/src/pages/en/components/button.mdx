@@ -81,6 +81,11 @@ Exactly three variants exist: `primary`, `danger`, `neutral` — there is no `se
   disabled `<button>`, never a navigable `<a>`. An enabled `<gh-button href>` takes its link role
   from the inner `<a>` (no host `role="button"`), so it is announced as a link, can be opened in a
   new tab, and is followed with Enter (not Space).
+- When a `<gh-button>`'s only child is an `<a href>`, that light-DOM anchor is the link: it is in
+  the static HTML before JavaScript runs, and the component renders no inner `<button>` or `<a>`
+  (anchors never nest, even with `href` set). A light-DOM link cannot be removed by `disabled`, so
+  a disabled button marks it `aria-disabled="true"`, takes it out of the tab order and blocks
+  activation until it is enabled again.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a> for the general keyboard
   and ARIA conventions shared across all components.
 
@@ -161,6 +166,11 @@ import { Button } from '@ghds/react/button';
 <gh-button variant="neutral" href="https://example.com/" target="_blank" rel="noopener noreferrer">
   External
 </gh-button>
+
+<!-- As a light-DOM link — the <a href> is in the static HTML before any JS runs
+     (crawlers, no-JS visitors). gh-button styles the slotted anchor; put
+     target / rel / aria-label on the anchor itself. -->
+<gh-button variant="primary"><a href="/getting-started/">Get Started →</a></gh-button>
 ```
 
 ```tsx

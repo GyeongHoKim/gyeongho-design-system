@@ -232,25 +232,26 @@ code {
   gap: var(--sys-spacing-md);
 }
 
-/* Home page cards use <gh-card elevated> (Lit). The <a> wrapper just needs
- * to remove link styling and let the card fill the grid cell. */
+/* Home page cards are <gh-card class="card-link" elevated> wrapping a light-DOM
+ * <a href> (GHD-71), so the link is in the static HTML. gh-card styles the
+ * anchor (padding, hover, focus ring); the heading inside the anchor is not a
+ * slotted heading, so it takes the title typography here. */
 .card-link {
-  display: block;
-  text-decoration: none;
-  color: inherit;
-}
-
-.card-link gh-card {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.card-link gh-card h3 {
-  margin-bottom: var(--sys-spacing-xs);
+.card-link h3 {
+  margin: 0 0 var(--sys-spacing-xs);
+  font-family: var(--sys-typography-title-fontFamily);
+  font-size: var(--sys-typography-title-fontSize);
+  font-weight: var(--sys-typography-title-fontWeight);
+  line-height: var(--sys-typography-title-lineHeight);
+  color: var(--sys-color-text-primary);
 }
 
-.card-link gh-card p {
+.card-link p {
   margin: 0;
   color: var(--sys-color-text-secondary);
   font-size: var(--sys-typography-label-fontSize);

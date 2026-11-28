@@ -2,9 +2,11 @@ import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type TemplateResult } from 'lit';
-import { customElement, property } from 'lit/decorators.js';
+import { customElement, property, state } from 'lit/decorators.js';
+import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { slottedLink } from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -23,6 +25,14 @@ export type CardTilt = 'none' | 'left' | 'right';
  * `<a class="content">` (with `target` / `rel`), gains a hover stroke and a
  * focus ring, and lifts like an `interactive` card.
  *
+ * For a link that must exist before JavaScript runs (static HTML, crawlers,
+ * no-JS visitors), wrap the card content in a light-DOM anchor instead:
+ * `<gh-card><a href="/docs/"><h3>Docs</h3><p>…</p></a></gh-card>`. When the
+ * card's only child is an `<a href>`, the surface stays a `<div>` (no shadow
+ * anchor, so anchors never nest, even with `href` set), the surface padding
+ * moves onto the anchor so the whole card is clickable, and the card shows the
+ * same hover stroke, lift and focus ring as an `href` card.
+ *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
  */
@@ -37,9 +47,16 @@ export class GhCard extends SketchyBase {
       }
 
       .content {
+        --_pad-block-start: var(--sys-spacing-lg);
+        --_pad-inline-end: var(--sys-spacing-lg);
+        --_pad-block-end: var(--sys-spacing-lg);
+        --_pad-inline-start: var(--sys-spacing-lg);
         position: relative;
         box-sizing: border-box;
-        padding: var(--sys-spacing-lg);
+        padding-block-start: var(--_pad-block-start);
+        padding-inline-end: var(--_pad-inline-end);
+        padding-block-end: var(--_pad-block-end);
+        padding-inline-start: var(--_pad-inline-start);
         background: var(--sys-color-bg-surface);
         border-radius: var(--sys-radius-md);
         color: var(--sys-color-text-primary);
@@ -65,6 +82,38 @@ export class GhCard extends SketchyBase {
       }
 
       /*
+       * Light-DOM link card (GHD-71): the padding moves from the surface onto
+       * the slotted anchor (the --_pad-* values inherit through the slot), so
+       * the anchor covers the whole card and every point of it is clickable.
+       */
+      .content.link {
+        padding: 0;
+      }
+
+      .content.link ::slotted(a) {
+        display: block;
+        padding-block-start: var(--_pad-block-start);
+        padding-inline-end: var(--_pad-inline-end);
+        padding-block-end: var(--_pad-block-end);
+        padding-inline-start: var(--_pad-inline-start);
+        border-radius: inherit;
+        /* !important: page styles otherwise win over ::slotted() for global "a" rules. */
+        color: inherit !important;
+        text-decoration: none !important;
+        cursor: pointer;
+      }
+
+      /* The ring is drawn on the paper (follows tilt and corner radius), not the anchor. */
+      .content.link ::slotted(a:focus-visible) {
+        outline: none;
+      }
+
+      .content.link.focus-visible {
+        outline: var(--sys-border-width-thick) solid var(--comp-card-focus-ring);
+        outline-offset: var(--sys-spacing-xs);
+      }
+
+      /*
        * A focusable host (tabindex on gh-card) moves its ring onto the paper:
        * an outline on .content follows the folded corner radius and the tilt,
        * where the browser's default host outline is an upright rectangle.
@@ -83,6 +132,10 @@ export class GhCard extends SketchyBase {
         a.content:hover > .sketch {
           color: var(--comp-card-stroke-hover);
         }
+
+        :host(:hover) .content.link > .sketch {
+          color: var(--comp-card-stroke-hover);
+        }
       }
 
       :host([fastener='tape']) .content,
@@ -95,9 +148,10 @@ export class GhCard extends SketchyBase {
         border-radius: var(--comp-card-sticky-radius-small) var(--comp-card-sticky-radius-small)
           var(--comp-card-sticky-radius-small) var(--comp-card-sticky-radius-fold);
         box-shadow: var(--comp-card-sticky-shadow);
-        padding-block-start: var(--comp-card-sticky-padding-top);
-        padding-inline: var(--comp-card-sticky-padding-inline);
-        padding-block-end: var(--comp-card-sticky-padding-bottom);
+        --_pad-block-start: var(--comp-card-sticky-padding-top);
+        --_pad-inline-end: var(--comp-card-sticky-padding-inline);
+        --_pad-block-end: var(--comp-card-sticky-padding-bottom);
+        --_pad-inline-start: var(--comp-card-sticky-padding-inline);
       }
 
       :host([variant='sticky'][tone='neutral']) .content {
@@ -140,10 +194,10 @@ export class GhCard extends SketchyBase {
         background-repeat: repeat;
         border-radius: var(--comp-card-lined-radius);
         box-shadow: var(--comp-card-lined-shadow);
-        padding-block-start: var(--comp-card-lined-padding-top);
-        padding-inline-end: var(--comp-card-lined-padding-inline);
-        padding-block-end: var(--comp-card-lined-padding-bottom);
-        padding-inline-start: var(--comp-card-lined-padding-start);
+        --_pad-block-start: var(--comp-card-lined-padding-top);
+        --_pad-inline-end: var(--comp-card-lined-padding-inline);
+        --_pad-block-end: var(--comp-card-lined-padding-bottom);
+        --_pad-inline-start: var(--comp-card-lined-padding-start);
       }
 
       /* Rendered before .body (position: relative), so the content paints over it. */
@@ -247,7 +301,8 @@ export class GhCard extends SketchyBase {
       }
 
       :host([interactive]) .content,
-      a.content {
+      a.content,
+      .content.link {
         transition:
           transform var(--comp-card-hover-duration) var(--comp-card-hover-easing),
           box-shadow var(--comp-card-hover-duration) var(--comp-card-hover-easing);
@@ -255,6 +310,7 @@ export class GhCard extends SketchyBase {
 
       @media (hover: hover) {
         :host([interactive]) .content:hover,
+        :host(:hover) .content.link,
         a.content:hover {
           transform: translateY(calc(var(--comp-card-hover-lift) * -1))
             rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -263,7 +319,9 @@ export class GhCard extends SketchyBase {
         :host([interactive][variant='sticky']) .content:hover,
         :host([interactive][variant='lined']) .content:hover,
         :host([variant='sticky']) a.content:hover,
-        :host([variant='lined']) a.content:hover {
+        :host([variant='lined']) a.content:hover,
+        :host([variant='sticky']:hover) .content.link,
+        :host([variant='lined']:hover) .content.link {
           box-shadow: var(--comp-card-hover-shadow);
         }
       }
@@ -272,6 +330,7 @@ export class GhCard extends SketchyBase {
          Scoped to the div surface: a link card lifts only on keyboard focus (focus-visible). */
       :host([interactive]) div.content:focus-within,
       :host([interactive]:focus-within) div.content,
+      .content.link.focus-visible,
       a.content:focus-visible {
         transform: translateY(calc(var(--comp-card-hover-lift) * -1))
           rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -280,7 +339,9 @@ export class GhCard extends SketchyBase {
       :host([interactive][variant='sticky']) div.content:focus-within,
       :host([interactive][variant='lined']) div.content:focus-within,
       :host([variant='sticky']) a.content:focus-visible,
-      :host([variant='lined']) a.content:focus-visible {
+      :host([variant='lined']) a.content:focus-visible,
+      :host([variant='sticky']) .content.link.focus-visible,
+      :host([variant='lined']) .content.link.focus-visible {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
@@ -291,7 +352,8 @@ export class GhCard extends SketchyBase {
 
       @media (prefers-reduced-motion: reduce) {
         :host([interactive]) .content,
-        a.content {
+        a.content,
+        .content.link {
           transition: none;
         }
       }
@@ -350,17 +412,49 @@ export class GhCard extends SketchyBase {
   /** Anchor `rel`, forwarded only when `href` is set. */
   @property({ type: String }) rel?: string;
 
-  /** True when the surface renders as a link. */
+  /** Whether the light-DOM link has keyboard focus (draws the ring on the paper). */
+  @state() private linkFocusVisible = false;
+
+  /** True when the surface renders as a (shadow) link. */
   private get isLink(): boolean {
-    return this.href !== undefined && this.href !== '';
+    return this.href !== undefined && this.href !== '' && this.slottedAnchor === null;
+  }
+
+  /** The consumer's light-DOM `<a href>` when it is the card's only child (GHD-71). */
+  private get slottedAnchor(): HTMLAnchorElement | null {
+    return slottedLink(this);
   }
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  /** The shadow anchor of a link card, or null when the card is not a link. */
+  constructor() {
+    super();
+    this.addEventListener('focusin', this.handleFocusIn);
+    this.addEventListener('focusout', this.handleFocusOut);
+  }
+
+  /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
   private get anchor(): HTMLAnchorElement | null {
+    if (this.slottedAnchor) return this.slottedAnchor;
     return this.isLink ? this.renderRoot.querySelector<HTMLAnchorElement>('a.content') : null;
   }
+
+  private readonly handleFocusIn = (event: FocusEvent): void => {
+    const anchor = this.slottedAnchor;
+    if (anchor && event.target === anchor) {
+      this.linkFocusVisible = matchesFocusVisible(anchor);
+    }
+  };
+
+  private readonly handleFocusOut = (event: FocusEvent): void => {
+    if (event.target === this.slottedAnchor) {
+      this.linkFocusVisible = false;
+    }
+  };
+
+  private readonly handleSlotChange = (): void => {
+    this.requestUpdate();
+  };
 
   /** A link card forwards focus to its anchor, the real focus target. */
   override focus(options?: FocusOptions): void {
@@ -378,7 +472,7 @@ export class GhCard extends SketchyBase {
 
   protected override updated(): void {
     // A link card's semantics come from its anchor, so the host stays role-less.
-    if (this.label && !this.isLink) {
+    if (this.label && !this.isLink && !this.slottedAnchor) {
       this.internals.role = 'group';
       this.internals.ariaLabel = this.label;
     } else {
@@ -438,7 +532,7 @@ export class GhCard extends SketchyBase {
       }
       <div class="body">
         <slot name="title"></slot>
-        <slot></slot>
+        <slot @slotchange=${this.handleSlotChange}></slot>
       </div>
     `;
     if (this.isLink) {
@@ -452,7 +546,25 @@ export class GhCard extends SketchyBase {
         >${surface}</a
       >`;
     }
-    return html`<div class="content" part="content">${surface}</div>`;
+    const linked = this.slottedAnchor !== null;
+    return html`<div
+      class=${classMap({ content: true, link: linked, 'focus-visible': linked && this.linkFocusVisible })}
+      part="content"
+    >
+      ${surface}
+    </div>`;
+  }
+}
+
+/**
+ * Whether a focused element should show a focus ring (`:focus-visible`).
+ * Environments without the selector (older engines) always show it.
+ */
+function matchesFocusVisible(element: Element): boolean {
+  try {
+    return element.matches(':focus-visible');
+  } catch {
+    return true;
   }
 }
 
