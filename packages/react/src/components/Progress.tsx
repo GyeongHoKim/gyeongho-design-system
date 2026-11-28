@@ -4,7 +4,7 @@ import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
@@ -55,8 +55,9 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
     inset: INSET,
-    // Follow the pill clip instead of drawing square ends it cuts off.
-    radius: RADIUS,
+    // Follow the pill clip (or a caller's `style.borderRadius` on the track)
+    // instead of drawing square ends it cuts off.
+    radius: outlineRadius(style?.borderRadius, progress.radius),
   });
 
   const {

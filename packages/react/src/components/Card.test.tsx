@@ -621,4 +621,28 @@ describe('Card', () => {
       }
     });
   });
+
+  it.each([12, '12px'])(
+    'traces a caller style.borderRadius (%s) instead of the token, like the root and focus ring (GHD-74)',
+    (borderRadius) => {
+      setForcedSeed(0x5eed);
+      try {
+        const { container } = render(<Card style={{ borderRadius }}>Body</Card>);
+        // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
+        const inset = toPx(tokens.sys.border.width.default);
+        const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
+          fillStyle: 'solid',
+          roughness: tokens.comp.card.sketch.roughness,
+          bowing: tokens.comp.card.sketch.bowing,
+          hachureGap: tokens.sys.sketch.hachureGap,
+          hachureAngle: tokens.sys.sketch.hachureAngle,
+          seed: 0x5eed,
+        });
+        const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+        expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      } finally {
+        setForcedSeed(null);
+      }
+    },
+  );
 });

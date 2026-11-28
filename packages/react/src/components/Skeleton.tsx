@@ -4,7 +4,7 @@ import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Shape of a {@link Skeleton} placeholder. */
@@ -57,7 +57,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     fillStyle: 'solid',
     inset: INSET,
     // Follow the rounded clip (ignored for the circle's ellipse).
-    radius: toPx(radius),
+    radius: outlineRadius(style?.borderRadius, radius),
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);

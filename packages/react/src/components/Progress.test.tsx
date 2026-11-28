@@ -66,4 +66,25 @@ describe('Progress', () => {
     expect(container.querySelectorAll('svg').length).toBeGreaterThanOrEqual(2);
     expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
   });
+
+  it('traces the rail with a caller style.borderRadius; the fill keeps its own pill clip (GHD-75)', () => {
+    setForcedSeed(0x5eed);
+    const { container } = render(<Progress value={50} label="x" style={{ borderRadius: 0 }} />);
+    const inset = toPx(tokens.sys.border.width.default);
+    const options = {
+      roughness: tokens.comp.progress.sketch.roughness,
+      bowing: tokens.comp.progress.sketch.bowing,
+      fillStyle: 'solid' as const,
+      seed: 0x5eed,
+    };
+    const w = 160 - 2 * inset;
+    const h = 48 - 2 * inset;
+    const rail = roundedRectangle(inset, inset, w, h, 0, options);
+    const fill = roundedRectangle(inset, inset, w, h, toPx(tokens.comp.progress.radius), options);
+    const [railSvg, fillSvg] = [...container.querySelectorAll('svg')];
+    const paths = (svg: Element | undefined) =>
+      [...(svg?.querySelectorAll('path') ?? [])].map((p) => p.getAttribute('d'));
+    expect(paths(railSvg)).toEqual(expect.arrayContaining(rail.strokePaths));
+    expect(paths(fillSvg)).toEqual(expect.arrayContaining(fill.strokePaths));
+  });
 });

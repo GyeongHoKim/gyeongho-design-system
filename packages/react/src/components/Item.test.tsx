@@ -97,4 +97,24 @@ describe('Item', () => {
     );
     expect(screen.getByRole('listitem', { name: 'row' })).toBeInTheDocument();
   });
+
+  it.each([12, '12px'])(
+    'traces a caller style.borderRadius (%s) instead of the token (GHD-74)',
+    (borderRadius) => {
+      setForcedSeed(0x5eed);
+      const { container } = render(
+        <Item variant="outline" style={{ borderRadius }}>
+          x
+        </Item>,
+      );
+      const inset = toPx(tokens.sys.border.width.default);
+      const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
+        roughness: tokens.comp.item.sketch.roughness,
+        bowing: tokens.comp.item.sketch.bowing,
+        seed: 0x5eed,
+      });
+      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+    },
+  );
 });

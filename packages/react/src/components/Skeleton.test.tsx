@@ -64,4 +64,28 @@ describe('Skeleton', () => {
     );
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3);
   });
+
+  it.each([0, '0px', 12])(
+    'traces a caller style.borderRadius (%s) instead of the token (GHD-75)',
+    (borderRadius) => {
+      setForcedSeed(0x5eed);
+      const { container } = render(<Skeleton style={{ borderRadius }} />);
+      const inset = toPx(tokens.sys.border.width.default);
+      const expected = roundedRectangle(
+        inset,
+        inset,
+        160 - 2 * inset,
+        48 - 2 * inset,
+        toPx(String(borderRadius)),
+        {
+          roughness: tokens.comp.skeleton.sketch.roughness,
+          bowing: tokens.comp.skeleton.sketch.bowing,
+          fillStyle: 'solid',
+          seed: 0x5eed,
+        },
+      );
+      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+    },
+  );
 });
