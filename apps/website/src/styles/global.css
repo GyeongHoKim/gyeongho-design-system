@@ -235,11 +235,14 @@ code {
 /* Home page cards are <gh-card class="card-link" elevated> wrapping a light-DOM
  * <a href> (GHD-71), so the link is in the static HTML. gh-card styles the
  * anchor (padding, hover, focus ring); the heading inside the anchor is not a
- * slotted heading, so it takes the title typography here. */
+ * slotted heading, so it takes the title typography here.
+ * The host is not stretched to the grid row: gh-card lifts on host hover, and
+ * the anchor covers only the paper, so a taller host would leave a strip below
+ * a shorter card that lifts but does not follow the link. */
 .card-link {
   display: block;
   width: 100%;
-  height: 100%;
+  align-self: start;
 }
 
 .card-link h3 {

@@ -46,3 +46,24 @@ describe.each(['en', 'ko'] as const)('built /%s/ home page static links', (local
     expect(page(locale)).not.toMatch(/<gh-(button|card)\b[^>]*\shref=/);
   });
 });
+
+describe('home page card links', () => {
+  const globalCss = readFileSync(
+    fileURLToPath(new URL('../src/styles/global.css', import.meta.url)),
+    'utf8',
+  );
+  const cardLinkRule = (): string => {
+    const match = /(?:^|\n)\.card-link\s*{([^}]*)}/.exec(globalCss);
+    if (!match?.[1]) throw new Error('no .card-link rule in global.css');
+    return match[1];
+  };
+
+  // gh-card hovers (lifts) on its host, while the light-DOM anchor only covers
+  // the paper: a host stretched to the grid row would leave a strip below a
+  // shorter card that lifts on hover but does not follow the link.
+  it('keeps each gh-card host as tall as its paper and anchor, not stretched to the row', () => {
+    const rule = cardLinkRule();
+    expect(rule).not.toMatch(/height:\s*100%/);
+    expect(rule).toMatch(/align-self:\s*start/);
+  });
+});
