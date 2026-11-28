@@ -148,9 +148,19 @@ import { Table, type TableSort } from '@ghds/react/table';
     { key: 'name', header: 'Name', sortable: true },
     { key: 'commits', header: 'Commits', sortable: true, align: 'right' },
   ];
-  el.rows = [{ id: '1', name: 'Ada', commits: 128 }];
+  const data = [
+    { id: '1', name: 'Ada', commits: 128 },
+    { id: '2', name: 'Grace', commits: 342 },
+  ];
+  el.rows = data;
   el.selectedIds = [];
-  el.addEventListener('sort-change', (e) => { el.sort = e.detail; });
+  el.addEventListener('sort-change', (e) => {
+    el.sort = e.detail;
+    // gh-table은 받은 순서대로 행을 그려요. 정렬은 직접 해야 해요
+    const { key, direction } = e.detail;
+    const sign = direction === 'asc' ? 1 : -1;
+    el.rows = [...data].sort((a, b) => (a[key] > b[key] ? sign : a[key] < b[key] ? -sign : 0));
+  });
   el.addEventListener('selection-change', (e) => { el.selectedIds = e.detail; });
 </script>
 ```

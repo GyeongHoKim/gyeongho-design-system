@@ -119,6 +119,12 @@ import { Attachment } from '@ghds/react/attachment';
 </script>
 <gh-attachment name="newsletter.eml" meta="12 KB" icon="mail"></gh-attachment>
 <gh-attachment name="quarterly-report.pdf" meta="2.4 MB" removable></gh-attachment>
+<script>
+  // gh-attachment는 `gh-remove` 이벤트만 보내요. 칩을 없애거나 목록을 갱신하는 건 직접 처리해야 해요
+  document
+    .querySelector('gh-attachment[removable]')
+    .addEventListener('gh-remove', (e) => e.currentTarget.remove());
+</script>
 ```
 
 ```tsx
