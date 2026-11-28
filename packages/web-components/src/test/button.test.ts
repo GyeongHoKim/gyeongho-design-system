@@ -77,6 +77,61 @@ describe('gh-button', () => {
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
   });
 
+  describe('filled variants (GHD-77)', () => {
+    const cssText = (): string =>
+      ([GhButton.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+
+    it('draws a solid fill region behind the label once sized', async () => {
+      const el = await mount(new GhButton());
+      await setSize(el, 120, 40);
+      expect(el.shadowRoot?.querySelectorAll('path.sketch-fill').length ?? 0).toBeGreaterThan(0);
+    });
+
+    it('paints the fill region as a filled area, not a thin outline', () => {
+      expect(cssText()).toMatch(
+        /\.sketch-fill\s*\{[^}]*fill:\s*var\(--ghds-sketch-fill-color[^}]*stroke:\s*none/,
+      );
+    });
+
+    it('fills primary with comp.button.bg.primary and labels it with comp.button.text.primary', () => {
+      const css = cssText();
+      expect(css).toMatch(
+        /:host\s*\{[^}]*color:\s*var\(--comp-button-text-primary\)[^}]*--ghds-sketch-fill-color:\s*var\(--comp-button-bg-primary-default\)/,
+      );
+      expect(css).toContain('var(--comp-button-bg-primary-hover)');
+      expect(css).toContain('var(--comp-button-bg-primary-active)');
+      expect(css).toContain('var(--comp-button-stroke-primary)');
+    });
+
+    it('fills danger with comp.button.bg.danger and comp.button.text.danger', () => {
+      const css = cssText();
+      expect(css).toContain('var(--comp-button-bg-danger-default)');
+      expect(css).toContain('var(--comp-button-text-danger)');
+      expect(css).toContain('var(--comp-button-stroke-danger)');
+    });
+
+    it('keeps neutral outline-only at rest, like the React Button', () => {
+      const css = cssText();
+      expect(css).toContain('var(--comp-button-text-neutral)');
+      expect(css).toContain('var(--comp-button-stroke-neutral)');
+      expect(css).toContain('var(--comp-button-bg-neutral-hover)');
+      expect(css).not.toContain('var(--comp-button-bg-neutral-default)');
+    });
+
+    it('uses the disabled button tokens when disabled', () => {
+      const css = cssText();
+      expect(css).toContain('var(--comp-button-text-disabled)');
+      expect(css).toContain('var(--comp-button-bg-primary-disabled)');
+    });
+
+    it('never colours the label with a raw sys background token', () => {
+      expect(cssText()).not.toMatch(/(^|[^-])color:\s*var\(--sys-color-bg-/m);
+    });
+  });
+
   describe('accessibility tree (GHD-67)', () => {
     const internalsOf = (el: GhButton): ElementInternals =>
       (el as unknown as { internals: ElementInternals }).internals;

@@ -12,7 +12,8 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
 /**
  * `<gh-button>` — a hand-drawn button.
  *
- * The visible box is a sketchy rectangle outline from `@ghds/sketch-core`; a
+ * The visible box is a sketchy rectangle from `@ghds/sketch-core` (filled for
+ * `primary`/`danger`, outline-only for `neutral` until hovered); a
  * real (focusable, keyboard-operable) `<button>` sits on top and owns the
  * semantics. Colors, padding and sketch roughness/bowing all come from
  * `comp.button.*` / `sys.*` tokens. Form-associated, so `type="submit"`/`"reset"`
@@ -40,39 +41,76 @@ export class GhButton extends SketchyBase {
   static override styles = [
     SketchyBase.sketchStyles,
     css`
+      /*
+       * Colours mirror the React Button (GHD-77): primary/danger are filled with
+       * comp.button.bg.* and labelled with comp.button.text.*; neutral stays
+       * outline-only until hovered/pressed. The label/text colour is the host
+       * colour, the outline paints with --ghds-button-stroke-color and the
+       * solid fill region with --ghds-sketch-fill-color.
+       */
       :host {
         display: inline-block;
-        color: var(--sys-color-bg-primary-default);
         cursor: pointer;
+        color: var(--comp-button-text-primary);
+        --ghds-button-stroke-color: var(--comp-button-stroke-primary);
+        --ghds-sketch-fill-color: var(--comp-button-bg-primary-default);
       }
 
-      :host(:hover) {
-        color: var(--sys-color-bg-primary-hover);
+      :host(:not([disabled]):hover) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-primary-hover);
       }
 
-      :host(:active) {
-        color: var(--sys-color-bg-primary-active);
+      :host(:not([disabled]):active) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-primary-active);
       }
 
       :host([variant='danger']) {
-        color: var(--sys-color-bg-danger-default);
+        color: var(--comp-button-text-danger);
+        --ghds-button-stroke-color: var(--comp-button-stroke-danger);
+        --ghds-sketch-fill-color: var(--comp-button-bg-danger-default);
       }
 
-      :host([variant='danger']:hover) {
-        color: var(--sys-color-bg-danger-hover);
+      :host([variant='danger']:not([disabled]):hover) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-danger-hover);
+      }
+
+      :host([variant='danger']:not([disabled]):active) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-danger-active);
       }
 
       :host([variant='neutral']) {
-        color: var(--sys-color-text-primary);
+        color: var(--comp-button-text-neutral);
+        --ghds-button-stroke-color: var(--comp-button-stroke-neutral);
+        --ghds-sketch-fill-color: transparent;
       }
 
-      :host([variant='neutral']:hover) {
-        color: var(--sys-color-text-link);
+      :host([variant='neutral']:not([disabled]):hover) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-neutral-hover);
+      }
+
+      :host([variant='neutral']:not([disabled]):active) {
+        --ghds-sketch-fill-color: var(--comp-button-bg-neutral-active);
       }
 
       :host([disabled]) {
-        color: var(--sys-color-text-disabled);
+        color: var(--comp-button-text-disabled);
         cursor: not-allowed;
+        --ghds-button-stroke-color: var(--comp-button-stroke-neutral);
+        --ghds-sketch-fill-color: var(--comp-button-bg-primary-disabled);
+      }
+
+      :host([disabled][variant='neutral']) {
+        --ghds-sketch-fill-color: transparent;
+      }
+
+      .sketch-stroke {
+        stroke: var(--ghds-button-stroke-color, currentColor);
+      }
+
+      /* The solid fill region is a filled area, not a stroked outline. */
+      .sketch-fill {
+        fill: var(--ghds-sketch-fill-color, transparent);
+        stroke: none;
       }
 
       button,
@@ -107,7 +145,7 @@ export class GhButton extends SketchyBase {
 
       button:focus-visible,
       a:focus-visible {
-        outline: var(--sys-border-width-thick) solid var(--sys-color-border-focus);
+        outline: var(--sys-border-width-thick) solid var(--comp-button-focus-ring);
         outline-offset: var(--sys-spacing-xs);
         border-radius: var(--sys-radius-sm);
       }
@@ -165,7 +203,7 @@ export class GhButton extends SketchyBase {
     return this.getAttribute('aria-label') ?? undefined;
   }
 
-  /** Button outline: a sketchy rectangle filling the measured box. */
+  /** Button box: a sketchy rectangle (outline + solid fill) filling the measured box. */
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
     return rectangle(0, 0, width, height, options);
   }
@@ -175,6 +213,7 @@ export class GhButton extends SketchyBase {
     return {
       roughness: tokens.comp.button.sketch.roughness,
       bowing: tokens.comp.button.sketch.bowing,
+      fillStyle: 'solid',
     };
   }
 

@@ -389,3 +389,16 @@ describe('token map integrity & orphans', () => {
     expect(referenced.size).toBeGreaterThan(0);
   });
 });
+
+describe('filled toggle and paper marker (GHD-77)', () => {
+  const comp = loadFiles(COMP_FILES);
+
+  it('fills a pressed Toggle like a primary Button', () => {
+    expect(comp.get('comp.toggle.bg.pressed')?.value).toBe('{sys.color.bg.primary.default}');
+    expect(comp.get('comp.toggle.text.pressed')?.value).toBe('{sys.color.text.onPrimary}');
+  });
+
+  it('highlights the default Marker with the light paper warning tone', () => {
+    expect(comp.get('comp.marker.color.default')?.value).toBe('{sys.color.paper.warning}');
+  });
+});
