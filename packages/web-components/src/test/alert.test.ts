@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GhAlert } from '../components/alert.js';
+import { GhAlert, type GhAlertVariant } from '../components/alert.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-alert', () => {
@@ -36,5 +36,34 @@ describe('gh-alert', () => {
     el.addEventListener('dismiss', handler);
     el.shadowRoot?.querySelector<HTMLButtonElement>('.close')?.click();
     expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[GhAlertVariant, string]>([
+    ['info', 'Info'],
+    ['success', 'Success'],
+    ['warning', 'Warning'],
+    ['danger', 'Error'],
+  ])('labels the %s variant icon "%s" without a heading', async (variant, label) => {
+    const el = await mount(new GhAlert());
+    el.variant = variant;
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('gh-icon')?.getAttribute('label')).toBe(label);
+  });
+
+  it('localizes the variant label through the variant-label attribute', async () => {
+    const el = new GhAlert();
+    el.setAttribute('variant', 'success');
+    el.setAttribute('variant-label', '성공');
+    await mount(el);
+    expect(el.variantLabel).toBe('성공');
+    expect(el.shadowRoot?.querySelector('gh-icon')?.getAttribute('label')).toBe('성공');
+  });
+
+  it('keeps the icon decorative when variant-label is empty', async () => {
+    const el = new GhAlert();
+    el.setAttribute('variant', 'danger');
+    el.setAttribute('variant-label', '');
+    await mount(el);
+    expect(el.shadowRoot?.querySelector('gh-icon')?.hasAttribute('label')).toBe(false);
   });
 });

@@ -22,11 +22,15 @@ interface SvgProps {
   'aria-hidden'?: boolean;
   accessibilityElementsHidden?: boolean;
   importantForAccessibility?: string;
+  accessibilityRole?: string;
+  accessibilityLabel?: string;
 }
 
 /**
  * Accessibility props are forwarded, not hard-coded, so tests can assert what
- * the component actually passes. The native-only props surface as `data-*`.
+ * the component actually passes. `accessibilityRole="image"` and
+ * `accessibilityLabel` map to `role="img"`/`aria-label` the way
+ * `react-native-web` maps them; the native-only props surface as `data-*`.
  */
 export default function Svg({
   width,
@@ -37,6 +41,8 @@ export default function Svg({
   'aria-hidden': ariaHidden,
   accessibilityElementsHidden,
   importantForAccessibility,
+  accessibilityRole,
+  accessibilityLabel,
 }: SvgProps) {
   return (
     <svg
@@ -44,6 +50,8 @@ export default function Svg({
       height={height}
       viewBox={viewBox}
       data-testid={testID ?? 'sketch-svg'}
+      role={accessibilityRole === 'image' ? 'img' : undefined}
+      aria-label={accessibilityLabel}
       aria-hidden={ariaHidden}
       data-accessibility-elements-hidden={accessibilityElementsHidden}
       data-important-for-accessibility={importantForAccessibility}

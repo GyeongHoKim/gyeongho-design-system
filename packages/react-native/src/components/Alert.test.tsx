@@ -1,7 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
-import { Alert } from './Alert.js';
+import { Alert, type AlertVariant } from './Alert.js';
 
 describe('Alert', () => {
   it('renders the title and body', () => {
@@ -32,5 +32,48 @@ describe('Alert', () => {
     );
     fireEvent.click(screen.getByLabelText('Dismiss'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[AlertVariant, string]>([
+    ['info', 'Info'],
+    ['success', 'Success'],
+    ['warning', 'Warning'],
+    ['danger', 'Error'],
+  ])('announces the %s variant as "%s" without a title', (variant, label) => {
+    renderWithTheme(
+      <Alert variant={variant} testID="a">
+        Message
+      </Alert>,
+    );
+    expect(within(screen.getByTestId('a')).getByLabelText(label)).toBeInTheDocument();
+  });
+
+  it('announces the variant alongside a title', () => {
+    renderWithTheme(
+      <Alert variant="danger" title="Upload failed" testID="a">
+        Try again.
+      </Alert>,
+    );
+    expect(within(screen.getByTestId('a')).getByLabelText('Error')).toBeInTheDocument();
+  });
+
+  it('lets callers localize the variant label', () => {
+    renderWithTheme(
+      <Alert variant="success" variantLabel="성공" testID="a">
+        저장했어요.
+      </Alert>,
+    );
+    const root = within(screen.getByTestId('a'));
+    expect(root.getByLabelText('성공')).toBeInTheDocument();
+    expect(root.queryByLabelText('Success')).toBeNull();
+  });
+
+  it('keeps the icon decorative when the variant label is empty', () => {
+    renderWithTheme(
+      <Alert variant="danger" title="Error" variantLabel="" testID="a">
+        Boom
+      </Alert>,
+    );
+    expect(within(screen.getByTestId('a')).queryByLabelText('Error')).toBeNull();
   });
 });
