@@ -175,9 +175,12 @@ wrapper element.
 `href` renders the anchor inside the shadow root, so it exists only after the element upgrades in
 the browser. When the link must be in the static HTML before JavaScript runs (crawlers, no-JS
 visitors), wrap the card content in a light-DOM `<a href>` instead. When the anchor is the card's
-only child, the card keeps the same hover, lift and focus ring, moves its padding onto the anchor
-so the whole card is clickable, and renders no shadow anchor (anchors never nest, even with
-`href`). Headings inside the anchor are not slotted headings, so style them yourself.
+only child, the card moves its padding onto the anchor so the whole card is clickable, draws the
+focus ring on the paper while the anchor has keyboard focus, and renders no shadow anchor (anchors
+never nest, even with `href`). Unlike an `href` card, the hover lift and stroke change apply only
+when `interactive` is set. Any other element child, including a `slot="title"` heading, turns link
+mode off, so put the heading inside the anchor. Headings inside the anchor are not slotted
+headings, so style them yourself.
 
 ```html
 <!-- Web Components — light-DOM link -->

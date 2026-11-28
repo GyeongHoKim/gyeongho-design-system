@@ -83,9 +83,14 @@ Exactly three variants exist: `primary`, `danger`, `neutral` — there is no `se
   new tab, and is followed with Enter (not Space).
 - When a `<gh-button>`'s only child is an `<a href>`, that light-DOM anchor is the link: it is in
   the static HTML before JavaScript runs, and the component renders no inner `<button>` or `<a>`
-  (anchors never nest, even with `href` set). A light-DOM link cannot be removed by `disabled`, so
-  a disabled button marks it `aria-disabled="true"`, takes it out of the tab order and blocks
-  activation until it is enabled again.
+  (anchors never nest, even with `href` set). A light-DOM link cannot be removed by `disabled`, so,
+  like React `asChild`, a disabled button marks it `aria-disabled="true"` and cancels clicks,
+  middle-clicks, and Enter until it is enabled again, but leaves it in the tab order so assistive
+  technology can still discover it. Put ARIA for a light-DOM link on the anchor itself.
+- `<gh-button>` has no role of its own; the inner `<button>`/`<a>` is the one control. ARIA set on
+  the host is forwarded to it: `aria-label`, `aria-expanded`, `aria-pressed`, `aria-haspopup`, and
+  `aria-current` as attributes, and `aria-controls`, `aria-describedby`, and `aria-labelledby` as
+  element references (in browsers with ARIA element reflection). Other host ARIA is not exposed.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a> for the general keyboard
   and ARIA conventions shared across all components.
 

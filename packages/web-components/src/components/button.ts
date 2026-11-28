@@ -7,6 +7,27 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { slottedLink } from '../slotted-link.js';
 
+/** Host ARIA attributes copied verbatim onto the inner `<button>`/`<a>` (GHD-67). */
+const FORWARDED_ARIA = [
+  'aria-label',
+  'aria-expanded',
+  'aria-pressed',
+  'aria-haspopup',
+  'aria-current',
+] as const;
+type ForwardedAria = (typeof FORWARDED_ARIA)[number];
+
+/** Host ID-reference ARIA attributes and the element-reflection property each maps to. */
+const FORWARDED_ARIA_REFS = [
+  ['aria-controls', 'ariaControlsElements'],
+  ['aria-describedby', 'ariaDescribedByElements'],
+  ['aria-labelledby', 'ariaLabelledByElements'],
+] as const;
+type AriaRefProperty = (typeof FORWARDED_ARIA_REFS)[number][1];
+
+/** ARIA element reflection (not in every DOM lib/engine yet). */
+type AriaElementRefs = { [K in AriaRefProperty]?: readonly Element[] | null };
+
 export type GhButtonVariant = 'primary' | 'danger' | 'neutral';
 export type GhButtonType = 'button' | 'submit' | 'reset';
 
@@ -21,8 +42,13 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * drive the containing form.
  *
  * Accessibility: the host is role-less and the inner `<button>`/`<a>` is the
- * single control in the accessibility tree. An `aria-label` set on the host is
- * forwarded to that control and names it.
+ * single control in the accessibility tree. ARIA set on the host is forwarded
+ * to that control: `aria-label`, `aria-expanded`, `aria-pressed`,
+ * `aria-haspopup` and `aria-current` as attributes, and the ID references
+ * `aria-controls`, `aria-describedby` and `aria-labelledby` as element
+ * references (ARIA element reflection, so they reach targets outside the
+ * shadow root in browsers that support it). Targets are resolved when the
+ * attribute changes or the button re-renders.
  *
  * Set `href` to render the control as a link (`<a>`) instead of a `<button>` —
  * for navigation actions that should look like a button (e.g. a language
@@ -36,9 +62,12 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * When the button's only child is an `<a href>`, that anchor is the control:
  * the component renders no inner `<button>`/`<a>` (so anchors never nest, even
  * with `href` set) and styles the slotted anchor to fill the button. The
- * consumer owns its `href`/`target`/`rel`/`aria-label`. `disabled` cannot
- * remove a light-DOM link, so it marks the anchor `aria-disabled="true"`,
- * takes it out of the tab order and blocks activation until re-enabled.
+ * consumer owns its `href`/`target`/`rel` and ARIA (host ARIA is not forwarded
+ * to it). `disabled` cannot remove a light-DOM link, so, like React
+ * `Button asChild`, it marks the anchor `aria-disabled="true"` and blocks
+ * clicks, middle-clicks and Enter, but leaves it in the tab order so assistive
+ * technology can still discover it. The anchor's own `aria-disabled` is
+ * restored when the button is re-enabled.
  */
 @customElement('gh-button')
 export class GhButton extends SketchyBase {
@@ -230,13 +259,18 @@ export class GhButton extends SketchyBase {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  /** The light-DOM anchor this button marked disabled, so it can be restored. */
-  private disabledLink: HTMLAnchorElement | null = null;
+  /**
+   * The light-DOM anchor this button marked disabled, and the `aria-disabled`
+   * it had before, so it can be restored exactly.
+   */
+  private disabledLink: { anchor: HTMLAnchorElement; ariaDisabled: string | null } | null = null;
 
   constructor() {
     super();
-    // Capture phase: runs before the slotted anchor's own listeners.
+    // Capture phase: runs before the slotted anchor's own listeners. Enter on a
+    // link fires `click`, so this also blocks keyboard activation.
     this.addEventListener('click', this.blockDisabledLink, { capture: true });
+    this.addEventListener('auxclick', this.blockDisabledLink, { capture: true });
   }
 
   /** True when the control should render (and expose semantics) as a link. */
@@ -258,30 +292,60 @@ export class GhButton extends SketchyBase {
   }
 
   /**
-   * Re-render when the host's `aria-label` changes so it can be forwarded to the
-   * inner control (see {@link hostAriaLabel}).
+   * Re-render when forwarded host ARIA changes so the inner control follows it
+   * (see {@link hostAria}).
    */
   static override get observedAttributes(): string[] {
-    return [...super.observedAttributes, 'aria-label'];
+    return [
+      ...SketchyBase.observedAttributes,
+      ...FORWARDED_ARIA,
+      ...FORWARDED_ARIA_REFS.map(([attribute]) => attribute),
+    ];
   }
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if (name === 'aria-label' && old !== value) {
+    if (name.startsWith('aria-') && old !== value) {
       this.requestUpdate();
     }
   }
 
   /**
-   * The host's `aria-label`, forwarded to the inner `<button>`/`<a>` (GHD-67).
+   * A host ARIA attribute, forwarded to the inner `<button>`/`<a>` (GHD-67).
    *
    * The inner control is the only element with a role: the host stays role-less
    * (no `ElementInternals.role`), so one `<gh-button>` is exactly one button
-   * (or link) in the accessibility tree, and an `aria-label` set on the host
-   * names that one control.
+   * (or link) in the accessibility tree, and ARIA set on the host describes
+   * that one control.
    */
-  private get hostAriaLabel(): string | undefined {
-    return this.getAttribute('aria-label') ?? undefined;
+  private hostAria(name: ForwardedAria): string | undefined {
+    return this.getAttribute(name) ?? undefined;
+  }
+
+  /**
+   * Point the inner control's ARIA element references at the elements the
+   * host's `aria-controls` / `aria-describedby` / `aria-labelledby` IDs name.
+   * An ID string cannot cross the shadow boundary, an element reference can.
+   */
+  private syncAriaRefs(): void {
+    const control = this.renderRoot.querySelector<HTMLElement>(
+      'button[part="button"], a[part="button"]',
+    );
+    if (!control) return;
+    const root = this.getRootNode();
+    const scope = root instanceof Document || root instanceof ShadowRoot ? root : null;
+    const refs: AriaElementRefs = control;
+    for (const [attribute, property] of FORWARDED_ARIA_REFS) {
+      const ids = (this.getAttribute(attribute) ?? '').split(/\s+/).filter(Boolean);
+      const elements = ids
+        .map((id) => scope?.getElementById(id) ?? null)
+        .filter((element): element is HTMLElement => element !== null);
+      if (elements.length > 0) {
+        refs[property] = elements;
+      } else if (refs[property]) {
+        refs[property] = null;
+      }
+    }
   }
 
   /** Button box: a sketchy rectangle (outline + solid fill) filling the measured box. */
@@ -333,24 +397,26 @@ export class GhButton extends SketchyBase {
   protected override updated(changed: PropertyValues<this>): void {
     super.updated(changed);
     this.syncDisabledLink();
+    this.syncAriaRefs();
   }
 
   /**
-   * Mirror `disabled` onto the light-DOM link: `aria-disabled` and
-   * `tabindex="-1"` while disabled, removed again once enabled (or when the
-   * anchor is no longer the button's link).
+   * Mirror `disabled` onto the light-DOM link as `aria-disabled="true"`, and
+   * restore the anchor's own `aria-disabled` once enabled (or when the anchor
+   * is no longer the button's link). The anchor stays focusable, matching
+   * React `Button asChild`; {@link blockDisabledLink} cancels activation.
    */
   private syncDisabledLink(): void {
     const anchor = this.disabled ? this.slottedAnchor : null;
-    if (this.disabledLink && this.disabledLink !== anchor) {
-      this.disabledLink.removeAttribute('aria-disabled');
-      this.disabledLink.removeAttribute('tabindex');
+    if (this.disabledLink && this.disabledLink.anchor !== anchor) {
+      const { anchor: previous, ariaDisabled } = this.disabledLink;
+      if (ariaDisabled === null) previous.removeAttribute('aria-disabled');
+      else previous.setAttribute('aria-disabled', ariaDisabled);
       this.disabledLink = null;
     }
-    if (anchor && this.disabledLink !== anchor) {
+    if (anchor && !this.disabledLink) {
+      this.disabledLink = { anchor, ariaDisabled: anchor.getAttribute('aria-disabled') };
       anchor.setAttribute('aria-disabled', 'true');
-      anchor.setAttribute('tabindex', '-1');
-      this.disabledLink = anchor;
     }
   }
 
@@ -385,7 +451,11 @@ export class GhButton extends SketchyBase {
         href=${ifDefined(this.href)}
         target=${ifDefined(this.target)}
         rel=${ifDefined(this.rel)}
-        aria-label=${ifDefined(this.hostAriaLabel)}
+        aria-label=${ifDefined(this.hostAria('aria-label'))}
+        aria-expanded=${ifDefined(this.hostAria('aria-expanded'))}
+        aria-pressed=${ifDefined(this.hostAria('aria-pressed'))}
+        aria-haspopup=${ifDefined(this.hostAria('aria-haspopup'))}
+        aria-current=${ifDefined(this.hostAria('aria-current'))}
         >${contents}</a
       >`;
     }
@@ -393,7 +463,11 @@ export class GhButton extends SketchyBase {
       part="button"
       type=${this.type}
       ?disabled=${this.disabled}
-      aria-label=${ifDefined(this.hostAriaLabel)}
+      aria-label=${ifDefined(this.hostAria('aria-label'))}
+      aria-expanded=${ifDefined(this.hostAria('aria-expanded'))}
+      aria-pressed=${ifDefined(this.hostAria('aria-pressed'))}
+      aria-haspopup=${ifDefined(this.hostAria('aria-haspopup'))}
+      aria-current=${ifDefined(this.hostAria('aria-current'))}
       @click=${this.handleClick}
     >
       ${contents}

@@ -245,6 +245,14 @@ describe('gh-card', () => {
       expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
     });
 
+    it('does not become a link card when a title slot sits next to the anchor', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<span slot="title">Title</span><a href="/x">Body</a>';
+      await mount(el);
+      // The title is outside the anchor, so it must keep the surface padding.
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
     it('forwards focus() and click() to the slotted anchor', async () => {
       const el = await mount(withAnchor());
       const anchor = el.querySelector('a') as HTMLAnchorElement;
@@ -267,8 +275,19 @@ describe('gh-card', () => {
       expect(css).toMatch(/\.content\.link\s*{[^}]*padding: 0/);
       expect(css).toMatch(/::slotted\(a\)\s*{[^}]*display: block/);
       expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*var\(--comp-card-focus-ring\)/);
+    });
+
+    it('adds the hover stroke and lift only when the link card is interactive', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      // Same look as the old "<a><gh-card></gh-card></a>" pattern unless opted in.
+      expect(css).not.toMatch(/:host\(:hover\) \.content\.link/);
+      expect(css).not.toMatch(/:host\(\[variant='(sticky|lined)'\]:hover\) \.content\.link/);
+      expect(css).not.toMatch(/\.content\.link\.focus-visible,\s*a\.content:focus-visible/);
       expect(css).toMatch(
-        /:host\(:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
+        /:host\(\[interactive\]:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
       );
     });
 

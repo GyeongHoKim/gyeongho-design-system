@@ -30,8 +30,12 @@ export type CardTilt = 'none' | 'left' | 'right';
  * `<gh-card><a href="/docs/"><h3>Docs</h3><p>…</p></a></gh-card>`. When the
  * card's only child is an `<a href>`, the surface stays a `<div>` (no shadow
  * anchor, so anchors never nest, even with `href` set), the surface padding
- * moves onto the anchor so the whole card is clickable, and the card shows the
- * same hover stroke, lift and focus ring as an `href` card.
+ * moves onto the anchor so the whole card is clickable, and the paper shows the
+ * focus ring while the anchor has keyboard focus. Unlike an `href` card it
+ * does not lift or change stroke on hover unless `interactive` is set, so it
+ * matches a card wrapped in a plain `<a>`. Any other element child (including
+ * a `slot="title"` heading) turns link mode off: put the heading inside the
+ * anchor.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -133,7 +137,9 @@ export class GhCard extends SketchyBase {
           color: var(--comp-card-stroke-hover);
         }
 
-        :host(:hover) .content.link > .sketch {
+        /* Opt-in, like a plain card's lift: a light-DOM link card looks like the
+           old "<a><gh-card></gh-card></a>" pattern unless it is interactive. */
+        :host([interactive]:hover) .content.link > .sketch {
           color: var(--comp-card-stroke-hover);
         }
       }
@@ -301,8 +307,7 @@ export class GhCard extends SketchyBase {
       }
 
       :host([interactive]) .content,
-      a.content,
-      .content.link {
+      a.content {
         transition:
           transform var(--comp-card-hover-duration) var(--comp-card-hover-easing),
           box-shadow var(--comp-card-hover-duration) var(--comp-card-hover-easing);
@@ -310,7 +315,6 @@ export class GhCard extends SketchyBase {
 
       @media (hover: hover) {
         :host([interactive]) .content:hover,
-        :host(:hover) .content.link,
         a.content:hover {
           transform: translateY(calc(var(--comp-card-hover-lift) * -1))
             rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -319,9 +323,7 @@ export class GhCard extends SketchyBase {
         :host([interactive][variant='sticky']) .content:hover,
         :host([interactive][variant='lined']) .content:hover,
         :host([variant='sticky']) a.content:hover,
-        :host([variant='lined']) a.content:hover,
-        :host([variant='sticky']:hover) .content.link,
-        :host([variant='lined']:hover) .content.link {
+        :host([variant='lined']) a.content:hover {
           box-shadow: var(--comp-card-hover-shadow);
         }
       }
@@ -330,7 +332,6 @@ export class GhCard extends SketchyBase {
          Scoped to the div surface: a link card lifts only on keyboard focus (focus-visible). */
       :host([interactive]) div.content:focus-within,
       :host([interactive]:focus-within) div.content,
-      .content.link.focus-visible,
       a.content:focus-visible {
         transform: translateY(calc(var(--comp-card-hover-lift) * -1))
           rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -339,9 +340,7 @@ export class GhCard extends SketchyBase {
       :host([interactive][variant='sticky']) div.content:focus-within,
       :host([interactive][variant='lined']) div.content:focus-within,
       :host([variant='sticky']) a.content:focus-visible,
-      :host([variant='lined']) a.content:focus-visible,
-      :host([variant='sticky']) .content.link.focus-visible,
-      :host([variant='lined']) .content.link.focus-visible {
+      :host([variant='lined']) a.content:focus-visible {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
@@ -352,8 +351,7 @@ export class GhCard extends SketchyBase {
 
       @media (prefers-reduced-motion: reduce) {
         :host([interactive]) .content,
-        a.content,
-        .content.link {
+        a.content {
           transition: none;
         }
       }

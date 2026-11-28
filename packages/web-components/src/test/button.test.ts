@@ -183,6 +183,54 @@ describe('gh-button', () => {
       expect(anchor?.getAttribute('aria-label')).toBe('View in Korean');
       expect(internalsOf(el).role).toBeNull();
     });
+
+    it('forwards ARIA state attributes from the host to the inner <button>', async () => {
+      const el = new GhButton();
+      el.setAttribute('aria-expanded', 'false');
+      el.setAttribute('aria-haspopup', 'menu');
+      el.setAttribute('aria-pressed', 'true');
+      await mount(el);
+      const button = el.shadowRoot?.querySelector('button');
+      expect(button?.getAttribute('aria-expanded')).toBe('false');
+      expect(button?.getAttribute('aria-haspopup')).toBe('menu');
+      expect(button?.getAttribute('aria-pressed')).toBe('true');
+
+      el.setAttribute('aria-expanded', 'true');
+      el.removeAttribute('aria-pressed');
+      await el.updateComplete;
+      expect(button?.getAttribute('aria-expanded')).toBe('true');
+      expect(button?.hasAttribute('aria-pressed')).toBe(false);
+    });
+
+    it('forwards aria-current to the inner <a> in link mode', async () => {
+      const el = new GhButton();
+      el.href = '/en/';
+      el.setAttribute('aria-current', 'page');
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')?.getAttribute('aria-current')).toBe('page');
+    });
+
+    it('links the inner control to aria-controls / aria-describedby targets by element reference', async () => {
+      const menu = document.createElement('div');
+      menu.id = 'menu';
+      const hint = document.createElement('p');
+      hint.id = 'hint';
+      document.body.append(menu, hint);
+      const el = new GhButton();
+      el.setAttribute('aria-controls', 'menu');
+      el.setAttribute('aria-describedby', 'hint missing');
+      await mount(el);
+      const button = el.shadowRoot?.querySelector('button') as HTMLButtonElement & {
+        ariaControlsElements?: readonly Element[] | null;
+        ariaDescribedByElements?: readonly Element[] | null;
+      };
+      expect(button.ariaControlsElements).toEqual([menu]);
+      expect(button.ariaDescribedByElements).toEqual([hint]);
+
+      el.removeAttribute('aria-controls');
+      await el.updateComplete;
+      expect(button.ariaControlsElements ?? null).toBeNull();
+    });
   });
 
   describe('as a link (href)', () => {
@@ -303,21 +351,24 @@ describe('gh-button', () => {
       expect(css).toMatch(/::slotted\(a:focus-visible\)[^{]*{[^}]*var\(--comp-button-focus-ring\)/);
     });
 
-    it('makes a disabled link inert and restores it when re-enabled', async () => {
+    it('blocks a disabled link but keeps it focusable, like React Button asChild', async () => {
       const el = await mount(withAnchor());
       const anchor = el.querySelector('a') as HTMLAnchorElement;
       el.disabled = true;
       await el.updateComplete;
       expect(anchor.getAttribute('aria-disabled')).toBe('true');
-      expect(anchor.tabIndex).toBe(-1);
+      // Stays in the tab order so assistive technology can still discover it.
+      expect(anchor.hasAttribute('tabindex')).toBe(false);
       const event = new MouseEvent('click', { bubbles: true, cancelable: true });
       anchor.dispatchEvent(event);
       expect(event.defaultPrevented).toBe(true);
+      const middle = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button: 1 });
+      anchor.dispatchEvent(middle);
+      expect(middle.defaultPrevented).toBe(true);
 
       el.disabled = false;
       await el.updateComplete;
       expect(anchor.hasAttribute('aria-disabled')).toBe(false);
-      expect(anchor.hasAttribute('tabindex')).toBe(false);
       const enabledClick = new MouseEvent('click', { bubbles: true, cancelable: true });
       anchor.addEventListener('click', (e) => e.preventDefault(), { once: true });
       let reached = false;
@@ -326,6 +377,19 @@ describe('gh-button', () => {
       });
       anchor.dispatchEvent(enabledClick);
       expect(reached).toBe(true);
+    });
+
+    it("restores the consumer's own tabindex and aria-disabled after a disable/enable cycle", async () => {
+      const el = await mount(withAnchor('<a href="/x/" tabindex="0" aria-disabled="false">Go</a>'));
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.disabled = true;
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-disabled')).toBe('true');
+      expect(anchor.getAttribute('tabindex')).toBe('0');
+      el.disabled = false;
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-disabled')).toBe('false');
+      expect(anchor.getAttribute('tabindex')).toBe('0');
     });
 
     it('forwards click() to the slotted anchor', async () => {
