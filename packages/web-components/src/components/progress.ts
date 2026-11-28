@@ -1,18 +1,20 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 const INSET = Number.parseFloat(tokens.sys.border.width.default);
+/** Pill radius shared with the CSS clip; `roundedRectangle` clamps it to half the height. */
+const RADIUS = Number.parseFloat(tokens.comp.progress.radius);
 /** Width fraction of the sweeping segment while indeterminate. */
 const INDETERMINATE_FRACTION = 0.4;
 
 /**
  * `<gh-progress>` — a hand-drawn progress bar.
  *
- * The rail and fill are sketchy rectangles (`@ghds/sketch-core`); colours,
+ * The rail and fill are sketchy pills (`@ghds/sketch-core`); colours,
  * height and sketch parameters are token-driven (`comp.progress.*`). Set `value`
  * for a determinate bar or leave it unset for an indeterminate sweep
  * (suppressed under `prefers-reduced-motion: reduce`). Exposed as
@@ -137,7 +139,7 @@ export class GhProgress extends SketchyBase {
 
   // Required by SketchyBase; unused because `render()` draws two layers directly.
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, RADIUS, options);
   }
 
   protected override sketchParams(): SketchParams {
@@ -152,11 +154,14 @@ export class GhProgress extends SketchyBase {
     if (width <= 0 || height <= 0) {
       return nothing;
     }
-    const drawable = rectangle(
+    // Trace the same pill the `.track`/`.fill` clip uses, so the clip does not
+    // cut off square corners.
+    const drawable = roundedRectangle(
       INSET,
       INSET,
       Math.max(1, width - INSET * 2),
       Math.max(1, height - INSET * 2),
+      RADIUS,
       { ...this.sketchParams(), seed: this.effectiveSeed },
     );
     return html`<svg
