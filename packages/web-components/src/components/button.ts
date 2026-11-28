@@ -294,10 +294,14 @@ export class GhButton extends SketchyBase {
   /**
    * Re-render when forwarded host ARIA changes so the inner control follows it
    * (see {@link hostAria}).
+   *
+   * Spread `super.observedAttributes`, not `SketchyBase.observedAttributes`:
+   * Lit finalizes on `this`, so only `super` keeps GhButton's own reactive
+   * attributes (`variant`, `disabled`, `href`, ...).
    */
   static override get observedAttributes(): string[] {
     return [
-      ...SketchyBase.observedAttributes,
+      ...super.observedAttributes,
       ...FORWARDED_ARIA,
       ...FORWARDED_ARIA_REFS.map(([attribute]) => attribute),
     ];

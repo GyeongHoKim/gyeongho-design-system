@@ -31,9 +31,9 @@ export type CardTilt = 'none' | 'left' | 'right';
  * card's only child is an `<a href>`, the surface stays a `<div>` (no shadow
  * anchor, so anchors never nest, even with `href` set), the surface padding
  * moves onto the anchor so the whole card is clickable, and the paper shows the
- * focus ring while the anchor has keyboard focus. Unlike an `href` card it
- * does not lift or change stroke on hover unless `interactive` is set, so it
- * matches a card wrapped in a plain `<a>`. Any other element child (including
+ * focus ring while the anchor has keyboard focus. Like an `href` card (and
+ * React's `Card asChild`) it is interactive by nature: it lifts and changes
+ * stroke on hover, and lifts on keyboard focus. Any other element child (including
  * a `slot="title"` heading) turns link mode off: put the heading inside the
  * anchor.
  *
@@ -137,9 +137,9 @@ export class GhCard extends SketchyBase {
           color: var(--comp-card-stroke-hover);
         }
 
-        /* Opt-in, like a plain card's lift: a light-DOM link card looks like the
-           old "<a><gh-card></gh-card></a>" pattern unless it is interactive. */
-        :host([interactive]:hover) .content.link > .sketch {
+        /* A light-DOM link card is interactive by nature, like an href card and
+           React's Card asChild: hover stroke without the interactive attribute. */
+        :host(:hover) .content.link > .sketch {
           color: var(--comp-card-stroke-hover);
         }
       }
@@ -307,6 +307,7 @@ export class GhCard extends SketchyBase {
       }
 
       :host([interactive]) .content,
+      .content.link,
       a.content {
         transition:
           transform var(--comp-card-hover-duration) var(--comp-card-hover-easing),
@@ -315,6 +316,7 @@ export class GhCard extends SketchyBase {
 
       @media (hover: hover) {
         :host([interactive]) .content:hover,
+        :host(:hover) .content.link,
         a.content:hover {
           transform: translateY(calc(var(--comp-card-hover-lift) * -1))
             rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
@@ -322,6 +324,8 @@ export class GhCard extends SketchyBase {
 
         :host([interactive][variant='sticky']) .content:hover,
         :host([interactive][variant='lined']) .content:hover,
+        :host([variant='sticky']:hover) .content.link,
+        :host([variant='lined']:hover) .content.link,
         :host([variant='sticky']) a.content:hover,
         :host([variant='lined']) a.content:hover {
           box-shadow: var(--comp-card-hover-shadow);
@@ -329,28 +333,33 @@ export class GhCard extends SketchyBase {
       }
 
       /* The host form also matches when the host itself is focused (tabindex on gh-card).
-         Scoped to the div surface: a link card lifts only on keyboard focus (focus-visible). */
-      :host([interactive]) div.content:focus-within,
-      :host([interactive]:focus-within) div.content,
+         Scoped to the plain div surface: a link card (shadow or light-DOM anchor)
+         lifts only on keyboard focus (focus-visible), like React's Card asChild. */
+      :host([interactive]) div.content:not(.link):focus-within,
+      :host([interactive]:focus-within) div.content:not(.link),
+      .content.link.focus-visible,
       a.content:focus-visible {
         transform: translateY(calc(var(--comp-card-hover-lift) * -1))
           rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
       }
 
-      :host([interactive][variant='sticky']) div.content:focus-within,
-      :host([interactive][variant='lined']) div.content:focus-within,
+      :host([interactive][variant='sticky']) div.content:not(.link):focus-within,
+      :host([interactive][variant='lined']) div.content:not(.link):focus-within,
+      :host([variant='sticky']) .content.link.focus-visible,
+      :host([variant='lined']) .content.link.focus-visible,
       :host([variant='sticky']) a.content:focus-visible,
       :host([variant='lined']) a.content:focus-visible {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
-      :host([interactive][variant='sticky']:focus-within) div.content,
-      :host([interactive][variant='lined']:focus-within) div.content {
+      :host([interactive][variant='sticky']:focus-within) div.content:not(.link),
+      :host([interactive][variant='lined']:focus-within) div.content:not(.link) {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
       @media (prefers-reduced-motion: reduce) {
         :host([interactive]) .content,
+        .content.link,
         a.content {
           transition: none;
         }

@@ -80,6 +80,10 @@ export const DisabledBlocksClick: Story = {
  * host stays role-less; the inner `<button>` is the only button, and an
  * `aria-label` set on the host names it (overriding the visible text, e.g. for
  * an icon toggle whose label describes the action).
+ *
+ * Testing Library ignores `ElementInternals.role`, so this play function cannot
+ * see a role on the host. The "exactly one button" check against Chromium's
+ * real accessibility tree lives in `button.a11y-tree.browser.test.ts`.
  */
 export const AccessibleName: Story = {
   name: 'Accessibility: aria-label names the single button',
@@ -88,9 +92,7 @@ export const AccessibleName: Story = {
     html`<gh-button variant="neutral" aria-label="Switch to dark mode">Dark Mode</gh-button>`,
   play: async ({ canvasElement }) => {
     const host = requireEl(canvasElement, 'gh-button');
-    // No button role in the light DOM (the host itself is not a button)…
-    await expect(within(canvasElement).queryAllByRole('button')).toHaveLength(0);
-    // …and exactly one inside the shadow root, named by the host's aria-label.
+    // Exactly one button inside the shadow root, named by the host's aria-label.
     // `query*` (not `get*`): Testing Library cannot pretty-print a ShadowRoot
     // container in its "not found" error, so assert on the result instead.
     const shadow = within(host.shadowRoot as unknown as HTMLElement);

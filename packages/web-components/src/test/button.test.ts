@@ -77,6 +77,57 @@ describe('gh-button', () => {
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
   });
 
+  describe('attributes from markup', () => {
+    async function parse(markup: string): Promise<GhButton> {
+      const host = document.createElement('div');
+      host.innerHTML = markup;
+      document.body.append(host);
+      const el = host.querySelector('gh-button');
+      if (!(el instanceof GhButton)) throw new Error('gh-button did not upgrade');
+      await el.updateComplete;
+      return el;
+    }
+
+    it('observes its own reactive attributes as well as forwarded ARIA', () => {
+      const observed = GhButton.observedAttributes;
+      for (const name of ['variant', 'type', 'disabled', 'href', 'target', 'rel', 'seed']) {
+        expect(observed).toContain(name);
+      }
+      expect(observed).toContain('aria-label');
+    });
+
+    it('disables the inner button from a parsed disabled attribute', async () => {
+      const el = await parse('<gh-button disabled>Hi</gh-button>');
+      expect(el.disabled).toBe(true);
+      expect(el.shadowRoot?.querySelector('button')?.disabled).toBe(true);
+    });
+
+    it('renders a link from parsed href / target / rel attributes', async () => {
+      const el = await parse('<gh-button href="/x" target="_blank" rel="noopener">Hi</gh-button>');
+      const anchor = el.shadowRoot?.querySelector('a');
+      expect(anchor?.getAttribute('href')).toBe('/x');
+      expect(anchor?.getAttribute('target')).toBe('_blank');
+      expect(anchor?.getAttribute('rel')).toBe('noopener');
+    });
+
+    it('reads type="submit" from markup', async () => {
+      const el = await parse('<gh-button type="submit">Go</gh-button>');
+      expect(el.type).toBe('submit');
+    });
+
+    it('follows attribute changes after upgrade', async () => {
+      const el = await parse('<gh-button>Hi</gh-button>');
+      el.setAttribute('variant', 'danger');
+      el.toggleAttribute('disabled', true);
+      await el.updateComplete;
+      expect(el.variant).toBe('danger');
+      expect(el.shadowRoot?.querySelector('button')?.disabled).toBe(true);
+      el.removeAttribute('disabled');
+      await el.updateComplete;
+      expect(el.shadowRoot?.querySelector('button')?.disabled).toBe(false);
+    });
+  });
+
   describe('filled variants (GHD-77)', () => {
     const cssText = (): string =>
       ([GhButton.styles] as unknown[])

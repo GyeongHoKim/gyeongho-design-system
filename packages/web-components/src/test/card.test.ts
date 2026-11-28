@@ -277,18 +277,30 @@ describe('gh-card', () => {
       expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*var\(--comp-card-focus-ring\)/);
     });
 
-    it('adds the hover stroke and lift only when the link card is interactive', () => {
+    // Like React `Card asChild` and the `href` card: a link card is interactive
+    // by nature, so it lifts and changes stroke on hover without `interactive`,
+    // and lifts on keyboard focus (focus-visible) but not on mouse focus.
+    it('lifts and changes stroke on hover and keyboard focus without `interactive`', () => {
       const css = ([GhCard.styles] as unknown[])
         .flat(Infinity)
         .map((r) => (r as { cssText: string }).cssText)
         .join('\n');
-      // Same look as the old "<a><gh-card></gh-card></a>" pattern unless opted in.
-      expect(css).not.toMatch(/:host\(:hover\) \.content\.link/);
-      expect(css).not.toMatch(/:host\(\[variant='(sticky|lined)'\]:hover\) \.content\.link/);
-      expect(css).not.toMatch(/\.content\.link\.focus-visible,\s*a\.content:focus-visible/);
       expect(css).toMatch(
-        /:host\(\[interactive\]:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
+        /:host\(:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
       );
+      expect(css).toMatch(/:host\(:hover\) \.content\.link[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /:host\(\[variant='sticky'\]:hover\) \.content\.link[^{]*{[^}]*--comp-card-hover-shadow/,
+      );
+      expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /:host\(\[variant='lined'\]\) \.content\.link\.focus-visible[^{]*{[^}]*--comp-card-hover-shadow/,
+      );
+      expect(css).toMatch(/\.content\.link,\s*a\.content\s*{[^}]*transition:/);
+      // Mouse focus must not lift it, even with `interactive` (React lifts asChild on focusVisible only).
+      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
+      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
+      expect(css).not.toMatch(/:host\(\[interactive\]\) div\.content:focus-within/);
     });
 
     it('shows the focus ring on the paper while the anchor has keyboard focus', async () => {
@@ -421,9 +433,9 @@ describe('gh-card', () => {
 
     it('lifts when the host itself is focused', async () => {
       const css = cssText();
-      expect(css).toContain(':host([interactive]:focus-within) div.content');
+      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
       expect(css).toMatch(
-        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content,\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
+        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content:not\(\.link\),\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content:not\(\.link\)\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
       );
       const el = await mount(new GhCard());
       el.interactive = true;
@@ -456,7 +468,7 @@ describe('gh-card', () => {
       const css = cssText();
       expect(css).toContain('@media (hover: hover)');
       expect(css).toContain(':host([interactive]) .content:hover');
-      expect(css).toContain(':host([interactive]) div.content:focus-within');
+      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
       expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
     });
   });
