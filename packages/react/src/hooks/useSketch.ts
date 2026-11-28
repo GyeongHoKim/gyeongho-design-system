@@ -66,7 +66,7 @@ export interface UseSketchResult<E extends Element> {
 }
 
 /** A positive 31-bit seed, or the host-pinned seed when one is set (snapshots). */
-function randomSeed(): number {
+export function randomSeed(): number {
   return forcedSeed() ?? Math.floor(Math.random() * 0x7fffffff) + 1;
 }
 
