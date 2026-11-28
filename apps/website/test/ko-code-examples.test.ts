@@ -101,10 +101,22 @@ function skeleton(code: string): string[] {
 /** The comment text of a block, collected from the same comment forms. */
 function commentText(code: string): string {
   const found: string[] = [];
-  for (const line of code.split('\n')) {
-    for (const match of line.matchAll(/\{\/\*(.*?)\*\/\}|<!--(.*?)-->/g)) {
-      found.push(match[1] ?? match[2] ?? '');
+  // Scan the whole block (not line by line) so multi-line comments count too.
+  for (const [open, close] of [
+    ['{/*', '*/}'],
+    ['<!--', '-->'],
+  ] as const) {
+    let from = 0;
+    for (;;) {
+      const start = code.indexOf(open, from);
+      if (start === -1) break;
+      const end = code.indexOf(close, start + open.length);
+      if (end === -1) break;
+      found.push(code.slice(start + open.length, end));
+      from = end + close.length;
     }
+  }
+  for (const line of code.split('\n')) {
     const slash = line.search(/(^|\s)\/\//);
     if (slash !== -1) found.push(line.slice(slash));
   }
