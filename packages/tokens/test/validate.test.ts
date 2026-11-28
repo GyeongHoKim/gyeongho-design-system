@@ -398,7 +398,27 @@ describe('filled toggle and paper marker (GHD-77)', () => {
     expect(comp.get('comp.toggle.text.pressed')?.value).toBe('{sys.color.text.onPrimary}');
   });
 
-  it('highlights the default Marker with the light paper warning tone', () => {
-    expect(comp.get('comp.marker.color.default')?.value).toBe('{sys.color.paper.warning}');
-  });
+  const markerPaper = {
+    default: 'warning',
+    success: 'success',
+    info: 'info',
+    danger: 'danger',
+  } as const;
+
+  for (const [variant, tone] of Object.entries(markerPaper)) {
+    it(`highlights the ${variant} Marker with the light paper ${tone} tone`, () => {
+      expect(comp.get(`comp.marker.color.${variant}`)?.value).toBe(`{sys.color.paper.${tone}}`);
+    });
+
+    for (const theme of THEMES) {
+      it(`${theme}: text.primary on the ${variant} Marker ≥ 4.5:1`, () => {
+        const map = themeMap(theme);
+        const ratio = contrast(
+          resolve('sys.color.text.primary', map),
+          resolve(`comp.marker.color.${variant}`, map),
+        );
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
 });
