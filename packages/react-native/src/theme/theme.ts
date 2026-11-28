@@ -668,6 +668,7 @@ function buildTheme(t: Tokens) {
       scrollArea: t.comp.scrollArea.radius,
       nativeSelect: t.comp.nativeSelect.radius,
       resizable: t.comp.resizable.radius,
+      card: t.comp.card.radius,
     },
     borderWidths: {
       thin: t.sys.border.width.thin,

@@ -58,6 +58,7 @@ export function Combobox({
     inset: theme.borderWidths.default,
     roughness: theme.comboboxSketch.roughness,
     bowing: theme.comboboxSketch.bowing,
+    radius: theme.borderRadii.md,
   });
   const {
     onLayout: onPanelLayout,
@@ -67,6 +68,7 @@ export function Combobox({
     inset: theme.borderWidths.default,
     roughness: theme.comboboxSketch.roughness,
     bowing: theme.comboboxSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const selectedOption = options.find((option) => option.value === value);

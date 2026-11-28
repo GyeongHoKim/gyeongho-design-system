@@ -1,4 +1,5 @@
 ---
+import TableScroll from '../../components/TableScroll.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { foundations } from '../../lib/tokens';
 import { withBase } from '../../lib/withBase';
@@ -71,36 +72,38 @@ const zIndexNotes: Record<string, string> = {
       on top. Grid column counts and container max-widths scale together — more columns and a
       wider container as the viewport grows.
     </p>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">Breakpoint</th>
-          <th scope="col"><code>sys.breakpoint.*</code></th>
-          <th scope="col">Columns</th>
-          <th scope="col">Container max-width</th>
-          <th scope="col">Gutter</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          breakpoint.map((bp) => {
-            const key = bp.path.replace('sys.breakpoint.', '');
-            const columns = gridColumnsByKey.get(key);
-            const maxWidth = containerMaxWidthByKey.get(key);
-            const gutter = gridGutterByKey.get(key);
-            return (
-              <tr>
-                <td>{key}</td>
-                <td><code set:text={bp.value} /></td>
-                <td>{columns ? columns.value : '—'}</td>
-                <td>{maxWidth ? <code set:text={maxWidth.value} /> : <em>fluid (100%)</em>}</td>
-                <td>{gutter ? <code set:text={gutter.value} /> : '—'}</td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
+    <TableScroll label="Layout & Grid">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">Breakpoint</th>
+            <th scope="col"><code>sys.breakpoint.*</code></th>
+            <th scope="col">Columns</th>
+            <th scope="col">Container max-width</th>
+            <th scope="col">Gutter</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            breakpoint.map((bp) => {
+              const key = bp.path.replace('sys.breakpoint.', '');
+              const columns = gridColumnsByKey.get(key);
+              const maxWidth = containerMaxWidthByKey.get(key);
+              const gutter = gridGutterByKey.get(key);
+              return (
+                <tr>
+                  <td>{key}</td>
+                  <td><code set:text={bp.value} /></td>
+                  <td>{columns ? columns.value : '—'}</td>
+                  <td>{maxWidth ? <code set:text={maxWidth.value} /> : <em>fluid (100%)</em>}</td>
+                  <td>{gutter ? <code set:text={gutter.value} /> : '—'}</td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       <strong>Stack/Grid layout primitive:</strong> no dedicated <code>Stack</code>/<code>Grid</code>
       component exists yet in any of the three platform packages. Until one ships (recommended for
@@ -123,36 +126,38 @@ const zIndexNotes: Record<string, string> = {
   <section class="section">
     <h2>Motion <code>sys.animation.duration.*</code> <code>sys.animation.easing.*</code></h2>
     <p>Named transition patterns and which duration/easing pair backs each one:</p>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">Pattern</th>
-          <th scope="col">Duration</th>
-          <th scope="col">Easing</th>
-          <th scope="col">When to use</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>Enter</td>
-          <td><code set:text={durationByKey.get('normal')?.value} /></td>
-          <td><code>sys.animation.easing.enter</code></td>
-          <td>An element appearing — modal open, dropdown open, toast in. Decelerates into place so arrival feels responsive, not abrupt.</td>
-        </tr>
-        <tr>
-          <td>Exit</td>
-          <td><code set:text={durationByKey.get('fast')?.value} /></td>
-          <td><code>sys.animation.easing.exit</code></td>
-          <td>An element disappearing — modal close, dropdown close, toast out. Faster than enter and accelerates away, so it never blocks the next action.</td>
-        </tr>
-        <tr>
-          <td>Emphasis</td>
-          <td><code set:text={durationByKey.get('slow')?.value} /></td>
-          <td><code>sys.animation.easing.emphasized</code></td>
-          <td>Drawing attention without appearing/disappearing — a validation-error nudge, a pulse. Product judgment call on exact duration.</td>
-        </tr>
-      </tbody>
-    </table>
+    <TableScroll label="Motion">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">Pattern</th>
+            <th scope="col">Duration</th>
+            <th scope="col">Easing</th>
+            <th scope="col">When to use</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Enter</td>
+            <td><code set:text={durationByKey.get('normal')?.value} /></td>
+            <td><code>sys.animation.easing.enter</code></td>
+            <td>An element appearing — modal open, dropdown open, toast in. Decelerates into place so arrival feels responsive, not abrupt.</td>
+          </tr>
+          <tr>
+            <td>Exit</td>
+            <td><code set:text={durationByKey.get('fast')?.value} /></td>
+            <td><code>sys.animation.easing.exit</code></td>
+            <td>An element disappearing — modal close, dropdown close, toast out. Faster than enter and accelerates away, so it never blocks the next action.</td>
+          </tr>
+          <tr>
+            <td>Emphasis</td>
+            <td><code set:text={durationByKey.get('slow')?.value} /></td>
+            <td><code>sys.animation.easing.emphasized</code></td>
+            <td>Drawing attention without appearing/disappearing — a validation-error nudge, a pulse. Product judgment call on exact duration.</td>
+          </tr>
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       <strong>Raw values</strong> — <code>sys.animation.duration.*</code>: <code set:text={durationSummary} />.
       <code>sys.animation.easing.*</code>: <code set:text={easingSummary} />.
@@ -177,29 +182,31 @@ const zIndexNotes: Record<string, string> = {
 
   <section class="section">
     <h2>Z-index / Layering <code>sys.zIndex.*</code></h2>
-    <table class="token-table">
-      <thead>
-        <tr>
-          <th scope="col">Layer</th>
-          <th scope="col">Value</th>
-          <th scope="col">When to use</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          zIndex.map((token) => {
-            const key = token.path.replace('sys.zIndex.', '');
-            return (
-              <tr>
-                <td><code set:text={key} /></td>
-                <td><code set:text={token.value} /></td>
-                <td>{zIndexNotes[key]}</td>
-              </tr>
-            );
-          })
-        }
-      </tbody>
-    </table>
+    <TableScroll label="Z-index / Layering">
+      <table class="token-table">
+        <thead>
+          <tr>
+            <th scope="col">Layer</th>
+            <th scope="col">Value</th>
+            <th scope="col">When to use</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            zIndex.map((token) => {
+              const key = token.path.replace('sys.zIndex.', '');
+              return (
+                <tr>
+                  <td><code set:text={key} /></td>
+                  <td><code set:text={token.value} /></td>
+                  <td>{zIndexNotes[key]}</td>
+                </tr>
+              );
+            })
+          }
+        </tbody>
+      </table>
+    </TableScroll>
     <p>
       Worked example: this site's <code>.site-header</code> is <code>position: sticky</code>, so
       it uses <code>var(--sys-zIndex-sticky)</code> rather than a hardcoded number.

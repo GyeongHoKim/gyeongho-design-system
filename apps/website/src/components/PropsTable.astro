@@ -1,4 +1,8 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
+import TableScroll from './TableScroll.astro';
+
 /**
  * Renders one props table per platform. Cross-platform prop names genuinely
  * diverge (see GHD-28/30) — a single merged table would misrepresent them, so
@@ -19,9 +23,20 @@ interface PlatformGroup {
 
 interface Props {
   groups: PlatformGroup[];
+  /**
+   * Name of the enclosing section. Pass it when a page has more than one
+   * props table, so each table's scroll region gets a distinct accessible
+   * name (otherwise every table reads e.g. "React @ghds/react props").
+   */
+  section?: string;
 }
 
-const { groups } = Astro.props;
+const { groups, section } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
+const labelFor = (group: PlatformGroup): string => {
+  const label = `${group.platform} ${group.packageName} ${UI[locale].propsTableLabel}`;
+  return section ? `${section}, ${label}` : label;
+};
 ---
 
 {
@@ -30,30 +45,32 @@ const { groups } = Astro.props;
       <h3>
         {group.platform} <code>{group.packageName}</code>
       </h3>
-      <table class="token-table">
-        <thead>
-          <tr>
-            <th scope="col">Prop</th>
-            <th scope="col">Type</th>
-            <th scope="col">Default</th>
-            <th scope="col">Description</th>
-          </tr>
-        </thead>
-        <tbody>
-          {group.rows.map((row) => (
+      <TableScroll label={labelFor(group)}>
+        <table class="token-table">
+          <thead>
             <tr>
-              <td>
-                <code>{row.name}</code>
-              </td>
-              <td>
-                <code>{row.type}</code>
-              </td>
-              <td>{row.default !== undefined ? <code>{row.default}</code> : '—'}</td>
-              <td>{row.description}</td>
+              <th scope="col">Prop</th>
+              <th scope="col">Type</th>
+              <th scope="col">Default</th>
+              <th scope="col">Description</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {group.rows.map((row) => (
+              <tr>
+                <td>
+                  <code>{row.name}</code>
+                </td>
+                <td>
+                  <code>{row.type}</code>
+                </td>
+                <td>{row.default !== undefined ? <code>{row.default}</code> : '—'}</td>
+                <td>{row.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
     </div>
   ))
 }

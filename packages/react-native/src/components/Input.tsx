@@ -50,6 +50,7 @@ export function Input({
     inset: theme.borderWidths.default,
     roughness: theme.sketch.roughness,
     bowing: theme.sketch.bowing,
+    radius: theme.borderRadii.sm,
   });
 
   let strokeColor: string;

@@ -353,6 +353,17 @@ describe('card tape visibility', () => {
   }
 });
 
+// GHD-74: the Card corner radius is md on every platform, owned by the comp token.
+describe('card radius', () => {
+  for (const theme of THEMES) {
+    it(`${theme}: comp.card.radius aliases sys.radius.md`, () => {
+      const map = themeMap(theme);
+      expect(map.get('comp.card.radius')?.value).toBe('{sys.radius.md}');
+      expect(resolve('comp.card.radius', map)).toBe(resolve('sys.radius.md', map));
+    });
+  }
+});
+
 describe('token map integrity & orphans', () => {
   it('loads a non-empty token map with the expected core roles', () => {
     const map = themeMap('light');
@@ -388,4 +399,37 @@ describe('token map integrity & orphans', () => {
     }
     expect(referenced.size).toBeGreaterThan(0);
   });
+});
+
+describe('filled toggle and paper marker (GHD-77)', () => {
+  const comp = loadFiles(COMP_FILES);
+
+  it('fills a pressed Toggle like a primary Button', () => {
+    expect(comp.get('comp.toggle.bg.pressed')?.value).toBe('{sys.color.bg.primary.default}');
+    expect(comp.get('comp.toggle.text.pressed')?.value).toBe('{sys.color.text.onPrimary}');
+  });
+
+  const markerPaper = {
+    default: 'warning',
+    success: 'success',
+    info: 'info',
+    danger: 'danger',
+  } as const;
+
+  for (const [variant, tone] of Object.entries(markerPaper)) {
+    it(`highlights the ${variant} Marker with the light paper ${tone} tone`, () => {
+      expect(comp.get(`comp.marker.color.${variant}`)?.value).toBe(`{sys.color.paper.${tone}}`);
+    });
+
+    for (const theme of THEMES) {
+      it(`${theme}: text.primary on the ${variant} Marker ≥ 4.5:1`, () => {
+        const map = themeMap(theme);
+        const ratio = contrast(
+          resolve('sys.color.text.primary', map),
+          resolve(`comp.marker.color.${variant}`, map),
+        );
+        expect(ratio).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
 });

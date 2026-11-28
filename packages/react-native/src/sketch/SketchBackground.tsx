@@ -46,9 +46,10 @@ export function SketchBackground({
       style={StyleSheet.absoluteFill}
     >
       {shadowColor
-        ? drawable.shadowPaths?.map((d) => (
+        ? drawable.shadowPaths?.map((d, i) => (
             <Path
-              key={`shadow:${d}`}
+              // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list; `d` can repeat (zero-length segment)
+              key={`shadow-${i}`}
               d={d}
               stroke={shadowColor}
               strokeWidth={strokeWidth}
@@ -58,9 +59,10 @@ export function SketchBackground({
           ))
         : null}
       {fillColor
-        ? drawable.fillPaths.map((d) => (
+        ? drawable.fillPaths.map((d, i) => (
             <Path
-              key={`fill:${d}`}
+              // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list; `d` can repeat (zero-length segment)
+              key={`fill-${i}`}
               d={d}
               stroke={fillColor}
               strokeWidth={strokeWidth}
@@ -69,9 +71,10 @@ export function SketchBackground({
             />
           ))
         : null}
-      {drawable.strokePaths.map((d) => (
+      {drawable.strokePaths.map((d, i) => (
         <Path
-          key={`stroke:${d}`}
+          // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list; `d` can repeat (zero-length segment)
+          key={`stroke-${i}`}
           d={d}
           stroke={strokeColor}
           strokeWidth={strokeWidth}

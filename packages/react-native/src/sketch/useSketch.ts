@@ -32,6 +32,12 @@ export interface UseSketchParams {
    * clamped to half the shorter inset side. Omit or `<= 0` for square corners.
    */
   radius?: number;
+  /**
+   * Whether to generate geometry. Defaults to `true`. When `false` the host
+   * is still measured (so turning it back on draws immediately) but `drawable`
+   * stays `null` — for components that only render a sketch in some states.
+   */
+  enabled?: boolean;
 }
 
 /** Output of {@link useSketch}: wire `onLayout` to the host element. */
@@ -68,6 +74,7 @@ export function useSketch(params: UseSketchParams): UseSketchResult {
     hachureAngle,
     elevation,
     radius,
+    enabled = true,
   } = params;
 
   const seedRef = useRef<number | null>(null);
@@ -85,17 +92,20 @@ export function useSketch(params: UseSketchParams): UseSketchResult {
 
   const drawable = useMemo(
     () =>
-      buildOutline(shape, size, inset, {
-        seed,
-        roughness,
-        bowing,
-        fillStyle,
-        hachureGap,
-        hachureAngle,
-        elevation,
-        radius,
-      }),
+      enabled
+        ? buildOutline(shape, size, inset, {
+            seed,
+            roughness,
+            bowing,
+            fillStyle,
+            hachureGap,
+            hachureAngle,
+            elevation,
+            radius,
+          })
+        : null,
     [
+      enabled,
       shape,
       size,
       inset,

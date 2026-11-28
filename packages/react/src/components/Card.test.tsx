@@ -1,6 +1,9 @@
+import { roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
 import { Card, type CardVariant } from './Card.js';
 
 // jsdom has no PointerEvent; a minimal one carries `pointerType` through.
@@ -22,6 +25,38 @@ function Counter() {
 }
 
 describe('Card', () => {
+  it('draws the plain surface with comp.card.radius corners, like gh-card and RN Card (GHD-74)', () => {
+    setForcedSeed(0x5eed);
+    try {
+      const { container } = render(<Card>Body</Card>);
+      // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
+      const inset = toPx(tokens.sys.border.width.default);
+      const expected = roundedRectangle(
+        inset,
+        inset,
+        160 - 2 * inset,
+        48 - 2 * inset,
+        toPx(tokens.comp.card.radius),
+        {
+          fillStyle: 'solid',
+          roughness: tokens.comp.card.sketch.roughness,
+          bowing: tokens.comp.card.sketch.bowing,
+          hachureGap: tokens.sys.sketch.hachureGap,
+          hachureAngle: tokens.sys.sketch.hachureAngle,
+          seed: 0x5eed,
+        },
+      );
+      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      // The root shares the radius, so the focus ring follows the rounded corners.
+      expect((container.firstElementChild as HTMLElement).style.borderRadius).toBe(
+        tokens.comp.card.radius,
+      );
+    } finally {
+      setForcedSeed(null);
+    }
+  });
+
   it('renders its children', () => {
     render(
       <Card>
@@ -586,4 +621,28 @@ describe('Card', () => {
       }
     });
   });
+
+  it.each([12, '12px'])(
+    'traces a caller style.borderRadius (%s) instead of the token, like the root and focus ring (GHD-74)',
+    (borderRadius) => {
+      setForcedSeed(0x5eed);
+      try {
+        const { container } = render(<Card style={{ borderRadius }}>Body</Card>);
+        // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
+        const inset = toPx(tokens.sys.border.width.default);
+        const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
+          fillStyle: 'solid',
+          roughness: tokens.comp.card.sketch.roughness,
+          bowing: tokens.comp.card.sketch.bowing,
+          hachureGap: tokens.sys.sketch.hachureGap,
+          hachureAngle: tokens.sys.sketch.hachureAngle,
+          seed: 0x5eed,
+        });
+        const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+        expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      } finally {
+        setForcedSeed(null);
+      }
+    },
+  );
 });

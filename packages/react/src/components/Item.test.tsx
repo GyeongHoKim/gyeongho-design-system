@@ -1,8 +1,62 @@
+import { rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from './Item.js';
 
+vi.mock('@ghds/sketch-core', async (importOriginal) => {
+  const mod = await importOriginal<typeof import('@ghds/sketch-core')>();
+  return { ...mod, rectangle: vi.fn(mod.rectangle), roundedRectangle: vi.fn(mod.roundedRectangle) };
+});
+
 describe('Item', () => {
+  afterEach(() => {
+    setForcedSeed(null);
+    vi.mocked(rectangle).mockClear();
+    vi.mocked(roundedRectangle).mockClear();
+  });
+
+  it.each(['default', 'muted'] as const)(
+    'does not generate sketch geometry for the %s variant, which draws no outline',
+    (variant) => {
+      render(
+        <Item variant={variant} selected>
+          x
+        </Item>,
+      );
+      expect(rectangle).not.toHaveBeenCalled();
+      expect(roundedRectangle).not.toHaveBeenCalled();
+    },
+  );
+
+  it('traces the outline with comp.item.radius, like its rounded background (GHD-74)', () => {
+    setForcedSeed(0x5eed);
+    const { container } = render(
+      <Item variant="outline" selected>
+        <ItemContent>
+          <ItemTitle>Invoices</ItemTitle>
+        </ItemContent>
+      </Item>,
+    );
+    // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
+    const inset = toPx(tokens.sys.border.width.default);
+    const expected = roundedRectangle(
+      inset,
+      inset,
+      160 - 2 * inset,
+      48 - 2 * inset,
+      toPx(tokens.comp.item.radius),
+      {
+        roughness: tokens.comp.item.sketch.roughness,
+        bowing: tokens.comp.item.sketch.bowing,
+        seed: 0x5eed,
+      },
+    );
+    const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+    expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+  });
+
   it('renders composed media, content and actions', () => {
     render(
       <Item>
@@ -43,4 +97,24 @@ describe('Item', () => {
     );
     expect(screen.getByRole('listitem', { name: 'row' })).toBeInTheDocument();
   });
+
+  it.each([12, '12px'])(
+    'traces a caller style.borderRadius (%s) instead of the token (GHD-74)',
+    (borderRadius) => {
+      setForcedSeed(0x5eed);
+      const { container } = render(
+        <Item variant="outline" style={{ borderRadius }}>
+          x
+        </Item>,
+      );
+      const inset = toPx(tokens.sys.border.width.default);
+      const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
+        roughness: tokens.comp.item.sketch.roughness,
+        bowing: tokens.comp.item.sketch.bowing,
+        seed: 0x5eed,
+      });
+      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+    },
+  );
 });

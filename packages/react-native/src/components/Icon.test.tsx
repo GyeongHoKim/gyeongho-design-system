@@ -1,4 +1,5 @@
 import { iconNames } from '@ghds/icons';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
 import { Icon } from './Icon.js';
@@ -27,5 +28,25 @@ describe('Icon', () => {
       expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
       unmount();
     }
+  });
+
+  it('exposes a labelled icon as an accessible image (iOS needs `accessible`)', () => {
+    renderWithTheme(<Icon name="info" label="Info" testID="i" />);
+    const svg = screen.getByTestId('i');
+    expect(svg).toHaveAttribute('data-accessible', 'true');
+    expect(svg).toHaveAttribute('role', 'img');
+    expect(svg).toHaveAttribute('aria-label', 'Info');
+    expect(svg).not.toHaveAttribute('data-accessibility-elements-hidden');
+    expect(svg).toHaveAttribute('data-important-for-accessibility', 'auto');
+  });
+
+  it.each([undefined, ''])('hides an icon without a label (%j) from assistive tech', (label) => {
+    renderWithTheme(<Icon name="info" label={label} testID="i" />);
+    const svg = screen.getByTestId('i');
+    expect(svg).not.toHaveAttribute('data-accessible', 'true');
+    expect(svg).not.toHaveAttribute('role');
+    expect(svg).not.toHaveAttribute('aria-label');
+    expect(svg).toHaveAttribute('data-accessibility-elements-hidden', 'true');
+    expect(svg).toHaveAttribute('data-important-for-accessibility', 'no-hide-descendants');
   });
 });

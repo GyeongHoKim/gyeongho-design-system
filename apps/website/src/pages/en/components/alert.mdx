@@ -50,6 +50,10 @@ a message, and an optional dismiss button.
 - **All platforms**: `danger` alerts use `role="alert"` (assertive); the others use `role="status"`
   (polite), so screen readers announce them appropriately. The severity icon pairs with text so
   colour is never the sole signal.
+- The severity icon has an accessible name (`Info`, `Success`, `Warning` or `Error` by default), so
+  screen readers announce the severity with or without a title. Set `variantLabel` (React, React
+  Native) or the `variant-label` attribute (Web Components) to a translated word to localize it, or
+  to an empty string to keep the icon decorative when the title already names the severity.
 - The dismiss button is a labelled button ("Dismiss").
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a>.
 
@@ -69,6 +73,7 @@ An optional short title plus a concise message.
         { name: 'title', type: 'ReactNode', description: 'Optional bold title.' },
         { name: 'children', type: 'ReactNode', description: 'Message body.' },
         { name: 'onDismiss', type: '() => void', description: 'Renders a dismiss button that calls this.' },
+        { name: 'variantLabel', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "Accessible name of the severity icon. Pass a translation to localize it, or '' to make the icon decorative." },
       ],
     },
     {
@@ -78,6 +83,7 @@ An optional short title plus a concise message.
         { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", default: "'info'", description: 'Severity (reflected).' },
         { name: 'heading', type: 'string', description: 'Optional bold title.' },
         { name: 'dismissible', type: 'boolean', default: 'false', description: 'Show a dismiss button.' },
+        { name: 'variant-label', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "Accessible name of the severity icon (property variantLabel). Set a translation to localize it, or '' to make the icon decorative." },
         { name: 'dismiss event', type: 'CustomEvent', description: 'Dispatched from the dismiss button.' },
       ],
     },
@@ -89,6 +95,7 @@ An optional short title plus a concise message.
         { name: 'title', type: 'string', description: 'Optional bold title.' },
         { name: 'children', type: 'ReactNode', description: 'Message body.' },
         { name: 'onDismiss', type: '() => void', description: 'Renders a dismiss button that calls this.' },
+        { name: 'variantLabel', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "Accessible name of the severity icon. Pass a translation to localize it, or '' to make the icon decorative." },
         { name: 'testID', type: 'string', description: 'Test handle for queries.' },
       ],
     },
@@ -112,6 +119,10 @@ import { Alert } from '@ghds/react/alert';
   import '@ghds/web-components/alert';
 </script>
 <gh-alert variant="danger" heading="Error" dismissible>Something went wrong.</gh-alert>
+<script>
+  // gh-alert only emits `dismiss`: removing the alert is up to you
+  document.querySelector('gh-alert').addEventListener('dismiss', (e) => e.currentTarget.remove());
+</script>
 ```
 
 ```tsx

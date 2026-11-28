@@ -114,8 +114,10 @@ duplicating the name inside `meta`.
 // React — @ghds/react
 import { Attachment } from '@ghds/react/attachment';
 
-<Attachment name="newsletter.eml" meta="12 KB" icon="mail" />
-<Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />;
+<>
+  <Attachment name="newsletter.eml" meta="12 KB" icon="mail" />
+  <Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />
+</>;
 ```
 
 ```html
@@ -125,6 +127,12 @@ import { Attachment } from '@ghds/react/attachment';
 </script>
 <gh-attachment name="newsletter.eml" meta="12 KB" icon="mail"></gh-attachment>
 <gh-attachment name="quarterly-report.pdf" meta="2.4 MB" removable></gh-attachment>
+<script>
+  // gh-attachment only emits `gh-remove`: remove the chip (or update your list) yourself
+  document
+    .querySelector('gh-attachment[removable]')
+    .addEventListener('gh-remove', (e) => e.currentTarget.remove());
+</script>
 ```
 
 ```tsx

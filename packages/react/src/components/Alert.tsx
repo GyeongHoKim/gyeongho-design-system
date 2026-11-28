@@ -20,6 +20,13 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   children?: ReactNode;
   /** When provided, renders a dismiss button that calls this. */
   onDismiss?: () => void;
+  /**
+   * Accessible name of the severity icon, so assistive technology announces the
+   * severity (WCAG 1.3.1). Defaults to an English word per variant (`Info`,
+   * `Success`, `Warning`, `Error`); pass a translated string to localize it.
+   * Pass `''` to keep the icon decorative when the title already names it.
+   */
+  variantLabel?: string;
 }
 
 const alert = tokens.comp.alert;
@@ -34,14 +41,24 @@ const ICON: Record<AlertVariant, IconName> = {
   danger: 'warning',
 };
 
+/** Default (English) accessible names of the severity icons. */
+const DEFAULT_VARIANT_LABEL: Record<AlertVariant, string> = {
+  info: 'Info',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Error',
+};
+
 /**
  * A hand-drawn inline alert/banner. A sketchy box (`@ghds/sketch-core`) with a
  * severity-coloured outline and icon plus a message. Danger alerts use
- * `role="alert"` (assertive); the rest use `role="status"` (polite). Colours,
+ * `role="alert"` (assertive); the rest use `role="status"` (polite). The
+ * severity icon carries an accessible name (`variantLabel`, localizable) so the
+ * severity is announced even without a title. Colours,
  * padding, and sketch parameters come from `@ghds/tokens` (`comp.alert.*`).
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  { variant = 'info', title, children, onDismiss, style, ...rest },
+  { variant = 'info', title, children, onDismiss, variantLabel, style, ...rest },
   forwardedRef,
 ) {
   const {
@@ -89,7 +106,11 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         fillRendering="fill"
       />
       <span style={{ position: 'relative', display: 'inline-flex', color: c.icon[variant] }}>
-        <Icon name={ICON[variant]} size="sm" />
+        <Icon
+          name={ICON[variant]}
+          size="sm"
+          label={variantLabel ?? DEFAULT_VARIANT_LABEL[variant]}
+        />
       </span>
       <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
         {title !== undefined && <div style={titleStyle}>{title}</div>}

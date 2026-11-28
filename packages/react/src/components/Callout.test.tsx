@@ -1,5 +1,5 @@
 import type { IconName } from '@ghds/icons';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { Callout, type CalloutVariant } from './Callout.js';
@@ -66,9 +66,12 @@ describe('Callout', () => {
   ])('maps the %s variant to the %s icon', (variant, icon) => {
     const { container } = render(<Callout variant={variant}>a</Callout>);
     const { container: reference } = render(<Icon name={icon} size="sm" />);
-    const actual = container.querySelector('[data-callout-icon] svg')?.innerHTML;
+    // Compare the drawn paths only; the variant label adds a <title>.
+    const paths = (root: Element | null | undefined) =>
+      [...(root?.querySelectorAll('path') ?? [])].map((path) => path.outerHTML).join('');
+    const actual = paths(container.querySelector('[data-callout-icon] svg'));
     expect(actual).toBeTruthy();
-    expect(actual).toBe(reference.querySelector('svg')?.innerHTML);
+    expect(actual).toBe(paths(reference.querySelector('svg')));
   });
 
   it('draws a decorative sketch outline', () => {
@@ -114,5 +117,44 @@ describe('Callout', () => {
       </Callout>,
     );
     expect(screen.getByRole('region', { name: 'Tip' })).toBe(node);
+  });
+
+  it.each<[CalloutVariant, string]>([
+    ['info', 'Note'],
+    ['tip', 'Tip'],
+    ['warning', 'Warning'],
+  ])('announces the %s variant as "%s" without a heading', (variant, label) => {
+    render(<Callout variant={variant}>Body</Callout>);
+    const note = screen.getByRole('note');
+    expect(within(note).getByRole('img', { name: label })).toBeInTheDocument();
+  });
+
+  it('announces the variant alongside a heading', () => {
+    render(
+      <Callout variant="warning" heading="Careful">
+        Body
+      </Callout>,
+    );
+    expect(within(screen.getByRole('note')).getByRole('img', { name: 'Warning' })).toBeVisible();
+  });
+
+  it('lets callers localize the variant label', () => {
+    render(
+      <Callout variant="warning" variantLabel="주의">
+        본문
+      </Callout>,
+    );
+    const note = screen.getByRole('note');
+    expect(within(note).getByRole('img', { name: '주의' })).toBeInTheDocument();
+    expect(within(note).queryByRole('img', { name: 'Warning' })).toBeNull();
+  });
+
+  it('keeps the icon decorative when the variant label is empty', () => {
+    render(
+      <Callout variant="warning" heading="Warning: careful" variantLabel="">
+        Body
+      </Callout>,
+    );
+    expect(within(screen.getByRole('note')).queryByRole('img')).toBeNull();
   });
 });

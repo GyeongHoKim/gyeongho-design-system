@@ -25,6 +25,10 @@ export const UI = {
     getStarted: 'Get Started →',
     viewComponents: 'View Components',
     explore: 'Explore',
+    // Accessible names for the scrollable table regions (see TableScroll.astro).
+    keyboardTableLabel: 'Keyboard interactions',
+    stateTableLabel: 'States',
+    propsTableLabel: 'props',
   },
   ko: {
     brand: 'GHDS',
@@ -40,6 +44,9 @@ export const UI = {
     getStarted: '시작하기 →',
     viewComponents: '컴포넌트 보기',
     explore: '둘러보기',
+    keyboardTableLabel: '키보드 조작',
+    stateTableLabel: '상태',
+    propsTableLabel: '속성',
   },
 } as const;
 

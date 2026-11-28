@@ -24,6 +24,7 @@ export function Kbd({ children, testID }: KbdProps) {
     inset: theme.borderWidths.default,
     roughness: theme.kbdSketch.roughness,
     bowing: theme.kbdSketch.bowing,
+    radius: theme.borderRadii.sm,
   });
 
   return (

@@ -125,4 +125,43 @@ describe('gh-callout', () => {
     expect(el.shadowRoot?.querySelector('gh-icon[name="close"]')).toBeNull();
     expect('dismissible' in el).toBe(false);
   });
+
+  it.each<[GhCalloutVariant, string]>([
+    ['info', 'Note'],
+    ['tip', 'Tip'],
+    ['warning', 'Warning'],
+  ])('labels the %s variant icon "%s" without a heading', async (variant, label) => {
+    const el = await mount(new GhCallout());
+    el.variant = variant;
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('gh-icon')?.getAttribute('label')).toBe(label);
+  });
+
+  it('localizes the variant label through the variant-label attribute', async () => {
+    const el = new GhCallout();
+    el.setAttribute('variant', 'warning');
+    el.setAttribute('heading', 'Careful');
+    el.setAttribute('variant-label', '주의');
+    await mount(el);
+    expect(el.variantLabel).toBe('주의');
+    expect(el.shadowRoot?.querySelector('gh-icon')?.getAttribute('label')).toBe('주의');
+  });
+
+  it('falls back to the default label when variant-label is removed', async () => {
+    const el = new GhCallout();
+    el.setAttribute('variant', 'warning');
+    el.setAttribute('variant-label', '주의');
+    await mount(el);
+    el.removeAttribute('variant-label');
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('gh-icon')?.getAttribute('label')).toBe('Warning');
+  });
+
+  it('keeps the icon decorative when variant-label is empty', async () => {
+    const el = new GhCallout();
+    el.setAttribute('variant-label', '');
+    await mount(el);
+    const icon = el.shadowRoot?.querySelector('gh-icon');
+    expect(icon?.hasAttribute('label')).toBe(false);
+  });
 });

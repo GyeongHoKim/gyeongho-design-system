@@ -95,6 +95,62 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+} from '@ghds/react/carousel';
+
+<Carousel orientation="horizontal" aria-label="Photos">
+  <CarouselContent>
+    <CarouselItem>Slide 1</CarouselItem>
+    <CarouselItem>Slide 2</CarouselItem>
+  </CarouselContent>
+  <CarouselPrevious />
+  <CarouselNext />
+</Carousel>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components (이전/다음 버튼과 점 표시를 직접 렌더해요) -->
+<script type="module">
+  import '@ghds/web-components/carousel';
+  import '@ghds/web-components/carousel-item';
+</script>
+<gh-carousel aria-label="Photos">
+  <gh-carousel-item>Slide 1</gh-carousel-item>
+  <gh-carousel-item>Slide 2</gh-carousel-item>
+</gh-carousel>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselPrevious,
+  CarouselNext,
+  CarouselIndicators,
+} from '@ghds/react-native/carousel';
+
+<Carousel accessibilityLabel="Photos">
+  <CarouselContent>
+    <CarouselItem>{/* 슬라이드 1 */}</CarouselItem>
+    <CarouselItem>{/* 슬라이드 2 */}</CarouselItem>
+  </CarouselContent>
+  <CarouselPrevious />
+  <CarouselNext />
+  <CarouselIndicators />
+</Carousel>;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요. (Web Components 요소는 자체 이전/다음 컨트롤과 인디케이터 점을 렌더해요.)
@@ -109,18 +165,3 @@ import { withBase } from '../../../lib/withBase';
     <CarouselDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext, CarouselIndicators } from '@ghds/react-native/carousel';
-
-<Carousel accessibilityLabel="Photos">
-  <CarouselContent>
-    <CarouselItem>{/* slide 1 */}</CarouselItem>
-    <CarouselItem>{/* slide 2 */}</CarouselItem>
-  </CarouselContent>
-  <CarouselPrevious />
-  <CarouselNext />
-  <CarouselIndicators />
-</Carousel>;
-```

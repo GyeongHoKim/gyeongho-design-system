@@ -18,6 +18,13 @@ export interface CalloutProps extends HTMLAttributes<HTMLDivElement> {
   heading?: ReactNode;
   /** Body content. */
   children: ReactNode;
+  /**
+   * Accessible name of the variant icon, so assistive technology announces the
+   * kind of aside (WCAG 1.3.1). Defaults to an English word per variant
+   * (`Note`, `Tip`, `Warning`); pass a translated string to localize it. Pass
+   * `''` to keep the icon decorative when the heading already names the variant.
+   */
+  variantLabel?: string;
 }
 
 const callout = tokens.comp.callout;
@@ -31,17 +38,26 @@ const ICON: Record<CalloutVariant, IconName> = {
   warning: 'warning',
 };
 
+/** Default (English) accessible names of the variant icons. */
+const DEFAULT_VARIANT_LABEL: Record<CalloutVariant, string> = {
+  info: 'Note',
+  tip: 'Tip',
+  warning: 'Warning',
+};
+
 /**
  * A hand-drawn, static aside for documentation and other long-form content (a
  * note, a tip, a caveat). A sketchy box (`@ghds/sketch-core`) with a
  * variant-coloured outline and icon, an optional heading, and a body.
  *
  * Unlike {@link Alert} it is not a live region and cannot be dismissed: it
- * renders `role="note"` (overridable through props). Colours, padding, and
+ * renders `role="note"` (overridable through props). The variant icon carries
+ * an accessible name (`variantLabel`, localizable) so the kind of aside is
+ * announced even without a heading. Colours, padding, and
  * sketch parameters come from `@ghds/tokens` (`comp.callout.*`).
  */
 export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout(
-  { variant = 'info', heading, children, style, ...rest },
+  { variant = 'info', heading, children, variantLabel, style, ...rest },
   forwardedRef,
 ) {
   const {
@@ -90,7 +106,11 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
         data-callout-icon=""
         style={{ position: 'relative', display: 'inline-flex', color: c.icon[variant] }}
       >
-        <Icon name={ICON[variant]} size="sm" />
+        <Icon
+          name={ICON[variant]}
+          size="sm"
+          label={variantLabel ?? DEFAULT_VARIANT_LABEL[variant]}
+        />
       </span>
       <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
         {heading !== undefined && heading !== null && heading !== false && heading !== '' && (

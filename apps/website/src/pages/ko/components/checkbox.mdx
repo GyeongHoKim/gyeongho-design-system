@@ -103,6 +103,36 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (onChange는 이벤트를 받아요. event.target.checked를 읽으세요)
+import { Checkbox } from '@ghds/react/checkbox';
+
+<Checkbox
+  label="Subscribe to updates"
+  checked={subscribed}
+  onChange={(event) => setSubscribed(event.target.checked)}
+/>;
+<Checkbox label="Select all" indeterminate />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components (콜백 prop이 없어요. `change` 이벤트 리스너를 등록하세요) -->
+<script type="module">
+  import '@ghds/web-components/checkbox';
+</script>
+<gh-checkbox label="Subscribe to updates"></gh-checkbox>
+<gh-checkbox label="Select all" indeterminate></gh-checkbox>
+```
+
+```tsx
+// React Native — @ghds/react-native (onCheckedChange는 이벤트가 아니라 불리언 값을 그대로 받아요)
+import { Checkbox } from '@ghds/react-native/checkbox';
+
+<Checkbox label="Subscribe to updates" checked={subscribed} onCheckedChange={setSubscribed} />;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더돼요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -117,10 +147,3 @@ React와 Web Components가 아래에 라이브로 렌더돼요. React Native는 
     <CheckboxDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Checkbox } from '@ghds/react-native/checkbox';
-
-<Checkbox label="Subscribe to updates" checked={subscribed} onCheckedChange={setSubscribed} />;
-```

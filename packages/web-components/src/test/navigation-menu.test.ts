@@ -100,6 +100,36 @@ describe('gh-navigation-menu', () => {
       expect(links?.[1]?.getAttribute('aria-current')).toBe('page'); // /mobile matches /mobile/
     });
 
+    it('ignores a query string and hash when matching', async () => {
+      const el = await mountNav();
+      el.current = '/mobile/?tab=specs#install';
+      await el.updateComplete;
+      (el.shadowRoot?.querySelector('button.top') as HTMLButtonElement).click();
+      await el.updateComplete;
+      const links = el.shadowRoot?.querySelectorAll('.panel .link');
+      expect(links?.[1]?.getAttribute('aria-current')).toBe('page');
+    });
+
+    // GHD-73: `/[?#].*$/` and `/\/+$/` backtrack quadratically on long runs of
+    // `#` or `?` (followed by a newline) and `/` (followed by a non-slash). A
+    // 20,000-character path takes about a second with those regexes; the
+    // linear scan finishes in a few milliseconds.
+    // A path that is all query/hash normalizes to `/`, so Home is current.
+    it.each([
+      ['a long run of "#"', `${'#'.repeat(20_000)}\n`, true],
+      ['a long run of "?"', `${'?'.repeat(20_000)}\n`, true],
+      ['a long run of "/"', `${'/'.repeat(20_000)}x`, false],
+    ])('normalizes %s in linear time', async (_name, path, homeCurrent) => {
+      const el = await mountNav();
+      const start = performance.now();
+      el.current = path;
+      await el.updateComplete;
+      expect(performance.now() - start).toBeLessThan(250);
+      expect(el.shadowRoot?.querySelector('a.top')?.classList.contains('current')).toBe(
+        homeCurrent,
+      );
+    });
+
     it('highlights nothing when current is unset', async () => {
       const el = await mountNav();
       expect(el.shadowRoot?.querySelector('a.top')?.classList.contains('current')).toBe(false);

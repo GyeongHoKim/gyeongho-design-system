@@ -17,10 +17,20 @@ const ICON: Record<GhAlertVariant, IconName> = {
   danger: 'warning',
 };
 
+/** Default (English) accessible names of the severity icons. */
+const DEFAULT_VARIANT_LABEL: Record<GhAlertVariant, string> = {
+  info: 'Info',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Error',
+};
+
 /**
  * `<gh-alert>` — a hand-drawn inline alert/banner. A sketchy box
  * (`@ghds/sketch-core`) with a severity-coloured outline + icon and a slotted
- * message. `danger` exposes `role="alert"`; the rest `role="status"`. Dispatches
+ * message. `danger` exposes `role="alert"`; the rest `role="status"`. The
+ * severity icon carries an accessible name (`variant-label`, localizable) so the
+ * severity is announced even without a heading. Dispatches
  * a `dismiss` event from the optional close button. Token-driven (`comp.alert.*`).
  */
 @customElement('gh-alert')
@@ -91,6 +101,13 @@ export class GhAlert extends SketchyBase {
   @property({ type: String, reflect: true }) variant: GhAlertVariant = 'info';
   @property({ type: String }) heading = '';
   @property({ type: Boolean }) dismissible = false;
+  /**
+   * Accessible name of the severity icon, so assistive technology announces the
+   * severity (WCAG 1.3.1). Unset, it defaults to an English word per variant
+   * (`Info`, `Success`, `Warning`, `Error`); set a translated string to localize
+   * it, or `''` to keep the icon decorative when the heading already names it.
+   */
+  @property({ type: String, attribute: 'variant-label' }) variantLabel?: string | null;
 
   private readonly internals: ElementInternals = this.attachInternals();
 
@@ -111,9 +128,11 @@ export class GhAlert extends SketchyBase {
   }
 
   protected override render(): unknown {
+    const label =
+      this.variantLabel ?? DEFAULT_VARIANT_LABEL[this.variant] ?? DEFAULT_VARIANT_LABEL.info;
     return html`<div class="alert" part="alert">
       ${this.renderSketch()}
-      <span class="icon"><gh-icon name=${ICON[this.variant]} size="sm"></gh-icon></span>
+      <span class="icon"><gh-icon name=${ICON[this.variant]} size="sm" label=${label || nothing}></gh-icon></span>
       <div class="content">
         ${this.heading ? html`<div class="title">${this.heading}</div>` : nothing}
         <div><slot></slot></div>

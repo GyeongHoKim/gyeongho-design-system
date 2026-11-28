@@ -58,6 +58,7 @@ export function Popover({
     inset: theme.borderWidths.default,
     roughness: theme.popoverSketch.roughness,
     bowing: theme.popoverSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const setOpen = (next: boolean) => {

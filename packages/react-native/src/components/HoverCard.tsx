@@ -42,6 +42,7 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
     inset: theme.borderWidths.default,
     roughness: theme.hoverCardSketch.roughness,
     bowing: theme.hoverCardSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const handleOpen = () => {

@@ -22,11 +22,22 @@ interface SvgProps {
   'aria-hidden'?: boolean;
   accessibilityElementsHidden?: boolean;
   importantForAccessibility?: string;
+  accessible?: boolean;
+  accessibilityRole?: string;
+  accessibilityLabel?: string;
 }
 
 /**
  * Accessibility props are forwarded, not hard-coded, so tests can assert what
  * the component actually passes. The native-only props surface as `data-*`.
+ *
+ * The role and label are modelled on native semantics, which are stricter than
+ * `react-native-web`'s: the native `RNSVGSvgView` is a plain view, and iOS
+ * only makes it a VoiceOver element when `accessible` is true
+ * (`isAccessibilityElement = accessible`). So `accessibilityRole="image"` and
+ * `accessibilityLabel` surface as `role="img"`/`aria-label` only when
+ * `accessible` is also true; a label without it is unreachable on iOS and is
+ * dropped here so tests catch it.
  */
 export default function Svg({
   width,
@@ -37,16 +48,23 @@ export default function Svg({
   'aria-hidden': ariaHidden,
   accessibilityElementsHidden,
   importantForAccessibility,
+  accessible,
+  accessibilityRole,
+  accessibilityLabel,
 }: SvgProps) {
+  const exposed = accessible === true;
   return (
     <svg
       width={width}
       height={height}
       viewBox={viewBox}
       data-testid={testID ?? 'sketch-svg'}
+      role={exposed && accessibilityRole === 'image' ? 'img' : undefined}
+      aria-label={exposed ? accessibilityLabel : undefined}
       aria-hidden={ariaHidden}
       data-accessibility-elements-hidden={accessibilityElementsHidden}
       data-important-for-accessibility={importantForAccessibility}
+      data-accessible={accessible}
     >
       <title>sketch outline</title>
       {children}

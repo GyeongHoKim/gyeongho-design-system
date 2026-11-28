@@ -89,6 +89,37 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Bubble } from '@ghds/react/bubble';
+
+<>
+  <Bubble variant="received">Hey — are we still on for tomorrow?</Bubble>
+  <Bubble variant="sent">Yes! See you at 10.</Bubble>
+</>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/bubble';
+</script>
+<gh-bubble variant="received">Hey — are we still on for tomorrow?</gh-bubble>
+<gh-bubble variant="sent">Yes! See you at 10.</gh-bubble>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Bubble } from '@ghds/react-native/bubble';
+
+<>
+  <Bubble variant="received">Hey — are we still on for tomorrow?</Bubble>
+  <Bubble variant="sent">Yes! See you at 10.</Bubble>
+</>;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -103,11 +134,3 @@ import { withBase } from '../../../lib/withBase';
     <BubbleDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Bubble } from '@ghds/react-native/bubble';
-
-<Bubble variant="received">Hey — are we still on for tomorrow?</Bubble>
-<Bubble variant="sent">Yes! See you at 10.</Bubble>;
-```
