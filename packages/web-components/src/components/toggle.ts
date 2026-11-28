@@ -71,6 +71,12 @@ export class GhToggle extends SketchyBase {
         color: var(--comp-toggle-text-pressed);
       }
 
+      /* The solid fill region is a filled area, not a stroked outline (GHD-77). */
+      .sketch-fill {
+        fill: var(--ghds-sketch-fill-color);
+        stroke: none;
+      }
+
       .label {
         position: relative;
         display: inline-flex;

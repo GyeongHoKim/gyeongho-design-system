@@ -6,12 +6,12 @@
         "$type": "color",
         "default": { "$value": "{sys.color.bg.surface}" },
         "hover": { "$value": "{sys.color.bg.muted}" },
-        "pressed": { "$value": "{sys.color.bg.subtle}" }
+        "pressed": { "$value": "{sys.color.bg.primary.default}" }
       },
       "text": {
         "$type": "color",
         "default": { "$value": "{sys.color.text.primary}" },
-        "pressed": { "$value": "{sys.color.text.primary}" }
+        "pressed": { "$value": "{sys.color.text.onPrimary}" }
       },
       "stroke": { "$type": "color", "$value": "{sys.color.border.strong}" },
       "radius": { "$type": "dimension", "$value": "{sys.radius.md}" },

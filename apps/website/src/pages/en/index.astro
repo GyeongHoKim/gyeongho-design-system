@@ -17,8 +17,9 @@ import { withBase } from '../../lib/withBase';
       React Native. Explore the tokens, components, and patterns in the docs below.
     </p>
     <div class="demo-row cta-row">
-      <gh-button href={withBase('/getting-started/')} variant="primary">Get Started →</gh-button>
-      <gh-button href={withBase('/components/')} variant="neutral">View Components</gh-button>
+      {/* Light-DOM anchors (GHD-71): real links in the static HTML, before JS runs. */}
+      <gh-button variant="primary"><a href={withBase('/getting-started/')}>Get Started →</a></gh-button>
+      <gh-button variant="neutral"><a href={withBase('/components/')}>View Components</a></gh-button>
     </div>
   </section>
 
@@ -27,12 +28,12 @@ import { withBase } from '../../lib/withBase';
     <div class="card-grid">
       {
         NAV.map((item) => (
-          <a class="card-link" href={withBase(item.href)}>
-            <gh-card elevated>
+          <gh-card class="card-link" elevated>
+            <a href={withBase(item.href)}>
               <h3>{item.label.en}</h3>
               <p>{item.summary.en}</p>
-            </gh-card>
-          </a>
+            </a>
+          </gh-card>
         ))
       }
     </div>
