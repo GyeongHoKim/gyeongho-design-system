@@ -200,6 +200,10 @@ describe('gh-card', () => {
       expect(el.shadowRoot?.querySelector('div.content')).not.toBeNull();
     });
 
+    it('rounds the plain surface with the card radius token', () => {
+      expect(cssText()).toMatch(/\.content\s*{[^}]*border-radius:\s*var\(--comp-card-radius\)/);
+    });
+
     it('declares hover stroke, focus ring and lift rules from card tokens', () => {
       const css = cssText();
       expect(css).toMatch(/a\.content:hover > \.sketch\s*{[^}]*var\(--comp-card-stroke-hover\)/);

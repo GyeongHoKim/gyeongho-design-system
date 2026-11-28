@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -12,7 +12,7 @@ const INDETERMINATE_FRACTION = 0.4;
 /**
  * `<gh-progress>` — a hand-drawn progress bar.
  *
- * The rail and fill are sketchy rectangles (`@ghds/sketch-core`); colours,
+ * The rail and fill are sketchy pills (`@ghds/sketch-core`); colours,
  * height and sketch parameters are token-driven (`comp.progress.*`). Set `value`
  * for a determinate bar or leave it unset for an indeterminate sweep
  * (suppressed under `prefers-reduced-motion: reduce`). Exposed as
@@ -137,7 +137,17 @@ export class GhProgress extends SketchyBase {
 
   // Required by SketchyBase; unused because `render()` draws two layers directly.
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The `.track` / `.fill` clip carries the (pill) radius; trace its rendered value. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.track');
+  }
+
+  /** Pill radius shared with the CSS clip; clamped to half the height. */
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.progress.radius);
   }
 
   protected override sketchParams(): SketchParams {
@@ -148,15 +158,24 @@ export class GhProgress extends SketchyBase {
     };
   }
 
-  private renderLayer(width: number, height: number, fillClass: string, strokeClass: string) {
+  private renderLayer(
+    width: number,
+    height: number,
+    radius: number,
+    fillClass: string,
+    strokeClass: string,
+  ) {
     if (width <= 0 || height <= 0) {
       return nothing;
     }
-    const drawable = rectangle(
+    // Trace the same (rendered) pill the `.track`/`.fill` clip uses, so the clip
+    // does not cut off square corners; `roundedRectangle` clamps it per layer.
+    const drawable = roundedRectangle(
       INSET,
       INSET,
       Math.max(1, width - INSET * 2),
       Math.max(1, height - INSET * 2),
+      radius,
       { ...this.sketchParams(), seed: this.effectiveSeed },
     );
     return html`<svg
@@ -175,13 +194,14 @@ export class GhProgress extends SketchyBase {
     const width = this.sketchWidth;
     const height = this.sketchHeight;
     const fillWidth = width * this.fraction;
+    const radius = this.cornerRadius(width, height);
     return html`<div class="track" part="track">
-      ${this.renderLayer(width, height, 'rail-fill', 'rail-stroke')}
+      ${this.renderLayer(width, height, radius, 'rail-fill', 'rail-stroke')}
       <div
         class=${this.indeterminate ? 'fill indeterminate' : 'fill'}
         style=${this.indeterminate ? nothing : `width: ${this.fraction * 100}%`}
       >
-        ${this.renderLayer(fillWidth, height, 'bar-fill', 'bar-stroke')}
+        ${this.renderLayer(fillWidth, height, radius, 'bar-fill', 'bar-stroke')}
       </div>
     </div>`;
   }

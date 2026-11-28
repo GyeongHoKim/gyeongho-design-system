@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -62,7 +62,16 @@ export class GhBubble extends SketchyBase {
   @property({ type: String, reflect: true }) variant: GhBubbleVariant = 'received';
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The rounded background is painted by `.bubble`; trace its rendered radius. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.bubble');
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.bubble.radius);
   }
 
   protected override sketchParams(): SketchParams {

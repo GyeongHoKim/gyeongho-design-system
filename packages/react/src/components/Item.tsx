@@ -3,7 +3,7 @@ import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Visual treatment of an {@link Item} row. */
@@ -48,6 +48,10 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
     roughness: item.sketch.roughness,
     bowing: item.sketch.bowing,
     inset: INSET,
+    // Follow the rounded (selected/muted) background instead of squaring it off.
+    radius: outlineRadius(style?.borderRadius, item.radius),
+    // Only the outline variant renders a sketch; keep measuring, skip geometry.
+    enabled: outline,
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);

@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -20,7 +20,7 @@ let nativeSelectIdCounter = 0;
  * <gh-native-select label="Country"><select>…</select></gh-native-select>
  * ```
  *
- * The box is a sketchy rectangle outline from `@ghds/sketch-core` over a
+ * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` over a
  * token-driven fill. The outline stroke uses `currentColor`: the host resolves
  * it to `comp.nativeSelect.stroke.default`, switches to the focus colour on
  * `:focus-within`, and to the danger colour when `invalid`. Every colour,
@@ -174,7 +174,11 @@ export class GhNativeSelect extends SketchyBase {
   };
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.nativeSelect.radius);
   }
 
   protected override sketchParams(): SketchParams {

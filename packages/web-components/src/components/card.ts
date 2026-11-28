@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -16,7 +16,8 @@ export type CardTilt = 'none' | 'left' | 'right';
 /**
  * `<gh-card>` — a hand-drawn surface container.
  *
- * Draws a sketchy rectangle outline around slotted content. When `elevated`,
+ * Draws a sketchy rounded-rectangle outline (radius `comp.card.radius`, matching
+ * the background) around slotted content. When `elevated`,
  * the sketch engine emits an offset "drop shadow" outline (`shadowPaths`) using
  * the `sys.sketch.elevation` token to fake depth. Background, padding, radius
  * and text colour are all token-driven.
@@ -64,7 +65,7 @@ export class GhCard extends SketchyBase {
         padding-block-end: var(--_pad-block-end);
         padding-inline-start: var(--_pad-inline-start);
         background: var(--sys-color-bg-surface);
-        border-radius: var(--sys-radius-md);
+        border-radius: var(--comp-card-radius);
         color: var(--sys-color-text-primary);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
@@ -546,7 +547,16 @@ export class GhCard extends SketchyBase {
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /** The rounded background is painted by `.content`; trace its rendered radius. */
+  protected override get radiusSurface(): Element | null {
+    return this.renderRoot.querySelector('.content');
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.card.radius);
   }
 
   protected override sketchParams(): SketchParams {
