@@ -1,6 +1,8 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { rectangle, setForcedSeed } from '@ghds/sketch-core';
+import { act, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { Marker } from './Marker.js';
 
 describe('Marker', () => {
@@ -23,5 +25,46 @@ describe('Marker', () => {
       );
       expect(screen.getByTestId(`mark-${variant}`)).toBeInTheDocument();
     }
+  });
+
+  describe('highlighter look (GHD-85)', () => {
+    const SEED = 4242;
+
+    afterEach(() => {
+      setForcedSeed(null);
+    });
+
+    /** Fire react-native-web's stored onLayout handler (jsdom never lays out). */
+    function layout(testID: string, width: number, height: number) {
+      act(() => {
+        const node = screen.getByTestId(testID) as HTMLElement & {
+          __reactLayoutHandler?: (e: unknown) => void;
+        };
+        node.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
+      });
+    }
+
+    it('draws highlighter strokes only — no sketched outline box', () => {
+      setForcedSeed(SEED);
+      const { container } = renderWithTheme(<Marker testID="mark">important</Marker>);
+      layout('mark', 120, 32);
+      const inset = lightTheme.borderWidths.thick;
+      const expected = rectangle(inset, inset, 120 - inset * 2, 32 - inset * 2, {
+        seed: SEED,
+        roughness: lightTheme.markerSketch.roughness,
+        bowing: lightTheme.markerSketch.bowing,
+        fillStyle: 'hachure',
+        hachureGap: lightTheme.sketch.hachureGap,
+        hachureAngle: lightTheme.sketch.hachureAngle,
+      });
+      const paths = Array.from(container.querySelectorAll('svg path')).map(
+        (p) => p.getAttribute('d') ?? '',
+      );
+      expect(paths.length).toBeGreaterThan(0);
+      expect(paths).toEqual(expected.fillPaths);
+      for (const outline of expected.strokePaths) {
+        expect(paths).not.toContain(outline);
+      }
+    });
   });
 });
