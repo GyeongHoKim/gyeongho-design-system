@@ -13,7 +13,7 @@ import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { outlineRadius, toPx } from '../lib/units.js';
 import { CardFastenerMark } from './CardFastener.js';
 import {
   type CardFastener,
@@ -124,6 +124,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     hachureGap: tokens.sys.sketch.hachureGap,
     hachureAngle: tokens.sys.sketch.hachureAngle,
     inset: INSET,
+    // Same corner radius as gh-card's and the RN Card's plain surface, unless a
+    // caller's `style.borderRadius` reshapes the root (and its focus ring).
+    radius: outlineRadius(style?.borderRadius, card.radius),
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);
@@ -257,6 +260,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         ...sketchHostStyle,
         ...cardBodyStyle,
         padding: card.padding,
+        // Matches the sketch corners, so the focus ring follows them too (as on gh-card).
+        borderRadius: card.radius,
         // Pivot from the top edge like paper cards, so a lift swings from the fastener.
         ...(fastener !== 'none' ? { transformOrigin: '50% 0' } : {}),
         ...linkStyle,

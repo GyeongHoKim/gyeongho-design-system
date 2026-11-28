@@ -11,6 +11,61 @@ import { property, state } from 'lit/decorators.js';
 export type SketchParams = Omit<SketchOptions, 'seed'>;
 
 /**
+ * Read an element's rendered top-left corner radius in CSS px, or `undefined`
+ * when it is unavailable (detached, no layout engine — e.g. jsdom — or a value
+ * that does not resolve to a length). A percentage resolves against the shorter
+ * side, as for the single uniform radius the rounded-rectangle primitive draws.
+ */
+function computedRadius(el: Element | null, width: number, height: number): number | undefined {
+  if (!el?.isConnected || typeof globalThis.getComputedStyle !== 'function') {
+    return undefined;
+  }
+  // `border-top-left-radius` may be elliptical (`"8px 4px"`); trace the first.
+  const value = (globalThis.getComputedStyle(el).borderTopLeftRadius ?? '').trim().split(/\s+/)[0];
+  if (!value) {
+    return undefined;
+  }
+  const n = Number.parseFloat(value);
+  if (!Number.isFinite(n)) {
+    return undefined;
+  }
+  return value.endsWith('%') ? (n / 100) * Math.min(width, height) : n;
+}
+
+/**
+ * Live instances, re-measured when the document root's `style` / `class` /
+ * theme attributes change. A root-level custom-property override (e.g.
+ * `--sys-radius-md`) restyles the background without resizing anything, so this
+ * is what lets the outline radius follow it.
+ */
+const rootWatched = new Set<SketchyBase>();
+let rootObserver: MutationObserver | undefined;
+
+function watchRoot(el: SketchyBase): void {
+  rootWatched.add(el);
+  if (rootObserver || typeof MutationObserver === 'undefined' || typeof document === 'undefined') {
+    return;
+  }
+  rootObserver = new MutationObserver(() => {
+    for (const watched of rootWatched) {
+      watched.measure();
+    }
+  });
+  rootObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['style', 'class', 'data-theme'],
+  });
+}
+
+function unwatchRoot(el: SketchyBase): void {
+  rootWatched.delete(el);
+  if (rootWatched.size === 0) {
+    rootObserver?.disconnect();
+    rootObserver = undefined;
+  }
+}
+
+/**
  * Abstract Lit base for every hand-drawn GHDS web component.
  *
  * Responsibilities:
@@ -19,8 +74,13 @@ export type SketchParams = Omit<SketchOptions, 'seed'>;
  *   to the host; components whose drawn box is a sub-region (e.g. an input with a
  *   separate label) override {@link frame}.
  * - Owns a deterministic `seed`, fixed **once** per instance so re-renders
- *   (hover/focus/state changes) never make the sketch shimmer. Regeneration
- *   happens **only** when the measured size changes.
+ *   (hover/focus/state changes) never make the sketch shimmer; the geometry is
+ *   a pure function of size, radius and seed.
+ * - Rounded components trace the surface's *rendered* corner radius
+ *   ({@link cornerRadius}), so consumer `--sys-*` / `--comp-*` radius overrides
+ *   reshape the outline together with the background. The radius is re-read on
+ *   every render, on resize, and when the document root's theme attributes
+ *   change.
  * - Calls `@ghds/sketch-core` (color-agnostic, returns SVG path `d` strings) and
  *   injects the result into an `<svg>` overlay in the shadow DOM.
  *
@@ -92,6 +152,8 @@ export abstract class SketchyBase extends LitElement {
    */
   private readonly autoSeed: number = forcedSeed() ?? Math.floor(Math.random() * 0x1_0000_0000);
   private resizeObserver?: ResizeObserver;
+  /** Last corner radius read from the surface (unclamped), to detect theme changes. */
+  private lastCornerRadius?: number;
 
   /** The effective, lifetime-stable seed for this instance. */
   protected get effectiveSeed(): number {
@@ -112,11 +174,15 @@ export abstract class SketchyBase extends LitElement {
       this.resizeObserver = new ResizeObserver(() => this.measure());
       this.resizeObserver.observe(this);
     }
+    if (this.lastCornerRadius !== undefined) {
+      watchRoot(this);
+    }
   }
 
   override disconnectedCallback(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    unwatchRoot(this);
     super.disconnectedCallback();
   }
 
@@ -125,8 +191,48 @@ export abstract class SketchyBase extends LitElement {
   }
 
   /**
+   * Element whose rendered `border-radius` the outline traces. Defaults to the
+   * {@link frame}; override when the rounded background is painted by another
+   * element (e.g. an inner `.content` box).
+   */
+  protected get radiusSurface(): Element | null {
+    return this.frame;
+  }
+
+  /**
+   * Corner radius in px used when the surface's computed radius is unavailable
+   * (no layout engine, e.g. jsdom). Defaults to `0` (square); rounded
+   * components return the radius token their background uses.
+   */
+  protected cornerRadiusFallback(): number {
+    return 0;
+  }
+
+  private readCornerRadius(width: number, height: number): number {
+    return computedRadius(this.radiusSurface, width, height) ?? this.cornerRadiusFallback();
+  }
+
+  /**
+   * The effective corner radius (px) for outline geometry: the surface's
+   * rendered radius — so `--sys-*` / `--comp-*` overrides are honoured — with
+   * the token as fallback, clamped to half the shorter side (as both CSS and the
+   * rounded-rectangle primitive do for pill-sized values). Call from
+   * {@link sketch} / render so the value is read in the current update.
+   */
+  protected cornerRadius(width = this.sketchWidth, height = this.sketchHeight): number {
+    const radius = this.readCornerRadius(width, height);
+    this.lastCornerRadius = radius;
+    if (this.isConnected) {
+      watchRoot(this);
+    }
+    return Math.max(0, Math.min(radius, width / 2, height / 2));
+  }
+
+  /**
    * Re-measure the frame border box. Updates reactive state only when an integer
    * dimension actually changed, so sub-pixel reflow never triggers regeneration.
+   * Also re-reads the surface's corner radius and redraws when a theme change
+   * altered it (outside of any size or property change).
    */
   measure(): void {
     const rect = this.frame.getBoundingClientRect();
@@ -137,6 +243,13 @@ export abstract class SketchyBase extends LitElement {
     }
     if (height !== this.sketchHeight) {
       this.sketchHeight = height;
+    }
+    if (this.lastCornerRadius !== undefined) {
+      const radius = this.readCornerRadius(width, height);
+      if (radius !== this.lastCornerRadius) {
+        this.lastCornerRadius = radius;
+        this.requestUpdate();
+      }
     }
   }
 

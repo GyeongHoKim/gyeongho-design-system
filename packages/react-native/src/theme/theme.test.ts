@@ -14,6 +14,7 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.spacing.md).toBe(lightTokens.sys.spacing.md);
     expect(lightTheme.spacing.buttonHorizontal).toBe(lightTokens.comp.button.padding.horizontal);
     expect(lightTheme.borderRadii.md).toBe(lightTokens.sys.radius.md);
+    expect(lightTheme.borderRadii.card).toBe(lightTokens.comp.card.radius);
     expect(lightTheme.borderWidths.default).toBe(lightTokens.sys.border.width.default);
   });
 

@@ -53,6 +53,7 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
     inset: theme.borderWidths.default,
     roughness: theme.contextMenuSketch.roughness,
     bowing: theme.contextMenuSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const openMenu = () => {

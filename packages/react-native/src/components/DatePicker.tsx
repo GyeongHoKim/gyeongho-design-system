@@ -56,6 +56,7 @@ export function DatePicker({
     inset: theme.borderWidths.default,
     roughness: theme.datePickerSketch.roughness,
     bowing: theme.datePickerSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const strokeColor =

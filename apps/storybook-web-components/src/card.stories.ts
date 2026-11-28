@@ -1,4 +1,4 @@
-import { expect } from 'storybook/test';
+import { expect, waitFor } from 'storybook/test';
 import '@ghds/web-components/card';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
@@ -41,6 +41,54 @@ export const Elevated: Story = {
     const host = canvasElement.querySelector('gh-card');
     const shadows = host?.shadowRoot?.querySelectorAll('path.sketch-shadow') ?? [];
     await expect(shadows.length).toBeGreaterThan(0);
+  },
+};
+
+/**
+ * Closest any outline stroke point comes to the top-left corner (0, 0). A
+ * rounded corner of radius `r` keeps the stroke about `r * (sqrt(2) - 1)` away,
+ * so this grows with the radius the outline traces.
+ */
+function cornerGap(host: Element | null): number {
+  const paths = host?.shadowRoot?.querySelectorAll('svg.sketch path.sketch-stroke') ?? [];
+  let min = Number.POSITIVE_INFINITY;
+  for (const path of paths) {
+    const nums = (path.getAttribute('d') ?? '').match(/-?\d*\.?\d+/g)?.map(Number) ?? [];
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      min = Math.min(min, Math.hypot(nums[i] ?? 0, nums[i + 1] ?? 0));
+    }
+  }
+  return min;
+}
+
+/**
+ * GHD-74: rebranding by overriding `--sys-radius-md` on `:root` (see the theming
+ * guide) rounds the card background, and the hand-drawn outline must follow the
+ * same rendered radius instead of the packaged token.
+ */
+export const RadiusOverride: Story = {
+  render: () =>
+    html`<gh-card label="Rebranded card" seed="7" style="width: 240px; height: 120px; display: block;">
+      <p>Corners follow the themed radius.</p>
+    </gh-card>`,
+  play: async ({ canvasElement }) => {
+    const host = canvasElement.querySelector('gh-card');
+    const content = host?.shadowRoot?.querySelector('.content') ?? null;
+    await waitFor(() => expect(cornerGap(host)).toBeLessThan(Number.POSITIVE_INFINITY));
+    const before = cornerGap(host);
+    const root = document.documentElement;
+    try {
+      root.style.setProperty('--sys-radius-md', '32px');
+      await waitFor(() =>
+        expect(content ? getComputedStyle(content).borderTopLeftRadius : '').toBe('32px'),
+      );
+      // ~13px for a 32px radius vs ~3px for the 8px token; allow for the wobble.
+      await waitFor(() => expect(cornerGap(host)).toBeGreaterThan(9));
+      await expect(cornerGap(host)).toBeGreaterThan(before + 5);
+    } finally {
+      root.style.removeProperty('--sys-radius-md');
+    }
+    await waitFor(() => expect(cornerGap(host)).toBe(before));
   },
 };
 

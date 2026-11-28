@@ -94,6 +94,39 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (트리거에 마우스를 올리거나 포커스하면 열려요)
+import { Button } from '@ghds/react/button';
+import { Tooltip } from '@ghds/react/tooltip';
+
+<Tooltip content="Saves your changes">
+  <Button>Save</Button>
+</Tooltip>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components (트리거는 기본 슬롯에 넣어요) -->
+<script type="module">
+  import '@ghds/web-components/button';
+  import '@ghds/web-components/tooltip';
+</script>
+<gh-tooltip content="Saves your changes">
+  <gh-button>Save</gh-button>
+</gh-tooltip>
+```
+
+```tsx
+// React Native — @ghds/react-native (탭해서 열고 닫아요)
+import { Button } from '@ghds/react-native/button';
+import { Tooltip } from '@ghds/react-native/tooltip';
+
+<Tooltip content="Saves your changes">
+  <Button label="Save" onPress={save} />
+</Tooltip>;
+```
+
 ## 라이브 데모
 
 <div class="demo-columns">
@@ -106,13 +139,3 @@ import { withBase } from '../../../lib/withBase';
     <TooltipDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native (탭으로 토글)
-import { Button } from '@ghds/react-native/button';
-import { Tooltip } from '@ghds/react-native/tooltip';
-
-<Tooltip content="Saves your changes">
-  <Button label="Save" onPress={save} />
-</Tooltip>;
-```

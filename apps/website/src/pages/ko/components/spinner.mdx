@@ -97,6 +97,30 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Spinner } from '@ghds/react/spinner';
+
+<Spinner size="lg" label="Loading results" />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/spinner';
+</script>
+<gh-spinner size="lg" label="Loading results"></gh-spinner>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Spinner } from '@ghds/react-native/spinner';
+
+<Spinner size="lg" label="Loading results" />;
+```
+
 ## 라이브 데모
 
 <div class="demo-columns">
@@ -109,10 +133,3 @@ import { withBase } from '../../../lib/withBase';
     <SpinnerDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Spinner } from '@ghds/react-native/spinner';
-
-<Spinner size="lg" label="Loading results" />;
-```

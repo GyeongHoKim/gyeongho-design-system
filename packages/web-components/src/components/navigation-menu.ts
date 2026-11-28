@@ -169,7 +169,15 @@ export class GhNavigationMenu extends SketchyBase {
 
   /** Strip query/hash and trailing slashes so paths compare cleanly. */
   private normalizePath(path: string): string {
-    return path.replace(/[?#].*$/, '').replace(/\/+$/, '') || '/';
+    // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
+    // polynomially on long runs of `#`, `?` or `/` (GHD-73).
+    const cut = path.search(/[?#]/);
+    const bare = cut === -1 ? path : path.slice(0, cut);
+    let end = bare.length;
+    while (end > 0 && bare[end - 1] === '/') {
+      end--;
+    }
+    return bare.slice(0, end) || '/';
   }
 
   /** True when `href` is exactly the current path (the "this page" test). */

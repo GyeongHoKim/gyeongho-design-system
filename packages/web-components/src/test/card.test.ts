@@ -1,7 +1,7 @@
 import type { CSSResultGroup, CSSResultOrNative } from 'lit';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhCard } from '../components/card.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cleanup, mount, setSize, settle } from './fixture.js';
 
 /** Flatten a (recursively nested) Lit styles group into its leaf sheets. */
 function flattenStyles(group: CSSResultGroup): CSSResultOrNative[] {
@@ -200,6 +200,10 @@ describe('gh-card', () => {
       expect(el.shadowRoot?.querySelector('div.content')).not.toBeNull();
     });
 
+    it('rounds the plain surface with the card radius token', () => {
+      expect(cssText()).toMatch(/\.content\s*{[^}]*border-radius:\s*var\(--comp-card-radius\)/);
+    });
+
     it('declares hover stroke, focus ring and lift rules from card tokens', () => {
       const css = cssText();
       expect(css).toMatch(/a\.content:hover > \.sketch\s*{[^}]*var\(--comp-card-stroke-hover\)/);
@@ -213,6 +217,231 @@ describe('gh-card', () => {
       // Focus-within lift is scoped to the div surface: a mouse-focused link card stays flat.
       expect(css).not.toMatch(/:host\(\[interactive\]\) \.content:focus-within/);
       expect(css).not.toMatch(/:focus-within\) \.content/);
+    });
+  });
+
+  describe('light-DOM link (slotted <a href>, GHD-71)', () => {
+    const withAnchor = (): GhCard => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/docs/tokens/"><h3>Tokens</h3><p>Body</p></a>';
+      return el;
+    };
+
+    it('keeps a div surface and slots the consumer anchor, with no shadow anchor', async () => {
+      const el = await mount(withAnchor());
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      const content = el.shadowRoot?.querySelector('div.content');
+      expect(content?.classList.contains('link')).toBe(true);
+      expect(el.querySelector('a')?.getAttribute('href')).toBe('/docs/tokens/');
+    });
+
+    it('never nests a shadow anchor around the slotted one, even when href is set', async () => {
+      const el = withAnchor();
+      el.href = '/elsewhere/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+    });
+
+    it('does not treat a card with other content as a link card', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<p>Text with <a href="/x">an inline link</a></p>';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
+    it('does not become a link card when a title slot sits next to the anchor', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<span slot="title">Title</span><a href="/x">Body</a>';
+      await mount(el);
+      // The title is outside the anchor, so it must keep the surface padding.
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
+    it('forwards focus() and click() to the slotted anchor', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.focus();
+      expect(document.activeElement).toBe(anchor);
+      let clicked: EventTarget | null = null;
+      anchor.addEventListener('click', (event) => {
+        clicked = event.target;
+        event.preventDefault();
+      });
+      el.click();
+      expect(clicked).toBe(anchor);
+    });
+
+    it('moves the surface padding onto the anchor so the whole card is clickable', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(/\.content\.link\s*{[^}]*padding: 0/);
+      expect(css).toMatch(/::slotted\(a\)\s*{[^}]*display: block/);
+      expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*var\(--comp-card-focus-ring\)/);
+    });
+
+    // Like React `Card asChild` and the `href` card: a link card is interactive
+    // by nature, so it lifts and changes stroke on hover without `interactive`,
+    // and lifts on keyboard focus (focus-visible) but not on mouse focus.
+    it('lifts and changes stroke on hover and keyboard focus without `interactive`', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(
+        /:host\(:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
+      );
+      expect(css).toMatch(/:host\(:hover\) \.content\.link[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /:host\(\[variant='sticky'\]:hover\) \.content\.link[^{]*{[^}]*--comp-card-hover-shadow/,
+      );
+      expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /:host\(\[variant='lined'\]\) \.content\.link\.focus-visible[^{]*{[^}]*--comp-card-hover-shadow/,
+      );
+      expect(css).toMatch(/\.content\.link,\s*a\.content\s*{[^}]*transition:/);
+      // Mouse focus must not lift it, even with `interactive` (React lifts asChild on focusVisible only).
+      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
+      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
+      expect(css).not.toMatch(/:host\(\[interactive\]\) div\.content:focus-within/);
+    });
+
+    it('shows the focus ring on the paper while the anchor has keyboard focus', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.focus();
+      await el.updateComplete;
+      const content = el.shadowRoot?.querySelector('div.content');
+      expect(content?.classList.contains('focus-visible')).toBe(true);
+      anchor.blur();
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(false);
+    });
+
+    it('shows the ring when keyboard input follows a mouse focus, without a new focusin', async () => {
+      const el = await mount(withAnchor());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const content = el.shadowRoot?.querySelector('div.content');
+      // Mouse focus: the browser does not match :focus-visible.
+      let focusVisible = false;
+      const matches = anchor.matches.bind(anchor);
+      Object.defineProperty(anchor, 'matches', {
+        value: (selector: string): boolean =>
+          selector === ':focus-visible' ? focusVisible : matches(selector),
+      });
+      anchor.focus();
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(false);
+      // A key press switches the modality to keyboard while focus stays put.
+      focusVisible = true;
+      anchor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      await el.updateComplete;
+      expect(content?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('forwards label to the slotted anchor and removes it when cleared', async () => {
+      const el = withAnchor();
+      el.label = 'Read token documentation';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Read token documentation');
+      el.label = 'Tokens';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it("keeps the consumer's own aria-label on the slotted anchor", async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/x/" aria-label="Own name">Body</a>';
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Own name');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Own name');
+    });
+
+    it('removes the forwarded label when the anchor stops being the link', async () => {
+      const el = withAnchor();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.append(document.createElement('p'));
+      await settle(el);
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('leaves link mode when a title heading is added, and re-enters it when removed', async () => {
+      const el = await mount(withAnchor());
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(true);
+      const title = document.createElement('h3');
+      title.slot = 'title';
+      title.textContent = 'Title';
+      el.prepend(title);
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(false);
+      title.remove();
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(true);
+    });
+
+    it('follows the slotted anchor gaining or losing href after render', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a>Body</a>';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(false);
+      anchor.setAttribute('href', '/x/');
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(true);
+      anchor.removeAttribute('href');
+      await settle(el);
+      expect(content()?.classList.contains('link')).toBe(false);
+    });
+
+    it('never renders a shadow anchor around a light-DOM link next to a sibling, even with href', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a href="/inner/">Body</a><p>More</p>';
+      el.href = '/outer/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      // Not the sole child, so the anchor does not fill the card either.
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+    });
+
+    it('moves the focus ring onto the paper when link mode starts while the anchor is focused', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title">Title</h3><a href="/x/">Body</a>';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.focus();
+      await el.updateComplete;
+      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
+      expect(content()?.classList.contains('link')).toBe(false);
+      // Link mode suppresses the anchor's own outline, so the paper must take the ring.
+      el.querySelector('h3')?.remove();
+      await settle(el);
+      expect(document.activeElement).toBe(anchor);
+      expect(content()?.classList.contains('link')).toBe(true);
+      expect(content()?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('reconciles link mode after reconnecting when the anchor changed while detached', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<a>Body</a>';
+      await mount(el);
+      el.remove();
+      el.querySelector('a')?.setAttribute('href', '/x/');
+      document.body.append(el);
+      await settle(el);
+      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(true);
     });
   });
 
@@ -333,9 +562,9 @@ describe('gh-card', () => {
 
     it('lifts when the host itself is focused', async () => {
       const css = cssText();
-      expect(css).toContain(':host([interactive]:focus-within) div.content');
+      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
       expect(css).toMatch(
-        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content,\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
+        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content:not\(\.link\),\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content:not\(\.link\)\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
       );
       const el = await mount(new GhCard());
       el.interactive = true;
@@ -368,7 +597,7 @@ describe('gh-card', () => {
       const css = cssText();
       expect(css).toContain('@media (hover: hover)');
       expect(css).toContain(':host([interactive]) .content:hover');
-      expect(css).toContain(':host([interactive]) div.content:focus-within');
+      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
       expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
     });
   });

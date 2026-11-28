@@ -124,6 +124,35 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (실제 <input type="range">예요. event.target.value를 읽으세요)
+import { Slider } from '@ghds/react/slider';
+import { useState } from 'react';
+
+const [volume, setVolume] = useState(30);
+<Slider label="Volume" value={volume} onChange={(event) => setVolume(Number(event.target.value))} />;
+<Slider label="Rating" min={0} max={10} step={1} defaultValue={7} />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/slider';
+</script>
+<gh-slider label="Volume" value="30"></gh-slider>
+<gh-slider label="Rating" min="0" max="10" step="1" value="7"></gh-slider>
+```
+
+```tsx
+// React Native — @ghds/react-native
+// 드래그만 지원해요 — React Native에서는 화살표 키로 값을 바꿀 수 없어요. 값은 onValueChange로 받아요.
+import { Slider } from '@ghds/react-native/slider';
+
+<Slider label="Volume" value={volume} onValueChange={setVolume} />;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더링돼요. React Native는 추가적인 `react-native-web` 연결 없이는
@@ -139,10 +168,3 @@ React와 Web Components가 아래에 라이브로 렌더링돼요. React Native�
     <SliderDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Slider } from '@ghds/react-native/slider';
-
-<Slider label="Volume" value={volume} onValueChange={setVolume} />;
-```

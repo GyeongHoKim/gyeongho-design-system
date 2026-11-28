@@ -65,6 +65,7 @@ export function NavigationMenu({
     inset: theme.borderWidths.default,
     roughness: theme.navigationMenuSketch.roughness,
     bowing: theme.navigationMenuSketch.bowing,
+    radius: theme.borderRadii.md,
   });
 
   const openItem = items.find((item) => item.value === openValue) ?? null;

@@ -67,6 +67,7 @@ export function Command({
     inset: theme.borderWidths.default,
     roughness: theme.commandSketch.roughness,
     bowing: theme.commandSketch.bowing,
+    radius: theme.borderRadii.lg,
   });
 
   const filtered = useMemo(() => {

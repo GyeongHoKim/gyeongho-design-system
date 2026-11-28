@@ -21,6 +21,7 @@ import type { GhNavMenuItem } from '@ghds/web-components/nav-menu';
 import type { Locale } from '../i18n/ui';
 import { UI } from '../i18n/ui';
 import { NAV_CATEGORIES } from '../lib/nav';
+import { normalizePath } from '../lib/normalizePath';
 import { setLocale, withBase } from '../lib/withBase';
 
 interface Props {
@@ -39,10 +40,9 @@ setLocale(locale);
 
 const ui = UI[locale];
 
-const normalize = (path: string): string => path.replace(/\/+$/, '') || '/';
 // The current path (base + locale aware). Each <gh-nav-menu> marks its matching
 // link from this; `withBase` produces matching base-aware hrefs.
-const currentPath = normalize(Astro.url.pathname);
+const currentPath = normalizePath(Astro.url.pathname);
 
 // The header IA as a disclosure-navigation list: a direct category renders a
 // plain <a href>; a category with children renders a <gh-nav-menu> whose panel
@@ -55,7 +55,7 @@ const navEntries = NAV_CATEGORIES.map((category, index) => {
     key: String(index),
     label: category.label[locale],
     href,
-    current: href !== undefined && normalize(href) === currentPath,
+    current: href !== undefined && normalizePath(href) === currentPath,
   };
 });
 const navGroups: Record<string, GhNavMenuItem[]> = Object.fromEntries(
@@ -136,12 +136,13 @@ function switchLocaleHref(target: Locale): string {
         </ul>
       </nav>
       <div class="header-actions">
-        <gh-button
-          variant="neutral"
-          href={switchLocaleHref(locale === 'en' ? 'ko' : 'en')}
-          aria-label={locale === 'en' ? '한국어로 보기' : 'View in English'}
-        >
-          {locale === 'en' ? '한국어' : 'EN'}
+        <gh-button variant="neutral">
+          <a
+            href={switchLocaleHref(locale === 'en' ? 'ko' : 'en')}
+            aria-label={locale === 'en' ? '한국어로 보기' : 'View in English'}
+          >
+            {locale === 'en' ? '한국어' : 'EN'}
+          </a>
         </gh-button>
         <gh-button id="theme-toggle" variant="neutral" aria-live="polite">
           {/* Decorative: no `label`, so gh-icon hides its SVG from assistive tech;

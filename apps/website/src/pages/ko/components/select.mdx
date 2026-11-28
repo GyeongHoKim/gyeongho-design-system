@@ -116,6 +116,47 @@ Enter/Space/화살표 키를 누르면 트리거 아래(또는 공간이 없으�
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (SelectOption 자식으로 구성해요)
+import { Select, SelectOption } from '@ghds/react/select';
+import { useState } from 'react';
+
+const [fruit, setFruit] = useState<string | undefined>(undefined);
+<Select label="Fruit" placeholder="Choose a fruit" value={fruit} onValueChange={setFruit}>
+  <SelectOption value="apple">Apple</SelectOption>
+  <SelectOption value="banana">Banana</SelectOption>
+  <SelectOption value="cherry" disabled>
+    Cherry (out of stock)
+  </SelectOption>
+</Select>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<!-- `options`는 슬롯 자식이 아니라 데이터 배열(JSON attribute)이에요 -->
+<script type="module">
+  import '@ghds/web-components/select';
+</script>
+<gh-select
+  label="Fruit"
+  placeholder="Choose a fruit"
+  options='[{"value":"apple","label":"Apple"},{"value":"banana","label":"Banana"}]'
+></gh-select>
+```
+
+```tsx
+// React Native — @ghds/react-native (Web Components처럼 options를 데이터 배열로 넘겨요)
+import { Select } from '@ghds/react-native/select';
+
+const FRUIT_OPTIONS = [
+  { value: 'apple', label: 'Apple' },
+  { value: 'banana', label: 'Banana' },
+];
+<Select label="Fruit" options={FRUIT_OPTIONS} value={fruit} onValueChange={setFruit} />;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더링돼요. React Native는 추가적인 `react-native-web` 연결 없이는
@@ -131,15 +172,3 @@ React와 Web Components가 아래에 라이브로 렌더링돼요. React Native�
     <SelectDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Select } from '@ghds/react-native/select';
-
-const FRUIT_OPTIONS = [
-  { value: 'apple', label: 'Apple' },
-  { value: 'banana', label: 'Banana' },
-];
-
-<Select label="Fruit" options={FRUIT_OPTIONS} value={fruit} onValueChange={setFruit} />;
-```

@@ -108,6 +108,47 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Radio } from '@ghds/react/radio';
+import { RadioGroup } from '@ghds/react/radio-group';
+import { useState } from 'react';
+
+const [size, setSize] = useState('sm');
+<RadioGroup label="Size" value={size} onValueChange={setSize}>
+  <Radio label="Small" value="sm" />
+  <Radio label="Medium" value="md" />
+  <Radio label="Large" value="lg" disabled />
+</RadioGroup>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<!-- 그룹 값이 없어요. 자식마다 같은 `name`을 쓰면 그룹이 나머지 항목의 선택을 해제해요 -->
+<script type="module">
+  import '@ghds/web-components/radio';
+  import '@ghds/web-components/radio-group';
+</script>
+<gh-radio-group label="Size">
+  <gh-radio label="Small" name="size" value="sm" checked></gh-radio>
+  <gh-radio label="Medium" name="size" value="md"></gh-radio>
+  <gh-radio label="Large" name="size" value="lg" disabled></gh-radio>
+</gh-radio-group>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Radio } from '@ghds/react-native/radio';
+import { RadioGroup } from '@ghds/react-native/radio-group';
+
+<RadioGroup label="Size" value={size} onValueChange={setSize}>
+  <Radio label="Small" value="sm" />
+  <Radio label="Medium" value="md" />
+</RadioGroup>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더링돼요. 각각 자체 `RadioGroup`/`<gh-radio-group>`으로
@@ -124,14 +165,3 @@ React와 Web Components가 아래에 라이브로 렌더링돼요. 각각 자체
     <RadioDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Radio } from '@ghds/react-native/radio';
-import { RadioGroup } from '@ghds/react-native/radio-group';
-
-<RadioGroup label="Size" value={size} onValueChange={setSize}>
-  <Radio label="Small" value="sm" />
-  <Radio label="Medium" value="md" />
-</RadioGroup>;
-```
