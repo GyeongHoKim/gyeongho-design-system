@@ -8,15 +8,22 @@ export function toPx(value: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** `12`, `12.5` or `.5`: unambiguous alternatives, so matching is linear. */
+const UNSIGNED_DECIMAL = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+
 /** A number (px in React styles) or a single px length string, else `undefined`. */
 function pxLength(value: string | number): number | undefined {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? Math.max(0, value) : undefined;
   }
-  // CSS requires the unit on any non-zero length.
-  const match = /^\s*(?:(\d*\.?\d+)px|(0))\s*$/.exec(value);
-  const n = match?.[1] ?? match?.[2];
-  return n === undefined ? undefined : Number.parseFloat(n);
+  // CSS requires the unit on any non-zero length. Parsed without the old
+  // `\d*\.?\d+px` regex, which backtracks polynomially on long digit runs
+  // (CodeQL js/polynomial-redos).
+  const trimmed = value.trim();
+  if (trimmed === '0') return 0;
+  if (!trimmed.endsWith('px')) return undefined;
+  const digits = trimmed.slice(0, -2);
+  return UNSIGNED_DECIMAL.test(digits) ? Number.parseFloat(digits) : undefined;
 }
 
 /**
