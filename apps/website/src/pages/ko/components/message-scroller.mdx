@@ -91,6 +91,49 @@ N/A — 스크롤러는 자체 콘텐츠 모델이 없어요. 안에 넣는 메�
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { MessageScroller } from '@ghds/react/message-scroller';
+import { Message } from '@ghds/react/message';
+
+<MessageScroller style={{ maxHeight: 320 }}>
+  {messages.map((m) => (
+    <Message key={m.id} side={m.side}>
+      {/* … MessageAvatar / MessageContent / Bubble … */}
+    </Message>
+  ))}
+</MessageScroller>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/message-scroller';
+  import '@ghds/web-components/message';
+  // 명령형 API: scroller.scrollToBottom()을 호출하면 최신 메시지로 이동해요
+</script>
+<gh-message-scroller style="max-height: 320px;">
+  <gh-message side="received">
+    <span slot="author">Bo Ram</span>
+    <gh-bubble variant="received">Hey — are we still on for tomorrow?</gh-bubble>
+  </gh-message>
+</gh-message-scroller>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { MessageScroller } from '@ghds/react-native/message-scroller';
+import { Message } from '@ghds/react-native/message';
+
+<MessageScroller style={{ maxHeight: 320 }}>
+  {messages.map((m) => (
+    <Message key={m.id} side={m.side}>{/* … */}</Message>
+  ))}
+</MessageScroller>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘이 동일하게 반응해요. React Native는 추가 `react-native-web` 연결(이 사이트에는 설정되지 않음) 없이는 브라우저에서 실행할 수 없어서, 사용법을 코드 샘플로 보여줘요.
@@ -105,14 +148,3 @@ React와 Web Components가 아래에서 같은 토큰으로 라이브 렌더돼�
     <MessageScrollerDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { MessageScroller } from '@ghds/react-native/message-scroller';
-
-<MessageScroller style={{ maxHeight: 320 }}>
-  {messages.map((m) => (
-    <Message key={m.id} side={m.side}>{/* … */}</Message>
-  ))}
-</MessageScroller>;
-```

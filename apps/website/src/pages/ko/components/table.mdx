@@ -116,18 +116,44 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
-## 라이브 데모
+## 코드 예시
 
-<div class="demo-columns">
-  <div class="demo-column">
-    <h3>React <span class="demo-tag">@ghds/react</span></h3>
-    <TableDemoReact client:only="react" />
-  </div>
-  <div class="demo-column">
-    <h3>Web Components <span class="demo-tag">@ghds/web-components</span></h3>
-    <TableDemoLit />
-  </div>
-</div>
+```tsx
+// React — @ghds/react
+import { Table, type TableSort } from '@ghds/react/table';
+
+<Table
+  caption="Contributors"
+  columns={[
+    { key: 'name', header: 'Name', sortable: true },
+    { key: 'commits', header: 'Commits', sortable: true, align: 'right' },
+  ]}
+  rows={rows}
+  sort={sort}
+  onSortChange={setSort}
+  selectedIds={selected}
+  onSelectionChange={setSelected}
+/>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/table';
+</script>
+<gh-table id="my-table" caption="Contributors"></gh-table>
+<script>
+  const el = document.getElementById('my-table');
+  el.columns = [
+    { key: 'name', header: 'Name', sortable: true },
+    { key: 'commits', header: 'Commits', sortable: true, align: 'right' },
+  ];
+  el.rows = [{ id: '1', name: 'Ada', commits: 128 }];
+  el.selectedIds = [];
+  el.addEventListener('sort-change', (e) => { el.sort = e.detail; });
+  el.addEventListener('selection-change', (e) => { el.selectedIds = e.detail; });
+</script>
+```
 
 ```js
 // Web Components — 열 `render` 함수로 풍부한 셀 콘텐츠 넣기
@@ -143,7 +169,7 @@ el.rows = [{ id: 'bg', token: 'sys.color.bg.primary', description: 'Page backgro
 ```
 
 ```tsx
-// React Native
+// React Native — @ghds/react-native
 import { Table } from '@ghds/react-native/table';
 
 <Table
@@ -154,3 +180,16 @@ import { Table } from '@ghds/react-native/table';
   onSortChange={setSort}
 />;
 ```
+
+## 라이브 데모
+
+<div class="demo-columns">
+  <div class="demo-column">
+    <h3>React <span class="demo-tag">@ghds/react</span></h3>
+    <TableDemoReact client:only="react" />
+  </div>
+  <div class="demo-column">
+    <h3>Web Components <span class="demo-tag">@ghds/web-components</span></h3>
+    <TableDemoLit />
+  </div>
+</div>

@@ -122,6 +122,45 @@ React와 React Native는 prop으로 노출하지 않아요. 이건 두 가지 �
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Textarea } from '@ghds/react/textarea';
+
+<Textarea
+  label="Bio"
+  placeholder="Tell us about yourself"
+  value={bio}
+  onChange={(event) => setBio(event.target.value)}
+/>;
+// React에만 있는 오류 상태:
+<Textarea label="Feedback" error="Feedback is required." />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/textarea';
+</script>
+<gh-textarea label="Bio" placeholder="Tell us about yourself" autoresize></gh-textarea>
+<!-- error prop이 없어요. 대신 네이티브 `required`를 써요 -->
+<gh-textarea label="Feedback" required></gh-textarea>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Textarea } from '@ghds/react-native/textarea';
+
+<Textarea
+  label="Bio"
+  placeholder="Tell us about yourself"
+  value={bio}
+  onChangeText={setBio}
+  autoResize
+/>;
+```
+
 ## 라이브 데모
 
 React 데모에는 에러 상태가 포함되어 있어요; Web Components 데모는 의도적으로 포함하지 않아요
@@ -137,16 +176,3 @@ React 데모에는 에러 상태가 포함되어 있어요; Web Components 데�
     <TextareaDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Textarea } from '@ghds/react-native/textarea';
-
-<Textarea
-  label="Bio"
-  placeholder="Tell us about yourself"
-  value={bio}
-  onChangeText={setBio}
-  autoResize
-/>;
-```

@@ -93,6 +93,42 @@ N/A — Direction은 콘텐츠를 담지 않아요. 하위 트리를 감싸고 �
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (DirectionProvider 컨텍스트와 useDirection 훅)
+import { DirectionProvider, useDirection } from '@ghds/react/direction';
+
+<DirectionProvider dir="rtl">
+  {/* 하위 GHDS 컴포넌트가 이 방향을 읽어요 */}
+</DirectionProvider>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components (`dir`을 호스트 요소에 반영해요) -->
+<script type="module">
+  import '@ghds/web-components/direction';
+</script>
+<gh-direction dir="rtl">
+  <!-- 슬롯에 넣은 하위 트리가 이 방향을 물려받아요 -->
+</gh-direction>
+```
+
+```tsx
+// React Native — @ghds/react-native (provider가 없으면 I18nManager 값을 써요)
+import { DirectionProvider, useDirection } from '@ghds/react-native/direction';
+import { Text } from '@ghds/react-native/theme';
+
+function Price() {
+  const dir = useDirection();
+  return <Text>{dir === 'rtl' ? 'السعر' : 'Price'}</Text>;
+}
+
+<DirectionProvider dir="rtl">
+  <Price />
+</DirectionProvider>;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에서 라이브 렌더돼요 — LTR과 RTL 방향 아래의 동일한 콘텐츠로, RTL 열이 미러링돼요. 각 열은 논리 속성이 해석되도록 네이티브 `dir` 속성도 지녀요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -107,18 +143,3 @@ React와 Web Components가 아래에서 라이브 렌더돼요 — LTR과 RTL �
     <DirectionDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { DirectionProvider, useDirection } from '@ghds/react-native/direction';
-import { Text } from 'react-native';
-
-function Price() {
-  const dir = useDirection(); // falls back to I18nManager.isRTL when no provider is present
-  return <Text>{dir === 'rtl' ? 'السعر' : 'Price'}</Text>;
-}
-
-<DirectionProvider dir="rtl">
-  <Price />
-</DirectionProvider>;
-```

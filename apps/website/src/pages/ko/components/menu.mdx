@@ -106,6 +106,56 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Menu } from '@ghds/react/menu';
+
+<Menu
+  label="Actions"
+  items={[
+    { value: 'edit', label: 'Edit' },
+    { value: 'duplicate', label: 'Duplicate' },
+    { value: 'archive', label: 'Archive', disabled: true },
+    { value: 'delete', label: 'Delete' },
+    // 실제 링크예요. 브라우저 기본 이동을 쓰고 onSelect는 없어요.
+    { value: 'source', label: 'View source', href: 'https://github.com/org/repo' },
+  ]}
+  onSelect={(value) => run(value)}
+/>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/menu';
+  const menu = document.getElementById('actions');
+  // items는 속성(attribute)이 아니라 프로퍼티예요
+  menu.items = [
+    { value: 'edit', label: 'Edit' },
+    { value: 'delete', label: 'Delete' },
+    { value: 'source', label: 'View source', href: 'https://github.com/org/repo' },
+  ];
+  menu.addEventListener('select', (e) => run(e.detail));
+</script>
+<gh-menu id="actions" label="Actions"></gh-menu>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Menu } from '@ghds/react-native/menu';
+
+<Menu
+  label="Actions"
+  items={[
+    { value: 'edit', label: 'Edit' },
+    { value: 'delete', label: 'Delete' },
+  ]}
+  onSelect={(value) => run(value)}
+/>;
+```
+
 ## 라이브 데모
 
 <div class="demo-columns">
@@ -118,14 +168,3 @@ import { withBase } from '../../../lib/withBase';
     <MenuDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Menu } from '@ghds/react-native/menu';
-
-<Menu
-  label="Actions"
-  items={[{ value: 'edit', label: 'Edit' }, { value: 'delete', label: 'Delete' }]}
-  onSelect={(value) => run(value)}
-/>;
-```

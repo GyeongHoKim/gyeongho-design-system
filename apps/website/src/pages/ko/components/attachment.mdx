@@ -100,6 +100,32 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Attachment } from '@ghds/react/attachment';
+
+<Attachment name="newsletter.eml" meta="12 KB" icon="mail" />
+<Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/attachment';
+</script>
+<gh-attachment name="newsletter.eml" meta="12 KB" icon="mail"></gh-attachment>
+<gh-attachment name="quarterly-report.pdf" meta="2.4 MB" removable></gh-attachment>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Attachment } from '@ghds/react-native/attachment';
+
+<Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요. 제거 API가 다르다는 점에 유의하세요: React/React Native는 `onRemove` 콜백을 받고, Web Components는 `removable`을 설정하고 `gh-remove` 이벤트를 emit해요.
@@ -114,10 +140,3 @@ import { withBase } from '../../../lib/withBase';
     <AttachmentDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Attachment } from '@ghds/react-native/attachment';
-
-<Attachment name="quarterly-report.pdf" meta="2.4 MB" onRemove={() => detach()} />;
-```
