@@ -34,6 +34,9 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
   const indeterminate = value === undefined;
   const fraction = indeterminate ? INDETERMINATE_FRACTION : Math.min(1, Math.max(0, value / max));
 
+  const height = theme.progressTrackHeight;
+  const radius = height / 2;
+
   const sweep = useRef(new Animated.Value(0)).current;
   const [trackWidth, setTrackWidth] = useState(0);
 
@@ -45,6 +48,8 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
     inset: theme.borderWidths.default,
     roughness: theme.progressSketch.roughness,
     bowing: theme.progressSketch.bowing,
+    // Follow the pill clip instead of drawing square ends it cuts off.
+    radius,
   });
 
   const {
@@ -55,6 +60,8 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
     inset: theme.borderWidths.default,
     roughness: theme.progressSketch.roughness,
     bowing: theme.progressSketch.bowing,
+    // Follow the pill clip instead of drawing square ends it cuts off.
+    radius,
   });
 
   const duration = theme.progressDuration;
@@ -78,8 +85,6 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
     railLayout(event);
   };
 
-  const height = theme.progressTrackHeight;
-  const radius = height / 2;
   const fillWidth = trackWidth * fraction;
   const translateX = sweep.interpolate({
     inputRange: [0, 1],

@@ -35,12 +35,15 @@ export function Skeleton({ variant = 'rect', width, height, testID }: SkeletonPr
   const theme = useTheme<Theme>();
   const isCircle = variant === 'circle';
   const pulse = useRef(new Animated.Value(1)).current;
+  const radius = isCircle || variant === 'text' ? theme.borderRadii.pill : theme.skeletonRadius;
 
   const { onLayout, size, drawable } = useSketch({
     shape: isCircle ? 'ellipse' : 'rectangle',
     inset: theme.borderWidths.default,
     roughness: theme.skeletonSketch.roughness,
     bowing: theme.skeletonSketch.bowing,
+    // Follow the rounded clip (ignored for the circle's ellipse).
+    radius,
   });
 
   const duration = theme.skeletonDuration;
@@ -72,7 +75,6 @@ export function Skeleton({ variant = 'rect', width, height, testID }: SkeletonPr
   const resolvedHeight: DimensionValue = isCircle
     ? diameter
     : (height ?? (variant === 'text' ? theme.spacing.md : theme.spacing.lg));
-  const radius = isCircle || variant === 'text' ? theme.borderRadii.pill : theme.skeletonRadius;
 
   return (
     <Animated.View style={{ opacity: pulse, alignSelf: isCircle ? 'flex-start' : 'stretch' }}>

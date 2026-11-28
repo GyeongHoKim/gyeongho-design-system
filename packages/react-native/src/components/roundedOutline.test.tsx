@@ -14,7 +14,9 @@ import { Item, ItemContent, ItemTitle } from './Item.js';
 import { Kbd } from './Kbd.js';
 import { NavigationMenu } from './NavigationMenu.js';
 import { Popover } from './Popover.js';
+import { Progress } from './Progress.js';
 import { Select, type SelectOption } from './Select.js';
+import { Skeleton } from './Skeleton.js';
 import { Textarea } from './Textarea.js';
 
 // GHD-74: a component whose background Box is rounded by a radius token must
@@ -127,9 +129,17 @@ const cases: Case[] = [
     ui: <Command open onClose={() => {}} items={[{ value: 'new', label: 'New file' }]} />,
     radii: [r.lg],
   },
+  // GHD-75: the rail and fill clip to a pill (half the track height).
+  {
+    name: 'Progress (rail, fill)',
+    ui: <Progress value={50} label="Upload" />,
+    radii: [lightTheme.progressTrackHeight / 2, lightTheme.progressTrackHeight / 2],
+  },
+  { name: 'Skeleton (rect)', ui: <Skeleton variant="rect" />, radii: [lightTheme.skeletonRadius] },
+  { name: 'Skeleton (text)', ui: <Skeleton variant="text" />, radii: [r.pill] },
 ];
 
-describe('rounded sketch outlines (GHD-74)', () => {
+describe('rounded sketch outlines (GHD-74, GHD-75)', () => {
   beforeEach(() => {
     calls.length = 0;
   });
