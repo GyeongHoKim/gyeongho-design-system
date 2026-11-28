@@ -4,10 +4,10 @@
       "$description": "Tier 3 component tokens for the hand-drawn Marker (highlighter). References sys only.",
       "color": {
         "$type": "color",
-        "default": { "$value": "{sys.color.bg.warning.default}" },
-        "success": { "$value": "{sys.color.bg.success.default}" },
-        "info": { "$value": "{sys.color.bg.info.default}" },
-        "danger": { "$value": "{sys.color.bg.danger.default}" }
+        "default": { "$value": "{sys.color.paper.warning}" },
+        "success": { "$value": "{sys.color.paper.success}" },
+        "info": { "$value": "{sys.color.paper.info}" },
+        "danger": { "$value": "{sys.color.paper.danger}" }
       },
       "sketch": {
         "$type": "number",

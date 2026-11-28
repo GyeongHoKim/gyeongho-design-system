@@ -52,3 +52,12 @@ export async function setSize(element: Measurable, width: number, height: number
   element.measure();
   await element.updateComplete;
 }
+
+/**
+ * Let pending MutationObserver callbacks run (they are queued as microtasks
+ * after the mutating task), then wait for the element's resulting render.
+ */
+export async function settle(element: LitElement): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await element.updateComplete;
+}
