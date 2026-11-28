@@ -19,8 +19,10 @@ export interface IconProps {
    */
   color?: string;
   /**
-   * Accessible label. When set, the icon is exposed as an image with this label;
-   * otherwise it is decorative and hidden from assistive tech.
+   * Accessible label. When set (non-empty), the icon is exposed as an
+   * accessibility element (`accessible`, required for VoiceOver on iOS) with
+   * the image role and this label; otherwise it is decorative and hidden from
+   * assistive tech.
    */
   label?: string;
   /** Test handle for queries. */
@@ -53,6 +55,7 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
       width={dimension}
       height={dimension}
       viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
+      accessible={label ? true : undefined}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
       accessibilityElementsHidden={label ? undefined : true}

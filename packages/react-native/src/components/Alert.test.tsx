@@ -74,6 +74,21 @@ describe('Alert', () => {
         Boom
       </Alert>,
     );
-    expect(within(screen.getByTestId('a')).queryByLabelText('Error')).toBeNull();
+    const root = screen.getByTestId('a');
+    expect(within(root).queryByLabelText('Error')).toBeNull();
+    for (const svg of root.querySelectorAll('svg')) {
+      expect(svg).not.toHaveAttribute('data-accessible', 'true');
+      expect(svg).toHaveAttribute('data-accessibility-elements-hidden', 'true');
+    }
+  });
+
+  it('makes the labelled severity icon a native accessibility element', () => {
+    renderWithTheme(
+      <Alert variant="warning" testID="a">
+        Disk almost full
+      </Alert>,
+    );
+    const icon = within(screen.getByTestId('a')).getByRole('img', { name: 'Warning' });
+    expect(icon).toHaveAttribute('data-accessible', 'true');
   });
 });
