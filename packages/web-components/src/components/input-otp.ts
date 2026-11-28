@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
@@ -28,8 +28,9 @@ function sanitize(raw: string, mode: GhInputOtpMode): string {
  *
  * Internal to `<gh-input-otp>` (not a public subpath): each cell is its own
  * {@link SketchyBase} instance so it measures itself and draws one sketchy
- * rectangle. It is purely decorative (`pointer-events: none`) and sits behind
- * the character `<input>` its parent owns. The stroke colour follows `state`
+ * rounded rectangle (`comp.inputOtp.radius`). It is purely decorative
+ * (`pointer-events: none`) and sits behind the character `<input>` its parent
+ * owns. The stroke colour follows `state`
  * and the fill follows `disabled`, all from `comp.inputOtp.*` tokens.
  */
 @customElement('gh-input-otp-cell')
@@ -72,7 +73,14 @@ export class GhInputOtpCell extends SketchyBase {
   @property({ type: Boolean, reflect: true }) disabled = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(
+      0,
+      0,
+      width,
+      height,
+      Number.parseFloat(tokens.comp.inputOtp.radius),
+      options,
+    );
   }
 
   protected override sketchParams(): SketchParams {

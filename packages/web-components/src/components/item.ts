@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -103,7 +103,14 @@ export class GhItem extends SketchyBase {
   @property({ type: Boolean, reflect: true }) selected = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(
+      0,
+      0,
+      width,
+      height,
+      Number.parseFloat(tokens.comp.item.radius),
+      options,
+    );
   }
 
   protected override sketchParams(): SketchParams {

@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -14,7 +14,8 @@ export type CardTilt = 'none' | 'left' | 'right';
 /**
  * `<gh-card>` — a hand-drawn surface container.
  *
- * Draws a sketchy rectangle outline around slotted content. When `elevated`,
+ * Draws a sketchy rounded-rectangle outline (radius `sys.radius.md`, matching
+ * the background) around slotted content. When `elevated`,
  * the sketch engine emits an offset "drop shadow" outline (`shadowPaths`) using
  * the `sys.sketch.elevation` token to fake depth. Background, padding, radius
  * and text colour are all token-driven.
@@ -388,7 +389,7 @@ export class GhCard extends SketchyBase {
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(0, 0, width, height, Number.parseFloat(tokens.sys.radius.md), options);
   }
 
   protected override sketchParams(): SketchParams {

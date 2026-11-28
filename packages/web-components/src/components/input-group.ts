@@ -1,5 +1,5 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -9,7 +9,7 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * `<gh-input-group>` — a hand-drawn field that wraps addons (icons, text,
  * buttons) and a bare `<input>` / `<gh-*>` control inside a single sketchy box.
  *
- * The box is a sketchy rectangle outline from `@ghds/sketch-core` drawn over a
+ * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` drawn over a
  * token-driven solid background. The outline stroke uses `currentColor`: the
  * host resolves it to `comp.inputGroup.stroke.default`, switches to the focus
  * colour on `:focus-within`, and to the danger colour when `invalid`. When
@@ -90,7 +90,14 @@ export class GhInputGroup extends SketchyBase {
   @property({ type: Boolean, reflect: true }) invalid = false;
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
+    return roundedRectangle(
+      0,
+      0,
+      width,
+      height,
+      Number.parseFloat(tokens.comp.inputGroup.radius),
+      options,
+    );
   }
 
   protected override sketchParams(): SketchParams {
