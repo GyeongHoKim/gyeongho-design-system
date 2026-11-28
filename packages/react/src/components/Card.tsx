@@ -124,6 +124,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     hachureGap: tokens.sys.sketch.hachureGap,
     hachureAngle: tokens.sys.sketch.hachureAngle,
     inset: INSET,
+    // Same corner radius as gh-card's and the RN Card's plain surface.
+    radius: toPx(tokens.sys.radius.md),
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);
@@ -257,6 +259,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         ...sketchHostStyle,
         ...cardBodyStyle,
         padding: card.padding,
+        // Matches the sketch corners, so the focus ring follows them too (as on gh-card).
+        borderRadius: tokens.sys.radius.md,
         // Pivot from the top edge like paper cards, so a lift swings from the fastener.
         ...(fastener !== 'none' ? { transformOrigin: '50% 0' } : {}),
         ...linkStyle,

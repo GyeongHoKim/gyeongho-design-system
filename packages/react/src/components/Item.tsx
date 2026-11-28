@@ -48,6 +48,8 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
     roughness: item.sketch.roughness,
     bowing: item.sketch.bowing,
     inset: INSET,
+    // Follow the rounded (selected/muted) background instead of squaring it off.
+    radius: toPx(item.radius),
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);
