@@ -105,6 +105,39 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Switch } from '@ghds/react/switch';
+
+<Switch
+  label="Enable notifications"
+  checked={notifications}
+  onChange={(event) => setNotifications(event.target.checked)}
+/>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/switch';
+</script>
+<gh-switch id="notify" label="Enable notifications"></gh-switch>
+<script>
+  document.getElementById('notify').addEventListener('change', (e) => {
+    console.log(e.target.checked);
+  });
+</script>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Switch } from '@ghds/react-native/switch';
+
+<Switch label="Enable notifications" checked={notifications} onCheckedChange={setNotifications} />;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더링돼요. React Native는 추가적인 `react-native-web` 연결 없이는
@@ -120,10 +153,3 @@ React와 Web Components가 아래에 라이브로 렌더링돼요. React Native�
     <SwitchDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Switch } from '@ghds/react-native/switch';
-
-<Switch label="Enable notifications" checked={notifications} onCheckedChange={setNotifications} />;
-```

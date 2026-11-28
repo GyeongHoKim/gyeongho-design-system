@@ -103,6 +103,39 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react (애드온 위치는 자식 순서로 정해져요)
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@ghds/react/input-group';
+
+<InputGroup>
+  <InputGroupAddon>https://</InputGroupAddon>
+  <InputGroupInput placeholder="example.com" aria-label="Website" />
+</InputGroup>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components (슬롯에는 스타일 없는 <input>을 넣어요. 테두리 상자는 그룹이 그려요) -->
+<script type="module">
+  import '@ghds/web-components/input-group';
+</script>
+<gh-input-group>
+  <span>https://</span>
+  <input aria-label="Website" placeholder="example.com" />
+</gh-input-group>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { InputGroup, InputGroupInput, InputGroupAddon } from '@ghds/react-native/input-group';
+
+<InputGroup>
+  <InputGroupAddon>https://</InputGroupAddon>
+  <InputGroupInput placeholder="example.com" accessibilityLabel="Website" />
+</InputGroup>;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -117,13 +150,3 @@ import { withBase } from '../../../lib/withBase';
     <InputGroupDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { InputGroup, InputGroupInput, InputGroupAddon } from '@ghds/react-native/input-group';
-
-<InputGroup>
-  <InputGroupAddon>https://</InputGroupAddon>
-  <InputGroupInput placeholder="example.com" accessibilityLabel="Website" />
-</InputGroup>;
-```

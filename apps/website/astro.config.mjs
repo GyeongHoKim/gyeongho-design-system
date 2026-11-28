@@ -2,6 +2,7 @@
 import mdx from '@astrojs/mdx';
 import react from '@astrojs/react';
 import { defineConfig } from 'astro/config';
+import { rehypeTableScroll } from './src/lib/rehypeTableScroll.ts';
 
 // The GHDS documentation site.
 //
@@ -29,6 +30,11 @@ export default defineConfig({
       redirectToDefaultLocale: true,
       fallbackType: 'redirect',
     },
+  },
+  // Markdown/MDX tables get a horizontal scroll wrapper so a wide table never
+  // makes the page scroll sideways on a phone (GHD-69). MDX inherits this.
+  markdown: {
+    rehypePlugins: [rehypeTableScroll],
   },
   integrations: [react(), mdx()],
 });

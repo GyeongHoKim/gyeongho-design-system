@@ -114,6 +114,44 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { InputOTP } from '@ghds/react/input-otp';
+
+<InputOTP
+  label="Verification code"
+  value={code}
+  onChange={setCode}
+  onComplete={(code) => verify(code)}
+/>;
+// 유효하지 않은 상태:
+<InputOTP label="Invalid code" defaultValue="123456" invalid />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/input-otp';
+</script>
+<gh-input-otp id="otp" label="Verification code"></gh-input-otp>
+<script>
+  // 제어 방식으로만 써요. 값을 고칠 때마다 gh-change를 보내고,
+  // 모든 칸이 채워지면 gh-complete를 한 번 보내요(detail: { value }).
+  document.getElementById('otp').addEventListener('gh-complete', (e) => {
+    verify(e.detail.value);
+  });
+</script>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { InputOTP } from '@ghds/react-native/input-otp';
+
+<InputOTP label="Verification code" onComplete={(code) => verify(code)} />;
+```
+
 ## 라이브 데모
 
 아래에서 React와 Web Components가 동일한 토큰으로 구동되며 라이브 렌더돼요 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -128,10 +166,3 @@ import { withBase } from '../../../lib/withBase';
     <InputOTPDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { InputOTP } from '@ghds/react-native/input-otp';
-
-<InputOTP label="Verification code" onComplete={(code) => verify(code)} />;
-```

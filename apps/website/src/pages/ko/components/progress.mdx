@@ -94,6 +94,32 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Progress } from '@ghds/react/progress';
+
+<Progress value={30} label="30 percent" />; // 결정형
+<Progress label="Loading" />; // 비결정형(value 생략)
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/progress';
+</script>
+<gh-progress value="30" label="30 percent"></gh-progress>
+<gh-progress label="Loading"></gh-progress>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Progress } from '@ghds/react-native/progress';
+
+<Progress value={60} label="Uploading" />;
+```
+
 ## 라이브 데모
 
 <div class="demo-columns">
@@ -106,10 +132,3 @@ import { withBase } from '../../../lib/withBase';
     <ProgressDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Progress } from '@ghds/react-native/progress';
-
-<Progress value={60} label="Uploading" />;
-```

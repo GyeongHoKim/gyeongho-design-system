@@ -111,6 +111,50 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Button } from '@ghds/react/button';
+
+<Button variant="primary">Primary</Button>;
+<Button variant="danger">Delete</Button>;
+<Button variant="neutral">Cancel</Button>;
+
+// 링크로 렌더하기 — <a> 시맨틱을 유지하면서 버튼 스타일을 입혀요
+<Button asChild variant="primary">
+  <a href="/getting-started/">Get Started →</a>
+</Button>;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/button';
+</script>
+<gh-button variant="primary">Primary</gh-button>
+<gh-button variant="danger">Delete</gh-button>
+<gh-button variant="neutral">Cancel</gh-button>
+
+<!-- 링크로 렌더하기 — shadow root 안에 실제 <a href>를 렌더해요 -->
+<gh-button variant="primary" href="/getting-started/">Get Started →</gh-button>
+<gh-button variant="neutral" href="https://example.com/" target="_blank" rel="noopener noreferrer">
+  External
+</gh-button>
+
+<!-- 라이트 DOM 링크: JS가 실행되기 전부터 정적 HTML에 <a href>가 있어요(크롤러, JS를
+     끈 방문자). gh-button이 슬롯된 앵커를 스타일링하고, target / rel / aria-label은
+     앵커에 직접 지정해요. -->
+<gh-button variant="primary"><a href="/getting-started/">Get Started →</a></gh-button>
+```
+
+```tsx
+// React Native — @ghds/react-native ('neutral' 변형이 없어요. 자식 대신 label 문자열과 onPress를 써요)
+import { Button } from '@ghds/react-native/button';
+
+<Button label="Delete" variant="danger" onPress={() => {}} />;
+```
+
 ## 라이브 데모
 
 React와 Web Components가 아래에 라이브로 렌더돼요. 동일한 토큰으로 구동되며 — 헤더에서 다크 모드를 토글하면 둘 다 동일하게 반응해요. React Native는 추가 `react-native-web` 연결 없이는 브라우저에서 실행할 수 없어요(이 사이트에 설정되지 않음), 따라서 사용법은 코드 샘플로 보여줘요.
@@ -125,32 +169,3 @@ React와 Web Components가 아래에 라이브로 렌더돼요. 동일한 토큰
     <ButtonDemoLit />
   </div>
 </div>
-
-```tsx
-// React — 링크로 렌더하기: <a> 시맨틱을 유지하면서 버튼 스타일을 입혀요
-import { Button } from '@ghds/react/button';
-
-<Button asChild variant="primary">
-  <a href="/getting-started/">시작하기 →</a>
-</Button>;
-```
-
-```html
-<!-- Web Components — 링크로 렌더하기: shadow root 안에 실제 <a href>를 렌더해요 -->
-<gh-button variant="primary" href="/getting-started/">시작하기 →</gh-button>
-<gh-button variant="neutral" href="https://example.com/" target="_blank" rel="noopener noreferrer">
-  외부 링크
-</gh-button>
-
-<!-- 라이트 DOM 링크: JS가 실행되기 전부터 정적 HTML에 <a href>가 있어요(크롤러, JS를
-     끈 방문자). gh-button이 슬롯된 앵커를 스타일링하고, target / rel / aria-label은
-     앵커에 직접 지정해요. -->
-<gh-button variant="primary"><a href="/getting-started/">시작하기 →</a></gh-button>
-```
-
-```tsx
-// React Native
-import { Button } from '@ghds/react-native/button';
-
-<Button label="Delete" variant="danger" onPress={() => {}} />;
-```

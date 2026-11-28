@@ -97,6 +97,32 @@ import { withBase } from '../../../lib/withBase';
   ]}
 />
 
+## 코드 예시
+
+```tsx
+// React — @ghds/react
+import { Skeleton } from '@ghds/react/skeleton';
+
+<Skeleton variant="circle" />;
+<Skeleton variant="text" width="70%" />;
+```
+
+```html
+<!-- Web Components — @ghds/web-components -->
+<script type="module">
+  import '@ghds/web-components/skeleton';
+</script>
+<gh-skeleton variant="circle"></gh-skeleton>
+<gh-skeleton variant="text" width="70%"></gh-skeleton>
+```
+
+```tsx
+// React Native — @ghds/react-native
+import { Skeleton } from '@ghds/react-native/skeleton';
+
+<Skeleton variant="text" width="70%" />;
+```
+
 ## 라이브 데모
 
 <div class="demo-columns">
@@ -109,10 +135,3 @@ import { withBase } from '../../../lib/withBase';
     <SkeletonDemoLit />
   </div>
 </div>
-
-```tsx
-// React Native
-import { Skeleton } from '@ghds/react-native/skeleton';
-
-<Skeleton variant="text" width="70%" />;
-```
