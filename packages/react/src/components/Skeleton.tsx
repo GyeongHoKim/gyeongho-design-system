@@ -44,6 +44,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
   forwardedRef,
 ) {
   const isCircle = variant === 'circle';
+  const radius = isCircle || variant === 'text' ? tokens.sys.radius.pill : skeleton.radius;
 
   const {
     ref: sketchRef,
@@ -55,6 +56,8 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     bowing: skeleton.sketch.bowing,
     fillStyle: 'solid',
     inset: INSET,
+    // Follow the rounded clip (ignored for the circle's ellipse).
+    radius: toPx(radius),
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);
@@ -75,8 +78,6 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     resolvedWidth = width ?? '100%';
     resolvedHeight = height ?? (variant === 'text' ? TEXT_HEIGHT : RECT_HEIGHT);
   }
-  const radius = isCircle || variant === 'text' ? tokens.sys.radius.pill : skeleton.radius;
-
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
     display: 'inline-block',

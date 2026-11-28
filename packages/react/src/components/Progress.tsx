@@ -21,12 +21,14 @@ const c = cssVars.comp.progress;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
 const TRACK_HEIGHT = toPx(tokens.comp.progress.track.height);
+/** Pill radius shared with the clip; `roundedRectangle` clamps it to half the height. */
+const RADIUS = toPx(progress.radius);
 const DURATION_MS = Number.parseFloat(progress.duration);
 /** Width of the sweeping segment while indeterminate. */
 const INDETERMINATE_SEGMENT = '40%';
 
 /**
- * A hand-drawn progress bar. The rail and fill are sketchy rectangles from
+ * A hand-drawn progress bar. The rail and fill are sketchy pills from
  * `@ghds/sketch-core`; every colour, height and sketch parameter comes from
  * `@ghds/tokens` (`comp.progress.*`). Pass a `value` for a determinate bar, or
  * omit it for an indeterminate sweep (suppressed under
@@ -53,6 +55,8 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
     inset: INSET,
+    // Follow the pill clip instead of drawing square ends it cuts off.
+    radius: RADIUS,
   });
 
   const {
@@ -64,6 +68,8 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
     inset: INSET,
+    // Follow the pill clip instead of drawing square ends it cuts off.
+    radius: RADIUS,
   });
 
   const rootRef = mergeRefs(railRef, forwardedRef);
