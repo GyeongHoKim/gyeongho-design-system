@@ -1,4 +1,5 @@
 ---
+import TableScroll from '../../components/TableScroll.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { designStyle } from '../../lib/tokens';
 
@@ -50,33 +51,35 @@ const shadow = designStyle.shadow();
 
   <section class="section">
     <h2>시맨틱 색상 <code>sys.color.*</code></h2>
-    <table class="token-table">
-      <caption>역할 기반 색상이에요. 다크 테마에서 다른 값을 가지는 항목은 나란히 표시돼요.</caption>
-      <thead>
-        <tr>
-          <th scope="col">미리보기</th>
-          <th scope="col">토큰</th>
-          <th scope="col">CSS 변수</th>
-          <th scope="col">라이트</th>
-          <th scope="col">다크</th>
-        </tr>
-      </thead>
-      <tbody>
-        {
-          colors.map((token) => (
-            <tr>
-              <td>
-                <span class="color-chip" style={`background-color: var(${token.cssVar});`} />
-              </td>
-              <td><code>{token.path}</code></td>
-              <td><code>{token.cssVar}</code></td>
-              <td><code>{token.value}</code></td>
-              <td>{token.darkValue ? <code>{token.darkValue}</code> : '—'}</td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+    <TableScroll>
+      <table class="token-table">
+        <caption>역할 기반 색상이에요. 다크 테마에서 다른 값을 가지는 항목은 나란히 표시돼요.</caption>
+        <thead>
+          <tr>
+            <th scope="col">미리보기</th>
+            <th scope="col">토큰</th>
+            <th scope="col">CSS 변수</th>
+            <th scope="col">라이트</th>
+            <th scope="col">다크</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            colors.map((token) => (
+              <tr>
+                <td>
+                  <span class="color-chip" style={`background-color: var(${token.cssVar});`} />
+                </td>
+                <td><code>{token.path}</code></td>
+                <td><code>{token.cssVar}</code></td>
+                <td><code>{token.value}</code></td>
+                <td>{token.darkValue ? <code>{token.darkValue}</code> : '—'}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </TableScroll>
   </section>
 
   <section class="section">
@@ -101,24 +104,26 @@ const shadow = designStyle.shadow();
 
   <section class="section">
     <h2>간격 <code>sys.spacing.*</code></h2>
-    <table class="token-table">
-      <tbody>
-        {
-          spacing.map((token) => (
-            <tr>
-              <td>
-                <span
-                  class="token-sample-box"
-                  style={`width: var(${token.cssVar}); height: 1rem;`}
-                />
-              </td>
-              <td><code>{token.path}</code></td>
-              <td><code>{token.value}</code></td>
-            </tr>
-          ))
-        }
-      </tbody>
-    </table>
+    <TableScroll>
+      <table class="token-table">
+        <tbody>
+          {
+            spacing.map((token) => (
+              <tr>
+                <td>
+                  <span
+                    class="token-sample-box"
+                    style={`width: var(${token.cssVar}); height: 1rem;`}
+                  />
+                </td>
+                <td><code>{token.path}</code></td>
+                <td><code>{token.value}</code></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </TableScroll>
   </section>
 
   <section class="section">

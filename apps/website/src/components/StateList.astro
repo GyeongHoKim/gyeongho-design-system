@@ -1,4 +1,6 @@
 ---
+import TableScroll from './TableScroll.astro';
+
 /**
  * Renders a component's variant/state matrix as an explicit table, including
  * states the component does NOT implement — an absent state renders as a
@@ -18,23 +20,25 @@ interface Props {
 const { states } = Astro.props;
 ---
 
-<table class="token-table">
-  <thead>
-    <tr>
-      <th scope="col">State</th>
-      <th scope="col">Status</th>
-      <th scope="col">Notes</th>
-    </tr>
-  </thead>
-  <tbody>
-    {
-      states.map((state) => (
-        <tr>
-          <td>{state.name}</td>
-          <td>{state.present ? 'Implemented' : 'Not implemented'}</td>
-          <td>{state.note ?? '—'}</td>
-        </tr>
-      ))
-    }
-  </tbody>
-</table>
+<TableScroll>
+  <table class="token-table">
+    <thead>
+      <tr>
+        <th scope="col">State</th>
+        <th scope="col">Status</th>
+        <th scope="col">Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {
+        states.map((state) => (
+          <tr>
+            <td>{state.name}</td>
+            <td>{state.present ? 'Implemented' : 'Not implemented'}</td>
+            <td>{state.note ?? '—'}</td>
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</TableScroll>

@@ -1,0 +1,106 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  type HastElement as Element,
+  type HastParent as Root,
+  rehypeTableScroll,
+} from '../src/lib/rehypeTableScroll';
+
+// GHD-69: wide tables made whole doc pages scroll sideways at a 375px
+// viewport. Every table must sit inside its own horizontal scroll container
+// (`.table-scroll`) so only the table scrolls, never the page.
+
+function table(): Element {
+  return { type: 'element', tagName: 'table', properties: {}, children: [] };
+}
+
+function run(tree: Root): Root {
+  rehypeTableScroll()(tree);
+  return tree;
+}
+
+describe('rehypeTableScroll', () => {
+  it('wraps a markdown table in a focusable scroll container', () => {
+    const tree = run({ children: [table()] });
+    const [wrapper] = tree.children as Element[];
+    expect(wrapper?.tagName).toBe('div');
+    expect(wrapper?.properties.className).toEqual(['table-scroll']);
+    expect(wrapper?.properties.tabIndex).toBe(0);
+    expect((wrapper?.children[0] as Element).tagName).toBe('table');
+  });
+
+  it('wraps tables nested inside other elements', () => {
+    const tree = run({
+      children: [
+        { type: 'element', tagName: 'section', properties: {}, children: [table(), table()] },
+      ],
+    });
+    const section = tree.children[0] as Element;
+    expect(section.children).toHaveLength(2);
+    for (const child of section.children as Element[]) {
+      expect(child.properties.className).toEqual(['table-scroll']);
+      expect((child.children[0] as Element).tagName).toBe('table');
+    }
+  });
+
+  it('does not double-wrap when run twice', () => {
+    const tree = run(run({ children: [table()] }));
+    const wrapper = tree.children[0] as Element;
+    expect((wrapper.children[0] as Element).tagName).toBe('table');
+  });
+});
+
+const dist = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+
+function htmlFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return htmlFiles(path);
+    return entry.name.endsWith('.html') ? [path] : [];
+  });
+}
+
+describe('built site', () => {
+  it('has been built (turbo runs `build` before `test`)', () => {
+    expect(existsSync(dist), 'apps/website/dist is missing; run `pnpm build` first').toBe(true);
+  });
+
+  it('wraps every rendered table in a .table-scroll container', () => {
+    const unwrapped: string[] = [];
+    for (const file of htmlFiles(dist)) {
+      const html = readFileSync(file, 'utf8');
+      // Each <table> must be the first element inside a .table-scroll wrapper.
+      const tables = html.match(/<table\b/g)?.length ?? 0;
+      const wrapped = html.match(/<div class="table-scroll"[^>]*>\s*<table\b/g)?.length ?? 0;
+      if (wrapped !== tables)
+        unwrapped.push(`${relative(dist, file)} (${tables - wrapped} unwrapped)`);
+    }
+    expect(unwrapped).toEqual([]);
+  });
+});
+
+describe('global.css narrow-viewport rules', () => {
+  const css = readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), '..', 'src/styles/global.css'),
+    'utf8',
+  );
+  const rule = (selector: string): string => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return css.match(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  };
+
+  it('styles .table-scroll as a horizontal scroll container', () => {
+    expect(rule('.table-scroll')).toMatch(/overflow-x:\s*auto/);
+    expect(rule('.table-scroll')).toMatch(/max-width:\s*100%/);
+  });
+
+  it('lets the theme playground snippet scroll inside its own box', () => {
+    expect(rule('.playground-output pre')).toMatch(/overflow-x:\s*auto/);
+  });
+
+  it('lets long inline code in prose wrap instead of widening the page', () => {
+    expect(css).toMatch(/\.prose p code,\s*\.prose li code\s*\{[^}]*overflow-wrap:\s*anywhere/);
+  });
+});
