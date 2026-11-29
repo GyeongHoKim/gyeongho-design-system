@@ -10,6 +10,23 @@ name: Visual Regression (reg-suit)
 # just GITHUB_TOKEN) and the actual gate is required PR review approval (branch
 # protection). A reviewer who sees a nonzero changed count in the comment should
 # look at the component diff themselves before approving.
+#
+# Thresholds (apps/storybook-*/regconfig.json, identical on all three; GHD-84):
+# - thresholdPixel: 0 — a story counts as changed if even one pixel differs
+#   beyond the tolerances below. The previous `thresholdRate: 0.05` measured
+#   the diff against the whole 800x600 viewport, so a component that changed
+#   completely (a filled primary button: ~5,000 px, about 1% of the viewport)
+#   or a reshaped outline (a few dozen px) still "passed". The smallest real
+#   sketch change we measured is ~14 px, so any non-zero allowance risks
+#   hiding one.
+# - matchingThreshold: 0.1 and enableAntialias: true — per-pixel color
+#   tolerance and anti-aliased-edge exclusion. These absorb sub-pixel
+#   rasterization jitter; intended changes differ by far more (channel deltas
+#   of 200+ in GHD-77/GHD-74).
+# A zero-pixel threshold only works because the captures are deterministic:
+# each Storybook preview pins the sketch PRNG seed when `navigator.webdriver`
+# is true (GHD-45, GHD-84). If unchanged PRs start reporting diffs, fix the
+# nondeterminism at its source instead of loosening these thresholds.
 on:
   pull_request:
   push:
