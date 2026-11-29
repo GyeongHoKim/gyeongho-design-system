@@ -9,20 +9,37 @@ import '@fontsource/pretendard/500.css';
 import '@fontsource/pretendard/700.css';
 import type { Preview } from '@storybook/web-components';
 
-// storycap exposes `window.emitCapture` on pages it drives — this is the same
-// check `storycap`'s own `isScreenshot()` does. Inlined rather than imported:
-// the `storycap` package barrel also exports `withScreenshot`, which pulls in
-// a `@storybook/preview-api` version that conflicts with Storybook 9's build.
-const isStorycap = (): boolean =>
-  typeof window !== 'undefined' && !!(window as unknown as Record<string, unknown>).emitCapture;
+// True when a browser-automation tool (storycap's puppeteer, Playwright) drives
+// the page. Do NOT detect storycap by `window.emitCapture` (what storycap's own
+// `isScreenshot()` checks): storycap loads iframe.html first and only then
+// exposes `emitCapture`, and it switches stories without reloading, so this
+// module-level check runs before the function exists and is always false
+// (GHD-84). `navigator.webdriver` is already true when this module evaluates.
+const isAutomated = (): boolean => typeof navigator !== 'undefined' && navigator.webdriver === true;
 
-// GHD-45: pin the sketch PRNG seed under storycap so the hand-drawn geometry is
-// byte-deterministic across snapshot runs — otherwise every run re-rolls the
-// random seed and reports a false visual diff. Key mirrors
-// `DETERMINISTIC_SEED_GLOBAL` in @ghds/sketch-core; dev stays random.
-if (isStorycap()) {
+// GHD-45: pin the sketch PRNG seed under automation so the hand-drawn geometry
+// is byte-deterministic across visual-regression runs — otherwise every run
+// re-rolls the random seed and reports a false visual diff. Key mirrors
+// `DETERMINISTIC_SEED_GLOBAL` in @ghds/sketch-core; manual dev stays random.
+if (isAutomated()) {
   (globalThis as Record<string, unknown>).__GHDS_SKETCH_SEED__ = 0x5eed;
 }
+
+// GHD-84: hide the text caret in storycap captures. It blinks on its own timer,
+// so typing-interaction stories capture it on some runs and not others. Called
+// from the theme decorator, i.e. at render time, when storycap has already
+// exposed `emitCapture` — so it applies to snapshots only and leaves the Vitest
+// browser runs (also `navigator.webdriver`) untouched. Shadow-DOM inputs that
+// set their own `caret-color` (gh-input, gh-textarea) are not reached by this.
+const hideCaretUnderStorycap = (): void => {
+  if (!('emitCapture' in window) || document.getElementById('ghds-vrt-hide-caret')) {
+    return;
+  }
+  const style = document.createElement('style');
+  style.id = 'ghds-vrt-hide-caret';
+  style.textContent = '*, *::before, *::after { caret-color: transparent !important; }';
+  document.head.appendChild(style);
+};
 
 /**
  * Dark mode is a pure CSS-variable override. The decorator below sets
@@ -60,6 +77,7 @@ const preview: Preview = {
   },
   decorators: [
     (story, context) => {
+      hideCaretUnderStorycap();
       const theme = context.globals.theme === 'dark' ? 'dark' : 'light';
       document.documentElement.setAttribute('data-theme', theme);
       return story();
