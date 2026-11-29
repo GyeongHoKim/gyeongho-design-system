@@ -29,15 +29,19 @@ if (isAutomated()) {
 // so typing-interaction stories capture it on some runs and not others. Called
 // from the theme decorator, i.e. at render time, when storycap has already
 // exposed `emitCapture` — so it applies to snapshots only and leaves the Vitest
-// browser runs (also `navigator.webdriver`) untouched. Shadow-DOM inputs that
-// set their own `caret-color` (gh-input, gh-textarea) are not reached by this.
+// browser runs (also `navigator.webdriver`) untouched. The global selector does
+// not pierce shadow roots, so gh-input/gh-textarea (which set their own
+// `caret-color` on the inner control) are reached through their `input` part.
 const hideCaretUnderStorycap = (): void => {
   if (!('emitCapture' in window) || document.getElementById('ghds-vrt-hide-caret')) {
     return;
   }
   const style = document.createElement('style');
   style.id = 'ghds-vrt-hide-caret';
-  style.textContent = '*, *::before, *::after { caret-color: transparent !important; }';
+  style.textContent = [
+    '*, *::before, *::after { caret-color: transparent !important; }',
+    'gh-input::part(input), gh-textarea::part(input) { caret-color: transparent !important; }',
+  ].join('\n');
   document.head.appendChild(style);
 };
 
