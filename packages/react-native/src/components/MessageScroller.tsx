@@ -47,8 +47,13 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
   const handleContentSizeChange = () => {
     if (stickToBottom && nearBottomRef.current) {
       // Honour the OS "reduce motion" setting: jump instead of animating, as
-      // the React and web-components versions do.
+      // the React and web-components versions do. The query is async, so
+      // re-check that the reader is still at the bottom before scrolling, or a
+      // scroll into history made while it was pending would be undone.
       AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+        if (!nearBottomRef.current) {
+          return;
+        }
         scrollRef.current?.scrollToEnd({ animated: !reduce });
       });
     }
