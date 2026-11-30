@@ -1,7 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
+import {
+  AccessibilityInfo,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  ScrollView,
+} from 'react-native';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link MessageScroller}. */
@@ -41,7 +46,11 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
 
   const handleContentSizeChange = () => {
     if (stickToBottom && nearBottomRef.current) {
-      scrollRef.current?.scrollToEnd({ animated: true });
+      // Honour the OS "reduce motion" setting: jump instead of animating, as
+      // the React and web-components versions do.
+      AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
+        scrollRef.current?.scrollToEnd({ animated: !reduce });
+      });
     }
   };
 
