@@ -1,5 +1,11 @@
 # @ghds/react-native
 
+## 0.14.1
+
+### Patch Changes
+
+- c57dfb3: MessageScroller: jump to the newest message without animating when the OS "reduce motion" setting is on, matching the React and web-components versions (GHD-93).
+
 ## 0.14.0
 
 ### Minor Changes
