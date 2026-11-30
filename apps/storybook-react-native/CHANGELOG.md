@@ -1,5 +1,12 @@
 # @ghds/storybook-react-native
 
+## 0.0.22
+
+### Patch Changes
+
+- Updated dependencies [c57dfb3]
+  - @ghds/react-native@0.14.1
+
 ## 0.0.21
 
 ### Patch Changes
