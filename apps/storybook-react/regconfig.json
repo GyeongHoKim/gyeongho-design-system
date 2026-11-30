@@ -2,7 +2,7 @@
   "core": {
     "workingDir": ".reg",
     "actualDir": ".reg/images",
-    "thresholdRate": 0.05,
+    "thresholdPixel": 0,
     "matchingThreshold": 0.1,
     "enableAntialias": true,
     "ximgdiff": {
