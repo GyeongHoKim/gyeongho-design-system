@@ -1,12 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
-import {
-  AccessibilityInfo,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  ScrollView,
-} from 'react-native';
+import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
+import { useReducedMotion } from '../motion.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link MessageScroller}. */
@@ -37,6 +33,7 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
   const theme = useTheme<Theme>();
   const scrollRef = useRef<ScrollView | null>(null);
   const nearBottomRef = useRef(true);
+  const reduceMotion = useReducedMotion();
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -47,15 +44,11 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
   const handleContentSizeChange = () => {
     if (stickToBottom && nearBottomRef.current) {
       // Honour the OS "reduce motion" setting: jump instead of animating, as
-      // the React and web-components versions do. The query is async, so
-      // re-check that the reader is still at the bottom before scrolling, or a
-      // scroll into history made while it was pending would be undone.
-      AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-        if (!nearBottomRef.current) {
-          return;
-        }
-        scrollRef.current?.scrollToEnd({ animated: !reduce });
-      });
+      // the React and web-components versions do. Scroll synchronously, while
+      // the bottom check still holds: an in-flight scroll animation keeps
+      // emitting onScroll after new content arrives, and waiting would let
+      // those events cancel the scroll for the new message.
+      scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
     }
   };
 

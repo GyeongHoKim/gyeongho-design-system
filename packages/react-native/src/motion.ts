@@ -1,4 +1,4 @@
-import { type DependencyList, useEffect } from 'react';
+import { type DependencyList, useEffect, useState } from 'react';
 import { AccessibilityInfo, type Animated } from 'react-native';
 
 /**
@@ -35,4 +35,42 @@ export function useReducedMotionLoop(
       loop?.stop();
     };
   }, [...deps, enabled]);
+}
+
+/**
+ * The OS "reduce motion" setting, read once on mount and kept current through
+ * `reduceMotionChanged`. Use it where motion is started synchronously from an
+ * event handler, so the handler does not have to await
+ * `AccessibilityInfo.isReduceMotionEnabled()` and open a window in which later
+ * events can race it.
+ *
+ * Returns `true` until the first query resolves: when the preference is not
+ * known yet, skipping the animation is the safe default.
+ */
+export function useReducedMotion(): boolean {
+  const [reduce, setReduce] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    // A change event is newer than the initial query; don't let a late query
+    // result overwrite it.
+    let changed = false;
+    AccessibilityInfo.isReduceMotionEnabled().then((value) => {
+      if (!cancelled && !changed) {
+        setReduce(value);
+      }
+    });
+    const onChange = (value: boolean) => {
+      changed = true;
+      setReduce(value);
+    };
+    // react-native-web returns nothing when `matchMedia` is unavailable.
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', onChange) as
+      | ReturnType<typeof AccessibilityInfo.addEventListener>
+      | undefined;
+    return () => {
+      cancelled = true;
+      subscription?.remove();
+    };
+  }, []);
+  return reduce;
 }

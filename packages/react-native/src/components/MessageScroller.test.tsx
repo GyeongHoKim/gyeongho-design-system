@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { forwardRef, type ReactNode, useImperativeHandle } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -95,79 +95,109 @@ describe('MessageScroller', () => {
     expect(screen.getByText('Only message')).toBeInTheDocument();
   });
 
-  it('jumps to the end without animating when reduce motion is on', async () => {
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    renderWithTheme(
-      <MessageScroller testID="log">
-        <Text>Message</Text>
-      </MessageScroller>,
-    );
-    growContent();
-    await waitFor(() => expect(scrollView.scrollToEnd).toHaveBeenCalledWith({ animated: false }));
-    expect(scrollView.scrollToEnd).not.toHaveBeenCalledWith({ animated: true });
-  });
+  describe('auto-scroll', () => {
+    /** Mounts a scroller and lets the initial reduce-motion query settle. */
+    async function mountScroller(props: { stickToBottom?: boolean } = {}) {
+      const view = renderWithTheme(
+        <MessageScroller testID="log" {...props}>
+          <Text>Message</Text>
+        </MessageScroller>,
+      );
+      await act(async () => {});
+      return view;
+    }
 
-  it('animates the scroll to the end when reduce motion is off', async () => {
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    renderWithTheme(
-      <MessageScroller testID="log">
-        <Text>Message</Text>
-      </MessageScroller>,
-    );
-    growContent();
-    await waitFor(() => expect(scrollView.scrollToEnd).toHaveBeenCalledWith({ animated: true }));
-    expect(scrollView.scrollToEnd).not.toHaveBeenCalledWith({ animated: false });
-  });
-
-  it('does not pull the reader back down if they scroll up while reduce motion is being checked', async () => {
-    let resolveReduceMotion: (reduce: boolean) => void = () => {};
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(
-      new Promise<boolean>((resolve) => {
-        resolveReduceMotion = resolve;
-      }),
-    );
-    renderWithTheme(
-      <MessageScroller testID="log">
-        <Text>Message</Text>
-      </MessageScroller>,
-    );
-    growContent();
-    scrollTo(0);
-    await act(async () => {
-      resolveReduceMotion(false);
+    it('jumps to the end without animating when reduce motion is on', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      await mountScroller();
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
     });
-    expect(scrollView.scrollToEnd).not.toHaveBeenCalled();
-  });
 
-  it('still scrolls when the reader stays at the bottom while reduce motion is being checked', async () => {
-    let resolveReduceMotion: (reduce: boolean) => void = () => {};
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(
-      new Promise<boolean>((resolve) => {
-        resolveReduceMotion = resolve;
-      }),
-    );
-    renderWithTheme(
-      <MessageScroller testID="log">
-        <Text>Message</Text>
-      </MessageScroller>,
-    );
-    growContent();
-    scrollTo(720);
-    await act(async () => {
-      resolveReduceMotion(false);
+    it('animates the scroll to the end when reduce motion is off', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      await mountScroller();
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: true });
     });
-    expect(scrollView.scrollToEnd).toHaveBeenCalledWith({ animated: true });
-  });
 
-  it('does not scroll when stickToBottom is disabled', async () => {
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    renderWithTheme(
-      <MessageScroller stickToBottom={false} testID="log">
-        <Text>Message</Text>
-      </MessageScroller>,
-    );
-    growContent();
-    await act(async () => {});
-    expect(scrollView.scrollToEnd).not.toHaveBeenCalled();
+    it('jumps without animating while the reduce-motion setting is still unknown', () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(
+        new Promise<boolean>(() => {}),
+      );
+      renderWithTheme(
+        <MessageScroller testID="log">
+          <Text>Message</Text>
+        </MessageScroller>,
+      );
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
+    });
+
+    it('follows reduce-motion changes made while mounted', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      let onReduceMotionChanged: (reduce: boolean) => void = () => {};
+      // `addEventListener` is overloaded per event; type the double as the
+      // reduceMotionChanged overload the hook subscribes to.
+      const addReduceMotionListener = (_event: string, handler: (reduce: boolean) => void) => {
+        onReduceMotionChanged = handler;
+        return { remove: vi.fn() };
+      };
+      vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(
+        addReduceMotionListener as unknown as typeof AccessibilityInfo.addEventListener,
+      );
+      await mountScroller();
+      act(() => {
+        onReduceMotionChanged(true);
+      });
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
+    });
+
+    it('stops listening for reduce-motion changes on unmount', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const remove = vi.fn();
+      vi.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({
+        remove,
+      } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>);
+      const { unmount } = await mountScroller();
+      unmount();
+      expect(remove).toHaveBeenCalledOnce();
+    });
+
+    it('scrolls as soon as the content grows, so a later scroll event cannot cancel it', async () => {
+      // An in-flight scroll animation keeps emitting onScroll after new content
+      // arrives; those events must not drop the scroll for the new message.
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      await mountScroller();
+      growContent();
+      scrollTo(0);
+      await act(async () => {});
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: true });
+    });
+
+    it('does not scroll once the reader has scrolled up into history', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      await mountScroller();
+      scrollTo(0);
+      growContent();
+      expect(scrollView.scrollToEnd).not.toHaveBeenCalled();
+    });
+
+    it('resumes scrolling when the reader returns to the bottom', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      await mountScroller();
+      scrollTo(0);
+      scrollTo(720);
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: true });
+    });
+
+    it('does not scroll when stickToBottom is disabled', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      await mountScroller({ stickToBottom: false });
+      growContent();
+      expect(scrollView.scrollToEnd).not.toHaveBeenCalled();
+    });
   });
 });
