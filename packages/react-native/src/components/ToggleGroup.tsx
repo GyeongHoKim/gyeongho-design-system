@@ -5,6 +5,7 @@ import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
+import { IconColorContext } from './Icon.js';
 
 /** Selection mode of a {@link ToggleGroup}. */
 export type ToggleGroupType = 'single' | 'multiple';
@@ -136,6 +137,8 @@ export function ToggleGroupItem({
 
   const backgroundHex = isSelected ? theme.colors.toggleBgPressed : theme.colors.toggleBgDefault;
 
+  const textColor = disabled ? 'textDisabled' : isSelected ? 'toggleTextPressed' : 'toggleText';
+
   return (
     <Pressable
       onPress={disabled ? undefined : () => group.toggle(value)}
@@ -162,11 +165,11 @@ export function ToggleGroupItem({
         paddingVertical="sm"
         backgroundColor="transparent"
       >
-        {children}
-        <Text
-          variant="label"
-          color={disabled ? 'textDisabled' : isSelected ? 'toggleTextPressed' : 'toggleText'}
-        >
+        {/* A leading Icon follows the label colour, like `currentColor`. */}
+        <IconColorContext.Provider value={theme.colors[textColor]}>
+          {children}
+        </IconColorContext.Provider>
+        <Text variant="label" color={textColor}>
           {label}
         </Text>
       </Box>

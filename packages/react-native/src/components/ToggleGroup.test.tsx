@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
+import { Icon } from './Icon.js';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup.js';
 
 describe('ToggleGroup', () => {
@@ -79,5 +81,24 @@ describe('ToggleGroup', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Left' }));
     expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  /** Stroke colour of every path in the icon rendered with `testID`. */
+  function iconStrokes(testID: string): (string | null)[] {
+    return Array.from(screen.getByTestId(testID).querySelectorAll('path')).map((p) =>
+      p.getAttribute('stroke'),
+    );
+  }
+
+  // See the matching Toggle test (GHD-96).
+  it('draws a leading icon in the label colour of a selected item', () => {
+    renderWithTheme(
+      <ToggleGroup type="single" defaultValue={['left']}>
+        <ToggleGroupItem value="left" label="Left">
+          <Icon name="star" testID="ico" />
+        </ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    expect(new Set(iconStrokes('ico'))).toEqual(new Set([lightTheme.colors.toggleTextPressed]));
   });
 });
