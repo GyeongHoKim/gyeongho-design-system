@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
 import { Button } from './Button.js';
@@ -33,5 +33,24 @@ describe('Button', () => {
   it('renders the danger variant', () => {
     renderWithTheme(<Button label="Delete" variant="danger" testID="danger-btn" />);
     expect(screen.getByTestId('danger-btn')).toBeInTheDocument();
+  });
+
+  // Hachure is open line segments: painting them as filled regions instead of
+  // strokes would draw blobs, not the hand-drawn shading (GHD-96).
+  it('strokes its hachure fill lines instead of filling them', () => {
+    const { container } = renderWithTheme(<Button label="Save" testID="btn" />);
+    act(() => {
+      const node = screen.getByTestId('btn') as HTMLElement & {
+        __reactLayoutHandler?: (e: unknown) => void;
+      };
+      node.__reactLayoutHandler?.({
+        nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 40 } },
+      });
+    });
+    const paths = Array.from(container.querySelectorAll('svg path'));
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) {
+      expect(path.getAttribute('fill')).toBe('none');
+    }
   });
 });

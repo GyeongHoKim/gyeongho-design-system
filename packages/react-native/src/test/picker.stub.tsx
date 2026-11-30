@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 
 /**
  * Test-only stand-in for `@react-native-picker/picker`.
@@ -19,6 +20,7 @@ interface PickerProps {
   accessibilityLabel?: string;
   onFocus?: () => void;
   onBlur?: () => void;
+  style?: StyleProp<TextStyle>;
   children?: ReactNode;
 }
 
@@ -40,10 +42,15 @@ function PickerBase({
   accessibilityLabel,
   onFocus,
   onBlur,
+  style,
   children,
 }: PickerProps) {
+  // The real web picker renders its style through react-native-web; forward
+  // the layout prop tests assert (`position`) as an inline style.
+  const position = StyleSheet.flatten(style)?.position;
   return (
     <select
+      style={position ? { position } : undefined}
       data-testid={testID}
       aria-label={accessibilityLabel}
       value={selectedValue ?? ''}

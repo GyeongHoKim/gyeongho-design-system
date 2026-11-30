@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
+import { Icon } from './Icon.js';
 import { Toggle } from './Toggle.js';
 
 describe('Toggle', () => {
@@ -40,5 +42,43 @@ describe('Toggle', () => {
     // Parent didn't update `pressed`, so the rendered state stays on.
     expect(btn).toHaveAttribute('aria-pressed', 'true');
     expect(onPressedChange).toHaveBeenCalledWith(false);
+  });
+
+  /** Stroke colour of every path in the icon rendered with `testID`. */
+  function iconStrokes(testID: string): (string | null)[] {
+    return Array.from(screen.getByTestId(testID).querySelectorAll('path')).map((p) =>
+      p.getAttribute('stroke'),
+    );
+  }
+
+  // A leading Icon follows the label colour, as `currentColor` does on the web
+  // components. Otherwise the default dark icon sat on the solid primary fill
+  // of a pressed toggle at about 1.3:1 contrast (GHD-96).
+  it('draws a leading icon in the label colour for each state', () => {
+    renderWithTheme(
+      <>
+        <Toggle label="On" pressed>
+          <Icon name="star" testID="ico-on" />
+        </Toggle>
+        <Toggle label="Off" pressed={false}>
+          <Icon name="star" testID="ico-off" />
+        </Toggle>
+        <Toggle label="Disabled" disabled>
+          <Icon name="star" testID="ico-disabled" />
+        </Toggle>
+      </>,
+    );
+    expect(new Set(iconStrokes('ico-on'))).toEqual(new Set([lightTheme.colors.toggleTextPressed]));
+    expect(new Set(iconStrokes('ico-off'))).toEqual(new Set([lightTheme.colors.toggleText]));
+    expect(new Set(iconStrokes('ico-disabled'))).toEqual(new Set([lightTheme.colors.textDisabled]));
+  });
+
+  it('keeps an explicit icon colour', () => {
+    renderWithTheme(
+      <Toggle label="Star" pressed>
+        <Icon name="star" color="#123456" testID="ico" />
+      </Toggle>,
+    );
+    expect(new Set(iconStrokes('ico'))).toEqual(new Set(['#123456']));
   });
 });

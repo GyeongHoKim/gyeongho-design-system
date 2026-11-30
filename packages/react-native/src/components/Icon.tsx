@@ -1,8 +1,9 @@
 import { ICON_VIEWBOX, type IconName, iconPaths, iconSeed } from '@ghds/icons';
 import { path } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import { SKETCH_CONTENT_STYLE } from '../sketch/SketchBackground.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Semantic icon size, mapped to `sys.icon.size.*` theme tokens. */
@@ -30,12 +31,20 @@ export interface IconProps {
 }
 
 /**
+ * The foreground colour an {@link Icon} uses when it gets no `color` prop. React
+ * Native has no `currentColor`, so a component that paints its own background
+ * and foreground (a pressed Toggle, say) provides its text colour here, and a
+ * leading icon follows it as it would on the web. Defaults to `iconDefault`.
+ */
+export const IconColorContext = createContext<string | undefined>(undefined);
+
+/**
  * A hand-drawn icon. The path geometry is the single source of truth in
  * `@ghds/icons`; it is sketched by `@ghds/sketch-core` (so it matches the rest
  * of GHDS) and rendered via `react-native-svg` — the only platform difference
  * from the web adapter. Size and default color come from `@ghds/tokens` (via the
- * Restyle theme). The seed is derived from the icon name, so an icon looks
- * identical everywhere.
+ * Restyle theme), or from an enclosing {@link IconColorContext}. The seed is
+ * derived from the icon name, so an icon looks identical everywhere.
  */
 export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
   const theme = useTheme<Theme>();
@@ -47,7 +56,8 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
   );
 
   const dimension = theme.iconSizes[size];
-  const stroke = color ?? theme.colors.iconDefault;
+  const contextColor = useContext(IconColorContext);
+  const stroke = color ?? contextColor ?? theme.colors.iconDefault;
 
   return (
     <Svg
@@ -55,6 +65,9 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
       width={dimension}
       height={dimension}
       viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
+      // On web an unpositioned svg is painted under a SketchBackground sibling;
+      // a checked Checkbox's mark vanished under the solid fill (GHD-96).
+      style={SKETCH_CONTENT_STYLE}
       accessible={label ? true : undefined}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}

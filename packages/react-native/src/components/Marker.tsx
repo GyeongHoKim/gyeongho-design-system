@@ -59,6 +59,7 @@ export function Marker({ variant = 'default', children, testID }: MarkerProps) {
         size={size}
         strokeColor={color}
         fillColor={color}
+        fillRendering="stroke"
         strokeWidth={theme.borderWidths.thick}
       />
       <Text>{children}</Text>

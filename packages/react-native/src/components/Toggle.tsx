@@ -5,6 +5,7 @@ import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
+import { IconColorContext } from './Icon.js';
 
 /** Props for {@link Toggle}. */
 export interface ToggleProps {
@@ -73,6 +74,8 @@ export function Toggle({
     onPressedChange?.(next);
   };
 
+  const textColor = disabled ? 'textDisabled' : isPressed ? 'toggleTextPressed' : 'toggleText';
+
   return (
     <Pressable
       onPress={handlePress}
@@ -104,11 +107,11 @@ export function Toggle({
         paddingVertical="sm"
         backgroundColor="transparent"
       >
-        {children}
-        <Text
-          variant="label"
-          color={disabled ? 'textDisabled' : isPressed ? 'toggleTextPressed' : 'toggleText'}
-        >
+        {/* A leading Icon follows the label colour, like `currentColor`. */}
+        <IconColorContext.Provider value={theme.colors[textColor]}>
+          {children}
+        </IconColorContext.Provider>
+        <Text variant="label" color={textColor}>
           {label}
         </Text>
       </Box>

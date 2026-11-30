@@ -5,7 +5,7 @@ import {
   TextInput,
   type TextInputKeyPressEventData,
 } from 'react-native';
-import { SketchBackground } from '../sketch/SketchBackground.js';
+import { SKETCH_CONTENT_STYLE, SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
@@ -133,6 +133,7 @@ function OtpCell({
         onChangeText={onChangeText}
         onKeyPress={onKeyPress}
         style={{
+          ...SKETCH_CONTENT_STYLE,
           width: size,
           height: size,
           padding: 0,

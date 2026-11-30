@@ -46,4 +46,16 @@ describe('InputGroup', () => {
     );
     expect(screen.getByTestId('invalid-group')).toBeInTheDocument();
   });
+
+  // react-native-web gives React Native's `position: relative` default to View
+  // and Text only. An unpositioned control is painted *under* the absolutely
+  // positioned SketchBackground, so the solid fill hid its text (GHD-96).
+  it('positions its input so the solid sketch fill cannot cover it on web', () => {
+    renderWithTheme(
+      <InputGroup>
+        <InputGroupInput placeholder="username" />
+      </InputGroup>,
+    );
+    expect(getComputedStyle(screen.getByPlaceholderText('username')).position).toBe('relative');
+  });
 });
