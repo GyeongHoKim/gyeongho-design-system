@@ -2,7 +2,7 @@ import { Picker } from '@react-native-picker/picker';
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
 import type { TextStyle } from 'react-native';
-import { SketchBackground } from '../sketch/SketchBackground.js';
+import { SKETCH_CONTENT_STYLE, SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
@@ -140,7 +140,7 @@ export function NativeSelect({
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[{ color: textColor }, pickerReset]}
+          style={[SKETCH_CONTENT_STYLE, { color: textColor }, pickerReset]}
         >
           {placeholder !== undefined ? (
             <Picker.Item

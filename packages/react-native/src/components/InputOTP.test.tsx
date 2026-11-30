@@ -66,4 +66,13 @@ describe('InputOTP', () => {
     renderWithTheme(<InputOTP length={4} mask defaultValue="1" testID="otp" />);
     expect(screen.getByTestId('otp-0')).toHaveAttribute('type', 'password');
   });
+
+  // react-native-web gives React Native's `position: relative` default to View
+  // and Text only. An unpositioned control is painted *under* the absolutely
+  // positioned SketchBackground, so the solid fill hid its text (GHD-96).
+  it('positions its cells so the solid sketch fill cannot cover the digits on web', () => {
+    renderWithTheme(<InputOTP length={2} testID="otp" />);
+    expect(getComputedStyle(screen.getByTestId('otp-0')).position).toBe('relative');
+    expect(getComputedStyle(screen.getByTestId('otp-1')).position).toBe('relative');
+  });
 });

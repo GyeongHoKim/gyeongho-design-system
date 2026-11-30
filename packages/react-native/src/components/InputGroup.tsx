@@ -1,7 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
-import { SketchBackground } from '../sketch/SketchBackground.js';
+import { SKETCH_CONTENT_STYLE, SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
@@ -109,6 +109,7 @@ export function InputGroupInput({ disabled, style, ...rest }: InputGroupInputPro
       onBlur={() => setFocused(false)}
       placeholderTextColor={theme.colors.inputGroupTextDisabled}
       style={[
+        SKETCH_CONTENT_STYLE,
         {
           flex: 1,
           minWidth: 0,

@@ -55,4 +55,12 @@ describe('NativeSelect', () => {
     fireEvent.blur(select);
     expect(select).toBeInTheDocument();
   });
+
+  // react-native-web gives React Native's `position: relative` default to View
+  // and Text only. An unpositioned control is painted *under* the absolutely
+  // positioned SketchBackground, so the solid fill hid its text (GHD-96).
+  it('positions its picker so the solid sketch fill cannot cover it on web', () => {
+    renderWithTheme(<NativeSelect items={ITEMS} testID="colour" />);
+    expect(getComputedStyle(screen.getByTestId('colour')).position).toBe('relative');
+  });
 });

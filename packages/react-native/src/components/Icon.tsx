@@ -3,10 +3,8 @@ import { path } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
 import { useMemo } from 'react';
 import Svg, { Path } from 'react-native-svg';
+import { SKETCH_CONTENT_STYLE } from '../sketch/SketchBackground.js';
 import type { Theme } from '../theme/theme.js';
-
-/** See the `style` comment in {@link Icon}. */
-const ICON_STYLE = { position: 'relative' } as const;
 
 /** Semantic icon size, mapped to `sys.icon.size.*` theme tokens. */
 export type IconSize = 'sm' | 'md' | 'lg';
@@ -58,11 +56,9 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
       width={dimension}
       height={dimension}
       viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
-      // `relative` is already the React Native default; react-native-web gives
-      // it to View and Text but not to this svg. Without it, an absolutely
-      // positioned SketchBackground sibling paints over the icon on web
-      // (a checked Checkbox's mark vanished under the solid fill, GHD-96).
-      style={ICON_STYLE}
+      // On web an unpositioned svg is painted under a SketchBackground sibling;
+      // a checked Checkbox's mark vanished under the solid fill (GHD-96).
+      style={SKETCH_CONTENT_STYLE}
       accessible={label ? true : undefined}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}

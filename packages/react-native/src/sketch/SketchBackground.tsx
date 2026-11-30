@@ -10,6 +10,16 @@ import type { Size } from './options.js';
  */
 export type FillRendering = 'fill' | 'stroke';
 
+/**
+ * Style for content drawn on top of a {@link SketchBackground}. React Native
+ * lays every view out as `position: relative`, but react-native-web gives that
+ * default only to View and Text. Anything else (TextInput, Picker,
+ * react-native-svg's Svg) is unpositioned on web, so the absolutely positioned
+ * background, solid fill included, is painted over it. Spread this into such a
+ * child's style; on native it restates the default.
+ */
+export const SKETCH_CONTENT_STYLE = { position: 'relative' } as const;
+
 /** Props for {@link SketchBackground}. Colors are token hex values, not keys. */
 export interface SketchBackgroundProps {
   /** Outline IR from `useSketch`. When `null`, nothing is rendered. */
