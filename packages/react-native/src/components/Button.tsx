@@ -86,6 +86,7 @@ export function Button({
         size={size}
         strokeColor={backgroundHex}
         fillColor={backgroundHex}
+        fillRendering="stroke"
         strokeWidth={theme.borderWidths.default}
       />
       <Box

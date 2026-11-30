@@ -123,14 +123,15 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
               />
             ))}
             {marks.flatMap((mark) => [
+              // Bars use the `solid` fill: closed rings painted as regions,
+              // as in the React Chart.
               ...mark.drawable.fillPaths.map((d) => (
                 <Path
                   key={`fill-${mark.id}:${d}`}
                   d={d}
-                  stroke={seriesColor}
-                  strokeWidth={strokeWidth}
-                  fill="none"
-                  strokeLinecap="round"
+                  fill={seriesColor}
+                  fillRule="evenodd"
+                  stroke="none"
                 />
               )),
               ...mark.drawable.strokePaths.map((d) => (

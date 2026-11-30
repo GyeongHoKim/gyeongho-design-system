@@ -50,6 +50,56 @@ describe('SketchBackground', () => {
     expect(paths.length).toBe(drawable.strokePaths.length + drawable.fillPaths.length);
   });
 
+  // sketch-core's `solid` fill emits closed rings meant to be painted, like the
+  // React adapter does (GHD-96). Stroking them draws only a coloured outline.
+  it('paints fill paths as filled regions by default', () => {
+    const solid = rectangle(2, 2, 116, 44, {
+      roughness: 1.4,
+      bowing: 2,
+      seed: 7,
+      fillStyle: 'solid',
+    });
+    const { container } = render(
+      <SketchBackground
+        drawable={solid}
+        size={SIZE}
+        strokeColor="#111"
+        fillColor="#abc"
+        strokeWidth={2}
+      />,
+    );
+    const fills = [...container.querySelectorAll('path')].filter((p) =>
+      solid.fillPaths.includes(p.getAttribute('d') ?? ''),
+    );
+    expect(fills.length).toBe(solid.fillPaths.length);
+    for (const path of fills) {
+      expect(path.getAttribute('fill')).toBe('#abc');
+      expect(path.getAttribute('fill-rule')).toBe('evenodd');
+      expect(path.getAttribute('stroke')).toBe('none');
+    }
+  });
+
+  it('strokes fill paths as lines when fillRendering is "stroke"', () => {
+    const { container } = render(
+      <SketchBackground
+        drawable={drawable}
+        size={SIZE}
+        strokeColor="#111"
+        fillColor="#abc"
+        fillRendering="stroke"
+        strokeWidth={2}
+      />,
+    );
+    const fills = [...container.querySelectorAll('path')].filter((p) =>
+      drawable.fillPaths.includes(p.getAttribute('d') ?? ''),
+    );
+    expect(fills.length).toBe(drawable.fillPaths.length);
+    for (const path of fills) {
+      expect(path.getAttribute('fill')).toBe('none');
+      expect(path.getAttribute('stroke')).toBe('#abc');
+    }
+  });
+
   // Rounded outlines can repeat a `d` string (a zero-length closing segment), so
   // keys must not be derived from `d`: duplicate keys make React leave stale
   // <path> nodes behind when the outline is regenerated on resize.

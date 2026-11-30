@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 
 /**
  * Test-only stand-in for `react-native-svg`.
@@ -39,6 +39,10 @@ interface SvgProps {
  * `accessible` is also true; a label without it is unreachable on iOS and is
  * dropped here so tests catch it.
  */
+function isPlainStyle(style: unknown): style is CSSProperties {
+  return typeof style === 'object' && style !== null && !Array.isArray(style);
+}
+
 export default function Svg({
   width,
   height,
@@ -51,12 +55,16 @@ export default function Svg({
   accessible,
   accessibilityRole,
   accessibilityLabel,
+  style,
 }: SvgProps) {
   const exposed = accessible === true;
   return (
     <svg
       width={width}
       height={height}
+      // Forward plain-object styles so tests can assert layout props such as
+      // `position`; registered/array styles are not needed by any test.
+      style={isPlainStyle(style) ? style : undefined}
       viewBox={viewBox}
       data-testid={testID ?? 'sketch-svg'}
       role={exposed && accessibilityRole === 'image' ? 'img' : undefined}
@@ -77,12 +85,13 @@ interface PathProps {
   stroke?: string;
   strokeWidth?: number;
   fill?: string;
+  fillRule?: 'evenodd' | 'nonzero';
   strokeLinecap?: string;
   strokeLinejoin?: string;
 }
 
-export function Path({ d, stroke, strokeWidth, fill }: PathProps) {
-  return <path d={d} stroke={stroke} strokeWidth={strokeWidth} fill={fill} />;
+export function Path({ d, stroke, strokeWidth, fill, fillRule }: PathProps) {
+  return <path d={d} stroke={stroke} strokeWidth={strokeWidth} fill={fill} fillRule={fillRule} />;
 }
 
 interface EllipseProps {

@@ -66,5 +66,18 @@ describe('Marker', () => {
         expect(paths).not.toContain(outline);
       }
     });
+
+    // Hachure is open line segments: painting them as filled regions instead
+    // of strokes would draw blobs, not highlighter strokes (GHD-96).
+    it('strokes its hachure lines instead of filling them', () => {
+      const { container } = renderWithTheme(<Marker testID="mark">important</Marker>);
+      layout('mark', 120, 32);
+      const paths = Array.from(container.querySelectorAll('svg path'));
+      expect(paths.length).toBeGreaterThan(0);
+      for (const path of paths) {
+        expect(path.getAttribute('fill')).toBe('none');
+        expect(path.getAttribute('stroke')).not.toBe('none');
+      }
+    });
   });
 });

@@ -11,6 +11,16 @@ describe('Icon', () => {
     expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
   });
 
+  // React Native lays every view out as `position: relative`, and
+  // react-native-web gives View and Text that default, but not the svg that
+  // react-native-svg renders. Unpositioned, an icon is painted *under* an
+  // absolutely positioned SketchBackground on web, so a checked Checkbox hid
+  // its check mark behind the solid fill (GHD-96).
+  it('is positioned like a React Native view, so a sketch background cannot cover it on web', () => {
+    const { container } = renderWithTheme(<Icon name="check" />);
+    expect(container.querySelector('svg')?.style.position).toBe('relative');
+  });
+
   it('sizes the svg from the icon-size token (lg → 32)', () => {
     const { container } = renderWithTheme(<Icon name="home" size="lg" />);
     expect(container.querySelector('svg')?.getAttribute('width')).toBe('32');

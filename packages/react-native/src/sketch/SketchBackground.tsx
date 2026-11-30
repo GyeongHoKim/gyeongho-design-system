@@ -3,6 +3,13 @@ import { StyleSheet } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import type { Size } from './options.js';
 
+/**
+ * How to paint `fillPaths`, as in the React adapter's `SketchSurface`.
+ * Closed-ring fills (`solid`/`dots`) are *filled*; line-based fills
+ * (`hachure`/`cross-hatch`/`zigzag`) are *stroked*.
+ */
+export type FillRendering = 'fill' | 'stroke';
+
 /** Props for {@link SketchBackground}. Colors are token hex values, not keys. */
 export interface SketchBackgroundProps {
   /** Outline IR from `useSketch`. When `null`, nothing is rendered. */
@@ -13,8 +20,13 @@ export interface SketchBackgroundProps {
   strokeColor: string;
   /** Stroke width in px (border width token). */
   strokeWidth: number;
-  /** Color for fill lines (`fillPaths`). Omit to leave the shape unfilled. */
+  /** Color for the fill (`fillPaths`). Omit to leave the shape unfilled. */
   fillColor?: string;
+  /**
+   * Whether `fillPaths` are filled regions (`'fill'`, the default, for `solid`)
+   * or stroked lines (`'stroke'`, for `hachure` and other line fills).
+   */
+  fillRendering?: FillRendering;
   /** Color for the offset elevation shadow (`shadowPaths`). Omit ⇒ no shadow. */
   shadowColor?: string;
 }
@@ -32,8 +44,10 @@ export function SketchBackground({
   strokeColor,
   strokeWidth,
   fillColor,
+  fillRendering = 'fill',
   shadowColor,
 }: SketchBackgroundProps) {
+  const fillAsRegion = fillRendering === 'fill';
   if (!drawable || size.width <= 0 || size.height <= 0) {
     return null;
   }
@@ -64,9 +78,10 @@ export function SketchBackground({
               // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list; `d` can repeat (zero-length segment)
               key={`fill-${i}`}
               d={d}
-              stroke={fillColor}
-              strokeWidth={strokeWidth}
-              fill="none"
+              fill={fillAsRegion ? fillColor : 'none'}
+              fillRule="evenodd"
+              stroke={fillAsRegion ? 'none' : fillColor}
+              strokeWidth={fillAsRegion ? undefined : strokeWidth}
               strokeLinecap="round"
             />
           ))
