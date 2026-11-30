@@ -2,7 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, ScrollView } from 'react-native';
-import { useReducedMotion } from '../motion.js';
+import { useReducedMotionRef } from '../motion.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link MessageScroller}. */
@@ -33,7 +33,7 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
   const theme = useTheme<Theme>();
   const scrollRef = useRef<ScrollView | null>(null);
   const nearBottomRef = useRef(true);
-  const reduceMotion = useReducedMotion();
+  const reduceMotionRef = useReducedMotionRef();
 
   const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
@@ -48,7 +48,7 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
       // the bottom check still holds: an in-flight scroll animation keeps
       // emitting onScroll after new content arrives, and waiting would let
       // those events cancel the scroll for the new message.
-      scrollRef.current?.scrollToEnd({ animated: !reduceMotion });
+      scrollRef.current?.scrollToEnd({ animated: !reduceMotionRef.current });
     }
   };
 

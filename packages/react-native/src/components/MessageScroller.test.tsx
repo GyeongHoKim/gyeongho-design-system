@@ -134,35 +134,85 @@ describe('MessageScroller', () => {
       expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
     });
 
+    /**
+     * Records `reduceMotionChanged` subscriptions so a test can emit a change
+     * and count how many OS-level listeners are added and removed.
+     */
+    function captureReduceMotionListener() {
+      const handlers: Array<(reduce: boolean) => void> = [];
+      const remove = vi.fn();
+      // `addEventListener` is overloaded per event; type the double as the
+      // reduceMotionChanged overload.
+      const addListener = (_event: string, handler: (reduce: boolean) => void) => {
+        handlers.push(handler);
+        return { remove };
+      };
+      const add = vi
+        .spyOn(AccessibilityInfo, 'addEventListener')
+        .mockImplementation(addListener as unknown as typeof AccessibilityInfo.addEventListener);
+      const emit = (reduce: boolean) => {
+        for (const handler of handlers) {
+          handler(reduce);
+        }
+      };
+      return { add, remove, emit };
+    }
+
     it('follows reduce-motion changes made while mounted', async () => {
       vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-      let onReduceMotionChanged: (reduce: boolean) => void = () => {};
-      // `addEventListener` is overloaded per event; type the double as the
-      // reduceMotionChanged overload the hook subscribes to.
-      const addReduceMotionListener = (_event: string, handler: (reduce: boolean) => void) => {
-        onReduceMotionChanged = handler;
-        return { remove: vi.fn() };
-      };
-      vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(
-        addReduceMotionListener as unknown as typeof AccessibilityInfo.addEventListener,
-      );
+      const listener = captureReduceMotionListener();
       await mountScroller();
       act(() => {
-        onReduceMotionChanged(true);
+        listener.emit(true);
       });
       growContent();
       expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
     });
 
+    it('uses a reduce-motion change at once, even before React re-renders', async () => {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const listener = captureReduceMotionListener();
+      await mountScroller();
+      act(() => {
+        listener.emit(true);
+        scrollView.onContentSizeChange?.(320, 1000);
+      });
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
+    });
+
     it('stops listening for reduce-motion changes on unmount', async () => {
       vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-      const remove = vi.fn();
-      vi.spyOn(AccessibilityInfo, 'addEventListener').mockReturnValue({
-        remove,
-      } as unknown as ReturnType<typeof AccessibilityInfo.addEventListener>);
+      const listener = captureReduceMotionListener();
       const { unmount } = await mountScroller();
       unmount();
-      expect(remove).toHaveBeenCalledOnce();
+      expect(listener.remove).toHaveBeenCalledOnce();
+    });
+
+    it('shares one OS listener, so unmounting one scroller keeps the others subscribed', async () => {
+      // react-native-web keys listeners by the handler's source text, so
+      // per-instance subscriptions would collide and unmounting one scroller
+      // would remove another's listener.
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const listener = captureReduceMotionListener();
+      const first = await mountScroller();
+      await mountScroller();
+      expect(listener.add).toHaveBeenCalledOnce();
+      first.unmount();
+      expect(listener.remove).not.toHaveBeenCalled();
+      act(() => {
+        listener.emit(true);
+      });
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
+    });
+
+    it('keeps jumping without animating when the reduce-motion query fails', async () => {
+      // React Native rejects the query when its native accessibility module is
+      // unavailable.
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+      await mountScroller();
+      growContent();
+      expect(scrollView.scrollToEnd).toHaveBeenCalledExactlyOnceWith({ animated: false });
     });
 
     it('scrolls as soon as the content grows, so a later scroll event cannot cancel it', async () => {
