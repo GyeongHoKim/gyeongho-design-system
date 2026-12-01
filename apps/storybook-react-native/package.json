@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "storybook dev -p 6007",
     "build-storybook": "storybook build",
+    "test": "vitest run --config vitest.unit.config.ts",
     "test-storybook": "vitest --project=storybook",
     "vrt:capture": "storycap --serverCmd \"http-server storybook-static -p 9003 -s\" http://localhost:9003 -o .reg/images -f --disableCssAnimation --puppeteerLaunchConfig \"{\\\"args\\\":[\\\"--no-sandbox\\\",\\\"--disable-setuid-sandbox\\\",\\\"--disable-dev-shm-usage\\\",\\\"--force-prefers-reduced-motion\\\"]}\"",
     "vrt": "reg-suit run",
@@ -24,6 +25,9 @@
     "@shopify/restyle": "^2.4.5"
   },
   "devDependencies": {
+    "@fontsource-variable/noto-sans-kr": "catalog:",
+    "@fontsource/gaegu": "catalog:",
+    "@ghds/tokens": "workspace:*",
     "@ghds/tsconfig": "workspace:*",
     "@storybook/addon-a11y": "^9.0.0",
     "@storybook/addon-vitest": "^9.0.0",

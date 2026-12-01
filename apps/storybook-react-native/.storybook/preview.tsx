@@ -1,6 +1,29 @@
+import gaegu400Css from '@fontsource/gaegu/400.css?inline';
+import gaegu700Css from '@fontsource/gaegu/700.css?inline';
+import notoSansKrCss from '@fontsource-variable/noto-sans-kr/wght.css?inline';
 import { darkTheme, lightTheme, ThemeProvider } from '@ghds/react-native/theme';
 import type { Decorator, Preview } from '@storybook/react';
 import { View } from 'react-native';
+import { aliasFontFaces, loadRnWebFonts, RN_WEB_FONT_ALIASES } from '../src/webFonts';
+
+// GHD-86: self-hosted web fonts (Fontsource), registered under the
+// weight-specific family names the RN theme uses (`NotoSansKR-Medium`,
+// `Gaegu-Bold`, ...) instead of the Fontsource names (`Noto Sans KR Variable`).
+// Without them Korean text renders no glyphs and Latin text falls back to serif.
+const registerRnWebFonts = (): void => {
+  if (document.getElementById('ghds-rn-web-fonts')) {
+    return;
+  }
+  const style = document.createElement('style');
+  style.id = 'ghds-rn-web-fonts';
+  style.textContent = [
+    aliasFontFaces(notoSansKrCss, RN_WEB_FONT_ALIASES.notoSansKr),
+    aliasFontFaces(gaegu400Css, RN_WEB_FONT_ALIASES.gaegu400),
+    aliasFontFaces(gaegu700Css, RN_WEB_FONT_ALIASES.gaegu700),
+  ].join('\n');
+  document.head.appendChild(style);
+};
+registerRnWebFonts();
 
 // True when a browser-automation tool (storycap's puppeteer, Playwright) drives
 // the page. Do NOT detect storycap by `window.emitCapture` (what storycap's own
@@ -52,6 +75,18 @@ const withTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+  // Block every story's first render until the aliased web fonts have loaded.
+  // Sketchy components measure their box and redraw when its size changes, so
+  // a font that swaps in after first paint would make captures differ run to
+  // run even with a pinned seed. `document.fonts.ready` alone is not enough:
+  // `@font-face` faces load lazily, and before the story renders no text uses
+  // them yet, so it resolves at once. `loadRnWebFonts` requests each face.
+  loaders: [
+    async () => {
+      await loadRnWebFonts(document.fonts);
+      return { fontsReady: true };
+    },
+  ],
   parameters: {
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
     a11y: { test: 'error' },

@@ -93,6 +93,9 @@ default face. A `react-native-web` app that does register the faces must declare
 `@font-face` under its PostScript name with a `font-weight` descriptor that matches the
 face (for example `font-weight: 700` for `Gaegu-Bold`); without it the descriptor defaults
 to 400 and the browser adds synthetic bold on top of a face that is already bold.
+`apps/storybook-react-native` does this: its preview copies the Fontsource faces under
+these names (`src/webFonts.ts`), and `src/webFonts.test.ts` fails when the theme asks
+for a family the preview does not register.
 
 When a component needs another weight of the same text, switch the **family**, not the
 weight. Breadcrumb's current page and the selected Tab use the `label` face:
