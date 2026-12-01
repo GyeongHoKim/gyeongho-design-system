@@ -36,6 +36,34 @@ When you ship a breaking change:
 
 ## Log
 
+### `@ghds/react-native`
+
+#### 0.15.0 — default `Text` colour and colour inheritance (GHD-88)
+
+`Text` without a colour now renders in `sys.color.text.primary`. Before, it fell
+back to the platform's black. A GHDS `Text` with no colour of its own inherits
+the colour of the nearest enclosing GHDS `Text`, even through a `Box`, and
+inheritance stops at GHDS overlays. Two cases render differently after the
+upgrade.
+
+**Migration**
+
+- A GHDS `Text` inside a plain react-native `Text`: only an enclosing GHDS
+  `Text` is tracked, so the child now renders `text.primary` instead of the
+  plain parent's colour. Pass the colour to the child, or make the parent a
+  GHDS `Text`.
+  - Before: `<RNText style={{ color: theme.colors.textSecondary }}><Text>Label</Text></RNText>`
+  - After: `<RNText style={{ color: theme.colors.textSecondary }}><Text color="textSecondary">Label</Text></RNText>` (or a `style` colour on the child)
+- Your own react-native `Modal` or portal opened inside a coloured GHDS `Text`
+  (for example a lightbox in a sent `Bubble`): React context crosses the portal,
+  so the content inherits the colour. Wrap the content in `TextColorReset` from
+  `@ghds/react-native/theme`, directly inside the portal.
+  - Before: `<Bubble variant="sent"><Modal visible><Lightbox /></Modal></Bubble>`
+  - After: `<Bubble variant="sent"><Modal visible><TextColorReset><Lightbox /></TextColorReset></Modal></Bubble>`
+
+GHDS overlays (Popover, HoverCard, Modal, Sheet, Drawer, AlertDialog, menus,
+pickers, Toast) already reset the colour, so no change is needed for them.
+
 ### `@ghds/tokens` / `@ghds/react-native`
 
 #### `@ghds/tokens` 0.14.0, `@ghds/react-native` 0.13.0 — weight-specific RN font families (GHD-63)
