@@ -73,6 +73,14 @@ export class GhCheckbox extends SketchyBase {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-disabled);
       }
 
+      /* sketch-core's solid() returns a closed ring per contour; fill it so
+         the mark sits on the box colour rather than the page, as React's
+         fillRendering="fill" does (GHD-97). */
+      .sketch-fill {
+        fill: var(--ghds-sketch-fill-color, transparent);
+        stroke: none;
+      }
+
       .box {
         position: relative;
         box-sizing: border-box;
