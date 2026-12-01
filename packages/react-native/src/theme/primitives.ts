@@ -6,6 +6,7 @@ import {
   createElement,
   type ForwardedRef,
   forwardRef,
+  type ReactNode,
   useContext,
 } from 'react';
 import { type ColorValue, Modal, type ModalProps, StyleSheet } from 'react-native';
@@ -42,7 +43,9 @@ const InheritedTextColor = createContext<InheritedColor>({});
  * variant sets, in that order. A Text whose own variant sets a colour keeps it.
  *
  * Only an enclosing GHDS Text is tracked: inside a plain react-native `Text`,
- * pass `color` (or a `style` colour) to match the parent.
+ * pass `color` (or a `style` colour) to match the parent. GHDS overlays reset
+ * the inherited colour at their portal; wrap your own portal's content in
+ * {@link TextColorReset} to do the same.
  *
  * The ref stays typed `unknown`, as `createText` types it, so a
  * React Native Web consumer can still pass a DOM element ref.
@@ -114,16 +117,26 @@ function ColoredText({
 }
 
 /**
- * React Native's `Modal` with the inherited GHDS {@link Text} colour reset.
+ * Resets the inherited GHDS {@link Text} colour for its children, so Text
+ * inside starts again from `textPrimary`.
  *
- * React context follows the React tree, so without this a Text inside an
- * overlay opened from within a coloured Text (a Popover in a sent `Bubble`)
- * would take that colour — white on a white panel. Native text inheritance
- * and CSS `color` both stop at the portal, so overlay content starts again
- * from `textPrimary`. Every GHDS overlay renders through this, not `Modal`.
+ * React context follows the React tree into a portal, so without this a Text
+ * inside an overlay opened from within a coloured Text (a lightbox `Modal` in
+ * a sent `Bubble`) would take that colour — white on a white panel. Native
+ * text inheritance and CSS `color` both stop at the portal; GHDS overlays reset
+ * here for the same reason. Wrap the content of your own portal (a react-native
+ * `Modal`, a portal library) in this when it can open inside a coloured Text.
+ */
+export function TextColorReset({ children }: { children?: ReactNode }) {
+  return createElement(InheritedTextColor.Provider, { value: {} }, children);
+}
+
+/**
+ * React Native's `Modal` with the inherited GHDS {@link Text} colour reset (see
+ * {@link TextColorReset}). Every GHDS overlay renders through this, not `Modal`.
  */
 export function PortalModal(props: ModalProps) {
-  return createElement(InheritedTextColor.Provider, { value: {} }, createElement(Modal, props));
+  return createElement(TextColorReset, null, createElement(Modal, props));
 }
 
 export type BoxProps = ComponentProps<typeof Box>;

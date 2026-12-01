@@ -2,14 +2,15 @@ import { createRequire } from 'node:module';
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
 import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { Dimensions as EsmDimensions } from 'react-native';
+import { Dimensions as EsmDimensions, Modal as RNModal, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
 import { Modal } from '../components/Modal.js';
 import { Popover } from '../components/Popover.js';
 import { renderWithTheme } from '../test-utils.js';
-import { Box, Text, type TextProps } from './primitives.js';
+import { TextColorReset as PublicTextColorReset } from './index.js';
+import { Box, Text, TextColorReset, type TextProps } from './primitives.js';
 import { darkTheme, lightTheme } from './theme.js';
 
 /** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
@@ -173,6 +174,29 @@ describe('Text colour does not cross an overlay portal (GHD-88)', () => {
       lightTheme,
     );
     expect(colorOf('in modal')).toBe(rgb(lightTokens.sys.color.text.primary));
+  });
+
+  it('a consumer portal wrapped in TextColorReset keeps text.primary inside a sent Bubble', () => {
+    // React context follows the React tree into any portal, so a consumer's own
+    // react-native Modal needs the public reset that GHDS overlays use.
+    renderWithTheme(
+      <Bubble variant="sent">
+        <RNModal visible>
+          <TextColorReset>
+            <View>
+              <Text>consumer modal</Text>
+            </View>
+          </TextColorReset>
+        </RNModal>
+      </Bubble>,
+      lightTheme,
+    );
+    expect(colorOf('consumer modal')).toBe(rgb(lightTokens.sys.color.text.primary));
+  });
+
+  it('exports TextColorReset from the public theme entry point', () => {
+    expect(PublicTextColorReset).toBeTypeOf('function');
+    expect(PublicTextColorReset).toBe(TextColorReset);
   });
 });
 
