@@ -76,6 +76,59 @@ describe('Text default colour (GHD-88)', () => {
     expect(colorOf('deep')).toBe(rgb(darkTokens.sys.color.text.link));
   });
 
+  // A custom theme may give a variant its own colour (GHD-88 review).
+  const dangerHeadingTheme = {
+    ...darkTheme,
+    textVariants: {
+      ...darkTheme.textVariants,
+      heading: { ...darkTheme.textVariants.heading, color: 'textDanger' as const },
+    },
+  };
+
+  it('nested text inherits the colour of a coloured custom variant', () => {
+    renderWithTheme(
+      <Text variant="heading">
+        outer <Text>inner</Text>
+      </Text>,
+      dangerHeadingTheme,
+    );
+    expect(colorOf('inner')).toBe(rgb(darkTokens.sys.color.text.danger));
+  });
+
+  it('nested text inherits a coloured custom variant through a layout Box', () => {
+    renderWithTheme(
+      <Text variant="heading">
+        <Box>
+          <Text>boxed</Text>
+        </Box>
+      </Text>,
+      dangerHeadingTheme,
+    );
+    expect(colorOf('boxed')).toBe(rgb(darkTokens.sys.color.text.danger));
+  });
+
+  it('a nested coloured variant keeps its own colour inside a coloured parent', () => {
+    renderWithTheme(
+      <Text color="textLink">
+        outer <Text variant="heading">own</Text>
+      </Text>,
+      dangerHeadingTheme,
+    );
+    expect(colorOf('own')).toBe(rgb(darkTokens.sys.color.text.danger));
+  });
+
+  it('a coloured variant keeps its own colour inside a parent through a Box', () => {
+    renderWithTheme(
+      <Text color="textLink">
+        <Box>
+          <Text variant="heading">own boxed</Text>
+        </Box>
+      </Text>,
+      dangerHeadingTheme,
+    );
+    expect(colorOf('own boxed')).toBe(rgb(darkTokens.sys.color.text.danger));
+  });
+
   it('Marker text is text.primary on the dark theme', () => {
     renderWithTheme(<Marker>marked</Marker>, darkTheme);
     expect(colorOf('marked')).toBe(rgb(darkTokens.sys.color.text.primary));
