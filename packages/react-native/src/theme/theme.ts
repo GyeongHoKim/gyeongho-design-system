@@ -681,7 +681,9 @@ function buildTheme(t: Tokens) {
       lg: t.sys.icon.size.lg,
     },
     textVariants: {
-      defaults: toTextVariant(t.sys.typography.body),
+      // Every Text resolves to text.primary unless it sets a colour, so text
+      // stays readable on the dark theme like React and web components (GHD-88).
+      defaults: { ...toTextVariant(t.sys.typography.body), color: 'textPrimary' as const },
       heading: toTextVariant(t.sys.typography.heading),
       title: toTextVariant(t.sys.typography.title),
       body: toTextVariant(t.sys.typography.body),
