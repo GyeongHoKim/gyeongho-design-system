@@ -1,7 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhCheckbox } from '../components/checkbox.js';
+import {
+  computedSketchFill,
+  contrast,
+  resolve,
+  type Theme,
+  themeVars,
+  tokenColor,
+} from './computed-fill.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function toggle(el: GhCheckbox): void {
@@ -178,119 +184,12 @@ describe('gh-checkbox', () => {
   });
   // GHD-97: `solid()` hands back one closed ring per contour, which the base
   // `.sketch-fill` rule only strokes with a thin line, so the interior stayed
-  // transparent and the white mark sat on the page (1:1 on white). jsdom does
-  // not resolve custom properties or shadow styles, so this resolves the
-  // cascade the browser would: the path's `fill` declaration, the host's
-  // `--ghds-sketch-fill-color`, then the token custom properties per theme.
+  // transparent and the white mark sat on the page (1:1 on white). See
+  // ./computed-fill.ts for how the browser cascade is resolved under jsdom.
   describe('computed box fill (GHD-97)', () => {
-    type Theme = 'light' | 'dark';
-
-    /** Token custom properties per theme, from the published `@ghds/tokens/css`. */
-    const themeVars = (theme: Theme): Map<string, string> => {
-      const file = createRequire(import.meta.url).resolve('@ghds/tokens/css');
-      const css = readFileSync(file, 'utf8');
-      const block = (start: string): string => {
-        const from = css.indexOf(start);
-        if (from < 0) {
-          throw new Error(`token CSS has no ${start} block`);
-        }
-        return css.slice(from, css.indexOf('}', from));
-      };
-      const vars = new Map<string, string>();
-      const blocks = theme === 'light' ? [':root {'] : [':root {', '[data-theme="dark"] {'];
-      for (const start of blocks) {
-        for (const m of block(start).matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
-          vars.set(m[1] as string, (m[2] as string).trim());
-        }
-      }
-      return vars;
-    };
-
-    /** Every rule of the component styles (base first), in source order. */
-    const styleRules = (): { selectors: string[]; body: string }[] => {
-      const css = ([GhCheckbox.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n')
-        .replace(/\/\*[\s\S]*?\*\//g, '');
-      return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
-        selectors: (m[1] as string).split(',').map((sel) => sel.trim()),
-        body: m[2] as string,
-      }));
-    };
-
-    const declarations = (body: string): [string, string][] =>
-      body
-        .split(';')
-        .map((d) => d.trim())
-        .filter((d) => d.includes(':'))
-        .map((d) => {
-          const i = d.indexOf(':');
-          return [d.slice(0, i).trim(), d.slice(i + 1).trim()];
-        });
-
-    /** Whether a `:host` / `:host(<compound>)` selector matches the host. */
-    const hostMatches = (host: Element, selector: string): boolean => {
-      if (selector === ':host') {
-        return true;
-      }
-      const inner = /^:host\((.*)\)$/.exec(selector)?.[1];
-      return inner !== undefined && host.matches(inner);
-    };
-
-    /** Resolve `var(--x, fallback)` chains against host and theme properties. */
-    const resolve = (value: string, props: Map<string, string>, depth = 0): string => {
-      if (depth > 20) {
-        throw new Error(`unresolvable value ${value}`);
-      }
-      const m = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.*))?\)$/.exec(value);
-      if (!m) {
-        return value;
-      }
-      const next = props.get(m[1] as string) ?? m[2];
-      if (next === undefined) {
-        throw new Error(`${m[1]} is not defined`);
-      }
-      return resolve(next.trim(), props, depth + 1);
-    };
-
-    /** The colour the browser would paint inside the box's `.sketch-fill` path. */
-    const computedFill = (host: GhCheckbox, theme: Theme): string => {
-      const props = themeVars(theme);
-      let fill = 'none';
-      for (const rule of styleRules()) {
-        for (const [prop, value] of declarations(rule.body)) {
-          if (prop.startsWith('--') && rule.selectors.some((sel) => hostMatches(host, sel))) {
-            props.set(prop, value);
-          }
-          if (prop === 'fill' && rule.selectors.includes('.sketch-fill')) {
-            fill = value;
-          }
-        }
-      }
-      return resolve(fill, props);
-    };
-
-    const markColor = (theme: Theme): string =>
-      resolve('var(--comp-checkbox-mark)', themeVars(theme));
-
-    const luminance = (hex: string): number => {
-      const m = /^#([0-9a-f]{6})$/i.exec(hex);
-      if (!m) {
-        throw new Error(`expected an opaque hex colour, got ${hex}`);
-      }
-      const channels = [0, 2, 4].map((i) => Number.parseInt((m[1] as string).slice(i, i + 2), 16));
-      const [r, g, b] = channels.map((c) => {
-        const s = c / 255;
-        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      }) as [number, number, number];
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-
-    const contrast = (a: string, b: string): number => {
-      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-      return (hi + 0.05) / (lo + 0.05);
-    };
+    const computedFill = (host: GhCheckbox, theme: Theme): string =>
+      computedSketchFill(host, GhCheckbox.styles, theme);
+    const markColor = (theme: Theme): string => tokenColor('--comp-checkbox-mark', theme);
 
     for (const theme of ['light', 'dark'] as const) {
       for (const state of ['indeterminate', 'checked'] as const) {

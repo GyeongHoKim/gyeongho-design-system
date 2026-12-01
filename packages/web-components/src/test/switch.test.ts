@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhSwitch } from '../components/switch.js';
+import { computedSketchFill, contrast, tokenColor } from './computed-fill.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function toggle(el: GhSwitch): void {
@@ -124,5 +125,37 @@ describe('gh-switch', () => {
       expect(checked).toBeGreaterThanOrEqual(0);
       expect(disabled).toBeGreaterThan(checked);
     });
+  });
+  // GHD-98: `solid()` hands back one closed ring per contour, which the base
+  // `.sketch-fill` rule only strokes with a thin line, so the track interior
+  // stayed transparent and the thumb sat on the page (the white on thumb was
+  // 1:1 on a white surface) instead of on the comp.switch.bg.* colour the token
+  // contrast validation checks.
+  describe('computed track fill (GHD-98)', () => {
+    const cases = [
+      { state: 'off', checked: false, bg: 'off', thumb: 'default' },
+      { state: 'on', checked: true, bg: 'on', thumb: 'checked' },
+    ] as const;
+
+    for (const theme of ['light', 'dark'] as const) {
+      for (const { state, checked, bg, thumb } of cases) {
+        it(`paints the ${state} track with its fill, thumb >= 3:1 (${theme})`, async () => {
+          const el = await mount(new GhSwitch());
+          el.seed = 1;
+          el.checked = checked;
+          await setSize(el, 40, 24);
+          await el.updateComplete;
+          expect(
+            el.shadowRoot?.querySelectorAll('.track path.sketch-fill').length ?? 0,
+          ).toBeGreaterThan(0);
+
+          const fill = computedSketchFill(el, GhSwitch.styles, theme);
+          expect(fill).toBe(tokenColor(`--comp-switch-bg-${bg}-default`, theme));
+          expect(
+            contrast(tokenColor(`--comp-switch-thumb-color-${thumb}`, theme), fill),
+          ).toBeGreaterThanOrEqual(3);
+        });
+      }
+    }
   });
 });
