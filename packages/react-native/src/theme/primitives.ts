@@ -7,7 +7,7 @@ import {
   forwardRef,
   useContext,
 } from 'react';
-import { type ColorValue, type Text as RNText, StyleSheet } from 'react-native';
+import { type ColorValue, StyleSheet } from 'react-native';
 import type { Theme } from './theme.js';
 
 /** Theme-aware layout primitive. All style props are typed against `Theme`. */
@@ -36,8 +36,11 @@ const InheritedTextColor = createContext<InheritedColor>({});
  * it stays readable on both themes. Text nested inside another GHDS Text — even
  * through a layout `Box`, as with a `Marker` inside a `Bubble` — inherits the
  * enclosing colour instead, the way CSS `color` inherits on the web.
+ *
+ * The ref stays typed `unknown`, as `createText` types it, so a
+ * React Native Web consumer can still pass a DOM element ref.
  */
-export const Text = forwardRef<RNText, RestyleTextProps>(function Text(props, ref) {
+export const Text = forwardRef<unknown, RestyleTextProps>(function Text(props, ref) {
   const inherited = useContext(InheritedTextColor);
   const ownStyleColor = StyleSheet.flatten(props.style)?.color;
   let color = props.color;

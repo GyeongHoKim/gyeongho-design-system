@@ -1,5 +1,6 @@
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
 import { screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
@@ -88,5 +89,14 @@ describe('Text default colour (GHD-88)', () => {
       darkTheme,
     );
     expect(colorOf('marked')).toBe(rgb(darkTokens.comp.bubble.text.sent));
+  });
+});
+
+describe('Text ref contract (GHD-88)', () => {
+  it('accepts a web element ref as before (React Native Web) and forwards it', () => {
+    // `createText` typed the ref as `unknown`; the colour wrapper must not narrow it.
+    const ref = createRef<HTMLDivElement>();
+    renderWithTheme(<Text ref={ref}>ref target</Text>, lightTheme);
+    expect(ref.current).toBe(screen.getByText('ref target'));
   });
 });
