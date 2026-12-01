@@ -4,6 +4,7 @@ import {
   type ComponentPropsWithoutRef,
   createContext,
   createElement,
+  type ForwardedRef,
   forwardRef,
   useContext,
 } from 'react';
@@ -47,9 +48,43 @@ const InheritedTextColor = createContext<InheritedColor>({});
  * React Native Web consumer can still pass a DOM element ref.
  */
 export const Text = forwardRef<unknown, RestyleTextProps>(function Text(props, ref) {
-  const inherited = useContext(InheritedTextColor);
   const theme = useTheme<Theme>();
-  const variant = useResponsiveProp(props.variant);
+  // Only a responsive variant on a theme with breakpoints depends on the window
+  // size. Restyle skips `useWindowDimensions` without breakpoints (it runs per
+  // Text and costs a listener plus a re-render on every resize), so subscribe
+  // only in that case and read a plain variant directly otherwise.
+  // GHDS's `Theme` type has no breakpoints, but a consumer's theme may add them.
+  const { breakpoints } = theme as { breakpoints?: unknown };
+  if (breakpoints !== undefined && typeof props.variant === 'object' && props.variant !== null) {
+    return createElement(ResponsiveText, { textProps: props, forwardedRef: ref });
+  }
+  return createElement(ColoredText, {
+    textProps: props,
+    forwardedRef: ref,
+    variant: props.variant,
+  });
+});
+
+interface InnerTextProps {
+  textProps: RestyleTextProps;
+  forwardedRef: ForwardedRef<unknown>;
+}
+
+/** Resolves a responsive variant for the current window size, then renders. */
+function ResponsiveText({ textProps, forwardedRef }: InnerTextProps) {
+  const variant = useResponsiveProp(textProps.variant);
+  return createElement(ColoredText, { textProps, forwardedRef, variant });
+}
+
+/** Renders `textProps` with the colour resolved from an already-resolved `variant`. */
+function ColoredText({
+  textProps: props,
+  forwardedRef: ref,
+  variant: resolved,
+}: InnerTextProps & { variant: unknown }) {
+  const theme = useTheme<Theme>();
+  const variant = typeof resolved === 'string' ? resolved : undefined;
+  const inherited = useContext(InheritedTextColor);
   // A custom theme may give any variant a colour, so read it loosely.
   const variants = theme.textVariants as Record<string, { color?: RestyleTextProps['color'] }>;
   const variantColor =
@@ -76,7 +111,7 @@ export const Text = forwardRef<unknown, RestyleTextProps>(function Text(props, r
     { value },
     createElement(RestyleText, { ...props, color, style, ref }),
   );
-});
+}
 
 export type BoxProps = ComponentProps<typeof Box>;
 export type TextProps = ComponentProps<typeof Text>;

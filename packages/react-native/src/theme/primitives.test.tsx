@@ -1,11 +1,13 @@
+import { createRequire } from 'node:module';
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
 import { screen } from '@testing-library/react';
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { Dimensions as EsmDimensions } from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
 import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
 import { renderWithTheme } from '../test-utils.js';
-import { Box, Text } from './primitives.js';
+import { Box, Text, type TextProps } from './primitives.js';
 import { darkTheme, lightTheme } from './theme.js';
 
 /** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
@@ -151,5 +153,51 @@ describe('Text ref contract (GHD-88)', () => {
     const ref = createRef<HTMLDivElement>();
     renderWithTheme(<Text ref={ref}>ref target</Text>, lightTheme);
     expect(ref.current).toBe(screen.getByText('ref target'));
+  });
+});
+
+describe('Text window-size subscription (GHD-88)', () => {
+  // Restyle is loaded as CommonJS, so its `useWindowDimensions` subscribes
+  // through the CJS `Dimensions`; spy on that copy as well as the ESM one.
+  const cjsDimensions = (
+    createRequire(import.meta.url)('react-native') as typeof import('react-native')
+  ).Dimensions;
+
+  it('does not subscribe to window size when the theme has no breakpoints', () => {
+    const spies = [...new Set([cjsDimensions, EsmDimensions])].map((d) =>
+      vi.spyOn(d, 'addEventListener'),
+    );
+    try {
+      renderWithTheme(
+        <Text variant="heading">
+          a <Text>b</Text>
+        </Text>,
+        darkTheme,
+      );
+      for (const spy of spies) expect(spy).not.toHaveBeenCalled();
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+
+  it('still resolves a responsive variant when the theme has breakpoints', () => {
+    const responsiveTheme = {
+      ...darkTheme,
+      breakpoints: { phone: 0 },
+      textVariants: {
+        ...darkTheme.textVariants,
+        heading: { ...darkTheme.textVariants.heading, color: 'textDanger' as const },
+      },
+    };
+    // GHDS's `Theme` type declares no breakpoints, so a consumer theme that adds
+    // them has to widen the variant type itself.
+    const variant = { phone: 'heading' } as unknown as TextProps['variant'];
+    renderWithTheme(
+      <Text variant={variant}>
+        wide <Text>nested</Text>
+      </Text>,
+      responsiveTheme,
+    );
+    expect(colorOf('nested')).toBe(rgb(darkTokens.sys.color.text.danger));
   });
 });
