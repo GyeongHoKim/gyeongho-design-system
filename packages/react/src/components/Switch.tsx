@@ -107,8 +107,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     : isChecked
       ? c.stroke.checked
       : c.stroke.default;
-  // The thumb follows the state like the track: a dark thumb on the light off
-  // track, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
+  // The thumb follows the state like the track: a thumb that contrasts with the
+  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
   const thumbColor = disabled
     ? c.thumb.color.disabled
     : isChecked

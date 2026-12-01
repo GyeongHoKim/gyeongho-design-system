@@ -93,7 +93,7 @@ describe('gh-switch', () => {
   });
 
   // GHD-98: the thumb follows the state like the track, so the off thumb keeps
-  // 3:1 against the light off track and the on thumb against the filled track.
+  // 3:1 against the off track in each theme and the on thumb against the filled track.
   describe('thumb colour (GHD-98)', () => {
     const cssText = (): string =>
       ([GhSwitch.styles] as unknown[])

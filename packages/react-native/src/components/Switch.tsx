@@ -88,8 +88,8 @@ export function Switch({
     : isChecked
       ? theme.colors.switchStrokeChecked
       : theme.colors.switchStrokeDefault;
-  // The thumb follows the state like the track: a dark thumb on the light off
-  // track, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
+  // The thumb follows the state like the track: a thumb that contrasts with the
+  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
   const thumbColor = disabled
     ? theme.colors.switchThumbColorDisabled
     : isChecked
