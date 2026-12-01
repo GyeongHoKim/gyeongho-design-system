@@ -317,6 +317,42 @@ describe('WCAG 2.1 AA contrast', () => {
   }
 });
 
+// --- Component control contrast ---
+//
+// Pairings that only exist inside a component: a foreground drawn on a comp
+// fill. WCAG 1.4.11 asks 3:1 for the state-bearing parts of a control (the
+// Switch thumb on its track, the Checkbox mark on its box); a label on a filled
+// Button is text, so it needs 4.5:1.
+const COMP_PAIRS: ReadonlyArray<Pair> = [
+  // GHD-98: the off thumb must read against the off track, and the on thumb
+  // against the on track (rest and hover).
+  { fg: 'switch.thumb.color.default', bg: 'switch.bg.off.default', min: 3 },
+  { fg: 'switch.thumb.color.checked', bg: 'switch.bg.on.default', min: 3 },
+  { fg: 'switch.thumb.color.checked', bg: 'switch.bg.on.hover', min: 3 },
+  // GHD-97: the check and the indeterminate (mixed) mark sit on the checked fill.
+  { fg: 'checkbox.mark', bg: 'checkbox.bg.checked.default', min: 3 },
+  { fg: 'checkbox.mark', bg: 'checkbox.bg.checked.hover', min: 3 },
+  // GHD-99: the label of a solid-filled Button, at rest and pressed.
+  { fg: 'button.text.primary', bg: 'button.bg.primary.default', min: 4.5 },
+  { fg: 'button.text.primary', bg: 'button.bg.primary.hover', min: 4.5 },
+  { fg: 'button.text.primary', bg: 'button.bg.primary.active', min: 4.5 },
+  { fg: 'button.text.danger', bg: 'button.bg.danger.default', min: 4.5 },
+  { fg: 'button.text.danger', bg: 'button.bg.danger.hover', min: 4.5 },
+  { fg: 'button.text.danger', bg: 'button.bg.danger.active', min: 4.5 },
+];
+
+describe('component control contrast', () => {
+  for (const theme of THEMES) {
+    const map = themeMap(theme);
+    for (const pair of COMP_PAIRS) {
+      it(`${theme}: comp.${pair.fg} on comp.${pair.bg} ≥ ${pair.min}:1`, () => {
+        const ratio = contrast(resolve(`comp.${pair.fg}`, map), resolve(`comp.${pair.bg}`, map));
+        expect(ratio).toBeGreaterThanOrEqual(pair.min);
+      });
+    }
+  }
+});
+
 // --- Decorative non-text contrast: card tape ---
 //
 // The tape fastener is decorative (no WCAG 1.4.11 requirement), but it must

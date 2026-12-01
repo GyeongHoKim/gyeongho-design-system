@@ -91,4 +91,38 @@ describe('gh-switch', () => {
     const thumbOn = el.shadowRoot?.querySelector('.thumb path')?.getAttribute('d');
     expect(thumbOn).not.toBe(thumbOff);
   });
+
+  // GHD-98: the thumb follows the state like the track, so the off thumb keeps
+  // 3:1 against the light off track and the on thumb against the filled track.
+  describe('thumb colour (GHD-98)', () => {
+    const cssText = (): string =>
+      ([GhSwitch.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+
+    /** Index of the rule `selector { ... }` that paints the thumb with `token`. */
+    const thumbRule = (selector: string, token: string): number => {
+      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const match = new RegExp(
+        `${escaped}\\s*\\{[^}]*fill:\\s*var\\(--comp-switch-thumb-color-${token}\\)[^}]*stroke:\\s*var\\(--comp-switch-thumb-color-${token}\\)`,
+      ).exec(cssText());
+      return match ? match.index : -1;
+    };
+
+    it('paints the off thumb with the default thumb token', () => {
+      expect(thumbRule('.thumb path', 'default')).toBeGreaterThanOrEqual(0);
+    });
+
+    it('paints the on thumb with the checked thumb token', () => {
+      expect(thumbRule(':host([checked]) .thumb path', 'checked')).toBeGreaterThanOrEqual(0);
+    });
+
+    it('lets the disabled thumb win over the checked thumb', () => {
+      const checked = thumbRule(':host([checked]) .thumb path', 'checked');
+      const disabled = thumbRule(':host([disabled]) .thumb path', 'disabled');
+      expect(checked).toBeGreaterThanOrEqual(0);
+      expect(disabled).toBeGreaterThan(checked);
+    });
+  });
 });

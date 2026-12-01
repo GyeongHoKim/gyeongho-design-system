@@ -90,6 +90,11 @@ export class GhSwitch extends SketchyBase {
         stroke-linecap: round;
       }
 
+      :host([checked]) .thumb path {
+        fill: var(--comp-switch-thumb-color-checked);
+        stroke: var(--comp-switch-thumb-color-checked);
+      }
+
       :host([disabled]) .thumb path {
         fill: var(--comp-switch-thumb-color-disabled);
         stroke: var(--comp-switch-thumb-color-disabled);

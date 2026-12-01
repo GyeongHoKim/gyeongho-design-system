@@ -229,6 +229,7 @@ function buildTheme(t: Tokens) {
     switchStrokeChecked: t.comp.switch.stroke.checked,
     switchStrokeDisabled: t.comp.switch.stroke.disabled,
     switchThumbColorDefault: t.comp.switch.thumb.color.default,
+    switchThumbColorChecked: t.comp.switch.thumb.color.checked,
     switchThumbColorDisabled: t.comp.switch.thumb.color.disabled,
     switchTextLabel: t.comp.switch.text.label,
     switchTextDisabled: t.comp.switch.text.disabled,
