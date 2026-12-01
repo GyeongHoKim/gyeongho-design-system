@@ -39,16 +39,21 @@ const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
 const SIZE = toPx(tokens.comp.checkbox.size);
 
-function resolveColors(checked: boolean, hovered: boolean, disabled: boolean) {
+/**
+ * Box colours. `marked` is true when the box shows a mark — checked *or*
+ * indeterminate — so the mixed state uses the checked palette like native
+ * checkboxes, and its `minus` keeps contrast against the fill (GHD-97).
+ */
+function resolveColors(marked: boolean, hovered: boolean, disabled: boolean) {
   if (disabled) {
     return {
       stroke: c.stroke.disabled,
-      fill: checked ? c.bg.checked.disabled : c.bg.unchecked.disabled,
+      fill: marked ? c.bg.checked.disabled : c.bg.unchecked.disabled,
     };
   }
   return {
-    stroke: hovered ? c.stroke.hover : checked ? c.stroke.checked : c.stroke.default,
-    fill: checked ? (hovered ? c.bg.checked.hover : c.bg.checked.default) : c.bg.unchecked.default,
+    stroke: hovered ? c.stroke.hover : marked ? c.stroke.checked : c.stroke.default,
+    fill: marked ? (hovered ? c.bg.checked.hover : c.bg.checked.default) : c.bg.unchecked.default,
   };
 }
 
@@ -122,7 +127,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     inset: INSET,
   });
 
-  const colors = resolveColors(isChecked, hovered, isDisabled);
+  const colors = resolveColors(isChecked || internalIndeterminate, hovered, isDisabled);
 
   const handleChange = (event: ChangeEvent<HTMLInputElement>) => {
     const next = event.target.checked;

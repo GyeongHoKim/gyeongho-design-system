@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Checkbox } from './Checkbox.js';
 
 describe('Checkbox', () => {
@@ -69,5 +70,58 @@ describe('Checkbox', () => {
     expect(field).toBeDisabled();
     await user.click(field);
     expect(field.checked).toBe(false);
+  });
+
+  // GHD-97: an indeterminate checkbox drew its white mark on the white unchecked
+  // fill (1:1). The mixed state uses the checked palette, like native controls.
+  describe('indeterminate palette (GHD-97)', () => {
+    const c = cssVars.comp.checkbox;
+
+    /** The fill and outline colours of the sketch box. */
+    function boxColors(container: HTMLElement): {
+      fill: Set<string | null>;
+      stroke: Set<string | null>;
+    } {
+      const svg = container.querySelector('svg');
+      expect(svg).not.toBeNull();
+      const paths = Array.from(svg?.querySelectorAll('path') ?? []);
+      return {
+        fill: new Set(paths.map((p) => p.getAttribute('fill')).filter((v) => v !== 'none')),
+        stroke: new Set(
+          paths
+            .filter((p) => p.getAttribute('fill') === 'none')
+            .map((p) => p.getAttribute('stroke')),
+        ),
+      };
+    }
+
+    it('fills an unchecked indeterminate box with the checked fill and outline', () => {
+      const { container } = render(<Checkbox label="Select all" indeterminate />);
+      const colors = boxColors(container);
+      expect(colors.fill).toEqual(new Set([c.bg.checked.default]));
+      expect(colors.stroke).toEqual(new Set([c.stroke.checked]));
+    });
+
+    it('uses the checked disabled fill when disabled and indeterminate', () => {
+      const { container } = render(<Checkbox label="Select all" indeterminate disabled />);
+      expect(boxColors(container).fill).toEqual(new Set([c.bg.checked.disabled]));
+    });
+
+    it('keeps the unchecked palette once a click clears indeterminate', async () => {
+      const user = userEvent.setup();
+      const emitted: boolean[] = [];
+      const { container } = render(
+        <Checkbox
+          label="Select all"
+          indeterminate
+          checked={false}
+          onChange={(event) => emitted.push(event.target.checked)}
+        />,
+      );
+      await user.click(screen.getByLabelText('Select all'));
+      // The emitted value is the native toggle of `checked`, not the mixed state.
+      expect(emitted).toEqual([true]);
+      expect(boxColors(container).fill).toEqual(new Set([c.bg.unchecked.default]));
+    });
   });
 });

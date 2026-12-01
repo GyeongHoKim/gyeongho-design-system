@@ -9,13 +9,14 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 /**
  * `<gh-checkbox>` — a hand-drawn checkbox.
  *
- * The sketchy box comes from `@ghds/sketch-core` (filled solid when checked);
- * the check/indeterminate mark reuses `<gh-icon>` rather than inventing new
- * glyph geometry. A real `<input type="checkbox">` in the shadow DOM carries
- * all native keyboard/click behavior; `ElementInternals` bridges its boolean
- * state to real `<form>` participation (form value present only when checked,
- * matching native `<input type="checkbox">` submission semantics) and exposes
- * `:state(checked)`/`:state(indeterminate)` for consumers to style by.
+ * The sketchy box comes from `@ghds/sketch-core` (filled solid when checked
+ * or indeterminate); the check/indeterminate mark reuses `<gh-icon>` rather
+ * than inventing new glyph geometry. A real `<input type="checkbox">` in the
+ * shadow DOM carries all native keyboard/click behavior; `ElementInternals`
+ * bridges its boolean state to real `<form>` participation (form value present
+ * only when checked, matching native `<input type="checkbox">` submission
+ * semantics) and exposes `:state(checked)`/`:state(indeterminate)` for
+ * consumers to style by.
  */
 @customElement('gh-checkbox')
 export class GhCheckbox extends SketchyBase {
@@ -41,16 +42,20 @@ export class GhCheckbox extends SketchyBase {
         color: var(--comp-checkbox-stroke-hover);
       }
 
-      :host([checked]) {
+      /* Indeterminate (mixed) uses the checked palette, like native checkboxes,
+         so the minus mark keeps contrast against the fill (GHD-97). */
+      :host([checked]),
+      :host([indeterminate]) {
         color: var(--comp-checkbox-stroke-checked);
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-checked-default);
       }
 
-      :host([checked]:hover) {
+      :host([checked]:hover),
+      :host([indeterminate]:hover) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-checked-hover);
       }
 
-      :host(:not([checked])) {
+      :host(:not([checked]):not([indeterminate])) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-default);
       }
 
@@ -59,11 +64,12 @@ export class GhCheckbox extends SketchyBase {
         cursor: not-allowed;
       }
 
-      :host([disabled][checked]) {
+      :host([disabled][checked]),
+      :host([disabled][indeterminate]) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-checked-disabled);
       }
 
-      :host([disabled]:not([checked])) {
+      :host([disabled]:not([checked]):not([indeterminate])) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-disabled);
       }
 

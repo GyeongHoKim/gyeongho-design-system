@@ -67,18 +67,22 @@ export function Checkbox({
     fillStyle: 'solid',
   });
 
+  // The box shows a mark when checked *or* indeterminate. The mixed state uses
+  // the checked palette, like native checkboxes, so the `minus` mark keeps
+  // contrast against the fill (GHD-97). It does not change the emitted value.
+  const isMarked = isChecked || indeterminate;
   let strokeColor: string;
   let fillColor: string;
   if (isDisabled) {
     strokeColor = theme.colors.checkboxStrokeDisabled;
-    fillColor = isChecked
+    fillColor = isMarked
       ? theme.colors.checkboxBgCheckedDisabled
       : theme.colors.checkboxBgUncheckedDisabled;
   } else {
-    strokeColor = isChecked
+    strokeColor = isMarked
       ? theme.colors.checkboxStrokeChecked
       : theme.colors.checkboxStrokeDefault;
-    fillColor = isChecked
+    fillColor = isMarked
       ? theme.colors.checkboxBgCheckedDefault
       : theme.colors.checkboxBgUncheckedDefault;
   }
@@ -125,7 +129,7 @@ export function Checkbox({
           fillColor={fillColor}
           strokeWidth={theme.borderWidths.default}
         />
-        {(isChecked || indeterminate) && (
+        {isMarked && (
           <Icon
             name={indeterminate ? 'minus' : 'check'}
             size="sm"
