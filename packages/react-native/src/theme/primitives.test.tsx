@@ -53,6 +53,16 @@ describe('Text default colour (GHD-88)', () => {
     expect(colorOf('inner')).toBe(rgb(darkTokens.sys.color.text.danger));
   });
 
+  it('nested text inherits a colour the parent sets through style', () => {
+    renderWithTheme(
+      <Text style={{ color: '#010203' }}>
+        outer <Text fontWeight="bold">styled</Text>
+      </Text>,
+      darkTheme,
+    );
+    expect(colorOf('styled')).toBe('rgb(1, 2, 3)');
+  });
+
   it('inherits the parent text colour through a layout Box', () => {
     renderWithTheme(
       <Text color="textLink">

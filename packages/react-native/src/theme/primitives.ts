@@ -7,7 +7,7 @@ import {
   forwardRef,
   useContext,
 } from 'react';
-import type { Text as RNText } from 'react-native';
+import { type ColorValue, type Text as RNText, StyleSheet } from 'react-native';
 import type { Theme } from './theme.js';
 
 /** Theme-aware layout primitive. All style props are typed against `Theme`. */
@@ -18,10 +18,16 @@ const RestyleText = createText<Theme>();
 type RestyleTextProps = ComponentPropsWithoutRef<typeof RestyleText>;
 
 /**
- * The colour of the nearest enclosing GHDS {@link Text}. `undefined` at the
- * root, where the theme's `textVariants.defaults` colour (`textPrimary`) applies.
+ * The colour of the nearest enclosing GHDS {@link Text}: a theme colour key
+ * (`color` prop) or a raw colour from its `style`. Empty at the root, where the
+ * theme's `textVariants.defaults` colour (`textPrimary`) applies.
  */
-const InheritedTextColor = createContext<RestyleTextProps['color']>(undefined);
+interface InheritedColor {
+  color?: RestyleTextProps['color'];
+  styleColor?: ColorValue;
+}
+
+const InheritedTextColor = createContext<InheritedColor>({});
 
 /**
  * Theme-aware text primitive driven by `textVariants` from the GHDS theme.
@@ -33,11 +39,24 @@ const InheritedTextColor = createContext<RestyleTextProps['color']>(undefined);
  */
 export const Text = forwardRef<RNText, RestyleTextProps>(function Text(props, ref) {
   const inherited = useContext(InheritedTextColor);
-  const color = props.color ?? inherited;
+  const ownStyleColor = StyleSheet.flatten(props.style)?.color;
+  let color = props.color;
+  let style = props.style;
+  let value: InheritedColor;
+  // A `style` colour is painted over the `color` prop, so it is what nests.
+  if (ownStyleColor !== undefined) {
+    value = { styleColor: ownStyleColor };
+  } else if (color !== undefined) {
+    value = { color };
+  } else {
+    color = inherited.color;
+    if (inherited.styleColor !== undefined) style = [{ color: inherited.styleColor }, style];
+    value = inherited;
+  }
   return createElement(
     InheritedTextColor.Provider,
-    { value: color },
-    createElement(RestyleText, { ...props, color, ref }),
+    { value },
+    createElement(RestyleText, { ...props, color, style, ref }),
   );
 });
 
