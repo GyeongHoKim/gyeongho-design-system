@@ -8,6 +8,7 @@ import '@fontsource/pretendard/400.css';
 import '@fontsource/pretendard/500.css';
 import '@fontsource/pretendard/700.css';
 import type { Preview } from '@storybook/web-components';
+import { pinClock } from './pinClock';
 
 // True when a browser-automation tool (storycap's puppeteer, Playwright) drives
 // the page. Do NOT detect storycap by `window.emitCapture` (what storycap's own
@@ -23,6 +24,14 @@ const isAutomated = (): boolean => typeof navigator !== 'undefined' && navigator
 // `DETERMINISTIC_SEED_GLOBAL` in @ghds/sketch-core; manual dev stays random.
 if (isAutomated()) {
   (globalThis as Record<string, unknown>).__GHDS_SKETCH_SEED__ = 0x5eed;
+}
+
+// GHD-105: start the clock at a fixed date under automation, so Calendar,
+// DatePicker and stories that pass `new Date()` show the same month, selection
+// and today highlight on every run. The date is built in local time at noon, so
+// it is January 15 in any runner time zone. Manual dev keeps the real date.
+if (isAutomated()) {
+  pinClock(new Date(2026, 0, 15, 12, 0, 0));
 }
 
 // GHD-84: hide the text caret in storycap captures. It blinks on its own timer,
