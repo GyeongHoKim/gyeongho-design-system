@@ -39,6 +39,14 @@ describe('Avatar', () => {
     expect(avatar).toHaveAttribute('data-accessible', 'true');
     expect(avatar).toHaveAttribute('role', 'img');
     expect(avatar).toHaveAttribute('aria-label', 'Ada Lovelace');
+    expect(avatar).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('hides its initials on web when alt is empty (decorative)', () => {
+    renderWithTheme(<Avatar name="Ada Lovelace" alt="" testID="decorative" />);
+    const avatar = screen.getByTestId('decorative');
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
+    expect(avatar).not.toHaveAttribute('role', 'img');
   });
 
   it('hides an anonymous avatar from assistive tech, as the React Avatar does', () => {
@@ -47,6 +55,8 @@ describe('Avatar', () => {
     expect(avatar).not.toHaveAttribute('data-accessible', 'true');
     expect(avatar).toHaveAttribute('data-accessibility-elements-hidden', 'true');
     expect(avatar).toHaveAttribute('data-important-for-accessibility', 'no-hide-descendants');
+    // react-native-web drops the native-only props; `aria-hidden` hides it on web.
+    expect(avatar).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('renders every size without error', () => {

@@ -84,6 +84,9 @@ export function Avatar({ src, name, alt, size = 'md', testID }: AvatarProps) {
       accessibilityLabel={label}
       accessibilityElementsHidden={label ? undefined : true}
       importantForAccessibility={label ? undefined : 'no-hide-descendants'}
+      // react-native-web drops the two native-only props above; `aria-hidden`
+      // keeps a decorative avatar's initials out of the browser tree.
+      aria-hidden={label ? undefined : true}
     >
       <SketchBackground
         drawable={drawable}

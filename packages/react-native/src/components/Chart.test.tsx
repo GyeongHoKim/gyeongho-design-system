@@ -37,6 +37,7 @@ describe('Chart', () => {
     expect(chart).toHaveAttribute('role', 'img');
     expect(chart).toHaveAttribute('aria-label', 'Monthly signups');
     expect(chart).not.toHaveAttribute('data-accessibility-elements-hidden', 'true');
+    expect(chart).not.toHaveAttribute('aria-hidden');
   });
 
   it('hides an unlabelled chart from assistive tech', () => {
@@ -46,6 +47,8 @@ describe('Chart', () => {
     expect(chart).not.toHaveAttribute('role', 'img');
     expect(chart).toHaveAttribute('data-accessibility-elements-hidden', 'true');
     expect(chart).toHaveAttribute('data-important-for-accessibility', 'no-hide-descendants');
+    // react-native-web drops the native-only props; `aria-hidden` hides it on web.
+    expect(chart).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('renders a line chart in dark theme', () => {

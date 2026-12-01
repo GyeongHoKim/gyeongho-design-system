@@ -119,6 +119,9 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
       accessibilityLabel={accessibilityLabel}
       accessibilityElementsHidden={accessibilityLabel ? undefined : true}
       importantForAccessibility={accessibilityLabel ? undefined : 'no-hide-descendants'}
+      // react-native-web drops the two native-only props above; `aria-hidden`
+      // keeps an unlabelled chart's axis text out of the browser tree.
+      aria-hidden={accessibilityLabel ? undefined : true}
     >
       <View onLayout={onLayout} style={{ width: '100%', height: plotHeight }}>
         {width > 0 && (
