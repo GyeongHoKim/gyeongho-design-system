@@ -8,7 +8,7 @@ import {
   forwardRef,
   useContext,
 } from 'react';
-import { type ColorValue, StyleSheet } from 'react-native';
+import { type ColorValue, Modal, type ModalProps, StyleSheet } from 'react-native';
 import type { Theme } from './theme.js';
 
 /** Theme-aware layout primitive. All style props are typed against `Theme`. */
@@ -111,6 +111,19 @@ function ColoredText({
     { value },
     createElement(RestyleText, { ...props, color, style, ref }),
   );
+}
+
+/**
+ * React Native's `Modal` with the inherited GHDS {@link Text} colour reset.
+ *
+ * React context follows the React tree, so without this a Text inside an
+ * overlay opened from within a coloured Text (a Popover in a sent `Bubble`)
+ * would take that colour — white on a white panel. Native text inheritance
+ * and CSS `color` both stop at the portal, so overlay content starts again
+ * from `textPrimary`. Every GHDS overlay renders through this, not `Modal`.
+ */
+export function PortalModal(props: ModalProps) {
+  return createElement(InheritedTextColor.Provider, { value: {} }, createElement(Modal, props));
 }
 
 export type BoxProps = ComponentProps<typeof Box>;

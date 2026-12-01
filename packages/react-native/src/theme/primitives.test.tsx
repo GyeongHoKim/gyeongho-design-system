@@ -1,11 +1,13 @@
 import { createRequire } from 'node:module';
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { Dimensions as EsmDimensions } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
+import { Modal } from '../components/Modal.js';
+import { Popover } from '../components/Popover.js';
 import { renderWithTheme } from '../test-utils.js';
 import { Box, Text, type TextProps } from './primitives.js';
 import { darkTheme, lightTheme } from './theme.js';
@@ -144,6 +146,33 @@ describe('Text default colour (GHD-88)', () => {
       darkTheme,
     );
     expect(colorOf('marked')).toBe(rgb(darkTokens.comp.bubble.text.sent));
+  });
+});
+
+describe('Text colour does not cross an overlay portal (GHD-88)', () => {
+  it('popover content inside a sent Bubble keeps text.primary, not the bubble colour', () => {
+    renderWithTheme(
+      <Bubble variant="sent">
+        <Popover trigger={<Text>open</Text>} triggerLabel="t">
+          <Text>inside</Text>
+        </Popover>
+      </Bubble>,
+      lightTheme,
+    );
+    fireEvent.click(screen.getByText('open'));
+    expect(colorOf('inside')).toBe(rgb(lightTokens.sys.color.text.primary));
+  });
+
+  it('modal content inside a coloured Text keeps text.primary', () => {
+    renderWithTheme(
+      <Text color="textDanger">
+        <Modal open onClose={() => {}} title="Dialog">
+          <Text>in modal</Text>
+        </Modal>
+      </Text>,
+      lightTheme,
+    );
+    expect(colorOf('in modal')).toBe(rgb(lightTokens.sys.color.text.primary));
   });
 });
 
