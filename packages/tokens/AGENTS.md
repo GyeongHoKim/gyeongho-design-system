@@ -156,7 +156,11 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
 - Checkbox mark on its checked fill (3:1): `comp.checkbox.mark` on `bg.checked.{default,hover}`.
   An indeterminate box uses the checked palette, so the same pairing covers the minus mark.
 - Button label on its filled background (4.5:1): `comp.button.text.{primary,danger}` on
-  `comp.button.bg.{primary,danger}.*`.
+  `comp.button.bg.{primary,danger}.{default,hover,active}`.
+
+Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**
+validated: a disabled control uses its own `text.disabled` / `*.disabled` tokens, so never pair
+an enabled foreground such as `comp.button.text.primary` with a `*.disabled` background.
 
 When you add a component token that draws on another component token, add the pairing here.
 
