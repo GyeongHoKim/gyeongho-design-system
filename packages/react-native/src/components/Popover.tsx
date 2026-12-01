@@ -1,9 +1,9 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, type View } from 'react-native';
+import { Pressable, StyleSheet, type View } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box } from '../theme/primitives.js';
+import { Box, PortalModal as Modal } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Popover}. */

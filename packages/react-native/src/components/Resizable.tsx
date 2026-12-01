@@ -140,6 +140,9 @@ export function ResizableHandle({
       alignItems="center"
       justifyContent="center"
       testID={testID}
+      // iOS only focuses a View, and offers its adjust actions, when it is
+      // `accessible` (GHD-87).
+      accessible
       accessibilityRole="adjustable"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(__valueNow ?? 0) }}
       // react-native-web does not map the nested `accessibilityValue` object to

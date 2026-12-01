@@ -1,8 +1,14 @@
 import { act, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Chart, type ChartDatum } from './Chart.js';
+
+// Surface the native-only `accessible` prop, which react-native-web drops (GHD-87).
+vi.mock('../theme/primitives.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../theme/primitives.js')>()),
+  Box: (await import('../test/native-a11y.js')).NativeA11yBox,
+}));
 
 const DATA: ChartDatum[] = [
   { label: 'Jan', value: 12 },
@@ -18,6 +24,31 @@ describe('Chart', () => {
     expect(screen.getByTestId('chart')).toHaveAttribute('aria-label', 'Monthly signups');
     expect(screen.getByText('Jan')).toBeInTheDocument();
     expect(screen.getByText('Mar')).toBeInTheDocument();
+  });
+
+  // iOS only makes a View a VoiceOver element when `accessible` is true; a
+  // label without it is never read (GHD-87, same fix as Icon in GHD-70).
+  it('makes a labelled chart one accessible image (iOS needs `accessible`)', () => {
+    renderWithTheme(
+      <Chart type="bar" data={DATA} accessibilityLabel="Monthly signups" testID="chart" />,
+    );
+    const chart = screen.getByTestId('chart');
+    expect(chart).toHaveAttribute('data-accessible', 'true');
+    expect(chart).toHaveAttribute('role', 'img');
+    expect(chart).toHaveAttribute('aria-label', 'Monthly signups');
+    expect(chart).not.toHaveAttribute('data-accessibility-elements-hidden', 'true');
+    expect(chart).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('hides an unlabelled chart from assistive tech', () => {
+    renderWithTheme(<Chart type="bar" data={DATA} testID="chart" />);
+    const chart = screen.getByTestId('chart');
+    expect(chart).not.toHaveAttribute('data-accessible', 'true');
+    expect(chart).not.toHaveAttribute('role', 'img');
+    expect(chart).toHaveAttribute('data-accessibility-elements-hidden', 'true');
+    expect(chart).toHaveAttribute('data-important-for-accessibility', 'no-hide-descendants');
+    // react-native-web drops the native-only props; `aria-hidden` hides it on web.
+    expect(chart).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('renders a line chart in dark theme', () => {

@@ -26,7 +26,10 @@ export interface ChartProps {
   series?: ChartSeries;
   /** Plot height in px. Defaults to a token-derived value. */
   height?: number;
-  /** Accessible summary of the chart. */
+  /**
+   * Accessible summary of the chart. With it the chart is one image element to
+   * screen readers; without it the chart is hidden from them.
+   */
   accessibilityLabel?: string;
   /** Test handle for queries. */
   testID?: string;
@@ -37,8 +40,9 @@ export interface ChartProps {
  * The geometry is sketched by `@ghds/sketch-core` (so bars/lines match the rest
  * of GHDS), and every colour comes from `@ghds/tokens` — the categorical series
  * palette is `comp.chart.series.1…5` (which alias `sys.color.chart.*`), with the
- * axis in `comp.chart.axis`. The chart exposes an accessible label since its
- * SVG marks are decorative to assistive tech.
+ * axis in `comp.chart.axis`. A labelled chart is a single `accessible` image
+ * element (iOS only reads a View's label when `accessible` is true); its SVG
+ * marks and axis text are not read separately. An unlabelled chart is hidden.
  */
 export function Chart({ type, data, series = 1, height, accessibilityLabel, testID }: ChartProps) {
   const theme = useTheme<Theme>();
@@ -108,7 +112,17 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
   ]);
 
   return (
-    <Box testID={testID} accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
+    <Box
+      testID={testID}
+      accessible={accessibilityLabel ? true : undefined}
+      accessibilityRole={accessibilityLabel ? 'image' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityElementsHidden={accessibilityLabel ? undefined : true}
+      importantForAccessibility={accessibilityLabel ? undefined : 'no-hide-descendants'}
+      // react-native-web drops the two native-only props above; `aria-hidden`
+      // keeps an unlabelled chart's axis text out of the browser tree.
+      aria-hidden={accessibilityLabel ? undefined : true}
+    >
       <View onLayout={onLayout} style={{ width: '100%', height: plotHeight }}>
         {width > 0 && (
           <Svg width={width} height={plotHeight}>

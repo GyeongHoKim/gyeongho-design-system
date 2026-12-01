@@ -1,10 +1,10 @@
 import type { IconName } from '@ghds/icons';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, Modal as RNModal, View } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable, View } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
+import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 

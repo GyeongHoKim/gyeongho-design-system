@@ -1,8 +1,14 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './Resizable.js';
+
+// Surface the native-only accessibility props, which react-native-web drops (GHD-87).
+vi.mock('../theme/primitives.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../theme/primitives.js')>()),
+  Box: (await import('../test/native-a11y.js')).NativeA11yBox,
+}));
 
 describe('Resizable', () => {
   it('renders its panels', () => {
@@ -37,6 +43,23 @@ describe('Resizable', () => {
     const handle = screen.getByTestId('handle');
     expect(handle).toBeInTheDocument();
     expect(handle).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  // iOS only focuses a View when `accessible` is true; without it VoiceOver
+  // never reaches the handle's adjust actions (GHD-87).
+  it('makes the handle an accessible element', () => {
+    renderWithTheme(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel defaultSize={40}>
+          <Text>A</Text>
+        </ResizablePanel>
+        <ResizableHandle testID="handle" />
+        <ResizablePanel defaultSize={60}>
+          <Text>B</Text>
+        </ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(screen.getByTestId('handle')).toHaveAttribute('data-accessible', 'true');
   });
 
   it('renders a grip when withHandle is set', () => {

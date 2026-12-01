@@ -1,9 +1,9 @@
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
+import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';

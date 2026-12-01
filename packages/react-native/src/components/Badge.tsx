@@ -76,6 +76,8 @@ export function Badge({ children, variant = 'neutral', testID, accessibilityLabe
       borderRadius="pill"
       backgroundColor={BG[variant]}
       testID={testID}
+      // iOS only reads a View's label when it is `accessible` (GHD-87).
+      accessible={accessibilityLabel ? true : undefined}
       accessibilityLabel={accessibilityLabel}
     >
       <SketchBackground

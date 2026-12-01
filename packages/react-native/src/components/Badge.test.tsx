@@ -18,6 +18,12 @@ vi.mock('../sketch/useSketch.js', async (importOriginal) => {
   };
 });
 
+// Surface the native-only accessibility props, which react-native-web drops (GHD-87).
+vi.mock('../theme/primitives.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../theme/primitives.js')>()),
+  Box: (await import('../test/native-a11y.js')).NativeA11yBox,
+}));
+
 describe('Badge', () => {
   it('passes the pill radius token to useSketch', () => {
     renderWithTheme(<Badge>New</Badge>);
@@ -61,5 +67,20 @@ describe('Badge', () => {
       </Badge>,
     );
     expect(screen.getByTestId('labelled')).toHaveAttribute('aria-label', '3 errors');
+  });
+
+  // iOS ignores a View's label unless `accessible` is true (GHD-87).
+  it('makes a labelled badge accessible so its label is read', () => {
+    renderWithTheme(
+      <Badge testID="labelled" variant="danger" accessibilityLabel="3 errors">
+        3
+      </Badge>,
+    );
+    expect(screen.getByTestId('labelled')).toHaveAttribute('data-accessible', 'true');
+  });
+
+  it('leaves an unlabelled badge to its text', () => {
+    renderWithTheme(<Badge testID="plain">New</Badge>);
+    expect(screen.getByTestId('plain')).not.toHaveAttribute('data-accessible', 'true');
   });
 });

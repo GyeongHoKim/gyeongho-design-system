@@ -1,6 +1,6 @@
 import { lightTokens } from '@ghds/tokens/rn';
 import { describe, expect, it } from 'vitest';
-import { darkTheme, lightTheme, resolveFontFamily, toTextVariant } from './theme.js';
+import { darkTheme, lightTheme, resolveFontFamily, type Theme, toTextVariant } from './theme.js';
 
 describe('GHDS Restyle theme', () => {
   it('derives colors from sys/comp tokens (no hardcoded values)', () => {
@@ -133,5 +133,28 @@ describe('GHDS Restyle theme', () => {
     expect(keys(lightTheme.colors)).toEqual(keys(darkTheme.colors));
     expect(keys(lightTheme.spacing)).toEqual(keys(darkTheme.spacing));
     expect(keys(lightTheme.textVariants)).toEqual(keys(darkTheme.textVariants));
+  });
+});
+
+describe('Theme type contract (GHD-88)', () => {
+  it('still lets a custom Theme use a colourless variant as its defaults', () => {
+    // `defaults.color` is a built-in value, not a required field of `Theme`.
+    const custom: Theme = {
+      ...lightTheme,
+      textVariants: { ...lightTheme.textVariants, defaults: lightTheme.textVariants.label },
+    };
+    expect(custom.textVariants.defaults.color).toBeUndefined();
+  });
+
+  it('lets a custom Theme point its defaults at another theme colour', () => {
+    // `textPrimary` is only the built-in value; any colour key type-checks.
+    const custom: Theme = {
+      ...lightTheme,
+      textVariants: {
+        ...lightTheme.textVariants,
+        defaults: { ...lightTheme.textVariants.defaults, color: 'textSecondary' },
+      },
+    };
+    expect(custom.textVariants.defaults.color).toBe('textSecondary');
   });
 });

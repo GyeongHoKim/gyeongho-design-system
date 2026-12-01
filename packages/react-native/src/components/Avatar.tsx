@@ -77,8 +77,16 @@ export function Avatar({ src, name, alt, size = 'md', testID }: AvatarProps) {
         overflow: 'hidden',
       }}
       testID={testID}
+      // iOS only reads a View's role and label when it is `accessible`; an
+      // anonymous avatar is decorative, as in the React Avatar (GHD-87).
+      accessible={label ? true : undefined}
       accessibilityRole={label ? 'image' : undefined}
       accessibilityLabel={label}
+      accessibilityElementsHidden={label ? undefined : true}
+      importantForAccessibility={label ? undefined : 'no-hide-descendants'}
+      // react-native-web drops the two native-only props above; `aria-hidden`
+      // keeps a decorative avatar's initials out of the browser tree.
+      aria-hidden={label ? undefined : true}
     >
       <SketchBackground
         drawable={drawable}
