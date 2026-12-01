@@ -97,6 +97,8 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
       backgroundColor="progressBgRail"
       style={{ width: '100%', height, borderRadius: radius, overflow: 'hidden' }}
       testID={testID}
+      // iOS only reads a View's role, label and value when it is `accessible` (GHD-87).
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       // `accessibilityValue` drives native VoiceOver/TalkBack; react-native-web

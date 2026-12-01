@@ -68,6 +68,8 @@ export function Spinner({ size = 'md', label = 'Loading', testID }: SpinnerProps
       onLayout={onLayout}
       style={{ width: dimension, height: dimension }}
       testID={testID}
+      // iOS only reads a View's label when it is `accessible` (GHD-87).
+      accessible
       accessibilityLabel={label}
       // `accessibilityState` drives native; react-native-web does not forward it,
       // so `role="status"` + `aria-busy` are set for the web target to match the
