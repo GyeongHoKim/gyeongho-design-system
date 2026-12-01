@@ -155,468 +155,470 @@ export interface CardTheme {
  * themes that the host app can swap via Restyle's `ThemeProvider`.
  */
 function buildTheme(t: Tokens) {
+  const colors = {
+    transparent: 'transparent',
+
+    // sys backgrounds
+    bgCanvas: t.sys.color.bg.canvas,
+    bgSurface: t.sys.color.bg.surface,
+    bgMuted: t.sys.color.bg.muted,
+    bgSubtle: t.sys.color.bg.subtle,
+
+    // sys text
+    textPrimary: t.sys.color.text.primary,
+    textSecondary: t.sys.color.text.secondary,
+    textDisabled: t.sys.color.text.disabled,
+    textLink: t.sys.color.text.link,
+    textDanger: t.sys.color.text.danger,
+
+    // sys borders
+    borderDefault: t.sys.color.border.default,
+    borderStrong: t.sys.color.border.strong,
+    borderSubtle: t.sys.color.border.subtle,
+    borderFocus: t.sys.color.border.focus,
+    borderDanger: t.sys.color.border.danger,
+
+    // sys icons
+    iconDefault: t.sys.color.icon.default,
+    iconMuted: t.sys.color.icon.muted,
+
+    // comp.button colors
+    buttonBgPrimary: t.comp.button.bg.primary.default,
+    buttonBgPrimaryHover: t.comp.button.bg.primary.hover,
+    buttonBgPrimaryActive: t.comp.button.bg.primary.active,
+    buttonBgPrimaryDisabled: t.comp.button.bg.primary.disabled,
+    buttonBgDanger: t.comp.button.bg.danger.default,
+    buttonBgDangerHover: t.comp.button.bg.danger.hover,
+    buttonTextPrimary: t.comp.button.text.primary,
+    buttonTextDanger: t.comp.button.text.danger,
+    buttonTextDisabled: t.comp.button.text.disabled,
+
+    // comp.checkbox colors
+    checkboxBgUncheckedDefault: t.comp.checkbox.bg.unchecked.default,
+    checkboxBgUncheckedDisabled: t.comp.checkbox.bg.unchecked.disabled,
+    checkboxBgCheckedDefault: t.comp.checkbox.bg.checked.default,
+    checkboxBgCheckedHover: t.comp.checkbox.bg.checked.hover,
+    checkboxBgCheckedDisabled: t.comp.checkbox.bg.checked.disabled,
+    checkboxStrokeDefault: t.comp.checkbox.stroke.default,
+    checkboxStrokeHover: t.comp.checkbox.stroke.hover,
+    checkboxStrokeChecked: t.comp.checkbox.stroke.checked,
+    checkboxStrokeDisabled: t.comp.checkbox.stroke.disabled,
+    checkboxMark: t.comp.checkbox.mark,
+    checkboxTextLabel: t.comp.checkbox.text.label,
+    checkboxTextDisabled: t.comp.checkbox.text.disabled,
+
+    // comp.radio colors
+    radioBgDefault: t.comp.radio.bg.default,
+    radioBgDisabled: t.comp.radio.bg.disabled,
+    radioStrokeDefault: t.comp.radio.stroke.default,
+    radioStrokeHover: t.comp.radio.stroke.hover,
+    radioStrokeChecked: t.comp.radio.stroke.checked,
+    radioStrokeDisabled: t.comp.radio.stroke.disabled,
+    radioDotDefault: t.comp.radio.dot.default,
+    radioDotDisabled: t.comp.radio.dot.disabled,
+    radioTextLabel: t.comp.radio.text.label,
+    radioTextDisabled: t.comp.radio.text.disabled,
+
+    // comp.switch colors
+    switchBgOffDefault: t.comp.switch.bg.off.default,
+    switchBgOffDisabled: t.comp.switch.bg.off.disabled,
+    switchBgOnDefault: t.comp.switch.bg.on.default,
+    switchBgOnHover: t.comp.switch.bg.on.hover,
+    switchBgOnDisabled: t.comp.switch.bg.on.disabled,
+    switchStrokeDefault: t.comp.switch.stroke.default,
+    switchStrokeChecked: t.comp.switch.stroke.checked,
+    switchStrokeDisabled: t.comp.switch.stroke.disabled,
+    switchThumbColorDefault: t.comp.switch.thumb.color.default,
+    switchThumbColorDisabled: t.comp.switch.thumb.color.disabled,
+    switchTextLabel: t.comp.switch.text.label,
+    switchTextDisabled: t.comp.switch.text.disabled,
+
+    // comp.select colors
+    selectTriggerBgDefault: t.comp.select.trigger.bg.default,
+    selectTriggerBgDisabled: t.comp.select.trigger.bg.disabled,
+    selectTriggerStrokeDefault: t.comp.select.trigger.stroke.default,
+    selectTriggerStrokeHover: t.comp.select.trigger.stroke.hover,
+    selectTriggerStrokeFocus: t.comp.select.trigger.stroke.focus,
+    selectTriggerStrokeDisabled: t.comp.select.trigger.stroke.disabled,
+    selectTriggerTextDefault: t.comp.select.trigger.text.default,
+    selectTriggerTextPlaceholder: t.comp.select.trigger.text.placeholder,
+    selectTriggerTextDisabled: t.comp.select.trigger.text.disabled,
+    selectTriggerTextLabel: t.comp.select.trigger.text.label,
+    selectPanelBg: t.comp.select.panel.bg,
+    selectPanelStroke: t.comp.select.panel.stroke,
+    selectOptionBgDefault: t.comp.select.option.bg.default,
+    selectOptionBgHighlighted: t.comp.select.option.bg.highlighted,
+    selectOptionBgSelected: t.comp.select.option.bg.selected,
+    selectOptionBgSelectedHover: t.comp.select.option.bg.selectedHover,
+    selectOptionTextDefault: t.comp.select.option.text.default,
+    selectOptionTextSelected: t.comp.select.option.text.selected,
+    selectOptionTextDisabled: t.comp.select.option.text.disabled,
+
+    // comp.spinner colors
+    spinnerIndicator: t.comp.spinner.indicator,
+
+    // comp.table colors
+    tableBg: t.comp.table.bg,
+    tableStroke: t.comp.table.stroke,
+    tableHeaderBg: t.comp.table.headerBg,
+    tableRowBorder: t.comp.table.rowBorder,
+    tableSelectedBg: t.comp.table.selectedBg,
+    tableTextHeader: t.comp.table.text.header,
+    tableTextCell: t.comp.table.text.cell,
+    tableIcon: t.comp.table.text.icon,
+
+    // comp.alert colors (icon reuses the variant stroke colour)
+    alertBg: t.comp.alert.bg,
+    alertStrokeInfo: t.comp.alert.stroke.info,
+    alertStrokeSuccess: t.comp.alert.stroke.success,
+    alertStrokeWarning: t.comp.alert.stroke.warning,
+    alertStrokeDanger: t.comp.alert.stroke.danger,
+    alertTextTitle: t.comp.alert.text.title,
+    alertTextBody: t.comp.alert.text.body,
+
+    // comp.toast colors
+    toastBg: t.comp.toast.bg,
+    toastStrokeInfo: t.comp.toast.stroke.info,
+    toastStrokeSuccess: t.comp.toast.stroke.success,
+    toastStrokeWarning: t.comp.toast.stroke.warning,
+    toastStrokeDanger: t.comp.toast.stroke.danger,
+    toastTextTitle: t.comp.toast.text.title,
+    toastTextBody: t.comp.toast.text.body,
+
+    // comp.modal colors
+    modalScrimColor: t.comp.modal.scrim.color,
+    modalPanelBg: t.comp.modal.panel.bg,
+    modalPanelStroke: t.comp.modal.panel.stroke,
+    modalTextTitle: t.comp.modal.text.title,
+    modalTextBody: t.comp.modal.text.body,
+
+    // comp.menu colors
+    menuTriggerBg: t.comp.menu.trigger.bg.default,
+    menuTriggerStroke: t.comp.menu.trigger.stroke.default,
+    menuTriggerText: t.comp.menu.trigger.text.default,
+    menuPanelBg: t.comp.menu.panel.bg,
+    menuPanelStroke: t.comp.menu.panel.stroke,
+    menuItemBgDefault: t.comp.menu.item.bg.default,
+    menuItemBgHighlighted: t.comp.menu.item.bg.highlighted,
+    menuItemTextDefault: t.comp.menu.item.text.default,
+    menuItemTextDisabled: t.comp.menu.item.text.disabled,
+
+    // comp.tooltip colors
+    tooltipBg: t.comp.tooltip.bg,
+    tooltipText: t.comp.tooltip.text,
+    tooltipStroke: t.comp.tooltip.stroke,
+
+    // comp.accordion colors
+    accordionBg: t.comp.accordion.bg,
+    accordionStroke: t.comp.accordion.stroke,
+    accordionTextHeader: t.comp.accordion.text.header,
+    accordionTextContent: t.comp.accordion.text.content,
+    accordionIcon: t.comp.accordion.text.icon,
+
+    // comp.tabs colors
+    tabsTabBgSelected: t.comp.tabs.tab.bg.selected,
+    tabsTabTextDefault: t.comp.tabs.tab.text.default,
+    tabsTabTextSelected: t.comp.tabs.tab.text.selected,
+    tabsTabTextDisabled: t.comp.tabs.tab.text.disabled,
+    tabsTabStrokeSelected: t.comp.tabs.tab.stroke.selected,
+
+    // comp.pagination colors
+    paginationItemBgDefault: t.comp.pagination.item.bg.default,
+    paginationItemBgSelected: t.comp.pagination.item.bg.selected,
+    paginationItemBgDisabled: t.comp.pagination.item.bg.disabled,
+    paginationItemTextDefault: t.comp.pagination.item.text.default,
+    paginationItemTextSelected: t.comp.pagination.item.text.selected,
+    paginationItemTextDisabled: t.comp.pagination.item.text.disabled,
+    paginationItemStrokeDefault: t.comp.pagination.item.stroke.default,
+    paginationItemStrokeSelected: t.comp.pagination.item.stroke.selected,
+    paginationItemStrokeDisabled: t.comp.pagination.item.stroke.disabled,
+
+    // comp.breadcrumb colors
+    breadcrumbTextLink: t.comp.breadcrumb.text.link,
+    breadcrumbTextCurrent: t.comp.breadcrumb.text.current,
+    breadcrumbSeparator: t.comp.breadcrumb.separator,
+
+    // comp.skeleton colors
+    skeletonBg: t.comp.skeleton.bg,
+    skeletonStroke: t.comp.skeleton.stroke,
+
+    // comp.progress colors
+    progressBgRail: t.comp.progress.bg.rail,
+    progressBgFill: t.comp.progress.bg.fill,
+    progressStrokeRail: t.comp.progress.stroke.rail,
+    progressStrokeFill: t.comp.progress.stroke.fill,
+
+    // comp.avatar colors
+    avatarBg: t.comp.avatar.bg,
+    avatarText: t.comp.avatar.text,
+    avatarStroke: t.comp.avatar.stroke,
+
+    // comp.badge colors
+    badgeBgNeutral: t.comp.badge.bg.neutral,
+    badgeBgPrimary: t.comp.badge.bg.primary,
+    badgeBgSuccess: t.comp.badge.bg.success,
+    badgeBgWarning: t.comp.badge.bg.warning,
+    badgeBgDanger: t.comp.badge.bg.danger,
+    badgeBgInfo: t.comp.badge.bg.info,
+    badgeTextNeutral: t.comp.badge.text.neutral,
+    badgeTextPrimary: t.comp.badge.text.primary,
+    badgeTextSuccess: t.comp.badge.text.success,
+    badgeTextWarning: t.comp.badge.text.warning,
+    badgeTextDanger: t.comp.badge.text.danger,
+    badgeTextInfo: t.comp.badge.text.info,
+    badgeStrokeNeutral: t.comp.badge.stroke.neutral,
+    badgeStrokePrimary: t.comp.badge.stroke.primary,
+    badgeStrokeSuccess: t.comp.badge.stroke.success,
+    badgeStrokeWarning: t.comp.badge.stroke.warning,
+    badgeStrokeDanger: t.comp.badge.stroke.danger,
+    badgeStrokeInfo: t.comp.badge.stroke.info,
+
+    // comp.slider colors
+    sliderBgRailDefault: t.comp.slider.bg.rail.default,
+    sliderBgRailDisabled: t.comp.slider.bg.rail.disabled,
+    sliderBgFillDefault: t.comp.slider.bg.fill.default,
+    sliderBgFillHover: t.comp.slider.bg.fill.hover,
+    sliderBgFillDisabled: t.comp.slider.bg.fill.disabled,
+    sliderStrokeDefault: t.comp.slider.stroke.default,
+    sliderStrokeDisabled: t.comp.slider.stroke.disabled,
+    sliderThumbBgDefault: t.comp.slider.thumb.bg.default,
+    sliderThumbBgDisabled: t.comp.slider.thumb.bg.disabled,
+    sliderThumbStrokeDefault: t.comp.slider.thumb.stroke.default,
+    sliderThumbStrokeHover: t.comp.slider.thumb.stroke.hover,
+    sliderThumbStrokeFocus: t.comp.slider.thumb.stroke.focus,
+    sliderThumbStrokeDisabled: t.comp.slider.thumb.stroke.disabled,
+    sliderTextLabel: t.comp.slider.text.label,
+    sliderTextDisabled: t.comp.slider.text.disabled,
+
+    // comp.separator colors
+    separatorColor: t.comp.separator.color,
+
+    // comp.label colors
+    labelText: t.comp.label.text.default,
+    labelTextDisabled: t.comp.label.text.disabled,
+
+    // comp.kbd colors
+    kbdBg: t.comp.kbd.bg,
+    kbdText: t.comp.kbd.text,
+    kbdStroke: t.comp.kbd.stroke,
+
+    // comp.empty colors
+    emptyText: t.comp.empty.text.default,
+    emptyTextMuted: t.comp.empty.text.muted,
+    emptyIcon: t.comp.empty.icon,
+
+    // comp.toggle colors
+    toggleBgDefault: t.comp.toggle.bg.default,
+    toggleBgHover: t.comp.toggle.bg.hover,
+    toggleBgPressed: t.comp.toggle.bg.pressed,
+    toggleText: t.comp.toggle.text.default,
+    toggleTextPressed: t.comp.toggle.text.pressed,
+    toggleStroke: t.comp.toggle.stroke,
+    toggleFocusRing: t.comp.toggle.focus.ring,
+
+    // comp.buttonGroup colors
+    buttonGroupDivider: t.comp.buttonGroup.divider,
+
+    // comp.popover colors
+    popoverBg: t.comp.popover.bg,
+    popoverText: t.comp.popover.text,
+    popoverStroke: t.comp.popover.stroke,
+
+    // comp.hoverCard colors
+    hoverCardBg: t.comp.hoverCard.bg,
+    hoverCardText: t.comp.hoverCard.text,
+    hoverCardStroke: t.comp.hoverCard.stroke,
+
+    // comp.collapsible colors
+    collapsibleText: t.comp.collapsible.text,
+    collapsibleStroke: t.comp.collapsible.stroke,
+
+    // comp.toggleGroup colors
+    toggleGroupStroke: t.comp.toggleGroup.stroke,
+
+    // comp.combobox colors
+    comboboxBg: t.comp.combobox.bg,
+    comboboxText: t.comp.combobox.text,
+    comboboxStrokeDefault: t.comp.combobox.stroke.default,
+    comboboxStrokeFocus: t.comp.combobox.stroke.focus,
+    comboboxListboxBg: t.comp.combobox.listbox.bg,
+    comboboxOptionHover: t.comp.combobox.option.hover,
+    comboboxOptionSelected: t.comp.combobox.option.selected,
+
+    // comp.alertDialog colors
+    alertDialogBg: t.comp.alertDialog.bg,
+    alertDialogScrim: t.comp.alertDialog.scrim,
+    alertDialogTextTitle: t.comp.alertDialog.text.title,
+    alertDialogTextBody: t.comp.alertDialog.text.body,
+    alertDialogStroke: t.comp.alertDialog.stroke,
+    alertDialogDangerStroke: t.comp.alertDialog.danger.stroke,
+
+    // comp.sheet colors
+    sheetBg: t.comp.sheet.bg,
+    sheetScrim: t.comp.sheet.scrim,
+    sheetStroke: t.comp.sheet.stroke,
+
+    // comp.drawer colors
+    drawerBg: t.comp.drawer.bg,
+    drawerScrim: t.comp.drawer.scrim,
+    drawerStroke: t.comp.drawer.stroke,
+
+    // comp.contextMenu colors
+    contextMenuBg: t.comp.contextMenu.bg,
+    contextMenuText: t.comp.contextMenu.text,
+    contextMenuStroke: t.comp.contextMenu.stroke,
+    contextMenuItemHover: t.comp.contextMenu.item.hover,
+    contextMenuItemDanger: t.comp.contextMenu.item.danger,
+
+    // comp.menubar colors
+    menubarBg: t.comp.menubar.bg,
+    menubarText: t.comp.menubar.text,
+    menubarStroke: t.comp.menubar.stroke,
+    menubarItemHover: t.comp.menubar.item.hover,
+
+    // comp.navigationMenu colors
+    navigationMenuBg: t.comp.navigationMenu.bg,
+    navigationMenuTextDefault: t.comp.navigationMenu.text.default,
+    navigationMenuTextActive: t.comp.navigationMenu.text.active,
+    navigationMenuStroke: t.comp.navigationMenu.stroke,
+    navigationMenuItemHover: t.comp.navigationMenu.item.hover,
+
+    // comp.command colors
+    commandBg: t.comp.command.bg,
+    commandTextDefault: t.comp.command.text.default,
+    commandTextMuted: t.comp.command.text.muted,
+    commandStroke: t.comp.command.stroke,
+    commandInputStroke: t.comp.command.input.stroke,
+    commandItemHover: t.comp.command.item.hover,
+    commandItemSelected: t.comp.command.item.selected,
+
+    // comp.calendar colors
+    calendarBg: t.comp.calendar.bg,
+    calendarTextDefault: t.comp.calendar.text.default,
+    calendarTextMuted: t.comp.calendar.text.muted,
+    calendarStroke: t.comp.calendar.stroke,
+    calendarCellHover: t.comp.calendar.cell.hover,
+    calendarCellSelected: t.comp.calendar.cell.selected,
+    calendarCellSelectedText: t.comp.calendar.cell.selectedText,
+    calendarCellToday: t.comp.calendar.cell.today,
+
+    // comp.datePicker colors
+    datePickerFieldBg: t.comp.datePicker.field.bg,
+    datePickerFieldStrokeDefault: t.comp.datePicker.field.stroke.default,
+    datePickerFieldStrokeFocus: t.comp.datePicker.field.stroke.focus,
+    datePickerText: t.comp.datePicker.text,
+
+    // comp.sidebar colors
+    sidebarBg: t.comp.sidebar.bg,
+    sidebarText: t.comp.sidebar.text,
+    sidebarStroke: t.comp.sidebar.stroke,
+    sidebarItemHover: t.comp.sidebar.item.hover,
+    sidebarItemActive: t.comp.sidebar.item.active,
+    sidebarItemActiveText: t.comp.sidebar.item.activeText,
+
+    // comp.chart colors
+    chartSeries1: t.comp.chart.series['1'],
+    chartSeries2: t.comp.chart.series['2'],
+    chartSeries3: t.comp.chart.series['3'],
+    chartSeries4: t.comp.chart.series['4'],
+    chartSeries5: t.comp.chart.series['5'],
+    chartGrid: t.comp.chart.grid,
+    chartAxis: t.comp.chart.axis,
+    chartText: t.comp.chart.text,
+
+    // comp.item colors
+    itemBgHover: t.comp.item.bg.hover,
+    itemBgSelected: t.comp.item.bg.selected,
+    itemStrokeDefault: t.comp.item.stroke.default,
+    itemTextTitle: t.comp.item.text.title,
+    itemTextDescription: t.comp.item.text.description,
+
+    // comp.inputGroup colors
+    inputGroupBgDefault: t.comp.inputGroup.bg.default,
+    inputGroupBgDisabled: t.comp.inputGroup.bg.disabled,
+    inputGroupStrokeDefault: t.comp.inputGroup.stroke.default,
+    inputGroupStrokeFocus: t.comp.inputGroup.stroke.focus,
+    inputGroupStrokeDanger: t.comp.inputGroup.stroke.danger,
+    inputGroupAddonBg: t.comp.inputGroup.addon.bg,
+    inputGroupAddonText: t.comp.inputGroup.addon.text,
+    inputGroupTextValue: t.comp.inputGroup.text.value,
+    inputGroupTextDisabled: t.comp.inputGroup.text.disabled,
+
+    // comp.inputOtp colors
+    inputOtpCellBgDefault: t.comp.inputOtp.cell.bg.default,
+    inputOtpCellBgDisabled: t.comp.inputOtp.cell.bg.disabled,
+    inputOtpStrokeDefault: t.comp.inputOtp.stroke.default,
+    inputOtpStrokeActive: t.comp.inputOtp.stroke.active,
+    inputOtpStrokeFilled: t.comp.inputOtp.stroke.filled,
+    inputOtpStrokeDanger: t.comp.inputOtp.stroke.danger,
+    inputOtpTextValue: t.comp.inputOtp.text.value,
+    inputOtpTextDisabled: t.comp.inputOtp.text.disabled,
+
+    // comp.carousel colors
+    carouselIndicatorDefault: t.comp.carousel.indicator.default,
+    carouselIndicatorActive: t.comp.carousel.indicator.active,
+
+    // comp.marker colors (highlight tones; text colour is inherited, not set)
+    markerColorDefault: t.comp.marker.color.default,
+    markerColorSuccess: t.comp.marker.color.success,
+    markerColorInfo: t.comp.marker.color.info,
+    markerColorDanger: t.comp.marker.color.danger,
+
+    // comp.attachment colors
+    attachmentBgDefault: t.comp.attachment.bg.default,
+    attachmentStrokeDefault: t.comp.attachment.stroke.default,
+    attachmentTextName: t.comp.attachment.text.name,
+    attachmentTextMeta: t.comp.attachment.text.meta,
+    attachmentIconDefault: t.comp.attachment.icon.default,
+
+    // comp.bubble colors (sent text = onPrimary over primary; received = primary over muted)
+    bubbleBgReceived: t.comp.bubble.bg.received,
+    bubbleBgSent: t.comp.bubble.bg.sent,
+    bubbleStrokeReceived: t.comp.bubble.stroke.received,
+    bubbleStrokeSent: t.comp.bubble.stroke.sent,
+    bubbleTextReceived: t.comp.bubble.text.received,
+    bubbleTextSent: t.comp.bubble.text.sent,
+
+    // comp.message colors
+    messageTextAuthor: t.comp.message.text.author,
+    messageTextTimestamp: t.comp.message.text.timestamp,
+
+    // comp.messageScroller colors (RN cannot theme the native scrollbar; kept
+    // for token parity with the web build)
+    messageScrollerThumbDefault: t.comp.messageScroller.thumb.default,
+    messageScrollerTrackDefault: t.comp.messageScroller.track.default,
+
+    // comp.scrollArea colors (thumb doubles as the sketch border stroke; RN
+    // cannot theme the native scrollbar, so track is kept for token parity)
+    scrollAreaThumbDefault: t.comp.scrollArea.thumb.default,
+    scrollAreaThumbHover: t.comp.scrollArea.thumb.hover,
+    scrollAreaTrackDefault: t.comp.scrollArea.track.default,
+
+    // comp.nativeSelect colors
+    nativeSelectBgDefault: t.comp.nativeSelect.bg.default,
+    nativeSelectBgDisabled: t.comp.nativeSelect.bg.disabled,
+    nativeSelectStrokeDefault: t.comp.nativeSelect.stroke.default,
+    nativeSelectStrokeFocus: t.comp.nativeSelect.stroke.focus,
+    nativeSelectStrokeDanger: t.comp.nativeSelect.stroke.danger,
+    nativeSelectTextValue: t.comp.nativeSelect.text.value,
+    nativeSelectTextPlaceholder: t.comp.nativeSelect.text.placeholder,
+    nativeSelectTextDisabled: t.comp.nativeSelect.text.disabled,
+    nativeSelectTextLabel: t.comp.nativeSelect.text.label,
+    nativeSelectTextDanger: t.comp.nativeSelect.text.danger,
+    nativeSelectIconDefault: t.comp.nativeSelect.icon.default,
+    nativeSelectIconDisabled: t.comp.nativeSelect.icon.disabled,
+
+    // comp.resizable colors
+    resizableHandleDefault: t.comp.resizable.handle.default,
+    resizableHandleHover: t.comp.resizable.handle.hover,
+    resizableGripDefault: t.comp.resizable.grip.default,
+
+    // toast system needs a canvas/overlay scrim reference
+    toastScrim: t.sys.color.bg.overlay,
+  };
+
   return createTheme({
-    colors: {
-      transparent: 'transparent',
-
-      // sys backgrounds
-      bgCanvas: t.sys.color.bg.canvas,
-      bgSurface: t.sys.color.bg.surface,
-      bgMuted: t.sys.color.bg.muted,
-      bgSubtle: t.sys.color.bg.subtle,
-
-      // sys text
-      textPrimary: t.sys.color.text.primary,
-      textSecondary: t.sys.color.text.secondary,
-      textDisabled: t.sys.color.text.disabled,
-      textLink: t.sys.color.text.link,
-      textDanger: t.sys.color.text.danger,
-
-      // sys borders
-      borderDefault: t.sys.color.border.default,
-      borderStrong: t.sys.color.border.strong,
-      borderSubtle: t.sys.color.border.subtle,
-      borderFocus: t.sys.color.border.focus,
-      borderDanger: t.sys.color.border.danger,
-
-      // sys icons
-      iconDefault: t.sys.color.icon.default,
-      iconMuted: t.sys.color.icon.muted,
-
-      // comp.button colors
-      buttonBgPrimary: t.comp.button.bg.primary.default,
-      buttonBgPrimaryHover: t.comp.button.bg.primary.hover,
-      buttonBgPrimaryActive: t.comp.button.bg.primary.active,
-      buttonBgPrimaryDisabled: t.comp.button.bg.primary.disabled,
-      buttonBgDanger: t.comp.button.bg.danger.default,
-      buttonBgDangerHover: t.comp.button.bg.danger.hover,
-      buttonTextPrimary: t.comp.button.text.primary,
-      buttonTextDanger: t.comp.button.text.danger,
-      buttonTextDisabled: t.comp.button.text.disabled,
-
-      // comp.checkbox colors
-      checkboxBgUncheckedDefault: t.comp.checkbox.bg.unchecked.default,
-      checkboxBgUncheckedDisabled: t.comp.checkbox.bg.unchecked.disabled,
-      checkboxBgCheckedDefault: t.comp.checkbox.bg.checked.default,
-      checkboxBgCheckedHover: t.comp.checkbox.bg.checked.hover,
-      checkboxBgCheckedDisabled: t.comp.checkbox.bg.checked.disabled,
-      checkboxStrokeDefault: t.comp.checkbox.stroke.default,
-      checkboxStrokeHover: t.comp.checkbox.stroke.hover,
-      checkboxStrokeChecked: t.comp.checkbox.stroke.checked,
-      checkboxStrokeDisabled: t.comp.checkbox.stroke.disabled,
-      checkboxMark: t.comp.checkbox.mark,
-      checkboxTextLabel: t.comp.checkbox.text.label,
-      checkboxTextDisabled: t.comp.checkbox.text.disabled,
-
-      // comp.radio colors
-      radioBgDefault: t.comp.radio.bg.default,
-      radioBgDisabled: t.comp.radio.bg.disabled,
-      radioStrokeDefault: t.comp.radio.stroke.default,
-      radioStrokeHover: t.comp.radio.stroke.hover,
-      radioStrokeChecked: t.comp.radio.stroke.checked,
-      radioStrokeDisabled: t.comp.radio.stroke.disabled,
-      radioDotDefault: t.comp.radio.dot.default,
-      radioDotDisabled: t.comp.radio.dot.disabled,
-      radioTextLabel: t.comp.radio.text.label,
-      radioTextDisabled: t.comp.radio.text.disabled,
-
-      // comp.switch colors
-      switchBgOffDefault: t.comp.switch.bg.off.default,
-      switchBgOffDisabled: t.comp.switch.bg.off.disabled,
-      switchBgOnDefault: t.comp.switch.bg.on.default,
-      switchBgOnHover: t.comp.switch.bg.on.hover,
-      switchBgOnDisabled: t.comp.switch.bg.on.disabled,
-      switchStrokeDefault: t.comp.switch.stroke.default,
-      switchStrokeChecked: t.comp.switch.stroke.checked,
-      switchStrokeDisabled: t.comp.switch.stroke.disabled,
-      switchThumbColorDefault: t.comp.switch.thumb.color.default,
-      switchThumbColorDisabled: t.comp.switch.thumb.color.disabled,
-      switchTextLabel: t.comp.switch.text.label,
-      switchTextDisabled: t.comp.switch.text.disabled,
-
-      // comp.select colors
-      selectTriggerBgDefault: t.comp.select.trigger.bg.default,
-      selectTriggerBgDisabled: t.comp.select.trigger.bg.disabled,
-      selectTriggerStrokeDefault: t.comp.select.trigger.stroke.default,
-      selectTriggerStrokeHover: t.comp.select.trigger.stroke.hover,
-      selectTriggerStrokeFocus: t.comp.select.trigger.stroke.focus,
-      selectTriggerStrokeDisabled: t.comp.select.trigger.stroke.disabled,
-      selectTriggerTextDefault: t.comp.select.trigger.text.default,
-      selectTriggerTextPlaceholder: t.comp.select.trigger.text.placeholder,
-      selectTriggerTextDisabled: t.comp.select.trigger.text.disabled,
-      selectTriggerTextLabel: t.comp.select.trigger.text.label,
-      selectPanelBg: t.comp.select.panel.bg,
-      selectPanelStroke: t.comp.select.panel.stroke,
-      selectOptionBgDefault: t.comp.select.option.bg.default,
-      selectOptionBgHighlighted: t.comp.select.option.bg.highlighted,
-      selectOptionBgSelected: t.comp.select.option.bg.selected,
-      selectOptionBgSelectedHover: t.comp.select.option.bg.selectedHover,
-      selectOptionTextDefault: t.comp.select.option.text.default,
-      selectOptionTextSelected: t.comp.select.option.text.selected,
-      selectOptionTextDisabled: t.comp.select.option.text.disabled,
-
-      // comp.spinner colors
-      spinnerIndicator: t.comp.spinner.indicator,
-
-      // comp.table colors
-      tableBg: t.comp.table.bg,
-      tableStroke: t.comp.table.stroke,
-      tableHeaderBg: t.comp.table.headerBg,
-      tableRowBorder: t.comp.table.rowBorder,
-      tableSelectedBg: t.comp.table.selectedBg,
-      tableTextHeader: t.comp.table.text.header,
-      tableTextCell: t.comp.table.text.cell,
-      tableIcon: t.comp.table.text.icon,
-
-      // comp.alert colors (icon reuses the variant stroke colour)
-      alertBg: t.comp.alert.bg,
-      alertStrokeInfo: t.comp.alert.stroke.info,
-      alertStrokeSuccess: t.comp.alert.stroke.success,
-      alertStrokeWarning: t.comp.alert.stroke.warning,
-      alertStrokeDanger: t.comp.alert.stroke.danger,
-      alertTextTitle: t.comp.alert.text.title,
-      alertTextBody: t.comp.alert.text.body,
-
-      // comp.toast colors
-      toastBg: t.comp.toast.bg,
-      toastStrokeInfo: t.comp.toast.stroke.info,
-      toastStrokeSuccess: t.comp.toast.stroke.success,
-      toastStrokeWarning: t.comp.toast.stroke.warning,
-      toastStrokeDanger: t.comp.toast.stroke.danger,
-      toastTextTitle: t.comp.toast.text.title,
-      toastTextBody: t.comp.toast.text.body,
-
-      // comp.modal colors
-      modalScrimColor: t.comp.modal.scrim.color,
-      modalPanelBg: t.comp.modal.panel.bg,
-      modalPanelStroke: t.comp.modal.panel.stroke,
-      modalTextTitle: t.comp.modal.text.title,
-      modalTextBody: t.comp.modal.text.body,
-
-      // comp.menu colors
-      menuTriggerBg: t.comp.menu.trigger.bg.default,
-      menuTriggerStroke: t.comp.menu.trigger.stroke.default,
-      menuTriggerText: t.comp.menu.trigger.text.default,
-      menuPanelBg: t.comp.menu.panel.bg,
-      menuPanelStroke: t.comp.menu.panel.stroke,
-      menuItemBgDefault: t.comp.menu.item.bg.default,
-      menuItemBgHighlighted: t.comp.menu.item.bg.highlighted,
-      menuItemTextDefault: t.comp.menu.item.text.default,
-      menuItemTextDisabled: t.comp.menu.item.text.disabled,
-
-      // comp.tooltip colors
-      tooltipBg: t.comp.tooltip.bg,
-      tooltipText: t.comp.tooltip.text,
-      tooltipStroke: t.comp.tooltip.stroke,
-
-      // comp.accordion colors
-      accordionBg: t.comp.accordion.bg,
-      accordionStroke: t.comp.accordion.stroke,
-      accordionTextHeader: t.comp.accordion.text.header,
-      accordionTextContent: t.comp.accordion.text.content,
-      accordionIcon: t.comp.accordion.text.icon,
-
-      // comp.tabs colors
-      tabsTabBgSelected: t.comp.tabs.tab.bg.selected,
-      tabsTabTextDefault: t.comp.tabs.tab.text.default,
-      tabsTabTextSelected: t.comp.tabs.tab.text.selected,
-      tabsTabTextDisabled: t.comp.tabs.tab.text.disabled,
-      tabsTabStrokeSelected: t.comp.tabs.tab.stroke.selected,
-
-      // comp.pagination colors
-      paginationItemBgDefault: t.comp.pagination.item.bg.default,
-      paginationItemBgSelected: t.comp.pagination.item.bg.selected,
-      paginationItemBgDisabled: t.comp.pagination.item.bg.disabled,
-      paginationItemTextDefault: t.comp.pagination.item.text.default,
-      paginationItemTextSelected: t.comp.pagination.item.text.selected,
-      paginationItemTextDisabled: t.comp.pagination.item.text.disabled,
-      paginationItemStrokeDefault: t.comp.pagination.item.stroke.default,
-      paginationItemStrokeSelected: t.comp.pagination.item.stroke.selected,
-      paginationItemStrokeDisabled: t.comp.pagination.item.stroke.disabled,
-
-      // comp.breadcrumb colors
-      breadcrumbTextLink: t.comp.breadcrumb.text.link,
-      breadcrumbTextCurrent: t.comp.breadcrumb.text.current,
-      breadcrumbSeparator: t.comp.breadcrumb.separator,
-
-      // comp.skeleton colors
-      skeletonBg: t.comp.skeleton.bg,
-      skeletonStroke: t.comp.skeleton.stroke,
-
-      // comp.progress colors
-      progressBgRail: t.comp.progress.bg.rail,
-      progressBgFill: t.comp.progress.bg.fill,
-      progressStrokeRail: t.comp.progress.stroke.rail,
-      progressStrokeFill: t.comp.progress.stroke.fill,
-
-      // comp.avatar colors
-      avatarBg: t.comp.avatar.bg,
-      avatarText: t.comp.avatar.text,
-      avatarStroke: t.comp.avatar.stroke,
-
-      // comp.badge colors
-      badgeBgNeutral: t.comp.badge.bg.neutral,
-      badgeBgPrimary: t.comp.badge.bg.primary,
-      badgeBgSuccess: t.comp.badge.bg.success,
-      badgeBgWarning: t.comp.badge.bg.warning,
-      badgeBgDanger: t.comp.badge.bg.danger,
-      badgeBgInfo: t.comp.badge.bg.info,
-      badgeTextNeutral: t.comp.badge.text.neutral,
-      badgeTextPrimary: t.comp.badge.text.primary,
-      badgeTextSuccess: t.comp.badge.text.success,
-      badgeTextWarning: t.comp.badge.text.warning,
-      badgeTextDanger: t.comp.badge.text.danger,
-      badgeTextInfo: t.comp.badge.text.info,
-      badgeStrokeNeutral: t.comp.badge.stroke.neutral,
-      badgeStrokePrimary: t.comp.badge.stroke.primary,
-      badgeStrokeSuccess: t.comp.badge.stroke.success,
-      badgeStrokeWarning: t.comp.badge.stroke.warning,
-      badgeStrokeDanger: t.comp.badge.stroke.danger,
-      badgeStrokeInfo: t.comp.badge.stroke.info,
-
-      // comp.slider colors
-      sliderBgRailDefault: t.comp.slider.bg.rail.default,
-      sliderBgRailDisabled: t.comp.slider.bg.rail.disabled,
-      sliderBgFillDefault: t.comp.slider.bg.fill.default,
-      sliderBgFillHover: t.comp.slider.bg.fill.hover,
-      sliderBgFillDisabled: t.comp.slider.bg.fill.disabled,
-      sliderStrokeDefault: t.comp.slider.stroke.default,
-      sliderStrokeDisabled: t.comp.slider.stroke.disabled,
-      sliderThumbBgDefault: t.comp.slider.thumb.bg.default,
-      sliderThumbBgDisabled: t.comp.slider.thumb.bg.disabled,
-      sliderThumbStrokeDefault: t.comp.slider.thumb.stroke.default,
-      sliderThumbStrokeHover: t.comp.slider.thumb.stroke.hover,
-      sliderThumbStrokeFocus: t.comp.slider.thumb.stroke.focus,
-      sliderThumbStrokeDisabled: t.comp.slider.thumb.stroke.disabled,
-      sliderTextLabel: t.comp.slider.text.label,
-      sliderTextDisabled: t.comp.slider.text.disabled,
-
-      // comp.separator colors
-      separatorColor: t.comp.separator.color,
-
-      // comp.label colors
-      labelText: t.comp.label.text.default,
-      labelTextDisabled: t.comp.label.text.disabled,
-
-      // comp.kbd colors
-      kbdBg: t.comp.kbd.bg,
-      kbdText: t.comp.kbd.text,
-      kbdStroke: t.comp.kbd.stroke,
-
-      // comp.empty colors
-      emptyText: t.comp.empty.text.default,
-      emptyTextMuted: t.comp.empty.text.muted,
-      emptyIcon: t.comp.empty.icon,
-
-      // comp.toggle colors
-      toggleBgDefault: t.comp.toggle.bg.default,
-      toggleBgHover: t.comp.toggle.bg.hover,
-      toggleBgPressed: t.comp.toggle.bg.pressed,
-      toggleText: t.comp.toggle.text.default,
-      toggleTextPressed: t.comp.toggle.text.pressed,
-      toggleStroke: t.comp.toggle.stroke,
-      toggleFocusRing: t.comp.toggle.focus.ring,
-
-      // comp.buttonGroup colors
-      buttonGroupDivider: t.comp.buttonGroup.divider,
-
-      // comp.popover colors
-      popoverBg: t.comp.popover.bg,
-      popoverText: t.comp.popover.text,
-      popoverStroke: t.comp.popover.stroke,
-
-      // comp.hoverCard colors
-      hoverCardBg: t.comp.hoverCard.bg,
-      hoverCardText: t.comp.hoverCard.text,
-      hoverCardStroke: t.comp.hoverCard.stroke,
-
-      // comp.collapsible colors
-      collapsibleText: t.comp.collapsible.text,
-      collapsibleStroke: t.comp.collapsible.stroke,
-
-      // comp.toggleGroup colors
-      toggleGroupStroke: t.comp.toggleGroup.stroke,
-
-      // comp.combobox colors
-      comboboxBg: t.comp.combobox.bg,
-      comboboxText: t.comp.combobox.text,
-      comboboxStrokeDefault: t.comp.combobox.stroke.default,
-      comboboxStrokeFocus: t.comp.combobox.stroke.focus,
-      comboboxListboxBg: t.comp.combobox.listbox.bg,
-      comboboxOptionHover: t.comp.combobox.option.hover,
-      comboboxOptionSelected: t.comp.combobox.option.selected,
-
-      // comp.alertDialog colors
-      alertDialogBg: t.comp.alertDialog.bg,
-      alertDialogScrim: t.comp.alertDialog.scrim,
-      alertDialogTextTitle: t.comp.alertDialog.text.title,
-      alertDialogTextBody: t.comp.alertDialog.text.body,
-      alertDialogStroke: t.comp.alertDialog.stroke,
-      alertDialogDangerStroke: t.comp.alertDialog.danger.stroke,
-
-      // comp.sheet colors
-      sheetBg: t.comp.sheet.bg,
-      sheetScrim: t.comp.sheet.scrim,
-      sheetStroke: t.comp.sheet.stroke,
-
-      // comp.drawer colors
-      drawerBg: t.comp.drawer.bg,
-      drawerScrim: t.comp.drawer.scrim,
-      drawerStroke: t.comp.drawer.stroke,
-
-      // comp.contextMenu colors
-      contextMenuBg: t.comp.contextMenu.bg,
-      contextMenuText: t.comp.contextMenu.text,
-      contextMenuStroke: t.comp.contextMenu.stroke,
-      contextMenuItemHover: t.comp.contextMenu.item.hover,
-      contextMenuItemDanger: t.comp.contextMenu.item.danger,
-
-      // comp.menubar colors
-      menubarBg: t.comp.menubar.bg,
-      menubarText: t.comp.menubar.text,
-      menubarStroke: t.comp.menubar.stroke,
-      menubarItemHover: t.comp.menubar.item.hover,
-
-      // comp.navigationMenu colors
-      navigationMenuBg: t.comp.navigationMenu.bg,
-      navigationMenuTextDefault: t.comp.navigationMenu.text.default,
-      navigationMenuTextActive: t.comp.navigationMenu.text.active,
-      navigationMenuStroke: t.comp.navigationMenu.stroke,
-      navigationMenuItemHover: t.comp.navigationMenu.item.hover,
-
-      // comp.command colors
-      commandBg: t.comp.command.bg,
-      commandTextDefault: t.comp.command.text.default,
-      commandTextMuted: t.comp.command.text.muted,
-      commandStroke: t.comp.command.stroke,
-      commandInputStroke: t.comp.command.input.stroke,
-      commandItemHover: t.comp.command.item.hover,
-      commandItemSelected: t.comp.command.item.selected,
-
-      // comp.calendar colors
-      calendarBg: t.comp.calendar.bg,
-      calendarTextDefault: t.comp.calendar.text.default,
-      calendarTextMuted: t.comp.calendar.text.muted,
-      calendarStroke: t.comp.calendar.stroke,
-      calendarCellHover: t.comp.calendar.cell.hover,
-      calendarCellSelected: t.comp.calendar.cell.selected,
-      calendarCellSelectedText: t.comp.calendar.cell.selectedText,
-      calendarCellToday: t.comp.calendar.cell.today,
-
-      // comp.datePicker colors
-      datePickerFieldBg: t.comp.datePicker.field.bg,
-      datePickerFieldStrokeDefault: t.comp.datePicker.field.stroke.default,
-      datePickerFieldStrokeFocus: t.comp.datePicker.field.stroke.focus,
-      datePickerText: t.comp.datePicker.text,
-
-      // comp.sidebar colors
-      sidebarBg: t.comp.sidebar.bg,
-      sidebarText: t.comp.sidebar.text,
-      sidebarStroke: t.comp.sidebar.stroke,
-      sidebarItemHover: t.comp.sidebar.item.hover,
-      sidebarItemActive: t.comp.sidebar.item.active,
-      sidebarItemActiveText: t.comp.sidebar.item.activeText,
-
-      // comp.chart colors
-      chartSeries1: t.comp.chart.series['1'],
-      chartSeries2: t.comp.chart.series['2'],
-      chartSeries3: t.comp.chart.series['3'],
-      chartSeries4: t.comp.chart.series['4'],
-      chartSeries5: t.comp.chart.series['5'],
-      chartGrid: t.comp.chart.grid,
-      chartAxis: t.comp.chart.axis,
-      chartText: t.comp.chart.text,
-
-      // comp.item colors
-      itemBgHover: t.comp.item.bg.hover,
-      itemBgSelected: t.comp.item.bg.selected,
-      itemStrokeDefault: t.comp.item.stroke.default,
-      itemTextTitle: t.comp.item.text.title,
-      itemTextDescription: t.comp.item.text.description,
-
-      // comp.inputGroup colors
-      inputGroupBgDefault: t.comp.inputGroup.bg.default,
-      inputGroupBgDisabled: t.comp.inputGroup.bg.disabled,
-      inputGroupStrokeDefault: t.comp.inputGroup.stroke.default,
-      inputGroupStrokeFocus: t.comp.inputGroup.stroke.focus,
-      inputGroupStrokeDanger: t.comp.inputGroup.stroke.danger,
-      inputGroupAddonBg: t.comp.inputGroup.addon.bg,
-      inputGroupAddonText: t.comp.inputGroup.addon.text,
-      inputGroupTextValue: t.comp.inputGroup.text.value,
-      inputGroupTextDisabled: t.comp.inputGroup.text.disabled,
-
-      // comp.inputOtp colors
-      inputOtpCellBgDefault: t.comp.inputOtp.cell.bg.default,
-      inputOtpCellBgDisabled: t.comp.inputOtp.cell.bg.disabled,
-      inputOtpStrokeDefault: t.comp.inputOtp.stroke.default,
-      inputOtpStrokeActive: t.comp.inputOtp.stroke.active,
-      inputOtpStrokeFilled: t.comp.inputOtp.stroke.filled,
-      inputOtpStrokeDanger: t.comp.inputOtp.stroke.danger,
-      inputOtpTextValue: t.comp.inputOtp.text.value,
-      inputOtpTextDisabled: t.comp.inputOtp.text.disabled,
-
-      // comp.carousel colors
-      carouselIndicatorDefault: t.comp.carousel.indicator.default,
-      carouselIndicatorActive: t.comp.carousel.indicator.active,
-
-      // comp.marker colors (highlight tones; text colour is inherited, not set)
-      markerColorDefault: t.comp.marker.color.default,
-      markerColorSuccess: t.comp.marker.color.success,
-      markerColorInfo: t.comp.marker.color.info,
-      markerColorDanger: t.comp.marker.color.danger,
-
-      // comp.attachment colors
-      attachmentBgDefault: t.comp.attachment.bg.default,
-      attachmentStrokeDefault: t.comp.attachment.stroke.default,
-      attachmentTextName: t.comp.attachment.text.name,
-      attachmentTextMeta: t.comp.attachment.text.meta,
-      attachmentIconDefault: t.comp.attachment.icon.default,
-
-      // comp.bubble colors (sent text = onPrimary over primary; received = primary over muted)
-      bubbleBgReceived: t.comp.bubble.bg.received,
-      bubbleBgSent: t.comp.bubble.bg.sent,
-      bubbleStrokeReceived: t.comp.bubble.stroke.received,
-      bubbleStrokeSent: t.comp.bubble.stroke.sent,
-      bubbleTextReceived: t.comp.bubble.text.received,
-      bubbleTextSent: t.comp.bubble.text.sent,
-
-      // comp.message colors
-      messageTextAuthor: t.comp.message.text.author,
-      messageTextTimestamp: t.comp.message.text.timestamp,
-
-      // comp.messageScroller colors (RN cannot theme the native scrollbar; kept
-      // for token parity with the web build)
-      messageScrollerThumbDefault: t.comp.messageScroller.thumb.default,
-      messageScrollerTrackDefault: t.comp.messageScroller.track.default,
-
-      // comp.scrollArea colors (thumb doubles as the sketch border stroke; RN
-      // cannot theme the native scrollbar, so track is kept for token parity)
-      scrollAreaThumbDefault: t.comp.scrollArea.thumb.default,
-      scrollAreaThumbHover: t.comp.scrollArea.thumb.hover,
-      scrollAreaTrackDefault: t.comp.scrollArea.track.default,
-
-      // comp.nativeSelect colors
-      nativeSelectBgDefault: t.comp.nativeSelect.bg.default,
-      nativeSelectBgDisabled: t.comp.nativeSelect.bg.disabled,
-      nativeSelectStrokeDefault: t.comp.nativeSelect.stroke.default,
-      nativeSelectStrokeFocus: t.comp.nativeSelect.stroke.focus,
-      nativeSelectStrokeDanger: t.comp.nativeSelect.stroke.danger,
-      nativeSelectTextValue: t.comp.nativeSelect.text.value,
-      nativeSelectTextPlaceholder: t.comp.nativeSelect.text.placeholder,
-      nativeSelectTextDisabled: t.comp.nativeSelect.text.disabled,
-      nativeSelectTextLabel: t.comp.nativeSelect.text.label,
-      nativeSelectTextDanger: t.comp.nativeSelect.text.danger,
-      nativeSelectIconDefault: t.comp.nativeSelect.icon.default,
-      nativeSelectIconDisabled: t.comp.nativeSelect.icon.disabled,
-
-      // comp.resizable colors
-      resizableHandleDefault: t.comp.resizable.handle.default,
-      resizableHandleHover: t.comp.resizable.handle.hover,
-      resizableGripDefault: t.comp.resizable.grip.default,
-
-      // toast system needs a canvas/overlay scrim reference
-      toastScrim: t.sys.color.bg.overlay,
-    },
+    colors,
     spacing: {
       none: t.sys.spacing.none,
       xs: t.sys.spacing.xs,
@@ -683,12 +685,13 @@ function buildTheme(t: Tokens) {
     textVariants: {
       // Every Text resolves to text.primary unless it sets a colour, so text
       // stays readable on the dark theme like React and web components (GHD-88).
-      // The field is typed optional so a custom `Theme` may still use a
-      // colourless variant as its defaults.
+      // `textPrimary` is only the built-in value: the field is typed as any
+      // optional theme colour, so a custom `Theme` may use a colourless
+      // variant or another colour as its defaults.
       defaults: {
         ...toTextVariant(t.sys.typography.body),
         color: 'textPrimary',
-      } as TextVariant & { color?: 'textPrimary' },
+      } as TextVariant & { color?: keyof typeof colors },
       heading: toTextVariant(t.sys.typography.heading),
       title: toTextVariant(t.sys.typography.title),
       body: toTextVariant(t.sys.typography.body),

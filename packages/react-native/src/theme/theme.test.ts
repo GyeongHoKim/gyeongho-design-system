@@ -145,4 +145,16 @@ describe('Theme type contract (GHD-88)', () => {
     };
     expect(custom.textVariants.defaults.color).toBeUndefined();
   });
+
+  it('lets a custom Theme point its defaults at another theme colour', () => {
+    // `textPrimary` is only the built-in value; any colour key type-checks.
+    const custom: Theme = {
+      ...lightTheme,
+      textVariants: {
+        ...lightTheme.textVariants,
+        defaults: { ...lightTheme.textVariants.defaults, color: 'textSecondary' },
+      },
+    };
+    expect(custom.textVariants.defaults.color).toBe('textSecondary');
+  });
 });
