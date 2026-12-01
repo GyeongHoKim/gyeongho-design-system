@@ -52,16 +52,20 @@ export const Variants: Story = {
       const element = await canvas.findByTestId(`typography-${variant}`);
       await expect(getComputedStyle(element).fontFamily).toContain(fontFamily);
       if (CSS_GENERIC_FAMILIES.has(fontFamily)) continue;
-      // `load` resolves to the faces registered for this family that cover the
-      // text; an unregistered family resolves to none and falls back.
-      for (const sample of [KOREAN_SAMPLE, LATIN_SAMPLE]) {
+      // `load` resolves to the faces registered for this family whose
+      // `unicode-range` covers ANY character of the text, so a whole sample
+      // would pass on its spaces alone (a Latin-only face covers U+0020).
+      // Check each distinct non-whitespace character on its own instead.
+      const characters = new Set([...`${KOREAN_SAMPLE}${LATIN_SAMPLE}`.replace(/\s/g, '')]);
+      for (const character of characters) {
         const faces = await document.fonts.load(
           `${fontWeight ?? 400} ${fontSize}px "${fontFamily}"`,
-          sample,
+          character,
         );
-        await expect(faces.length, `${fontFamily} has no web font for "${sample}"`).toBeGreaterThan(
-          0,
-        );
+        await expect(
+          faces.length,
+          `${fontFamily} has no web font for "${character}"`,
+        ).toBeGreaterThan(0);
         await expect(faces.every((face) => face.status === 'loaded')).toBe(true);
       }
     }
