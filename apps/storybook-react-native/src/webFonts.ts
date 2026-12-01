@@ -59,3 +59,24 @@ export function aliasFontFaces(css: string, aliases: readonly FontFaceAlias[]): 
     )
     .join('\n');
 }
+
+/** Text that makes a face fetch both its Korean and its Latin subset files. */
+const FONT_LOAD_SAMPLE_TEXT = '가A';
+
+/**
+ * Load every aliased face and resolve once all of them are ready.
+ *
+ * `@font-face` rules load lazily: the browser fetches a face only when rendered
+ * text uses it. Before a story renders, nothing uses the aliases yet, so
+ * `document.fonts.ready` resolves at once. Requesting each face with
+ * `FontFaceSet.load()` makes the loader actually wait for the files.
+ */
+export async function loadRnWebFonts(fonts: Pick<FontFaceSet, 'load'>): Promise<void> {
+  await Promise.all(
+    Object.values(RN_WEB_FONT_ALIASES)
+      .flat()
+      .map(({ family, weight }) =>
+        fonts.load(`${weight} 16px ${JSON.stringify(family)}`, FONT_LOAD_SAMPLE_TEXT),
+      ),
+  );
+}

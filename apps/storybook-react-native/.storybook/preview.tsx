@@ -4,7 +4,7 @@ import notoSansKrCss from '@fontsource-variable/noto-sans-kr/wght.css?inline';
 import { darkTheme, lightTheme, ThemeProvider } from '@ghds/react-native/theme';
 import type { Decorator, Preview } from '@storybook/react';
 import { View } from 'react-native';
-import { aliasFontFaces, RN_WEB_FONT_ALIASES } from '../src/webFonts';
+import { aliasFontFaces, loadRnWebFonts, RN_WEB_FONT_ALIASES } from '../src/webFonts';
 
 // GHD-86: self-hosted web fonts (Fontsource), registered under the
 // weight-specific family names the RN theme uses (`NotoSansKR-Medium`,
@@ -75,11 +75,18 @@ const withTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
-  // Block every story's first render on web font load, as the React Storybook
-  // does. Sketchy components measure their box and redraw when its size
-  // changes, so a font that swaps in after first paint would make captures
-  // differ run to run even with a pinned seed.
-  loaders: [async () => ({ fontsReady: await document.fonts.ready.then(() => true) })],
+  // Block every story's first render until the aliased web fonts have loaded.
+  // Sketchy components measure their box and redraw when its size changes, so
+  // a font that swaps in after first paint would make captures differ run to
+  // run even with a pinned seed. `document.fonts.ready` alone is not enough:
+  // `@font-face` faces load lazily, and before the story renders no text uses
+  // them yet, so it resolves at once. `loadRnWebFonts` requests each face.
+  loaders: [
+    async () => {
+      await loadRnWebFonts(document.fonts);
+      return { fontsReady: true };
+    },
+  ],
   parameters: {
     controls: { matchers: { color: /(background|color)$/i, date: /Date$/i } },
     a11y: { test: 'error' },

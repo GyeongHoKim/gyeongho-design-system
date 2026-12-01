@@ -1,6 +1,6 @@
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
 import { describe, expect, it } from 'vitest';
-import { aliasFontFaces, RN_WEB_FONT_ALIASES } from './webFonts';
+import { aliasFontFaces, loadRnWebFonts, RN_WEB_FONT_ALIASES } from './webFonts';
 
 /** CSS generic families resolve without an `@font-face`. */
 const CSS_GENERIC_FAMILIES = new Set([
@@ -132,5 +132,54 @@ describe('aliasFontFaces', () => {
 
   it('throws when the source CSS has no @font-face', () => {
     expect(() => aliasFontFaces('', [{ family: 'X', weight: 400 }])).toThrow(/no @font-face/);
+  });
+});
+
+describe('loadRnWebFonts', () => {
+  // `@font-face` rules load lazily, so `document.fonts.ready` resolves before a
+  // story renders any text. The loader must request every alias explicitly.
+  it('requests every registered alias face, with Korean and Latin sample text', async () => {
+    const calls: Array<{ font: string; text: string | undefined }> = [];
+    await loadRnWebFonts({
+      load: async (font: string, text?: string) => {
+        calls.push({ font, text });
+        return [];
+      },
+    });
+    const expected = Object.values(RN_WEB_FONT_ALIASES)
+      .flat()
+      .map(({ family, weight }) => `${weight} 16px "${family}"`);
+    expect(calls.map((call) => call.font).sort()).toEqual([...expected].sort());
+    for (const { text } of calls) {
+      expect(text).toMatch(/[가-힣]/);
+      expect(text).toMatch(/[A-Za-z]/);
+    }
+  });
+
+  it('waits until every face has loaded', async () => {
+    let pending = 0;
+    let maxPending = 0;
+    const resolvers: Array<() => void> = [];
+    const done = loadRnWebFonts({
+      load: (_font: string) =>
+        new Promise<FontFace[]>((resolve) => {
+          pending += 1;
+          maxPending = Math.max(maxPending, pending);
+          resolvers.push(() => {
+            pending -= 1;
+            resolve([]);
+          });
+        }),
+    });
+    let settled = false;
+    void done.then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    for (const resolve of resolvers) resolve();
+    await done;
+    expect(settled).toBe(true);
+    expect(maxPending).toBe(Object.values(RN_WEB_FONT_ALIASES).flat().length);
   });
 });
