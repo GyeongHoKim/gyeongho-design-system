@@ -60,7 +60,11 @@ export function aliasFontFaces(css: string, aliases: readonly FontFaceAlias[]): 
     .join('\n');
 }
 
-/** Text that makes a face fetch both its Korean and its Latin subset files. */
+/**
+ * Text that makes a face fetch its Latin subset and one Korean subset (the one
+ * holding '가'). The other Hangul subsets load when a story renders their
+ * characters; storycap waits for those font requests before it captures.
+ */
 const FONT_LOAD_SAMPLE_TEXT = '가A';
 
 /**
