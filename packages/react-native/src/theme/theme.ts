@@ -683,7 +683,12 @@ function buildTheme(t: Tokens) {
     textVariants: {
       // Every Text resolves to text.primary unless it sets a colour, so text
       // stays readable on the dark theme like React and web components (GHD-88).
-      defaults: { ...toTextVariant(t.sys.typography.body), color: 'textPrimary' as const },
+      // The field is typed optional so a custom `Theme` may still use a
+      // colourless variant as its defaults.
+      defaults: {
+        ...toTextVariant(t.sys.typography.body),
+        color: 'textPrimary',
+      } as TextVariant & { color?: 'textPrimary' },
       heading: toTextVariant(t.sys.typography.heading),
       title: toTextVariant(t.sys.typography.title),
       body: toTextVariant(t.sys.typography.body),
