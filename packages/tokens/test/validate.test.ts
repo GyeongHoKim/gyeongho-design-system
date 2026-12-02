@@ -401,6 +401,8 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'nativeSelect.text.placeholder', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'nativeSelect.text.danger', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'inputGroup.text.value', bg: 'inputGroup.bg.default', min: 4.5 },
+  // The addon has no fill of its own: it is drawn on the group's sketch fill.
+  { fg: 'inputGroup.addon.text', bg: 'inputGroup.bg.default', min: 4.5 },
   { fg: 'sys.color.text.primary', bg: 'drawer.bg', min: 4.5 },
   { fg: 'sys.color.text.primary', bg: 'sheet.bg', min: 4.5 },
 ];
