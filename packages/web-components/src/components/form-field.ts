@@ -19,7 +19,10 @@ let formFieldIdCounter = 0;
  * the accessibility tree so it is not announced twice, and clicking it focuses
  * the control as `<label for>` would. The error keeps `role="alert"` so it is
  * announced when it appears. A consumer's own `aria-label`, `aria-description`
- * or `aria-describedby` is never replaced. Everything re-syncs whenever
+ * or `aria-describedby` is never replaced. A consumer `aria-describedby` takes
+ * precedence over `aria-description` in the accessible-description computation,
+ * so the helper/error text is not announced on a control that has one; include
+ * that text in the referenced description instead. Everything re-syncs whenever
  * `for`/`label`/`helperText`/`error` change or the slotted content changes:
  *
  * ```html
@@ -84,6 +87,9 @@ export class GhFormField extends LitElement {
   private ownAriaLabel: string | null = null;
   /** Likewise for `aria-description`. */
   private ownAriaDescription: string | null = null;
+  /** The control the ownership fields above refer to. A replacement control
+   *  starts with no owned attributes, so its own values are kept. */
+  private ownedControl: Element | null = null;
   /** Whether `syncSlottedControl` itself is the one currently asserting `aria-invalid`. */
   private weSetAriaInvalid = false;
 
@@ -144,6 +150,13 @@ export class GhFormField extends LitElement {
     if (!control.id || control.id === this.lastAssignedId) {
       control.id = this.baseId;
       this.lastAssignedId = this.baseId;
+    }
+
+    if (control !== this.ownedControl) {
+      this.ownedControl = control;
+      this.ownAriaLabel = null;
+      this.ownAriaDescription = null;
+      this.weSetAriaInvalid = false;
     }
 
     // Name and describe the control with text (see the class comment). A

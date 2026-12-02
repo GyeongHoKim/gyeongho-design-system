@@ -104,4 +104,16 @@ describe('gh-select-listbox', () => {
     await el.updateComplete;
     expect(el.hasAttribute('aria-label')).toBe(false);
   });
+
+  it('keeps an aria-label the consumer set when listboxLabel is empty', async () => {
+    const el = new GhSelectListbox();
+    el.options = OPTIONS;
+    el.setAttribute('aria-label', 'Fruit');
+    await mount(el);
+    expect(el.getAttribute('aria-label')).toBe('Fruit');
+    el.setAttribute('aria-label', 'Produce');
+    el.highlightedValue = OPTIONS[0]?.value ?? '';
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Produce');
+  });
 });

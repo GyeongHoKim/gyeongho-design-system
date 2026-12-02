@@ -192,7 +192,10 @@ describe('gh-form-field', () => {
     expect(el.querySelector('input')?.id).toBe('second-id');
   });
 
-  it('leaves a consumer aria-describedby untouched and describes alongside it', async () => {
+  // A consumer aria-describedby takes precedence over aria-description in the
+  // accessible-description computation, so the helper/error text is then not
+  // announced; the consumer's own description wins (documented on the class).
+  it('leaves a consumer aria-describedby untouched', async () => {
     const el = new GhFormField();
     el.for = 'email';
     el.error = 'Required';
@@ -206,6 +209,30 @@ describe('gh-form-field', () => {
     await el.updateComplete;
     expect(el.querySelector('input')?.getAttribute('aria-describedby')).toBe('external-hint');
     expect(el.querySelector('input')?.hasAttribute('aria-description')).toBe(false);
+  });
+
+  it('keeps the aria-label of a replacement control the consumer named', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input />';
+    await mount(el);
+    el.innerHTML = '<input aria-label="Email" />';
+    await el.updateComplete;
+    // Let the slotchange handler run.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    el.label = '';
+    await el.updateComplete;
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Email');
+  });
+
+  it('still names a replacement control that has no aria-label', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input />';
+    await mount(el);
+    el.innerHTML = '<input />';
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Email');
   });
 
   it('never replaces an aria-description the consumer set', async () => {

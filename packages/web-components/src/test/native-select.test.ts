@@ -57,6 +57,30 @@ describe('gh-native-select', () => {
     expect(select?.hasAttribute('aria-label')).toBe(false);
   });
 
+  it('keeps an aria-label the consumer set on the select', async () => {
+    const el = new GhNativeSelect();
+    el.innerHTML = '<select aria-label="Country"><option>Alpha</option></select>';
+    await mount(el);
+    await el.updateComplete;
+    const select = el.querySelector('select');
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+    el.disabled = true;
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+  });
+
+  it('removes only the aria-label it set when the label is cleared', async () => {
+    const el = await mountSelect({ label: 'Region' });
+    const select = el.querySelector('select');
+    el.label = undefined;
+    await el.updateComplete;
+    expect(select?.hasAttribute('aria-label')).toBe(false);
+    select?.setAttribute('aria-label', 'Area');
+    el.invalid = true;
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Area');
+  });
+
   it('reflects disabled/invalid and propagates them to the slotted select', async () => {
     const el = await mountSelect({ disabled: true, invalid: true });
     expect(el.hasAttribute('disabled')).toBe(true);
