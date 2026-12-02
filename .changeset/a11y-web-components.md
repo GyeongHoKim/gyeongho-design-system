@@ -9,3 +9,5 @@ Fix the accessibility violations the Storybook axe check now reports (GHD-106). 
 - `gh-select-listbox` sets its role and label as attributes, because axe does not read ElementInternals ARIA.
 - `gh-date-picker` moves `aria-expanded`, `aria-haspopup` and `aria-controls` from the read-only input to the trigger button, and colors the placeholder with `comp.datePicker.placeholder`.
 - `gh-scroll-area` and `gh-message-scroller` viewports are keyboard tab stops.
+- `gh-input` and `gh-textarea` forward a host `aria-label` and `aria-description` to their inner control, so a wrapping `gh-form-field` names them.
+- `gh-tab` activates on Enter and, once per press, on Space release, as a native button does. A disabled tab cannot take focus.

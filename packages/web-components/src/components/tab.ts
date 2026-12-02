@@ -92,11 +92,13 @@ export class GhTab extends SketchyBase {
     super.connectedCallback();
     this.addEventListener('click', this.handleClick);
     this.addEventListener('keydown', this.handleKeydown);
+    this.addEventListener('keyup', this.handleKeyup);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('click', this.handleClick);
     this.removeEventListener('keydown', this.handleKeydown);
+    this.removeEventListener('keyup', this.handleKeyup);
     super.disconnectedCallback();
   }
 
@@ -119,7 +121,14 @@ export class GhTab extends SketchyBase {
     } else {
       this.removeAttribute('aria-disabled');
     }
-    this.tabIndex = this.tabbable && !this.disabled ? 0 : -1;
+    // A disabled tab gets no tabindex at all: a negative one still takes focus
+    // on click, and GhTabs' arrow keys ignore a focused tab outside the enabled
+    // list. Without one the host is not focusable, like a disabled button.
+    if (this.disabled) {
+      this.removeAttribute('tabindex');
+    } else {
+      this.tabIndex = this.tabbable ? 0 : -1;
+    }
   }
 
   private readonly handleClick = (): void => {
@@ -130,9 +139,21 @@ export class GhTab extends SketchyBase {
     }
   };
 
-  /** A native button activated on Enter/Space; the host tab must do the same. */
+  /**
+   * Activate as a native button does: Enter on keydown, Space once on keyup.
+   * Space's keydown is still cancelled so it does not scroll the page.
+   */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Enter' || event.key === ' ') {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.handleClick();
+    } else if (event.key === ' ') {
+      event.preventDefault();
+    }
+  };
+
+  private readonly handleKeyup = (event: KeyboardEvent): void => {
+    if (event.key === ' ') {
       event.preventDefault();
       this.handleClick();
     }

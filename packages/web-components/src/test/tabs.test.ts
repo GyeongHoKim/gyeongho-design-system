@@ -84,7 +84,22 @@ describe('gh-tabs', () => {
     el.addEventListener('value-change', handler);
     tabs[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
     expect(handler.mock.calls.map((c) => (c[0] as CustomEvent<string>).detail)).toEqual(['b', 'c']);
+  });
+
+  it('activates once per Space press, on release, like a native button', async () => {
+    const el = await mountTabs();
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    const down = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    tabs[2]?.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, repeat: true }));
+    expect(handler).not.toHaveBeenCalled();
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
@@ -96,6 +111,9 @@ describe('gh-tabs', () => {
     const disabled = tabs[1] as GhTab;
     expect(disabled.getAttribute('aria-disabled')).toBe('true');
     expect(disabled.tabIndex).toBe(-1);
+    // No tabindex at all: a negative tabindex would still take focus on click,
+    // and GhTabs' arrow keys ignore a focused tab outside the enabled list.
+    expect(disabled.hasAttribute('tabindex')).toBe(false);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
     disabled.click();
