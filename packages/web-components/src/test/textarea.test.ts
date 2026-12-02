@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhTextarea } from '../components/textarea.js';
+import '../components/form-field.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function typeInto(el: GhTextarea, value: string): void {
@@ -153,5 +154,38 @@ describe('gh-textarea', () => {
     // jsdom's scrollHeight is always 0, but a non-empty height proves the sync
     // ran on mount — before this fix it stayed unset until the user's first keystroke.
     expect(textarea?.style.height).toBe('0px');
+  });
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host; the inner textarea is the control, so it takes them (GHD-106).
+  it('forwards host aria-label and aria-description to the inner textarea', async () => {
+    const el = new GhTextarea();
+    el.placeholder = 'you@example.com';
+    el.setAttribute('aria-label', 'Email');
+    el.setAttribute('aria-description', 'Work address');
+    await mount(el);
+    const control = el.shadowRoot?.querySelector('textarea');
+    expect(control?.getAttribute('aria-label')).toBe('Email');
+    expect(control?.getAttribute('aria-description')).toBe('Work address');
+    el.setAttribute('aria-label', 'Work email');
+    el.removeAttribute('aria-description');
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Work email');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
+    el.removeAttribute('aria-label');
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('you@example.com');
+  });
+
+  it('names the inner textarea through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Email');
+    field.setAttribute('helper-text', 'Work address');
+    field.appendChild(new GhTextarea());
+    await mount(field);
+    const el = field.querySelector('gh-textarea') as GhTextarea;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('textarea');
+    expect(control?.getAttribute('aria-label')).toBe('Email');
+    expect(control?.getAttribute('aria-description')).toBe('Work address');
   });
 });
