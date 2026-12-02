@@ -87,6 +87,9 @@ export function Input({
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? placeholder}
         accessibilityState={{ disabled }}
+        // react-native-web renders `editable={false}` as `readonly` and drops
+        // `accessibilityState`, so set `aria-disabled` for the web target (GHD-106).
+        aria-disabled={disabled}
         keyboardType={keyboardType}
         secureTextEntry={secureTextEntry}
         style={{

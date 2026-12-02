@@ -42,6 +42,6 @@ export const SelectInteraction: Story = {
     const day = await canvas.findByRole('button', { name: tenth.toDateString() });
     await userEvent.click(day);
     await expect(args.onChange).toHaveBeenCalledWith(tenth);
-    await expect(day).toHaveAttribute('aria-selected', 'true');
+    await expect(day).toHaveAttribute('aria-pressed', 'true');
   },
 };

@@ -497,6 +497,7 @@ function buildTheme(t: Tokens) {
     calendarBg: t.comp.calendar.bg,
     calendarTextDefault: t.comp.calendar.text.default,
     calendarTextMuted: t.comp.calendar.text.muted,
+    calendarTextDisabled: t.comp.calendar.text.disabled,
     calendarStroke: t.comp.calendar.stroke,
     calendarCellHover: t.comp.calendar.cell.hover,
     calendarCellSelected: t.comp.calendar.cell.selected,
@@ -508,6 +509,7 @@ function buildTheme(t: Tokens) {
     datePickerFieldStrokeDefault: t.comp.datePicker.field.stroke.default,
     datePickerFieldStrokeFocus: t.comp.datePicker.field.stroke.focus,
     datePickerText: t.comp.datePicker.text,
+    datePickerTextPlaceholder: t.comp.datePicker.placeholder,
 
     // comp.sidebar colors
     sidebarBg: t.comp.sidebar.bg,

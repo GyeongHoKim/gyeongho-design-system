@@ -56,6 +56,9 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
     <ScrollView
       ref={scrollRef}
       testID={testID}
+      // A keyboard tab stop (react-native-web maps it to `tabIndex="0"`), so keyboard
+      // users can scroll the log (WCAG 2.1.1, GHD-106).
+      focusable
       scrollEventThrottle={16}
       onScroll={handleScroll}
       onContentSizeChange={handleContentSizeChange}

@@ -1,6 +1,13 @@
 import { ellipse, rectangle } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { type ComponentProps, type ComponentType, useCallback, useMemo, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentType,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { type GestureResponderEvent, PanResponder } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -71,6 +78,7 @@ export function Slider({
   const theme = useTheme<Theme>();
   const [internalValue, setInternalValue] = useState(defaultValue ?? min);
   const [focused, setFocused] = useState(false);
+  const labelId = `${useId()}-label`;
   const rawValue = value !== undefined ? value : internalValue;
   // Clamped once here so the rendered thumb/fill position and the announced
   // aria-valuenow/accessibilityValue.now never disagree — a consumer-supplied
@@ -252,6 +260,7 @@ export function Slider({
         variant="label"
         color={disabled ? 'sliderTextDisabled' : 'sliderTextLabel'}
         paddingBottom="xs"
+        nativeID={labelId}
       >
         {label}
       </Text>
@@ -283,6 +292,10 @@ export function Slider({
         tabIndex={disabled ? -1 : 0}
         accessibilityRole="adjustable"
         accessibilityLabel={label}
+        // Associate the visible label with the slider, as the React Slider's
+        // <label for> does — so a disabled slider's label is part of the
+        // inactive control too (GHD-106).
+        aria-labelledby={labelId}
         accessibilityValue={{ min, max, now: currentValue }}
         // Neither `accessibilityValue` nor `accessibilityState` (the nested
         // objects) has a React Native Web equivalent mapping — confirmed

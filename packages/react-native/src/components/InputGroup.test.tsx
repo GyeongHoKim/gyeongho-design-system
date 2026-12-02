@@ -36,6 +36,8 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(screen.getByTestId('field')).toHaveAttribute('readonly');
+    // readonly alone does not announce "disabled" (GHD-106).
+    expect(screen.getByTestId('field')).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('renders the invalid state without error', () => {

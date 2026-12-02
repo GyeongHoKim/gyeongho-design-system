@@ -69,6 +69,9 @@ function SelectBox({
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: indeterminate ? 'mixed' : checked }}
+      // react-native-web drops `accessibilityState`; a checkbox must expose its
+      // state, so set `aria-checked` for the web target (GHD-106).
+      aria-checked={indeterminate ? 'mixed' : checked}
       accessibilityLabel={label}
       style={{ paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md }}
     >
@@ -167,13 +170,17 @@ export function Table({
           borderColor: theme.colors.tableRowBorder,
         }}
       >
+        {/* A row may only own cells, so the checkbox sits in a header cell, as the
+            React Table's <th> does (GHD-106). */}
         {selectable && (
-          <SelectBox
-            checked={allSelected}
-            indeterminate={!allSelected && someSelected}
-            label="Select all rows"
-            onPress={() => onSelectionChange?.(allSelected ? [] : rows.map((r) => r.id))}
-          />
+          <Box role="columnheader">
+            <SelectBox
+              checked={allSelected}
+              indeterminate={!allSelected && someSelected}
+              label="Select all rows"
+              onPress={() => onSelectionChange?.(allSelected ? [] : rows.map((r) => r.id))}
+            />
+          </Box>
         )}
         {columns.map((col) => {
           const active = sort?.key === col.key;
@@ -224,11 +231,13 @@ export function Table({
             }}
           >
             {selectable && (
-              <SelectBox
-                checked={isSelected}
-                label={`Select row ${row.id}`}
-                onPress={() => toggleRow(row.id)}
-              />
+              <Box role="cell">
+                <SelectBox
+                  checked={isSelected}
+                  label={`Select row ${row.id}`}
+                  onPress={() => toggleRow(row.id)}
+                />
+              </Box>
             )}
             {columns.map((col) => (
               <Box

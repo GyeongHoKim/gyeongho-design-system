@@ -150,7 +150,10 @@ export function Calendar({
               accessibilityRole="button"
               accessibilityLabel={date.toDateString()}
               accessibilityState={{ selected, disabled }}
-              aria-selected={selected}
+              // `accessibilityState.selected` has no React Native Web mapping, and
+              // `aria-selected` is not allowed on a button — set `aria-pressed` so the
+              // web target announces the selected day, as the React Calendar does.
+              aria-pressed={selected}
               style={{
                 width: theme.spacing.xl,
                 height: theme.spacing.xl,
@@ -169,9 +172,11 @@ export function Calendar({
                 style={{
                   color: selected
                     ? theme.colors.calendarCellSelectedText
-                    : disabled || !inMonth
-                      ? theme.colors.calendarTextMuted
-                      : theme.colors.calendarTextDefault,
+                    : disabled
+                      ? theme.colors.calendarTextDisabled
+                      : inMonth
+                        ? theme.colors.calendarTextDefault
+                        : theme.colors.calendarTextMuted,
                 }}
               >
                 {date.getDate()}

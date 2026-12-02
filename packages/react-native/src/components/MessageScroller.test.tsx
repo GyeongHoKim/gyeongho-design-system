@@ -30,6 +30,7 @@ vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   interface ScrollViewDoubleProps {
     testID?: string;
+    focusable?: boolean;
     children?: ReactNode;
     onContentSizeChange?: (width: number, height: number) => void;
     onScroll?: (event: ScrollEventDouble) => void;
@@ -37,11 +38,15 @@ vi.mock('react-native', async (importOriginal) => {
   const ScrollView = forwardRef<
     { scrollToEnd: typeof scrollView.scrollToEnd },
     ScrollViewDoubleProps
-  >(function ScrollViewDouble({ testID, children, onContentSizeChange, onScroll }, ref) {
+  >(function ScrollViewDouble({ testID, focusable, children, onContentSizeChange, onScroll }, ref) {
     scrollView.onContentSizeChange = onContentSizeChange;
     scrollView.onScroll = onScroll;
     useImperativeHandle(ref, () => ({ scrollToEnd: scrollView.scrollToEnd }));
-    return <actual.View testID={testID}>{children}</actual.View>;
+    return (
+      <actual.View testID={testID} focusable={focusable}>
+        {children}
+      </actual.View>
+    );
   });
   return { ...actual, ScrollView };
 });
@@ -83,6 +88,15 @@ describe('MessageScroller', () => {
     expect(screen.getByTestId('log')).toBeInTheDocument();
     expect(screen.getByText('First message')).toBeInTheDocument();
     expect(screen.getByText('Second message')).toBeInTheDocument();
+  });
+
+  it('is a keyboard tab stop so keyboard users can scroll it (GHD-106)', () => {
+    renderWithTheme(
+      <MessageScroller testID="log">
+        <Text>First message</Text>
+      </MessageScroller>,
+    );
+    expect(screen.getByTestId('log')).toHaveAttribute('tabindex', '0');
   });
 
   it('renders with stickToBottom disabled without error', () => {

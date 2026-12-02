@@ -62,6 +62,26 @@ describe('Resizable', () => {
     expect(screen.getByTestId('handle')).toHaveAttribute('data-accessible', 'true');
   });
 
+  it('names the handle for screen readers, with an override (GHD-106)', () => {
+    renderWithTheme(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel defaultSize={50}>
+          <Text>A</Text>
+        </ResizablePanel>
+        <ResizableHandle testID="default" />
+        <ResizablePanel defaultSize={25}>
+          <Text>B</Text>
+        </ResizablePanel>
+        <ResizableHandle testID="custom" accessibilityLabel="Resize sidebar" />
+        <ResizablePanel defaultSize={25}>
+          <Text>C</Text>
+        </ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(screen.getByTestId('default')).toHaveAttribute('aria-label', 'Resize panels');
+    expect(screen.getByTestId('custom')).toHaveAttribute('aria-label', 'Resize sidebar');
+  });
+
   it('renders a grip when withHandle is set', () => {
     renderWithTheme(
       <ResizablePanelGroup direction="vertical" testID="group">

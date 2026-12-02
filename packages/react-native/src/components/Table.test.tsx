@@ -40,4 +40,19 @@ describe('Table', () => {
     fireEvent.click(screen.getByLabelText('Select row 1'));
     expect(onSelectionChange).toHaveBeenCalledWith(['1']);
   });
+
+  it('exposes each selection checkbox state inside a cell (GHD-106)', () => {
+    renderWithTheme(
+      <Table columns={COLUMNS} rows={ROWS} selectedIds={['1']} onSelectionChange={() => {}} />,
+    );
+    const all = screen.getByLabelText('Select all rows');
+    const row1 = screen.getByLabelText('Select row 1');
+    const row2 = screen.getByLabelText('Select row 2');
+    expect(all).toHaveAttribute('aria-checked', 'mixed');
+    expect(row1).toHaveAttribute('aria-checked', 'true');
+    expect(row2).toHaveAttribute('aria-checked', 'false');
+    // A row may only own cells: the checkbox's parent is a header/body cell.
+    expect(all.parentElement).toHaveAttribute('role', 'columnheader');
+    expect(row1.parentElement).toHaveAttribute('role', 'cell');
+  });
 });
