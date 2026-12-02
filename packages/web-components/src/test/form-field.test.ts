@@ -9,14 +9,53 @@ describe('gh-form-field', () => {
     expect(customElements.get('gh-form-field')).toBe(GhFormField);
   });
 
-  it('renders a label associated via `for`', async () => {
+  // An id reference (`<label for>`, `aria-describedby`) cannot cross from the
+  // light-DOM control into this element's shadow root, so the name and the
+  // description are set on the control as text (GHD-106).
+  it('names the slotted control with the visible label', async () => {
     const el = new GhFormField();
     el.for = 'email';
     el.label = 'Email';
+    el.innerHTML = '<input />';
     await mount(el);
     const label = el.shadowRoot?.querySelector('label');
     expect(label?.textContent).toBe('Email');
-    expect(label?.getAttribute('for')).toBe('email');
+    expect(label?.getAttribute('aria-hidden')).toBe('true');
+    expect(label?.hasAttribute('for')).toBe(false);
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Email');
+  });
+
+  it('follows label changes and removals', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input />';
+    await mount(el);
+    el.label = 'Work email';
+    await el.updateComplete;
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Work email');
+    el.label = '';
+    await el.updateComplete;
+    expect(el.querySelector('input')?.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('never replaces an aria-label the consumer set', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input aria-label="Your email address" />';
+    await mount(el);
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Your email address');
+    el.label = '';
+    await el.updateComplete;
+    expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Your email address');
+  });
+
+  it('focuses the slotted control when the label is clicked, as <label for> would', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input />';
+    await mount(el);
+    el.shadowRoot?.querySelector('label')?.click();
+    expect(document.activeElement).toBe(el.querySelector('input'));
   });
 
   it('renders no label when unset', async () => {
@@ -87,7 +126,7 @@ describe('gh-form-field', () => {
     expect(el.querySelector('input')?.id).toBe('already-set');
   });
 
-  it('wires aria-describedby/aria-invalid onto the slotted control', async () => {
+  it('wires aria-description/aria-invalid onto the slotted control', async () => {
     const el = new GhFormField();
     el.for = 'email';
     el.helperText = "We'll never share it";
@@ -95,8 +134,10 @@ describe('gh-form-field', () => {
     el.innerHTML = '<input />';
     await mount(el);
     const input = el.querySelector('input');
-    expect(input?.getAttribute('aria-describedby')).toBe('email-helper email-error');
+    expect(input?.getAttribute('aria-description')).toBe("We'll never share it Required");
     expect(input?.getAttribute('aria-invalid')).toBe('true');
+    // No id references into the shadow root, which would resolve to nothing.
+    expect(input?.hasAttribute('aria-describedby')).toBe(false);
   });
 
   it('clears aria-describedby/aria-invalid when helperText/error are unset', async () => {
@@ -111,7 +152,7 @@ describe('gh-form-field', () => {
     await el.updateComplete;
     const input = el.querySelector('input');
     expect(input?.getAttribute('aria-invalid')).toBeNull();
-    expect(input?.getAttribute('aria-describedby')).toBeNull();
+    expect(input?.getAttribute('aria-description')).toBeNull();
   });
 
   it('re-wires onto a dynamically swapped slotted control', async () => {
@@ -129,15 +170,14 @@ describe('gh-form-field', () => {
     expect(el.querySelector('#second')?.getAttribute('aria-invalid')).toBe('true');
   });
 
-  it('associates the label with the slotted control even when `for` is unset', async () => {
+  it('names the slotted control and gives it an id even when `for` is unset', async () => {
     const el = new GhFormField();
     el.label = 'Email';
     el.innerHTML = '<input />';
     await mount(el);
     const input = el.querySelector('input');
-    const label = el.shadowRoot?.querySelector('label');
     expect(input?.id).not.toBe('');
-    expect(label?.getAttribute('for')).toBe(input?.id);
+    expect(input?.getAttribute('aria-label')).toBe('Email');
   });
 
   it('refreshes the assigned control id when `for` changes after mount', async () => {
@@ -152,18 +192,30 @@ describe('gh-form-field', () => {
     expect(el.querySelector('input')?.id).toBe('second-id');
   });
 
-  it('merges its own describedby ids into an existing aria-describedby instead of replacing it', async () => {
+  it('leaves a consumer aria-describedby untouched and describes alongside it', async () => {
     const el = new GhFormField();
     el.for = 'email';
     el.error = 'Required';
     el.innerHTML = '<input aria-describedby="external-hint" />';
     await mount(el);
     const input = el.querySelector('input');
-    expect(input?.getAttribute('aria-describedby')).toBe('external-hint email-error');
+    expect(input?.getAttribute('aria-describedby')).toBe('external-hint');
+    expect(input?.getAttribute('aria-description')).toBe('Required');
 
     el.error = '';
     await el.updateComplete;
     expect(el.querySelector('input')?.getAttribute('aria-describedby')).toBe('external-hint');
+    expect(el.querySelector('input')?.hasAttribute('aria-description')).toBe(false);
+  });
+
+  it('never replaces an aria-description the consumer set', async () => {
+    const el = new GhFormField();
+    el.error = 'Required';
+    el.innerHTML = '<input aria-description="Use your work address" />';
+    await mount(el);
+    expect(el.querySelector('input')?.getAttribute('aria-description')).toBe(
+      'Use your work address',
+    );
   });
 
   it('preserves an externally set aria-invalid when it never asserts an error itself', async () => {

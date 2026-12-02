@@ -63,6 +63,12 @@ export class GhDatePicker extends SketchyBase {
         cursor: pointer;
       }
 
+      /* Token placeholder colour, as the React and RN DatePickers use (GHD-106). */
+      input::placeholder {
+        color: var(--comp-datePicker-placeholder);
+        opacity: 1;
+      }
+
       .trigger {
         display: inline-flex;
         align-items: center;
@@ -224,18 +230,20 @@ export class GhDatePicker extends SketchyBase {
           type="text"
           readonly
           aria-label=${this.label || nothing}
-          aria-haspopup="dialog"
-          aria-expanded=${this.open ? 'true' : 'false'}
-          aria-controls=${popoverId}
           placeholder=${this.placeholder}
           .value=${this.value}
           ?disabled=${this.disabled}
           @click=${() => this.toggle()}
         />
+        <!-- The disclosure state lives on the button: aria-expanded is not allowed on a
+             textbox (GHD-106), and the React/RN DatePickers put it on their trigger too. -->
         <button
           class="trigger"
           type="button"
           aria-label="Open calendar"
+          aria-haspopup="dialog"
+          aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${popoverId}
           ?disabled=${this.disabled}
           @click=${() => this.toggle()}
         >

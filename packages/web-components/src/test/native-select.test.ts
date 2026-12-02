@@ -34,12 +34,27 @@ describe('gh-native-select', () => {
     expect(chevron?.getAttribute('name')).toBe('chevron-down');
   });
 
-  it('renders a label and associates it with the slotted select', async () => {
+  it('renders a label and names the slotted select with it (GHD-106)', async () => {
     const el = await mountSelect({ label: 'Country' });
     const label = el.shadowRoot?.querySelector('.label');
     expect(label?.textContent).toContain('Country');
     const select = el.querySelector('select');
-    expect(select?.getAttribute('aria-labelledby')).toBe(label?.id);
+    // An id reference cannot cross from the light DOM into the shadow root, so the
+    // name is set directly and the visible label is hidden from the a11y tree.
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+    expect(select?.hasAttribute('aria-labelledby')).toBe(false);
+    expect(label?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('follows label changes and removals', async () => {
+    const el = await mountSelect({ label: 'Country' });
+    const select = el.querySelector('select');
+    el.label = 'Region';
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Region');
+    el.label = undefined;
+    await el.updateComplete;
+    expect(select?.hasAttribute('aria-label')).toBe(false);
   });
 
   it('reflects disabled/invalid and propagates them to the slotted select', async () => {

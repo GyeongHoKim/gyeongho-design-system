@@ -6,8 +6,6 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
 
-let nativeSelectIdCounter = 0;
-
 /**
  * `<gh-native-select>` — a hand-drawn wrapper around a real native `<select>`.
  *
@@ -124,8 +122,6 @@ export class GhNativeSelect extends SketchyBase {
 
   @query('.control') private controlEl!: HTMLDivElement;
 
-  private readonly labelId = `gh-native-select-${++nativeSelectIdCounter}-label`;
-
   /** The drawn box is the control row only — not the label above it. */
   protected override get frame(): HTMLElement {
     return this.controlEl ?? this;
@@ -164,10 +160,13 @@ export class GhNativeSelect extends SketchyBase {
     } else {
       select.removeAttribute('aria-invalid');
     }
+    // An id reference cannot cross from the light-DOM <select> into this shadow root
+    // (aria-labelledby resolved to nothing), so name the select with the label text
+    // directly (GHD-106).
     if (this.label !== undefined) {
-      select.setAttribute('aria-labelledby', this.labelId);
+      select.setAttribute('aria-label', this.label);
     } else {
-      select.removeAttribute('aria-labelledby');
+      select.removeAttribute('aria-label');
     }
     // Re-measure in case enabling/disabling changed the control's metrics.
     this.measure();
@@ -191,7 +190,7 @@ export class GhNativeSelect extends SketchyBase {
   protected override render(): unknown {
     return html`${
       this.label !== undefined
-        ? html`<span class="label" id=${this.labelId}>${this.label}</span>`
+        ? html`<span class="label" aria-hidden="true">${this.label}</span>`
         : nothing
     }
       <div class="control" part="control">

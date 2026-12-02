@@ -46,10 +46,7 @@ describe('gh-tabs', () => {
     const el = await mountTabs();
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
-    const secondBtn = (
-      el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab
-    ).shadowRoot?.querySelector('button');
-    secondBtn?.click();
+    (el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab).click();
     expect(handler).toHaveBeenCalledTimes(1);
     expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('b');
   });
@@ -61,5 +58,54 @@ describe('gh-tabs', () => {
     await el.updateComplete;
     const tabs = el.shadowRoot?.querySelectorAll('gh-tab');
     expect((tabs?.[1] as GhTab).selected).toBe(true);
+  });
+
+  it('puts the tab semantics on the gh-tab host, in the same tree as its panel (GHD-106)', async () => {
+    const el = await mountTabs();
+    const root = el.shadowRoot as ShadowRoot;
+    const tabs = [...root.querySelectorAll('gh-tab')] as GhTab[];
+    for (const [i, tab] of tabs.entries()) {
+      expect(tab.getAttribute('role')).toBe('tab');
+      expect(tab.getAttribute('aria-selected')).toBe(i === 0 ? 'true' : 'false');
+      expect(tab.tabIndex).toBe(i === 0 ? 0 : -1);
+      // Both id references resolve inside gh-tabs' shadow root.
+      const panel = root.getElementById(tab.getAttribute('aria-controls') ?? '');
+      expect(panel?.getAttribute('role')).toBe('tabpanel');
+      expect(root.getElementById(panel?.getAttribute('aria-labelledby') ?? '')).toBe(tab);
+      // No second, nested tab inside the host's own shadow root.
+      expect(tab.shadowRoot?.querySelector('[role="tab"], button')).toBeNull();
+    }
+  });
+
+  it('activates a focused tab with Enter and Space', async () => {
+    const el = await mountTabs();
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    tabs[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    expect(handler.mock.calls.map((c) => (c[0] as CustomEvent<string>).detail)).toEqual(['b', 'c']);
+  });
+
+  it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
+    const el = await mount(new GhTabs());
+    el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;
+    await el.updateComplete;
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    await Promise.all(tabs.map((t) => t.updateComplete));
+    const disabled = tabs[1] as GhTab;
+    expect(disabled.getAttribute('aria-disabled')).toBe('true');
+    expect(disabled.tabIndex).toBe(-1);
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    disabled.click();
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('focusTab() focuses the host', async () => {
+    const el = await mountTabs();
+    const tab = el.shadowRoot?.querySelectorAll('gh-tab')[0] as GhTab;
+    tab.focusTab();
+    expect(el.shadowRoot?.activeElement).toBe(tab);
   });
 });

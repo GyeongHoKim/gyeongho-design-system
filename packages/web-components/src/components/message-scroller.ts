@@ -112,7 +112,8 @@ export class GhMessageScroller extends LitElement {
   }
 
   protected override render(): unknown {
-    return html`<div class="viewport" part="viewport">
+    // tabindex: a scrollable region must be keyboard-focusable (WCAG 2.1.1, GHD-106).
+    return html`<div class="viewport" part="viewport" tabindex="0">
       <slot></slot>
     </div>`;
   }

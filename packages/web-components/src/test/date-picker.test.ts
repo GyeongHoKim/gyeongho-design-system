@@ -16,7 +16,22 @@ describe('gh-date-picker', () => {
     const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
     expect(input.readOnly).toBe(true);
     expect(input.value).toBe('2024-05-01');
-    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts the disclosure state on the trigger button, not the readonly textbox (GHD-106)', async () => {
+    const el = await mount(new GhDatePicker());
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    const trigger = el.shadowRoot?.querySelector('button.trigger') as HTMLButtonElement;
+    const popoverId = el.shadowRoot?.querySelector('.popover')?.id;
+    // `aria-expanded` is not an allowed attribute on a textbox.
+    expect(input.hasAttribute('aria-expanded')).toBe(false);
+    expect(input.hasAttribute('aria-haspopup')).toBe(false);
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger.getAttribute('aria-controls')).toBe(popoverId);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    await el.updateComplete;
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('opens a popover calendar on click', async () => {

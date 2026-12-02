@@ -99,11 +99,18 @@ export class GhSelectListbox extends SketchyBase {
   @property({ type: String }) hostId = '';
   @property({ type: String }) listboxLabel = '';
 
-  private readonly internals: ElementInternals = this.attachInternals();
-
+  // The listbox role and name are host *attributes*, not `ElementInternals`
+  // defaults: the options' composed parent must expose `role="listbox"` to every
+  // consumer of the DOM, and axe-core (which gates the Storybook tests) does not
+  // read ElementInternals ARIA (GHD-106). This element is internal to
+  // `gh-select`, so no author markup competes with these attributes.
   protected override updated(): void {
-    this.internals.role = 'listbox';
-    this.internals.ariaLabel = this.listboxLabel || null;
+    this.setAttribute('role', 'listbox');
+    if (this.listboxLabel) {
+      this.setAttribute('aria-label', this.listboxLabel);
+    } else {
+      this.removeAttribute('aria-label');
+    }
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
