@@ -6,7 +6,14 @@
       "text": {
         "$type": "color",
         "default": { "$value": "{sys.color.text.primary}" },
-        "muted": { "$value": "{sys.color.text.disabled}" }
+        "muted": {
+          "$description": "Weekday headers and other-month days: active text, so it must meet 4.5:1 on the surface (GHD-106).",
+          "$value": "{sys.color.text.secondary}"
+        },
+        "disabled": {
+          "$description": "Out-of-range (disabled) days. Inactive UI is exempt from contrast minimums (WCAG 1.4.3).",
+          "$value": "{sys.color.text.disabled}"
+        }
       },
       "stroke": { "$type": "color", "$value": "{sys.color.border.default}" },
       "cell": {
