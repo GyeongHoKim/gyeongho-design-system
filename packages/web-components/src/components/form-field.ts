@@ -1,5 +1,5 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 
 let formFieldIdCounter = 0;
@@ -76,8 +76,6 @@ export class GhFormField extends LitElement {
   /** Error message. Rendered with `role="alert"` when set. */
   @property({ type: String }) error = '';
 
-  @query('slot') private slotEl!: HTMLSlotElement;
-
   private readonly internalId = `gh-form-field-${++formFieldIdCounter}`;
 
   /** The id `syncSlottedControl` itself last assigned, so a later sync can tell
@@ -110,13 +108,16 @@ export class GhFormField extends LitElement {
   };
 
   protected override firstUpdated(): void {
-    this.slotEl.addEventListener('slotchange', this.handleSlotChange);
     this.syncSlottedControl();
   }
 
-  override disconnectedCallback(): void {
-    this.slotEl?.removeEventListener('slotchange', this.handleSlotChange);
-    super.disconnectedCallback();
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A field moved or re-attached after its first render may have had its
+    // control replaced while detached, so catch up now.
+    if (this.hasUpdated) {
+      this.syncSlottedControl();
+    }
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -176,7 +177,7 @@ export class GhFormField extends LitElement {
           ? html`<label aria-hidden="true" @click=${this.handleLabelClick}>${this.label}</label>`
           : nothing
       }
-      <slot></slot>
+      <slot @slotchange=${this.handleSlotChange}></slot>
       ${
         hasHelperText
           ? html`<span id=${this.helperId} class="helper">${this.helperText}</span>`

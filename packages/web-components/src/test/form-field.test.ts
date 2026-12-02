@@ -264,6 +264,25 @@ describe('gh-form-field', () => {
     expect(input.hasAttribute('aria-label')).toBe(false);
   });
 
+  it('resyncs when its control was replaced while it was detached', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.helperText = 'Work address';
+    el.innerHTML = '<input />';
+    await mount(el);
+    const parent = el.parentElement as HTMLElement;
+    const oldInput = el.querySelector('input') as HTMLInputElement;
+    el.remove();
+    el.replaceChildren(document.createElement('input'));
+    parent.appendChild(el);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const newInput = el.querySelector('input') as HTMLInputElement;
+    expect(newInput.getAttribute('aria-label')).toBe('Email');
+    expect(newInput.getAttribute('aria-description')).toBe('Work address');
+    expect(oldInput.hasAttribute('aria-label')).toBe(false);
+    expect(oldInput.hasAttribute('aria-description')).toBe(false);
+  });
+
   it('never replaces an aria-description the consumer set', async () => {
     const el = new GhFormField();
     el.error = 'Required';
