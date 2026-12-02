@@ -61,6 +61,14 @@ export class GhSwitch extends SketchyBase {
         --ghds-sketch-fill-color: var(--comp-switch-bg-off-disabled);
       }
 
+      /* sketch-core's solid() returns a closed ring per contour; fill it so
+         the thumb sits on the track colour rather than the page, as React's
+         fillRendering="fill" does. */
+      .sketch-fill {
+        fill: var(--ghds-sketch-fill-color, transparent);
+        stroke: none;
+      }
+
       .track {
         position: relative;
         box-sizing: border-box;
@@ -88,6 +96,11 @@ export class GhSwitch extends SketchyBase {
         stroke: var(--comp-switch-thumb-color-default);
         stroke-width: var(--sys-border-width-default);
         stroke-linecap: round;
+      }
+
+      :host([checked]) .thumb path {
+        fill: var(--comp-switch-thumb-color-checked);
+        stroke: var(--comp-switch-thumb-color-checked);
       }
 
       :host([disabled]) .thumb path {

@@ -21,14 +21,16 @@ to a form submitted later, a Switch's effect is expected to apply right away.
 A sketchy track drawn behind a real `<input type="checkbox" role="switch">` (React/Web Components)
 or a `Pressable` with `accessibilityRole="switch"` (React Native). A second, smaller filled thumb
 (an ellipse computed directly from `@ghds/sketch-core`) renders inside the track, positioned left
-when off and right when checked.
+when off and right when checked. The thumb colour follows the state: `comp.switch.thumb.color.default`
+contrasts with the off track and `comp.switch.thumb.color.checked` on the filled on track, so the thumb keeps
+3:1 contrast against the track in both themes.
 
 ## Variants & States
 
 <StateList
   states={[
     { name: 'Off', present: true },
-    { name: 'On', present: true, note: 'Track fills solid; the thumb moves to the right.' },
+    { name: 'On', present: true, note: 'Track fills solid; the thumb turns light and moves to the right.' },
     { name: 'Disabled', present: true },
     { name: 'Loading', present: false },
   ]}

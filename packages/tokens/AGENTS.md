@@ -145,6 +145,25 @@ comp.input.border.focus
   `comp.card.fastener.tape.opacity` and requires at least 1.5:1 against every neutral background
   surface (`bg.canvas`, `bg.surface`, `bg.muted`, `bg.subtle`) and every paper background, so the decorative tape stays visible on light and dark pages.
 
+## Component control contrast
+
+Some pairings exist only inside a component: a foreground drawn on a `comp` fill. The validator
+checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of the `sys` matrix:
+
+- Switch thumb on its track (3:1, WCAG 1.4.11): `comp.switch.thumb.color.default` on
+  `bg.off.default`, and `comp.switch.thumb.color.checked` on `bg.on.default` and `bg.on.hover`.
+  Components pick the thumb token from the checked state.
+- Checkbox mark on its checked fill (3:1): `comp.checkbox.mark` on `bg.checked.{default,hover}`.
+  An indeterminate box uses the checked palette, so the same pairing covers the minus mark.
+- Button label on its filled background (4.5:1): `comp.button.text.{primary,danger}` on
+  `comp.button.bg.{primary,danger}.{default,hover,active}`.
+
+Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**
+validated: a disabled control uses its own `text.disabled` / `*.disabled` tokens, so never pair
+an enabled foreground such as `comp.button.text.primary` with a `*.disabled` background.
+
+When you add a component token that draws on another component token, add the pairing here.
+
 ## Status accents and `tip`
 
 - `tip` is its own semantic role with its own hue (`ref.palette.purple`), never a recoloured

@@ -12,7 +12,14 @@
         "inset": { "$type": "dimension", "$value": "{sys.spacing.xs}" },
         "color": {
           "$type": "color",
-          "default": { "$value": "{sys.color.bg.surface}" },
+          "default": {
+            "$value": "{sys.color.icon.muted}",
+            "$description": "Thumb on the off track. Keeps 3:1 against bg.off.default (WCAG 1.4.11)."
+          },
+          "checked": {
+            "$value": "{sys.color.icon.onPrimary}",
+            "$description": "Thumb on the on track. Keeps 3:1 against bg.on.default and bg.on.hover."
+          },
           "disabled": { "$value": "{sys.color.bg.muted}" }
         }
       },

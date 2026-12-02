@@ -21,14 +21,16 @@ import { withBase } from '../../../lib/withBase';
 실제 `<input type="checkbox" role="switch">`(React/Web Components) 또는
 `accessibilityRole="switch"`를 가진 `Pressable`(React Native) 뒤에 스케치 스타일의 트랙이 그려져요.
 두 번째로 작은 채워진 썸(`@ghds/sketch-core`에서 직접 계산된 타원)이 트랙 안에 렌더링되는데,
-꺼졌을 때는 왼쪽, 켜졌을 때는 오른쪽에 위치해요.
+꺼졌을 때는 왼쪽, 켜졌을 때는 오른쪽에 위치해요. 썸 색은 상태를 따라가요. 꺼짐 트랙 위에서는
+트랙과 대비되는 `comp.switch.thumb.color.default`, 채워진 켜짐 트랙 위에서는 `comp.switch.thumb.color.checked`를 써서
+두 테마 모두에서 트랙과 3:1 대비를 지켜요.
 
 ## 변형 및 상태
 
 <StateList
   states={[
     { name: '꺼짐', present: true },
-    { name: '켜짐', present: true, note: '트랙이 채워지고, 썸이 오른쪽으로 이동해요.' },
+    { name: '켜짐', present: true, note: '트랙이 채워지고, 썸이 밝아지며 오른쪽으로 이동해요.' },
     { name: '비활성화', present: true },
     { name: '로딩', present: false },
   ]}

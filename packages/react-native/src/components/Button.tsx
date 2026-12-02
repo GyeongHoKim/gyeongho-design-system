@@ -28,7 +28,7 @@ export interface ButtonProps {
 const CONTAINER_STYLE: ViewStyle = { alignSelf: 'flex-start' };
 
 /**
- * Hand-drawn button. The sketchy outline + hachure fill come from
+ * Hand-drawn button. The sketchy outline + solid fill come from
  * `@ghds/sketch-core` (rendered with `react-native-svg`); every color, padding,
  * radius and sketch parameter is sourced from `@ghds/tokens` via the Restyle
  * theme. Press feedback swaps to the `hover`/`active` background tokens without
@@ -49,9 +49,9 @@ export function Button({
     inset: theme.borderWidths.default,
     roughness: theme.buttonSketch.roughness,
     bowing: theme.buttonSketch.bowing,
-    fillStyle: 'hachure',
-    hachureGap: theme.sketch.hachureGap,
-    hachureAngle: theme.sketch.hachureAngle,
+    // Solid, like the React Button and the primary gh-button, so the label
+    // keeps 4.5:1 against its background (GHD-99).
+    fillStyle: 'solid',
   });
 
   let backgroundHex: string;
@@ -86,7 +86,7 @@ export function Button({
         size={size}
         strokeColor={backgroundHex}
         fillColor={backgroundHex}
-        fillRendering="stroke"
+        fillRendering="fill"
         strokeWidth={theme.borderWidths.default}
       />
       <Box

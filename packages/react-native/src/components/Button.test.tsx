@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { darkTheme, lightTheme, renderWithTheme } from '../test-utils.js';
+import type { Theme } from '../theme/theme.js';
 import { Button } from './Button.js';
 
 describe('Button', () => {
@@ -35,22 +36,50 @@ describe('Button', () => {
     expect(screen.getByTestId('danger-btn')).toBeInTheDocument();
   });
 
-  // Hachure is open line segments: painting them as filled regions instead of
-  // strokes would draw blobs, not the hand-drawn shading (GHD-96).
-  it('strokes its hachure fill lines instead of filling them', () => {
-    const { container } = renderWithTheme(<Button label="Save" testID="btn" />);
+  /** Lay out the button (react-native-web never fires onLayout under jsdom). */
+  function layout(testID: string) {
     act(() => {
-      const node = screen.getByTestId('btn') as HTMLElement & {
+      const node = screen.getByTestId(testID) as HTMLElement & {
         __reactLayoutHandler?: (e: unknown) => void;
       };
       node.__reactLayoutHandler?.({
         nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 40 } },
       });
     });
-    const paths = Array.from(container.querySelectorAll('svg path'));
-    expect(paths.length).toBeGreaterThan(0);
-    for (const path of paths) {
-      expect(path.getAttribute('fill')).toBe('none');
-    }
+  }
+
+  /** Paths painted as filled regions (the background), and their colours. */
+  function filledRegions(container: HTMLElement): (string | null)[] {
+    return Array.from(container.querySelectorAll('svg path'))
+      .map((p) => p.getAttribute('fill'))
+      .filter((fill) => fill !== 'none');
+  }
+
+  // GHD-99: the RN Button drew a sparse hachure fill, so its white label sat
+  // mostly on the page background. It now paints a solid fill region like the
+  // React Button and the primary gh-button, so the label keeps 4.5:1.
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('paints a solid primary background behind the label (%s)', (_name, theme: Theme) => {
+    const { container } = renderWithTheme(<Button label="Save" testID="btn" />, theme);
+    layout('btn');
+    const fills = filledRegions(container);
+    expect(fills.length).toBeGreaterThan(0);
+    expect(new Set(fills)).toEqual(new Set([theme.colors.buttonBgPrimary]));
+  });
+
+  it('paints a solid danger background behind the label', () => {
+    const { container } = renderWithTheme(<Button label="Delete" variant="danger" testID="btn" />);
+    layout('btn');
+    expect(new Set(filledRegions(container))).toEqual(new Set([lightTheme.colors.buttonBgDanger]));
+  });
+
+  it('paints the disabled background solid as well', () => {
+    const { container } = renderWithTheme(<Button label="Save" disabled testID="btn" />);
+    layout('btn');
+    expect(new Set(filledRegions(container))).toEqual(
+      new Set([lightTheme.colors.buttonBgPrimaryDisabled]),
+    );
   });
 });

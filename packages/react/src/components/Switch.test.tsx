@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Switch } from './Switch.js';
 
 describe('Switch', () => {
@@ -50,5 +51,41 @@ describe('Switch', () => {
   it('disables the field', () => {
     render(<Switch label="Notifications" disabled />);
     expect(screen.getByRole('switch', { name: 'Notifications' })).toBeDisabled();
+  });
+
+  // GHD-98: a white thumb on the light-grey off track measured ~1.1:1. The thumb
+  // colour follows the state, like the track, so each pairing keeps 3:1.
+  describe('thumb colour (GHD-98)', () => {
+    const thumbColors = (container: HTMLElement): Set<string | null> => {
+      const svgs = container.querySelectorAll('svg');
+      expect(svgs.length).toBe(2);
+      const thumb = svgs[1] as SVGSVGElement;
+      return new Set(
+        Array.from(thumb.querySelectorAll('path')).flatMap((p) =>
+          [p.getAttribute('fill'), p.getAttribute('stroke')].filter((v) => v !== 'none'),
+        ),
+      );
+    };
+
+    it('uses the default thumb token while off', () => {
+      const { container } = render(<Switch label="Notifications" />);
+      expect(thumbColors(container)).toEqual(new Set([cssVars.comp.switch.thumb.color.default]));
+    });
+
+    it('uses the checked thumb token while on', () => {
+      const { container } = render(<Switch label="Notifications" defaultChecked />);
+      expect(thumbColors(container)).toEqual(new Set([cssVars.comp.switch.thumb.color.checked]));
+    });
+
+    it('uses the disabled thumb token when disabled, on or off', () => {
+      const off = render(<Switch label="Off" disabled />);
+      expect(thumbColors(off.container)).toEqual(
+        new Set([cssVars.comp.switch.thumb.color.disabled]),
+      );
+      const on = render(<Switch label="On" disabled defaultChecked />);
+      expect(thumbColors(on.container)).toEqual(
+        new Set([cssVars.comp.switch.thumb.color.disabled]),
+      );
+    });
   });
 });

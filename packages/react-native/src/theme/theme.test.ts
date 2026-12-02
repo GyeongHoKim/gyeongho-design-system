@@ -98,6 +98,9 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.colors.switchThumbColorDefault).toBe(
       lightTokens.comp.switch.thumb.color.default,
     );
+    expect(lightTheme.colors.switchThumbColorChecked).toBe(
+      lightTokens.comp.switch.thumb.color.checked,
+    );
     expect(lightTheme.checkboxSketch.roughness).toBe(lightTokens.comp.checkbox.sketch.roughness);
     expect(lightTheme.radioSketch.bowing).toBe(lightTokens.comp.radio.sketch.bowing);
     expect(lightTheme.switchSketch.roughness).toBe(lightTokens.comp.switch.sketch.roughness);
