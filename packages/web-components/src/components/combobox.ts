@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
 import './select-listbox.js';
@@ -318,6 +319,26 @@ export class GhCombobox extends SketchyBase {
     this.disabled = disabled;
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
+   * the element that is the control, as gh-button forwards its host ARIA. This
+   * is how a wrapping `gh-form-field` names and describes this control
+   * (GHD-106). A visible `label` still takes precedence for the name.
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     const listboxId = `${this.comboId}-listbox`;
     return html`<div class="field">
@@ -329,7 +350,8 @@ export class GhCombobox extends SketchyBase {
           aria-autocomplete="list"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${listboxId}
-          aria-label=${this.label || nothing}
+          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
+          aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
           .value=${this.query}
           ?disabled=${this.disabled}

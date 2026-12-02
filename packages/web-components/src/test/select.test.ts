@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelect } from '../components/select.js';
 import type { GhSelectListbox } from '../components/select-listbox.js';
 import '../components/select-listbox.js';
+import '../components/form-field.js';
 import { cleanup, mount } from './fixture.js';
 
 const FRUIT_OPTIONS = [
@@ -226,5 +227,29 @@ describe('gh-select', () => {
     trigger(el).click();
     await el.updateComplete;
     expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host and hides its own visible label, so the combobox trigger must take them (GHD-106).
+  it('names the combobox trigger through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Role');
+    field.setAttribute('helper-text', 'Who can edit');
+    field.appendChild(new GhSelect());
+    await mount(field);
+    const el = field.querySelector('gh-select') as GhSelect;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('button[role="combobox"]');
+    expect(control?.getAttribute('aria-label')).toBe('Role');
+    expect(control?.getAttribute('aria-description')).toBe('Who can edit');
+    const listbox = el.shadowRoot?.querySelector('gh-select-listbox') as GhSelectListbox;
+    await listbox.updateComplete;
+    expect(listbox.getAttribute('aria-label')).toBe('Role');
+    field.setAttribute('label', 'Team role');
+    field.removeAttribute('helper-text');
+    await (field as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Team role');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
   });
 });

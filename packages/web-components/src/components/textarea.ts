@@ -2,10 +2,8 @@ import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { SketchyBase } from '../sketchy-base.js';
-
-/** Host ARIA attributes forwarded to the inner control (GHD-106). */
-const FORWARDED_ARIA = ['aria-label', 'aria-description'] as const;
 
 let textareaIdCounter = 0;
 
@@ -231,7 +229,7 @@ export class GhTextarea extends SketchyBase {
 
   override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     super.attributeChangedCallback(name, old, value);
-    if ((FORWARDED_ARIA as readonly string[]).includes(name) && old !== value) {
+    if (isForwardedAria(name) && old !== value) {
       this.requestUpdate();
     }
   }

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhDatePicker } from '../components/date-picker.js';
+import '../components/form-field.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-date-picker', () => {
@@ -67,5 +68,26 @@ describe('gh-date-picker', () => {
     document.body.append(form);
     await el.updateComplete;
     expect(el.form).toBe(form);
+  });
+
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host and hides its own visible label, so the inner input must take them (GHD-106).
+  it('names the inner input through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Role');
+    field.setAttribute('helper-text', 'Who can edit');
+    field.appendChild(new GhDatePicker());
+    await mount(field);
+    const el = field.querySelector('gh-date-picker') as GhDatePicker;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('input');
+    expect(control?.getAttribute('aria-label')).toBe('Role');
+    expect(control?.getAttribute('aria-description')).toBe('Who can edit');
+    field.setAttribute('label', 'Team role');
+    field.removeAttribute('helper-text');
+    await (field as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Team role');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
   });
 });
