@@ -101,6 +101,7 @@ export class GhTab extends SketchyBase {
     this.removeEventListener('keydown', this.handleKeydown);
     this.removeEventListener('keyup', this.handleKeyup);
     this.removeEventListener('blur', this.handleBlur);
+    this.spacePressed = false;
     super.disconnectedCallback();
   }
 
@@ -128,6 +129,7 @@ export class GhTab extends SketchyBase {
     // list. Without one the host is not focusable, like a disabled button.
     if (this.disabled) {
       this.removeAttribute('tabindex');
+      this.spacePressed = false;
     } else {
       this.tabIndex = this.tabbable ? 0 : -1;
     }
@@ -157,7 +159,11 @@ export class GhTab extends SketchyBase {
       this.handleClick();
     } else if (event.key === ' ') {
       event.preventDefault();
-      this.spacePressed = true;
+      // Only a fresh press arms the tab: a held Space repeating after focus
+      // arrives here from another tab is not a press on this one.
+      if (!event.repeat) {
+        this.spacePressed = true;
+      }
     }
   };
 

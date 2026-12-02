@@ -117,6 +117,26 @@ describe('gh-tabs', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('drops a pending Space press when the tab is disabled or a held Space only repeats', async () => {
+    const el = await mountTabs();
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    const tab = tabs[1] as GhTab;
+    // A held Space whose first press landed elsewhere only repeats here.
+    tab.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, repeat: true }));
+    tab.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+    // A press, then the tab is disabled and re-enabled before the release.
+    tab.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tab.disabled = true;
+    await tab.updateComplete;
+    tab.disabled = false;
+    await tab.updateComplete;
+    tab.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
     const el = await mount(new GhTabs());
     el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;
