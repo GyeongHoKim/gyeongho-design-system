@@ -102,6 +102,21 @@ describe('gh-tabs', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('activates on Space release only the tab that received the press', async () => {
+    const el = await mountTabs();
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    // Space goes down on the first tab, focus moves on, Space comes up on the second.
+    tabs[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tabs[0]?.dispatchEvent(new FocusEvent('blur'));
+    tabs[1]?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+    // The abandoned press on the first tab does not linger either.
+    tabs[0]?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
     const el = await mount(new GhTabs());
     el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;

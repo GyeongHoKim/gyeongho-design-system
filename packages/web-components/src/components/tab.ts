@@ -93,12 +93,14 @@ export class GhTab extends SketchyBase {
     this.addEventListener('click', this.handleClick);
     this.addEventListener('keydown', this.handleKeydown);
     this.addEventListener('keyup', this.handleKeyup);
+    this.addEventListener('blur', this.handleBlur);
   }
 
   override disconnectedCallback(): void {
     this.removeEventListener('click', this.handleClick);
     this.removeEventListener('keydown', this.handleKeydown);
     this.removeEventListener('keyup', this.handleKeyup);
+    this.removeEventListener('blur', this.handleBlur);
     super.disconnectedCallback();
   }
 
@@ -139,9 +141,15 @@ export class GhTab extends SketchyBase {
     }
   };
 
+  /** Whether Space went down on this tab and has not been released or abandoned. */
+  private spacePressed = false;
+
   /**
    * Activate as a native button does: Enter on keydown, Space once on keyup.
-   * Space's keydown is still cancelled so it does not scroll the page.
+   * Space's keydown is still cancelled so it does not scroll the page. A Space
+   * release activates only the tab that received the press, so pressing Space
+   * on one tab and releasing it after arrowing to another does not activate
+   * the second tab.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key === 'Enter') {
@@ -149,14 +157,22 @@ export class GhTab extends SketchyBase {
       this.handleClick();
     } else if (event.key === ' ') {
       event.preventDefault();
+      this.spacePressed = true;
     }
   };
 
   private readonly handleKeyup = (event: KeyboardEvent): void => {
     if (event.key === ' ') {
       event.preventDefault();
-      this.handleClick();
+      if (this.spacePressed) {
+        this.spacePressed = false;
+        this.handleClick();
+      }
     }
+  };
+
+  private readonly handleBlur = (): void => {
+    this.spacePressed = false;
   };
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
