@@ -346,8 +346,8 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'datePicker.placeholder', bg: 'datePicker.field.bg', min: 4.5 },
   // GHD-106: text drawn on a sketch fill. axe-core cannot see the fill (it
   // mis-orders the fill's negative-z SVG behind the page background), so the
-  // React Storybook axe check passes text drawn directly on a sketch fill and the
-  // pairing is guaranteed here instead. Enabled states only (disabled is exempt).
+  // React Storybook measures text on a sketch fill against the fill itself, and
+  // the default pairings are guaranteed here. Enabled states only (disabled is exempt).
   // A `sys.` path names a sys token directly; anything else is under `comp.`.
   { fg: 'badge.text.neutral', bg: 'badge.bg.neutral', min: 4.5 },
   { fg: 'badge.text.primary', bg: 'badge.bg.primary', min: 4.5 },

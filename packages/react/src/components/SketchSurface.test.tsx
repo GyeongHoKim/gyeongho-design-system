@@ -25,8 +25,9 @@ function Host({ fill, rendering }: { fill?: string; rendering?: FillRendering })
   );
 }
 
-// GHD-106: axe-core cannot see the sketch fill, so the Storybook axe check passes
-// text whose nearest painted ancestor is a host carrying this attribute.
+// GHD-106: axe-core cannot see the sketch fill, so the Storybook axe check measures
+// text whose nearest painted ancestor is a host carrying this attribute against
+// the fill itself.
 describe('SketchSurface sketch-fill host marker', () => {
   it('marks its host while it paints a fill', () => {
     const { getByTestId } = render(<Host fill="red" />);
