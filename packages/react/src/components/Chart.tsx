@@ -233,7 +233,7 @@ export function Chart({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: tokens.sys.spacing.xs,
-                color: tokens.sys.color.text.secondary,
+                color: cssVars.sys.color.text.secondary,
                 fontSize: tokens.sys.typography.caption.fontSize,
                 fontFamily: tokens.sys.typography.caption.fontFamily,
               }}

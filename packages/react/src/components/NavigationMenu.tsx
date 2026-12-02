@@ -211,7 +211,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
             {link.description !== undefined && (
               <span
                 style={{
-                  color: tokens.sys.color.text.secondary,
+                  color: cssVars.sys.color.text.secondary,
                   fontSize: tokens.sys.typography.caption.fontSize,
                 }}
               >

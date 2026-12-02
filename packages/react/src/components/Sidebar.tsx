@@ -122,7 +122,7 @@ export function Sidebar({
             <li
               style={{
                 padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
-                color: tokens.sys.color.text.secondary,
+                color: cssVars.sys.color.text.secondary,
                 fontSize: tokens.sys.typography.caption.fontSize,
                 fontWeight: tokens.sys.typography.label.fontWeight,
                 textTransform: 'uppercase',

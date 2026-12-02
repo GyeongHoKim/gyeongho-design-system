@@ -181,6 +181,8 @@ export const CarouselContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDiv
           }
         }}
         style={viewportStyle}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable (WCAG 2.1.1, axe scrollable-region-focusable); arrow keys then bubble to the root's handler.
+        tabIndex={0}
         {...rest}
       >
         {children}

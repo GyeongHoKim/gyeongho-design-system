@@ -87,7 +87,7 @@ function AccordionItemView({
     padding: accordion.padding,
     border: 'none',
     background: 'transparent',
-    color: item.disabled ? tokens.sys.color.text.disabled : c.text.header,
+    color: item.disabled ? cssVars.sys.color.text.disabled : c.text.header,
     cursor: item.disabled ? 'not-allowed' : 'pointer',
     fontFamily: tokens.sys.typography.label.fontFamily,
     fontSize: tokens.sys.typography.label.fontSize,

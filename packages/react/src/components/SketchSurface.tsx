@@ -1,5 +1,5 @@
 import type { SketchDrawable } from '@ghds/sketch-core';
-import type { CSSProperties, JSX } from 'react';
+import { type CSSProperties, type JSX, useCallback, useRef } from 'react';
 
 /**
  * How to paint `fillPaths`. Closed-ring fills (`solid`/`dots`) are *filled*;
@@ -46,6 +46,16 @@ export const sketchHostStyle: CSSProperties = {
   isolation: 'isolate',
 };
 
+/**
+ * Set on the host of a {@link SketchSurface} while it paints a fill. axe-core
+ * mis-orders the fill's `z-index: -1` SVG behind the page background, so it
+ * measures text on a fill against the page and reports false contrast
+ * failures; the Storybook previews therefore skip axe's color-contrast rule
+ * inside a host with this attribute, and `@ghds/tokens` validates every text
+ * pairing drawn on a sketch fill instead (GHD-106).
+ */
+export const SKETCH_FILL_HOST_ATTRIBUTE = 'data-ghds-sketch-fill';
+
 const BASE_STYLE: CSSProperties = {
   position: 'absolute',
   inset: 0,
@@ -77,14 +87,30 @@ export function SketchSurface({
   className,
   style,
 }: SketchSurfaceProps): JSX.Element | null {
+  // Marks the host (see SKETCH_FILL_HOST_ATTRIBUTE). Handles the `null` call
+  // rather than returning a cleanup, so it also unmarks under React 18.
+  const markedHost = useRef<HTMLElement | null>(null);
+  const markFillHost = useCallback((svg: SVGSVGElement | null) => {
+    if (svg) {
+      markedHost.current = svg.parentElement;
+      markedHost.current?.setAttribute(SKETCH_FILL_HOST_ATTRIBUTE, '');
+    } else {
+      markedHost.current?.removeAttribute(SKETCH_FILL_HOST_ATTRIBUTE);
+      markedHost.current = null;
+    }
+  }, []);
+
   if (drawable === null || width <= 0 || height <= 0) {
     return null;
   }
+
+  const paintsFill = fillColor !== undefined && drawable.fillPaths.length > 0;
 
   const fillAsRegion = fillRendering === 'fill';
 
   return (
     <svg
+      ref={paintsFill ? markFillHost : undefined}
       aria-hidden="true"
       focusable="false"
       width={width}
