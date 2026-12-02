@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 export interface GhSelectOption {
@@ -105,22 +106,9 @@ export class GhSelectListbox extends SketchyBase {
   // read ElementInternals ARIA (GHD-106). The element is also exported on its
   // own, so an `aria-label` an author set is kept: only a label this element
   // wrote from `listboxLabel` is replaced or removed.
-  private ownAriaLabel: string | null = null;
-
   protected override updated(): void {
     this.setAttribute('role', 'listbox');
-    const current = this.getAttribute('aria-label');
-    if (current !== null && current !== this.ownAriaLabel) {
-      this.ownAriaLabel = null;
-      return;
-    }
-    if (this.listboxLabel) {
-      this.setAttribute('aria-label', this.listboxLabel);
-      this.ownAriaLabel = this.listboxLabel;
-    } else {
-      this.removeAttribute('aria-label');
-      this.ownAriaLabel = null;
-    }
+    syncOwnedAttribute(this, this, 'aria-label', this.listboxLabel);
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {

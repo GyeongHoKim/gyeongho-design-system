@@ -235,6 +235,35 @@ describe('gh-form-field', () => {
     expect(el.querySelector('input')?.getAttribute('aria-label')).toBe('Email');
   });
 
+  it('hands its attributes over when the control moves to another field', async () => {
+    const shipping = new GhFormField();
+    shipping.label = 'Shipping';
+    shipping.helperText = 'Street address';
+    shipping.error = 'Required';
+    shipping.innerHTML = '<input />';
+    const billing = new GhFormField();
+    billing.label = 'Billing';
+    await mount(shipping);
+    await mount(billing);
+    const input = shipping.querySelector('input') as HTMLInputElement;
+    billing.appendChild(input);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.getAttribute('aria-label')).toBe('Billing');
+    expect(input.hasAttribute('aria-description')).toBe(false);
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+  });
+
+  it('releases its attributes when the control is removed', async () => {
+    const el = new GhFormField();
+    el.label = 'Email';
+    el.innerHTML = '<input />';
+    await mount(el);
+    const input = el.querySelector('input') as HTMLInputElement;
+    input.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('never replaces an aria-description the consumer set', async () => {
     const el = new GhFormField();
     el.error = 'Required';

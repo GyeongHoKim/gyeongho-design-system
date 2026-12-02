@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 
 let formFieldIdCounter = 0;
 
@@ -82,16 +83,8 @@ export class GhFormField extends LitElement {
   /** The id `syncSlottedControl` itself last assigned, so a later sync can tell
    *  "still ours, safe to refresh" apart from "consumer set their own after us". */
   private lastAssignedId: string | undefined;
-  /** The `aria-label` `syncSlottedControl` itself last set (null: none), so a
-   *  later sync can tell its own value apart from a consumer's. */
-  private ownAriaLabel: string | null = null;
-  /** Likewise for `aria-description`. */
-  private ownAriaDescription: string | null = null;
-  /** The control the ownership fields above refer to. A replacement control
-   *  starts with no owned attributes, so its own values are kept. */
+  /** The control this element last wrote ARIA onto; released when it leaves. */
   private ownedControl: Element | null = null;
-  /** Whether `syncSlottedControl` itself is the one currently asserting `aria-invalid`. */
-  private weSetAriaInvalid = false;
 
   private get baseId(): string {
     return this.for || this.internalId;
@@ -139,6 +132,13 @@ export class GhFormField extends LitElement {
 
   private syncSlottedControl(): void {
     const control = this.slottedControl;
+    if (this.ownedControl && this.ownedControl !== control) {
+      // The control left (removed, replaced or moved to another field): take
+      // back what this element wrote, so it does not linger or pass for the
+      // consumer's own value.
+      releaseOwnedAttributes(this, this.ownedControl);
+    }
+    this.ownedControl = control;
     if (!control) {
       return;
     }
@@ -152,62 +152,15 @@ export class GhFormField extends LitElement {
       this.lastAssignedId = this.baseId;
     }
 
-    if (control !== this.ownedControl) {
-      this.ownedControl = control;
-      this.ownAriaLabel = null;
-      this.ownAriaDescription = null;
-      this.weSetAriaInvalid = false;
-    }
-
     // Name and describe the control with text (see the class comment). A
-    // consumer-set value is left alone; only a value *we* set is refreshed.
-    this.ownAriaLabel = this.syncOwnedAttribute(
-      control,
-      'aria-label',
-      this.label,
-      this.ownAriaLabel,
-    );
+    // consumer-set value is left alone; only a value a field set is refreshed.
+    syncOwnedAttribute(this, control, 'aria-label', this.label);
     const description = [this.helperText, this.error].filter((text) => text !== '').join(' ');
-    this.ownAriaDescription = this.syncOwnedAttribute(
-      control,
-      'aria-description',
-      description,
-      this.ownAriaDescription,
-    );
+    syncOwnedAttribute(this, control, 'aria-description', description);
 
-    // Same non-destructive principle for aria-invalid: only touch it while
-    // asserting an error, or clearing an assertion we made ourselves —
-    // never clobber a value a consumer set independently.
-    if (this.error !== '') {
-      control.setAttribute('aria-invalid', 'true');
-      this.weSetAriaInvalid = true;
-    } else if (this.weSetAriaInvalid) {
-      control.removeAttribute('aria-invalid');
-      this.weSetAriaInvalid = false;
-    }
-  }
-
-  /**
-   * Sets `name` to `value` (removing it when `value` is empty) — but only while
-   * the attribute is absent or still holds the value we last set. Returns the
-   * value we now own, or null when we own none.
-   */
-  private syncOwnedAttribute(
-    control: Element,
-    name: string,
-    value: string,
-    owned: string | null,
-  ): string | null {
-    const current = control.getAttribute(name);
-    if (current !== null && current !== owned) {
-      return null;
-    }
-    if (value === '') {
-      control.removeAttribute(name);
-      return null;
-    }
-    control.setAttribute(name, value);
-    return value;
+    // An error is always asserted; clearing it removes only an aria-invalid a
+    // field set, never one the consumer set independently.
+    syncOwnedAttribute(this, control, 'aria-invalid', this.error ? 'true' : '', this.error !== '');
   }
 
   private readonly handleLabelClick = (): void => {

@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
 
@@ -122,10 +123,8 @@ export class GhNativeSelect extends SketchyBase {
 
   @query('.control') private controlEl!: HTMLDivElement;
 
-  /** The select and `aria-label` this element itself last set, so a consumer's
-   *  own `aria-label` (or one on a replacement select) is never removed. */
+  /** The select this element last labelled; its label is released when it leaves. */
   private labelledSelect: HTMLSelectElement | null = null;
-  private ownAriaLabel: string | null = null;
 
   /** The drawn box is the control row only — not the label above it. */
   protected override get frame(): HTMLElement {
@@ -156,6 +155,10 @@ export class GhNativeSelect extends SketchyBase {
 
   private readonly syncSelect = (): void => {
     const select = this.selectEl;
+    if (this.labelledSelect && this.labelledSelect !== select) {
+      releaseOwnedAttributes(this, this.labelledSelect);
+    }
+    this.labelledSelect = select;
     if (!select) {
       return;
     }
@@ -167,21 +170,8 @@ export class GhNativeSelect extends SketchyBase {
     }
     // An id reference cannot cross from the light-DOM <select> into this shadow root
     // (aria-labelledby resolved to nothing), so name the select with the label text
-    // directly (GHD-106). Only a value this element set is replaced or removed.
-    if (select !== this.labelledSelect) {
-      this.labelledSelect = select;
-      this.ownAriaLabel = null;
-    }
-    const current = select.getAttribute('aria-label');
-    if (current === null || current === this.ownAriaLabel) {
-      if (this.label) {
-        select.setAttribute('aria-label', this.label);
-        this.ownAriaLabel = this.label;
-      } else {
-        select.removeAttribute('aria-label');
-        this.ownAriaLabel = null;
-      }
-    }
+    // directly (GHD-106). A consumer's own aria-label is never replaced.
+    syncOwnedAttribute(this, select, 'aria-label', this.label ?? '');
     // Re-measure in case enabling/disabling changed the control's metrics.
     this.measure();
   };

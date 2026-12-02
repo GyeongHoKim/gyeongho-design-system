@@ -81,6 +81,18 @@ describe('gh-native-select', () => {
     expect(select?.getAttribute('aria-label')).toBe('Area');
   });
 
+  it('hands its label over when the select moves to another wrapper', async () => {
+    const first = await mountSelect({ label: 'Shipping country' });
+    const second = new GhNativeSelect();
+    second.label = 'Billing country';
+    await mount(second);
+    const select = first.querySelector('select') as HTMLSelectElement;
+    second.appendChild(select);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await second.updateComplete;
+    expect(select.getAttribute('aria-label')).toBe('Billing country');
+  });
+
   it('reflects disabled/invalid and propagates them to the slotted select', async () => {
     const el = await mountSelect({ disabled: true, invalid: true });
     expect(el.hasAttribute('disabled')).toBe(true);
