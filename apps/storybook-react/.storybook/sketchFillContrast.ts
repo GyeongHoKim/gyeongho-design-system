@@ -9,8 +9,10 @@
  *
  * The check below is added to color-contrast's `any` list, so a node passes
  * when either the contrast check or this one passes. It passes only text whose
- * nearest painted ancestor is a sketch-filled host (marked with
- * `data-ghds-sketch-fill` by SketchSurface). Content with its own CSS
+ * nearest painted ancestor is a host whose sketch fill covers the box (marked
+ * with `data-ghds-sketch-fill` by SketchSurface, only for region fills). Text
+ * on a line-based fill such as Card's hachure, where the page shows between
+ * the lines, is measured against the page as usual. Content with its own CSS
  * background inside such a host, for example a custom box inside a Modal, is
  * still measured normally.
  */

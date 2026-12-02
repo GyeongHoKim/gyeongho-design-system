@@ -161,7 +161,7 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
   as `comp.badge.text.*` on `comp.badge.bg.*` or `comp.toast.text.*` on `comp.toast.bg`. axe-core
   cannot measure these: it sorts the React fill's `z-index: -1` SVG behind the page background,
   so the React Storybook passes text whose nearest painted ancestor is a `data-ghds-sketch-fill`
-  host and relies on this list (GHD-106). A pair may name a `sys.` token directly, for example
+  host (set only for region fills, not hachure) and relies on this list (GHD-106). A pair may name a `sys.` token directly, for example
   `sys.color.text.primary` on `drawer.bg`.
 
 Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**

@@ -47,7 +47,8 @@ export const sketchHostStyle: CSSProperties = {
 };
 
 /**
- * Set on the host of a {@link SketchSurface} while it paints a fill. axe-core
+ * Set on the host of a {@link SketchSurface} while it paints a region fill
+ * (`fillRendering="fill"`), never for a line-based fill. axe-core
  * mis-orders the fill's `z-index: -1` SVG behind the page background, so it
  * measures text on a fill against the page and reports false contrast
  * failures. The React Storybook therefore passes text whose nearest painted
@@ -104,9 +105,12 @@ export function SketchSurface({
     return null;
   }
 
-  const paintsFill = fillColor !== undefined && drawable.fillPaths.length > 0;
-
   const fillAsRegion = fillRendering === 'fill';
+
+  // Only a fill painted as a region covers the box behind the text. Line-based
+  // fills (hachure, cross-hatch, zigzag) let the page show between the lines,
+  // so text on them is measured against the page as usual.
+  const paintsFill = fillAsRegion && fillColor !== undefined && drawable.fillPaths.length > 0;
 
   return (
     <svg
