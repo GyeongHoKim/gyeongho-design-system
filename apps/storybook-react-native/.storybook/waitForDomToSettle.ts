@@ -12,15 +12,47 @@
  * Only `childList` changes count: the SVG arriving is a node insertion, while
  * JS-driven animations (react-native-web `Animated`) rewrite `style` every
  * frame and would otherwise keep the wait running until the timeout.
+ *
+ * `subtree` does not reach into shadow roots, and web components draw their
+ * SVG inside one, so every open shadow root under `root` is observed too,
+ * including those of elements added while waiting.
  */
 export function waitForDomToSettle(root: Node = document.body, timeoutMs = 1000): Promise<void> {
   return new Promise((resolve) => {
+    const options: MutationObserverInit = { childList: true, subtree: true };
+    const observed = new WeakSet<ShadowRoot>();
     let changed = false;
     let quietFrames = 0;
-    const observer = new MutationObserver(() => {
+
+    const observeShadowRoots = (node: Node): void => {
+      const elements: Element[] = [];
+      if (node instanceof Element) {
+        elements.push(node);
+      }
+      if (node instanceof Element || node instanceof DocumentFragment) {
+        elements.push(...node.querySelectorAll('*'));
+      }
+      for (const element of elements) {
+        const shadow = element.shadowRoot;
+        if (shadow && !observed.has(shadow)) {
+          observed.add(shadow);
+          observer.observe(shadow, options);
+          observeShadowRoots(shadow);
+        }
+      }
+    };
+
+    const observer = new MutationObserver((records) => {
       changed = true;
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          observeShadowRoots(node);
+        }
+      }
     });
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, options);
+    observeShadowRoots(root);
+
     const deadline = performance.now() + timeoutMs;
     const tick = (): void => {
       quietFrames = changed ? 0 : quietFrames + 1;
