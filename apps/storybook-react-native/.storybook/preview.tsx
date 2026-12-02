@@ -6,6 +6,7 @@ import type { Decorator, Preview } from '@storybook/react';
 import { View } from 'react-native';
 import { aliasFontFaces, loadRnWebFonts, RN_WEB_FONT_ALIASES } from '../src/webFonts';
 import { pinClock } from './pinClock';
+import { waitForDomToSettle } from './waitForDomToSettle';
 
 // GHD-86: self-hosted web fonts (Fontsource), registered under the
 // weight-specific family names the RN theme uses (`NotoSansKR-Medium`,
@@ -84,6 +85,8 @@ const withTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+  // GHD-106: let measured sketch SVGs land before the a11y addon's axe check.
+  afterEach: [() => waitForDomToSettle()],
   // Block every story's first render until the aliased web fonts have loaded.
   // Sketchy components measure their box and redraw when its size changes, so
   // a font that swaps in after first paint would make captures differ run to
