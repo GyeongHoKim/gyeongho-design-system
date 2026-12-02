@@ -50,9 +50,9 @@ export const sketchHostStyle: CSSProperties = {
  * Set on the host of a {@link SketchSurface} while it paints a fill. axe-core
  * mis-orders the fill's `z-index: -1` SVG behind the page background, so it
  * measures text on a fill against the page and reports false contrast
- * failures; the Storybook previews therefore skip axe's color-contrast rule
- * inside a host with this attribute, and `@ghds/tokens` validates every text
- * pairing drawn on a sketch fill instead (GHD-106).
+ * failures. The React Storybook therefore passes text whose nearest painted
+ * ancestor is a host with this attribute, and `@ghds/tokens` validates every
+ * text pairing drawn on a sketch fill instead (GHD-106).
  */
 export const SKETCH_FILL_HOST_ATTRIBUTE = 'data-ghds-sketch-fill';
 

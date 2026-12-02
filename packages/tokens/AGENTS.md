@@ -160,8 +160,8 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
 - Text on a sketch fill (4.5:1): every enabled text token drawn on a component's sketch fill, such
   as `comp.badge.text.*` on `comp.badge.bg.*` or `comp.toast.text.*` on `comp.toast.bg`. axe-core
   cannot measure these: it sorts the React fill's `z-index: -1` SVG behind the page background,
-  so the React Storybook skips color-contrast inside a `data-ghds-sketch-fill` host and relies on
-  this list (GHD-106). A pair may name a `sys.` token directly, for example
+  so the React Storybook passes text whose nearest painted ancestor is a `data-ghds-sketch-fill`
+  host and relies on this list (GHD-106). A pair may name a `sys.` token directly, for example
   `sys.color.text.primary` on `drawer.bg`.
 
 Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**

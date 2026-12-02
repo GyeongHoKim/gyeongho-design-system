@@ -53,17 +53,25 @@ export function waitForDomToSettle(root: Node = document.body, timeoutMs = 1000)
     observer.observe(root, options);
     observeShadowRoots(root);
 
-    const deadline = performance.now() + timeoutMs;
+    let frame = 0;
+    const finish = (): void => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      resolve();
+    };
+    // A timer, not a frame check: frames stop in a hidden tab or iframe, and the
+    // wait must still end (and stop observing) on time.
+    const timer = setTimeout(finish, timeoutMs);
     const tick = (): void => {
       quietFrames = changed ? 0 : quietFrames + 1;
       changed = false;
-      if (quietFrames >= 2 || performance.now() >= deadline) {
-        observer.disconnect();
-        resolve();
+      if (quietFrames >= 2) {
+        finish();
         return;
       }
-      requestAnimationFrame(tick);
+      frame = requestAnimationFrame(tick);
     };
-    requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
   });
 }
