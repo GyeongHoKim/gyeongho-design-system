@@ -5,6 +5,7 @@ import { darkTheme, lightTheme, ThemeProvider } from '@ghds/react-native/theme';
 import type { Decorator, Preview } from '@storybook/react';
 import { View } from 'react-native';
 import { aliasFontFaces, loadRnWebFonts, RN_WEB_FONT_ALIASES } from '../src/webFonts';
+import { pinClock } from './pinClock';
 
 // GHD-86: self-hosted web fonts (Fontsource), registered under the
 // weight-specific family names the RN theme uses (`NotoSansKR-Medium`,
@@ -39,6 +40,14 @@ const isAutomated = (): boolean => typeof navigator !== 'undefined' && navigator
 // `DETERMINISTIC_SEED_GLOBAL` in @ghds/sketch-core; manual dev stays random.
 if (isAutomated()) {
   (globalThis as Record<string, unknown>).__GHDS_SKETCH_SEED__ = 0x5eed;
+}
+
+// GHD-105: start the clock at a fixed date under automation, so Calendar,
+// DatePicker and stories that pass `new Date()` show the same month, selection
+// and today highlight on every run. The date is built in local time at noon, so
+// it is January 15 in any runner time zone. Manual dev keeps the real date.
+if (isAutomated()) {
+  pinClock(new Date(2026, 0, 15, 12, 0, 0));
 }
 
 // GHD-84: hide the text caret in storycap captures. It blinks on its own timer,
