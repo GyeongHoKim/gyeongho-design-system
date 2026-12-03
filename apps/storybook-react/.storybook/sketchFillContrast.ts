@@ -112,24 +112,51 @@ function sketchFillHostOf(node: Element): Element | null {
   return null;
 }
 
+function opacityOf(element: Element): number {
+  const opacity = Number.parseFloat(getComputedStyle(element).opacity);
+  return Number.isNaN(opacity) ? 1 : opacity;
+}
+
+/**
+ * CSS opacity between the fill and the text (`node` up to, not including,
+ * `host`), or `null` when the host or an ancestor is translucent: the fill
+ * then blends with the page too, which this check does not measure.
+ */
+function textOpacityOn(node: Element, host: Element): number | null {
+  let opacity = 1;
+  for (let element: Element | null = node; element; element = element.parentElement) {
+    if (element === host) {
+      break;
+    }
+    opacity *= opacityOf(element);
+  }
+  for (let element: Element | null = host; element; element = element.parentElement) {
+    if (opacityOf(element) < 1) {
+      return null;
+    }
+  }
+  return opacity;
+}
+
 /**
  * The node's contrast against the sketch fill it is drawn on: `true` when it
  * meets AA, `false` when it does not, `null` when it is not on a sketch fill
- * (or the colors cannot be read), which leaves it to axe's own check.
+ * (or it cannot be measured), which leaves it to axe's own check.
  */
-function contrastOnSketchFill(node: Element): boolean | null {
+export function contrastOnSketchFill(node: Element): boolean | null {
   const host = sketchFillHostOf(node);
   const fill = host ? fillColorOf(host) : null;
-  if (!fill) {
+  if (!host || !fill) {
     return null;
   }
   const style = getComputedStyle(node);
   const foreground = parseColor(style.color);
-  if (!foreground) {
+  const opacity = textOpacityOn(node, host);
+  if (!foreground || opacity === null) {
     return null;
   }
   const required = isLargeText(style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
-  return contrastRatio(foreground, fill) >= required;
+  return contrastRatio({ ...foreground, a: foreground.a * opacity }, fill) >= required;
 }
 
 export const sketchFillContrastConfig = {
