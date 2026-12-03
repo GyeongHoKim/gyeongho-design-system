@@ -137,6 +137,20 @@ describe('gh-tabs', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('drops a pending Space press when the tab is disconnected', async () => {
+    const el = await mountTabs();
+    const tab = el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab;
+    const parent = tab.parentNode as ParentNode & Node;
+    const next = tab.nextSibling;
+    const handler = vi.fn();
+    tab.addEventListener('tab-select', handler);
+    tab.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    tab.remove();
+    parent.insertBefore(tab, next);
+    tab.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
     const el = await mount(new GhTabs());
     el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;
