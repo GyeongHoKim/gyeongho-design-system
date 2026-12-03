@@ -13,15 +13,27 @@
 interface OwnedValue {
   readonly owner: object;
   readonly value: string;
+  /** The consumer's value a forced write replaced; `null` when there was none. */
+  readonly original: string | null;
+}
+
+/** Takes a wrapper's value away, putting back the consumer's if one was replaced. */
+function restore(element: Element, name: string, original: string | null): void {
+  if (original === null) {
+    element.removeAttribute(name);
+  } else {
+    element.setAttribute(name, original);
+  }
 }
 
 const records = new WeakMap<Element, Map<string, OwnedValue>>();
 
 /**
- * Sets `name` on `element` to `value`, or removes it when `value` is empty, on
- * behalf of `owner`. Does nothing while the attribute holds a value no wrapper
- * wrote (the consumer's), unless `force` is set. A value another wrapper wrote
- * is taken over.
+ * Sets `name` on `element` to `value`, or takes the wrapper's value away when
+ * `value` is empty, on behalf of `owner`. Does nothing while the attribute
+ * holds a value no wrapper wrote (the consumer's), unless `force` is set; a
+ * forced write remembers that value and puts it back later. A value another
+ * wrapper wrote is taken over.
  */
 export function syncOwnedAttribute(
   owner: object,
@@ -36,22 +48,25 @@ export function syncOwnedAttribute(
     records.set(element, owned);
   }
   const current = element.getAttribute(name);
-  if (!force && current !== null && owned.get(name)?.value !== current) {
+  const record = owned.get(name);
+  const isConsumers = current !== null && record?.value !== current;
+  if (!force && isConsumers) {
     owned.delete(name);
     return;
   }
+  const original = isConsumers ? current : current === null ? null : (record?.original ?? null);
   if (value === '') {
-    element.removeAttribute(name);
+    restore(element, name, original);
     owned.delete(name);
     return;
   }
   element.setAttribute(name, value);
-  owned.set(name, { owner, value });
+  owned.set(name, { owner, value, original });
 }
 
 /**
- * Removes every attribute `owner` wrote on `element` that still holds the value
- * it wrote. Call it when the element stops being the owner's control.
+ * Takes back every attribute `owner` wrote on `element` that still holds the
+ * value it wrote, restoring a consumer value a forced write replaced. Call it when the element stops being the owner's control.
  */
 export function releaseOwnedAttributes(owner: object, element: Element): void {
   const owned = records.get(element);
@@ -63,7 +78,7 @@ export function releaseOwnedAttributes(owner: object, element: Element): void {
       continue;
     }
     if (element.getAttribute(name) === record.value) {
-      element.removeAttribute(name);
+      restore(element, name, record.original);
     }
     owned.delete(name);
   }

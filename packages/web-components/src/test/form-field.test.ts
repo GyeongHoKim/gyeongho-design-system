@@ -283,6 +283,31 @@ describe('gh-form-field', () => {
     expect(oldInput.hasAttribute('aria-description')).toBe(false);
   });
 
+  it('gives back a consumer aria-invalid when the errored control leaves', async () => {
+    const el = new GhFormField();
+    el.error = 'Required';
+    el.innerHTML = '<input aria-invalid="true" />';
+    await mount(el);
+    const input = el.querySelector('input') as HTMLInputElement;
+    input.remove();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  it('gives back a consumer aria-invalid when the error clears', async () => {
+    const el = new GhFormField();
+    el.error = 'Required';
+    el.innerHTML = '<input aria-invalid="grammar" />';
+    await mount(el);
+    const input = el.querySelector('input') as HTMLInputElement;
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    el.error = 'Still required';
+    await el.updateComplete;
+    el.error = '';
+    await el.updateComplete;
+    expect(input.getAttribute('aria-invalid')).toBe('grammar');
+  });
+
   it('never replaces an aria-description the consumer set', async () => {
     const el = new GhFormField();
     el.error = 'Required';
