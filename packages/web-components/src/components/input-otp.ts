@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Which characters a `<gh-input-otp>` accepts. */
@@ -283,6 +284,25 @@ export class GhInputOtp extends LitElement {
     return index < this.current.length ? 'filled' : 'default';
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the
+   * inner control and must re-render when they change: a wrapping
+   * `gh-form-field` names and describes this control through them (GHD-106).
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     const current = this.current;
     const count = Math.max(0, Math.floor(this.length));
@@ -295,6 +315,7 @@ export class GhInputOtp extends LitElement {
         class="group"
         role="group"
         aria-label=${this.label ?? this.getAttribute('aria-label') ?? 'One-time code'}
+        aria-description=${this.getAttribute('aria-description') || nothing}
       >
         ${Array.from({ length: count }, (_, index) => {
           const char = current[index] ?? '';

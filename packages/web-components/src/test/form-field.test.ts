@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhFormField } from '../components/form-field.js';
+import '../components/checkbox.js';
+import '../components/input-otp.js';
+import '../components/radio.js';
+import '../components/slider.js';
+import '../components/switch.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-form-field', () => {
@@ -307,6 +312,48 @@ describe('gh-form-field', () => {
     await el.updateComplete;
     expect(input.getAttribute('aria-invalid')).toBe('grammar');
   });
+
+  it('takes its attributes away when label, helper-text and error are removed', async () => {
+    const el = new GhFormField();
+    el.setAttribute('label', 'Email');
+    el.setAttribute('helper-text', 'Work address');
+    el.setAttribute('error', 'Required');
+    el.innerHTML = '<input />';
+    await mount(el);
+    const input = el.querySelector('input') as HTMLInputElement;
+    el.removeAttribute('label');
+    el.removeAttribute('helper-text');
+    el.removeAttribute('error');
+    await el.updateComplete;
+    expect(input.hasAttribute('aria-label')).toBe(false);
+    expect(input.hasAttribute('aria-description')).toBe(false);
+    expect(input.hasAttribute('aria-invalid')).toBe(false);
+    expect(el.shadowRoot?.querySelector('label, .helper, .error')).toBeNull();
+    el.setAttribute('label', 'Work email');
+    await el.updateComplete;
+    expect(input.getAttribute('aria-label')).toBe('Work email');
+  });
+
+  // Controls that read the host aria-label during render must re-render when the
+  // field changes it, or the hidden visible label and the spoken name diverge.
+  for (const tag of ['gh-checkbox', 'gh-radio', 'gh-switch', 'gh-slider', 'gh-input-otp']) {
+    it(`renames a wrapped ${tag} when its label changes`, async () => {
+      const el = new GhFormField();
+      el.label = 'Subscribe';
+      el.helperText = 'Weekly';
+      el.appendChild(document.createElement(tag));
+      await mount(el);
+      const control = el.querySelector(tag) as HTMLElement & { updateComplete: Promise<boolean> };
+      await control.updateComplete;
+      const inner = () => control.shadowRoot?.querySelector('[aria-label]');
+      expect(inner()?.getAttribute('aria-label')).toBe('Subscribe');
+      expect(inner()?.getAttribute('aria-description')).toBe('Weekly');
+      el.label = 'Send offers';
+      await el.updateComplete;
+      await control.updateComplete;
+      expect(inner()?.getAttribute('aria-label')).toBe('Send offers');
+    });
+  }
 
   it('never replaces an aria-description the consumer set', async () => {
     const el = new GhFormField();

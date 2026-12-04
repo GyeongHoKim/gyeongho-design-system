@@ -3,6 +3,7 @@ import { ellipse, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues, svg } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 const THUMB_SIZE = Number.parseFloat(tokens.comp.slider.thumb.size);
@@ -286,6 +287,25 @@ export class GhSlider extends SketchyBase {
     }
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the
+   * inner control and must re-render when they change: a wrapping
+   * `gh-form-field` names and describes this control through them (GHD-106).
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     return html`${this.label ? html`<label for=${this.sliderId}>${this.label}</label>` : nothing}
       <div class="track">
@@ -298,6 +318,7 @@ export class GhSlider extends SketchyBase {
           step=${this.step}
           .value=${String(this.value)}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
+          aria-description=${this.getAttribute('aria-description') || nothing}
           ?disabled=${this.disabled}
           @input=${this.handleInput}
           @change=${this.handleChange}
