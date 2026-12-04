@@ -1,5 +1,19 @@
 # @ghds/storybook-react-native
 
+## 0.0.23
+
+### Patch Changes
+
+- 5a6f6fd: Register web fonts in the React Native Storybook under the family names the RN theme uses (GHD-86). The theme names one weight-specific family per text variant (`NotoSansKR-Regular`, `NotoSansKR-Medium`, `Gaegu-Bold`, ...), but the preview loaded no fonts, so Korean text rendered no glyphs and Latin text fell back to serif. The preview now copies the Fontsource Noto Sans KR and Gaegu faces under each name with a matching `font-weight`, and its loader requests each of those faces with `document.fonts.load()` before the first render. `document.fonts.ready` alone resolves at once, because a face loads only when rendered text uses it. A unit test fails when the theme asks for a family the preview does not register, and a new `Foundations/Typography` story checks that each variant loads its fonts for Korean and Latin text.
+- 42dc0f0: Pin the clock in visual-regression captures, and add Calendar and DatePicker stories to the web-components and React Native Storybooks (GHD-105). Calendar and DatePicker read today's date with `new Date()`, and stories passed `new Date()` as a value, so the visible month, the selection and the today highlight changed from day to day, and a capture near midnight could differ by runner time zone. Under automation (`navigator.webdriver`) each preview now starts the clock at 2026-01-15 12:00 local time. Time still moves forward from there, so timers and animations keep working, and manual dev keeps the real date. Each app runs the clock helper's unit tests in `pnpm test`.
+- Updated dependencies [f93c789]
+- Updated dependencies [8f0b27b]
+- Updated dependencies [0207891]
+- Updated dependencies [ac5d0d3]
+- Updated dependencies [ffb902c]
+- Updated dependencies [5e82af9]
+  - @ghds/react-native@0.15.0
+
 ## 0.0.22
 
 ### Patch Changes

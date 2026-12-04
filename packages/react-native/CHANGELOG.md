@@ -1,5 +1,53 @@
 # @ghds/react-native
 
+## 0.15.0
+
+### Minor Changes
+
+- ac5d0d3: `Text` without a colour now renders in `sys.color.text.primary` on both themes, as text does in the React and web-components packages (GHD-88). The theme's `textVariants.defaults` sets `color: 'textPrimary'`; before, it set no colour, so bare text (for example `Marker` text) fell back to the platform's black and was unreadable on the dark theme. A `Text` nested inside another `Text`, even through a layout `Box` (a `Marker` inside a `Bubble`), inherits the enclosing colour (from its `style`, its `color` prop or the colour its variant sets), the way CSS `color` inherits on the web. Like CSS, it stops at a portal: content in an overlay (Popover, HoverCard, Modal, Sheet, Drawer, AlertDialog, menus, pickers, Toast) starts again from `text.primary`, even when opened from inside a coloured `Text`. React context still crosses a consumer's own portal, so wrap the content of your own react-native `Modal` (or portal library) in the new `TextColorReset` export from `@ghds/react-native/theme` when it can open inside a coloured `Text`, such as a lightbox in a `Bubble`. An explicit `color`, or a colour set by the Text's own variant, still wins. Only an enclosing GHDS `Text` is tracked: a GHDS `Text` nested in a plain react-native `Text` now renders `text.primary` instead of the plain parent's colour, so pass `color` (or a `style` colour) there to match it. `textVariants.defaults.color` is optional and typed as any theme colour, so a custom theme can still choose another colour or none.
+
+  **Migration**
+
+  - A GHDS `Text` nested in a plain react-native `Text` no longer takes the plain parent's colour. Pass the colour to the child.
+    - Before: `<RNText style={{ color: theme.colors.textSecondary }}><Text>Label</Text></RNText>` (the child drew in `textSecondary`)
+    - After: `<RNText style={{ color: theme.colors.textSecondary }}><Text color="textSecondary">Label</Text></RNText>` (or `style={{ color: … }}` on the child), or make the parent a GHDS `Text`
+  - Your own react-native `Modal` (or portal library) opened inside a coloured GHDS `Text` now passes that colour into its content. Wrap the content in `TextColorReset`, directly inside the portal, so it starts again from `text.primary`.
+    - Before: `<Bubble variant="sent"><Modal visible><Lightbox /></Modal></Bubble>` (the lightbox text took the sent bubble's colour)
+    - After: `import { TextColorReset } from '@ghds/react-native/theme';` then `<Bubble variant="sent"><Modal visible><TextColorReset><Lightbox /></TextColorReset></Modal></Bubble>`
+  - GHDS overlays (Popover, Modal, Sheet, menus, Toast and the rest) already reset the colour. You don't need to change them.
+
+  See `MIGRATIONS.md` for the log entry.
+
+### Patch Changes
+
+- f93c789: Checkbox: an indeterminate box now uses the checked palette, as native checkboxes do (GHD-97). The fill and outline were picked from `checked` alone, so an indeterminate box that was not checked drew its white minus mark (`comp.checkbox.mark`) on the white unchecked fill (1:1) in the light theme and looked unchecked.
+
+  `Checkbox` (React and React Native) and `gh-checkbox` now fill an indeterminate box with `comp.checkbox.bg.checked.*` (default, hover and disabled) and outline it with `comp.checkbox.stroke.checked`. The mark keeps at least 3:1 against that fill in both themes, which the token contrast validation checks. `gh-checkbox` also paints the inside of its box with that fill in every state, as React does; it used to draw only a thin line in the fill colour and leave the box transparent, so the mark sat on the page behind it. The value a press or click emits is unchanged: it is still the toggled `checked` value. The website Checkbox page describes the indeterminate fill.
+
+- 8f0b27b: Labelled views are now `accessible`, so VoiceOver on iOS focuses them and reads their label (GHD-87). iOS only treats a View as an accessibility element when `accessible` is true, and these components set a role or label without it:
+
+  - `Chart` with an `accessibilityLabel` is one image element. Without a label it is hidden from assistive tech, as an unlabelled `Icon` is, including on React Native Web through `aria-hidden`.
+  - `Avatar` with a `name` or `alt` is one image element. An anonymous avatar, or one with `alt=""`, is hidden (`aria-hidden` on React Native Web), as in the React `Avatar`.
+  - `Badge` with an `accessibilityLabel` is read by that label instead of its text.
+  - `Progress` and `Spinner` are single elements, so their role, label and value are read.
+  - `ResizableHandle` is focusable, so screen readers reach its increment and decrement actions.
+
+- 0207891: `Button` now paints a solid background, like the React `Button` and the primary `gh-button` (GHD-99). It used to draw a hachure fill as stroked lines, so the white label sat mostly on the page background between the lines. The background is now a filled region in `comp.button.bg.<variant>`. On an enabled button the label keeps at least 4.5:1 against that fill (default, hover and active) in both themes, which the token contrast validation checks. A disabled button fills with `comp.button.bg.primary.disabled` and uses `comp.button.text.disabled`; like every disabled control it is exempt from the contrast minimum and is not validated. This supersedes the GHD-96 note that `Button` uses `fillRendering="stroke"`: only `Marker` still strokes a hachure fill.
+- ffb902c: Paint `solid` sketch fills as filled regions, as the React components do (GHD-96). `SketchBackground` used to stroke every fill path, so components with a solid fill showed only a coloured outline: Bubble, Checkbox, Radio, Switch, Slider, Toggle, ToggleGroup, InputGroup, InputOTP, NativeSelect, Attachment and Chart bars. `SketchBackground` takes a new `fillRendering` prop (`'fill'` by default, `'stroke'` for hachure, used by Button and Marker).
+
+  On react-native-web, content drawn over a sketch background must be positioned, or the background (now a solid fill) is painted over it: react-native-web gives React Native's `position: relative` default to View and Text only. `Icon`, the InputGroup and InputOTP text inputs and the NativeSelect picker now set it through the new `SKETCH_CONTENT_STYLE`. Without it, a checked Checkbox's mark and the text in those inputs were hidden.
+
+  A leading `Icon` in a `Toggle` or `ToggleGroupItem` now follows the label colour, as `currentColor` does on the web, through the new `IconColorContext`. On a pressed toggle the default dark icon sat on the solid primary fill. An explicit `color` still wins.
+
+- 5e82af9: Switch: the thumb now keeps 3:1 contrast against its track in both themes (GHD-98). The token changes (`comp.switch.thumb.color.default` re-pointed, new `comp.switch.thumb.color.checked`) ship separately as an `@ghds/tokens` minor.
+
+  `Switch` (React and React Native) and `gh-switch` paint the thumb with `comp.switch.thumb.color.checked` while on and `comp.switch.thumb.color.default` while off. A disabled thumb still uses `comp.switch.thumb.color.disabled`. The website Switch page describes the thumb colours.
+
+  `gh-switch` now fills its track with the track colour instead of drawing only a thin outline in it, so the thumb sits on `comp.switch.bg.on` / `comp.switch.bg.off` as it does in React and React Native, not on the page behind the switch.
+
+- Updated dependencies [5127aac]
+  - @ghds/tokens@0.15.0
+
 ## 0.14.1
 
 ### Patch Changes
