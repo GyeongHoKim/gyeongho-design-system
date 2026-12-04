@@ -156,12 +156,19 @@ export class GhFormField extends LitElement {
     // Name and describe the control with text (see the class comment). A
     // consumer-set value is left alone; only a value a field set is refreshed.
     syncOwnedAttribute(this, control, 'aria-label', this.label);
-    const description = [this.helperText, this.error].filter((text) => text !== '').join(' ');
+    // Each property is `null` once its attribute is removed.
+    const description = [this.helperText, this.error].filter((text) => Boolean(text)).join(' ');
     syncOwnedAttribute(this, control, 'aria-description', description);
 
     // An error is always asserted; clearing it removes only an aria-invalid a
     // field set, never one the consumer set independently.
-    syncOwnedAttribute(this, control, 'aria-invalid', this.error ? 'true' : '', this.error !== '');
+    syncOwnedAttribute(
+      this,
+      control,
+      'aria-invalid',
+      this.error ? 'true' : '',
+      Boolean(this.error),
+    );
   }
 
   private readonly handleLabelClick = (): void => {
@@ -169,8 +176,8 @@ export class GhFormField extends LitElement {
   };
 
   protected override render(): unknown {
-    const hasHelperText = this.helperText !== '';
-    const hasError = this.error !== '';
+    const hasHelperText = Boolean(this.helperText);
+    const hasError = Boolean(this.error);
     return html`
       ${
         this.label

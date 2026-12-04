@@ -30,7 +30,7 @@ const records = new WeakMap<Element, Map<string, OwnedValue>>();
 
 /**
  * Sets `name` on `element` to `value`, or takes the wrapper's value away when
- * `value` is empty, on behalf of `owner`. Does nothing while the attribute
+ * `value` is empty (or `null`/`undefined`), on behalf of `owner`. Does nothing while the attribute
  * holds a value no wrapper wrote (the consumer's), unless `force` is set; a
  * forced write remembers that value and puts it back later. A value another
  * wrapper wrote is taken over.
@@ -39,7 +39,7 @@ export function syncOwnedAttribute(
   owner: object,
   element: Element,
   name: string,
-  value: string,
+  value: string | null | undefined,
   force = false,
 ): void {
   let owned = records.get(element);
@@ -55,7 +55,9 @@ export function syncOwnedAttribute(
     return;
   }
   const original = isConsumers ? current : current === null ? null : (record?.original ?? null);
-  if (value === '') {
+  // A Lit string property is `null` once its attribute is removed; treat it as
+  // no value rather than writing the text "null".
+  if (value === null || value === undefined || value === '') {
     restore(element, name, original);
     owned.delete(name);
     return;
