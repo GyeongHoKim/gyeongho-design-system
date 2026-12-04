@@ -349,6 +349,12 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // React Storybook measures text on a sketch fill against the fill itself, and
   // the default pairings are guaranteed here. Enabled states only (disabled is exempt).
   // A `sys.` path names a sys token directly; anything else is under `comp.`.
+  { fg: 'tabs.tab.text.selected', bg: 'tabs.tab.bg.selected', min: 4.5 },
+  { fg: 'select.trigger.text.default', bg: 'select.trigger.bg.default', min: 4.5 },
+  // Menu and NavigationMenu triggers both draw comp.menu.trigger.
+  { fg: 'menu.trigger.text.default', bg: 'menu.trigger.bg.default', min: 4.5 },
+  { fg: 'inputOtp.text.value', bg: 'inputOtp.cell.bg.default', min: 4.5 },
+  { fg: 'datePicker.text', bg: 'datePicker.field.bg', min: 4.5 },
   { fg: 'badge.text.neutral', bg: 'badge.bg.neutral', min: 4.5 },
   { fg: 'badge.text.primary', bg: 'badge.bg.primary', min: 4.5 },
   { fg: 'badge.text.success', bg: 'badge.bg.success', min: 4.5 },
