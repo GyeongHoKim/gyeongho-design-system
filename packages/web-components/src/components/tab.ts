@@ -154,6 +154,14 @@ export class GhTab extends SketchyBase {
    * the second tab.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
+    // An ancestor that cancels the key (say, in a capture listener) cancels the
+    // activation too, as it would a native button's.
+    if (event.defaultPrevented) {
+      if (event.key === ' ') {
+        this.spacePressed = false;
+      }
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       this.handleClick();
@@ -169,8 +177,11 @@ export class GhTab extends SketchyBase {
 
   private readonly handleKeyup = (event: KeyboardEvent): void => {
     if (event.key === ' ') {
+      const canceled = event.defaultPrevented;
       event.preventDefault();
-      if (this.spacePressed) {
+      if (canceled) {
+        this.spacePressed = false;
+      } else if (this.spacePressed) {
         this.spacePressed = false;
         this.handleClick();
       }

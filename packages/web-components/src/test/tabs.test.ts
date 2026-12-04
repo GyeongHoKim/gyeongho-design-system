@@ -151,6 +151,39 @@ describe('gh-tabs', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
+  it('does not activate on a key an ancestor canceled', async () => {
+    const el = await mountTabs();
+    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    const cancel = (event: Event) => event.preventDefault();
+    el.shadowRoot?.addEventListener('keydown', cancel, { capture: true });
+    tabs[1]?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    tabs[1]?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    el.shadowRoot?.removeEventListener('keydown', cancel, { capture: true });
+    tabs[1]?.dispatchEvent(
+      new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    expect(handler).not.toHaveBeenCalled();
+    // A canceled release drops the press as well.
+    tabs[2]?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    el.shadowRoot?.addEventListener('keyup', cancel, { capture: true });
+    tabs[2]?.dispatchEvent(
+      new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    el.shadowRoot?.removeEventListener('keyup', cancel, { capture: true });
+    tabs[2]?.dispatchEvent(
+      new KeyboardEvent('keyup', { key: ' ', bubbles: true, cancelable: true }),
+    );
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
     const el = await mount(new GhTabs());
     el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;
