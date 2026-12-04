@@ -1,5 +1,16 @@
 # @ghds/website
 
+## 0.1.11
+
+### Patch Changes
+
+- Updated dependencies [2305102]
+- Updated dependencies [9c9260a]
+- Updated dependencies [0bc92fa]
+  - @ghds/react@0.13.2
+  - @ghds/tokens@0.16.0
+  - @ghds/web-components@0.14.2
+
 ## 0.1.10
 
 ### Patch Changes
