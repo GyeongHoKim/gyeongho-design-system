@@ -76,7 +76,10 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
         strokeColor={c.thumb.default}
         strokeWidth={STROKE_WIDTH}
       />
-      <div style={viewportStyle}>{children}</div>
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
+      <div style={viewportStyle} tabIndex={0}>
+        {children}
+      </div>
     </div>
   );
 });

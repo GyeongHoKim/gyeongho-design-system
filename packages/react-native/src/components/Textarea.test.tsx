@@ -28,6 +28,11 @@ describe('Textarea', () => {
     expect(field).not.toHaveAttribute('readonly', 'false');
   });
 
+  it('announces the disabled state, which readonly alone does not (GHD-106)', () => {
+    renderWithTheme(<Textarea label="Bio" testID="bio" disabled />);
+    expect(screen.getByTestId('bio')).toHaveAttribute('aria-disabled', 'true');
+  });
+
   it('sets a minimum height derived from `rows` by default', () => {
     renderWithTheme(<Textarea label="Bio" testID="bio" rows={4} />);
     const field = screen.getByTestId('bio') as HTMLTextAreaElement;

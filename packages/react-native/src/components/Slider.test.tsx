@@ -53,4 +53,11 @@ describe('Slider', () => {
     renderWithTheme(<Slider label="Volume" disabled />);
     expect(screen.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('associates its visible label with the slider (GHD-106)', () => {
+    renderWithTheme(<Slider label="Volume" />);
+    const slider = screen.getByRole('slider', { name: 'Volume' });
+    const labelId = slider.getAttribute('aria-labelledby') ?? '';
+    expect(document.getElementById(labelId)).toHaveTextContent('Volume');
+  });
 });

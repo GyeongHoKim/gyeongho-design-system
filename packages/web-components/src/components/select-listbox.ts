@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 export interface GhSelectOption {
@@ -99,11 +100,15 @@ export class GhSelectListbox extends SketchyBase {
   @property({ type: String }) hostId = '';
   @property({ type: String }) listboxLabel = '';
 
-  private readonly internals: ElementInternals = this.attachInternals();
-
+  // The listbox role and name are host *attributes*, not `ElementInternals`
+  // defaults: the options' composed parent must expose `role="listbox"` to every
+  // consumer of the DOM, and axe-core (which gates the Storybook tests) does not
+  // read ElementInternals ARIA (GHD-106). The element is also exported on its
+  // own, so an `aria-label` an author set is kept: only a label this element
+  // wrote from `listboxLabel` is replaced or removed.
   protected override updated(): void {
-    this.internals.role = 'listbox';
-    this.internals.ariaLabel = this.listboxLabel || null;
+    this.setAttribute('role', 'listbox');
+    syncOwnedAttribute(this, this, 'aria-label', this.listboxLabel);
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {

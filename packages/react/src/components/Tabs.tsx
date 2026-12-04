@@ -206,7 +206,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
-    color: tokens.sys.color.text.primary,
+    color: cssVars.sys.color.text.primary,
   };
 
   return (

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhDatePicker } from '../components/date-picker.js';
+import '../components/form-field.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-date-picker', () => {
@@ -16,7 +17,22 @@ describe('gh-date-picker', () => {
     const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
     expect(input.readOnly).toBe(true);
     expect(input.value).toBe('2024-05-01');
-    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('puts the disclosure state on the trigger button, not the readonly textbox (GHD-106)', async () => {
+    const el = await mount(new GhDatePicker());
+    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
+    const trigger = el.shadowRoot?.querySelector('button.trigger') as HTMLButtonElement;
+    const popoverId = el.shadowRoot?.querySelector('.popover')?.id;
+    // `aria-expanded` is not an allowed attribute on a textbox.
+    expect(input.hasAttribute('aria-expanded')).toBe(false);
+    expect(input.hasAttribute('aria-haspopup')).toBe(false);
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(trigger.getAttribute('aria-controls')).toBe(popoverId);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
+    await el.updateComplete;
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('opens a popover calendar on click', async () => {
@@ -52,5 +68,26 @@ describe('gh-date-picker', () => {
     document.body.append(form);
     await el.updateComplete;
     expect(el.form).toBe(form);
+  });
+
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host and hides its own visible label, so the inner input must take them (GHD-106).
+  it('names the inner input through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Role');
+    field.setAttribute('helper-text', 'Who can edit');
+    field.appendChild(new GhDatePicker());
+    await mount(field);
+    const el = field.querySelector('gh-date-picker') as GhDatePicker;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('input');
+    expect(control?.getAttribute('aria-label')).toBe('Role');
+    expect(control?.getAttribute('aria-description')).toBe('Who can edit');
+    field.setAttribute('label', 'Team role');
+    field.removeAttribute('helper-text');
+    await (field as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Team role');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
   });
 });

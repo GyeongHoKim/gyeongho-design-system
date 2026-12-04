@@ -103,9 +103,7 @@ export function DatePicker({
           />
           <Text
             style={{
-              color: value
-                ? theme.colors.datePickerText
-                : theme.colors.selectTriggerTextPlaceholder,
+              color: value ? theme.colors.datePickerText : theme.colors.datePickerTextPlaceholder,
               fontFamily: theme.textVariants.body.fontFamily,
               fontSize: theme.textVariants.body.fontSize,
             }}

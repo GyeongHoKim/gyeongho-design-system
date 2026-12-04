@@ -72,6 +72,8 @@ export const MessageScroller = forwardRef<HTMLDivElement, MessageScrollerProps>(
       <div
         ref={ref}
         style={viewportStyle}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable).
+        tabIndex={0}
         onScroll={(event) => {
           nearBottomRef.current = isNearBottom(event.currentTarget);
           onScroll?.(event);

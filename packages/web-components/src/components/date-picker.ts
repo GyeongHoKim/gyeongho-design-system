@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './calendar.js';
 import './icon.js';
@@ -61,6 +62,12 @@ export class GhDatePicker extends SketchyBase {
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
         cursor: pointer;
+      }
+
+      /* Token placeholder colour, as the React and RN DatePickers use (GHD-106). */
+      input::placeholder {
+        color: var(--comp-datePicker-placeholder);
+        opacity: 1;
       }
 
       .trigger {
@@ -216,6 +223,26 @@ export class GhDatePicker extends SketchyBase {
     };
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
+   * the element that is the control, as gh-button forwards its host ARIA. This
+   * is how a wrapping `gh-form-field` names and describes this control
+   * (GHD-106). A visible `label` still takes precedence for the name.
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     const popoverId = `${this.uid}-popover`;
     return html`<div class="field" @keydown=${this.onKeydown}>
@@ -223,19 +250,22 @@ export class GhDatePicker extends SketchyBase {
         <input
           type="text"
           readonly
-          aria-label=${this.label || nothing}
-          aria-haspopup="dialog"
-          aria-expanded=${this.open ? 'true' : 'false'}
-          aria-controls=${popoverId}
+          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
+          aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder}
           .value=${this.value}
           ?disabled=${this.disabled}
           @click=${() => this.toggle()}
         />
+        <!-- The disclosure state lives on the button: aria-expanded is not allowed on a
+             textbox (GHD-106), and the React/RN DatePickers put it on their trigger too. -->
         <button
           class="trigger"
           type="button"
           aria-label="Open calendar"
+          aria-haspopup="dialog"
+          aria-expanded=${this.open ? 'true' : 'false'}
+          aria-controls=${popoverId}
           ?disabled=${this.disabled}
           @click=${() => this.toggle()}
         >

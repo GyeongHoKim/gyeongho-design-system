@@ -93,13 +93,27 @@ describe('gh-select-listbox', () => {
     expect(highlighted).toBe('apple');
   });
 
-  it('exposes a listbox role via ElementInternals', async () => {
+  it("exposes a named listbox role as host attributes, the options' composed parent (GHD-106)", async () => {
     const el = new GhSelectListbox();
     el.options = OPTIONS;
     el.listboxLabel = 'Fruit';
     await mount(el);
-    const internals = (el as unknown as { internals: ElementInternals }).internals;
-    expect(internals.role).toBe('listbox');
-    expect(internals.ariaLabel).toBe('Fruit');
+    expect(el.getAttribute('role')).toBe('listbox');
+    expect(el.getAttribute('aria-label')).toBe('Fruit');
+    el.listboxLabel = '';
+    await el.updateComplete;
+    expect(el.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('keeps an aria-label the consumer set when listboxLabel is empty', async () => {
+    const el = new GhSelectListbox();
+    el.options = OPTIONS;
+    el.setAttribute('aria-label', 'Fruit');
+    await mount(el);
+    expect(el.getAttribute('aria-label')).toBe('Fruit');
+    el.setAttribute('aria-label', 'Produce');
+    el.highlightedValue = OPTIONS[0]?.value ?? '';
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Produce');
   });
 });

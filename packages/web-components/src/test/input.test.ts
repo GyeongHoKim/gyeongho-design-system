@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
 import { GhInput } from '../components/input.js';
+import '../components/form-field.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function typeInto(el: GhInput, value: string): void {
@@ -383,5 +384,38 @@ describe('gh-input', () => {
     const el = await mount(new GhInput());
     await setSize(el, 220, 44);
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
+  });
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host; the inner input is the control, so it takes them (GHD-106).
+  it('forwards host aria-label and aria-description to the inner input', async () => {
+    const el = new GhInput();
+    el.placeholder = 'you@example.com';
+    el.setAttribute('aria-label', 'Email');
+    el.setAttribute('aria-description', 'Work address');
+    await mount(el);
+    const control = el.shadowRoot?.querySelector('input');
+    expect(control?.getAttribute('aria-label')).toBe('Email');
+    expect(control?.getAttribute('aria-description')).toBe('Work address');
+    el.setAttribute('aria-label', 'Work email');
+    el.removeAttribute('aria-description');
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Work email');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
+    el.removeAttribute('aria-label');
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('you@example.com');
+  });
+
+  it('names the inner input through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Email');
+    field.setAttribute('helper-text', 'Work address');
+    field.appendChild(new GhInput());
+    await mount(field);
+    const el = field.querySelector('gh-input') as GhInput;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('input');
+    expect(control?.getAttribute('aria-label')).toBe('Email');
+    expect(control?.getAttribute('aria-description')).toBe('Work address');
   });
 });

@@ -122,9 +122,15 @@ export function Carousel({
 
   return (
     <CarouselContext.Provider value={contextValue}>
+      {/* The ARIA APG carousel pattern, as the React and web-component Carousels use:
+          a region (or group) whose slides are groups. `adjustable` (a slider) was wrong —
+          it has no value and contains the prev/next buttons (GHD-106). react-native-web
+          renders `region` as a <section>, which may carry that role only when named, so
+          an unnamed carousel is a `group` — the other container role APG allows. */}
       <Box
         position="relative"
-        accessibilityRole="adjustable"
+        role={accessibilityLabel ? 'region' : 'group'}
+        aria-roledescription="carousel"
         accessibilityLabel={accessibilityLabel}
         testID={testID}
       >
@@ -154,6 +160,9 @@ export function CarouselContent({ children }: SlotProps) {
       scrollEventThrottle={16}
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={false}
+      // A keyboard tab stop (react-native-web maps it to `tabIndex="0"`), so keyboard
+      // users can scroll the track (WCAG 2.1.1, GHD-106).
+      focusable
       onScroll={onScroll}
       onLayout={onViewportLayout}
       onContentSizeChange={onContentSizeChange}
@@ -177,8 +186,8 @@ export function CarouselItem({ children }: SlotProps) {
     <Box
       width={horizontal ? length : undefined}
       height={horizontal ? undefined : length}
-      accessibilityRole="none"
-      accessibilityLabel="slide"
+      role="group"
+      aria-roledescription="slide"
     >
       {children}
     </Box>

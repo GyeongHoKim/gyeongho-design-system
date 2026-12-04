@@ -76,6 +76,11 @@ export function ResizablePanel({
 export interface ResizableHandleProps {
   /** Shows a visible grip in the middle of the handle. */
   withHandle?: boolean;
+  /**
+   * Accessible name of the handle. An adjustable control (a slider on the web) must
+   * be named for screen readers. Defaults to `'Resize panels'`.
+   */
+  accessibilityLabel?: string;
   /** Test handle for queries. */
   testID?: string;
 }
@@ -92,6 +97,7 @@ interface ResizableHandleInternal {
 /** The draggable divider between two {@link ResizablePanel}s. */
 export function ResizableHandle({
   withHandle = false,
+  accessibilityLabel = 'Resize panels',
   testID,
   __direction = 'horizontal',
   __valueNow,
@@ -144,6 +150,7 @@ export function ResizableHandle({
       // `accessible` (GHD-87).
       accessible
       accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(__valueNow ?? 0) }}
       // react-native-web does not map the nested `accessibilityValue` object to
       // the flat `aria-value*` DOM props (same gap the Slider documents), so set

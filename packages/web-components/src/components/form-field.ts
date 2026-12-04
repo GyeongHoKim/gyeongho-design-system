@@ -1,24 +1,30 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
-import { customElement, property, query, state } from 'lit/decorators.js';
+import { customElement, property } from 'lit/decorators.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 
 let formFieldIdCounter = 0;
 
 /**
  * `<gh-form-field>` — composes a Label + HelperText + ErrorText around a
- * single slotted control, auto-wiring `id`/`aria-describedby`/`aria-invalid`
- * onto it.
+ * single slotted control, auto-wiring `id`/`aria-label`/`aria-description`/
+ * `aria-invalid` onto it.
  *
- * A string-form `aria-describedby` set on the slotted (light-DOM) control
- * can't reference this element's own `<span>`s directly — they live in
- * `gh-form-field`'s shadow root, a different tree scope, and ID references
- * never cross that boundary (the same category of limitation this repo's
- * `gh-select` already solved for `aria-activedescendant` via a reflected
- * element reference — not applicable here since `aria-describedby` has no
- * such reflected property in every browser yet). Instead, this element
- * reaches into its own light-DOM child directly (ordinary, unrestricted DOM
- * access — only style encapsulation and slot *projection* are shadow-scoped)
- * and sets the attributes on it imperatively, whenever `for`/`helperText`/
- * `error` change or the slotted content itself changes:
+ * The label and the helper/error text live in this element's shadow root,
+ * while the control is a light-DOM child — a different tree scope. ID
+ * references (`<label for>`, `aria-labelledby`, `aria-describedby`) never cross
+ * that boundary, and reflected element references may not point into a
+ * descendant shadow root either, so an id-based association resolves to
+ * nothing (GHD-106). Instead, this element sets the *text* on its light-DOM
+ * child directly: the label becomes the control's `aria-label` and the
+ * helper/error text its `aria-description`. The visible label is hidden from
+ * the accessibility tree so it is not announced twice, and clicking it focuses
+ * the control as `<label for>` would. The error keeps `role="alert"` so it is
+ * announced when it appears. A consumer's own `aria-label`, `aria-description`
+ * or `aria-describedby` is never replaced. A consumer `aria-describedby` takes
+ * precedence over `aria-description` in the accessible-description computation,
+ * so the helper/error text is not announced on a control that has one; include
+ * that text in the referenced description instead. Everything re-syncs whenever
+ * `for`/`label`/`helperText`/`error` change or the slotted content changes:
  *
  * ```html
  * <gh-form-field for="email" label="Email" error="Required">
@@ -70,29 +76,16 @@ export class GhFormField extends LitElement {
   /** Error message. Rendered with `role="alert"` when set. */
   @property({ type: String }) error = '';
 
-  @query('slot') private slotEl!: HTMLSlotElement;
-
   private readonly internalId = `gh-form-field-${++formFieldIdCounter}`;
 
-  /** The slotted control's actual id, once known — see `syncSlottedControl`. */
-  @state() private controlId: string | null = null;
   /** The id `syncSlottedControl` itself last assigned, so a later sync can tell
    *  "still ours, safe to refresh" apart from "consumer set their own after us". */
   private lastAssignedId: string | undefined;
-  /** The describedby ids `syncSlottedControl` itself last added, so a later
-   *  sync can strip only those and preserve anything else already present. */
-  private ownDescribedByIds: string[] = [];
-  /** Whether `syncSlottedControl` itself is the one currently asserting `aria-invalid`. */
-  private weSetAriaInvalid = false;
+  /** The control this element last wrote ARIA onto; released when it leaves. */
+  private ownedControl: Element | null = null;
 
   private get baseId(): string {
     return this.for || this.internalId;
-  }
-
-  /** Id the rendered `<label for>` should point at — the slotted control's real
-   *  id once known, falling back to `baseId` before the first sync runs. */
-  private get labelForId(): string {
-    return this.controlId ?? this.baseId;
   }
 
   /** Id of the rendered helper-text element. */
@@ -115,25 +108,39 @@ export class GhFormField extends LitElement {
   };
 
   protected override firstUpdated(): void {
-    this.slotEl.addEventListener('slotchange', this.handleSlotChange);
     this.syncSlottedControl();
   }
 
-  override disconnectedCallback(): void {
-    this.slotEl?.removeEventListener('slotchange', this.handleSlotChange);
-    super.disconnectedCallback();
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // A field moved or re-attached after its first render may have had its
+    // control replaced while detached, so catch up now.
+    if (this.hasUpdated) {
+      this.syncSlottedControl();
+    }
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (changed.has('for') || changed.has('helperText') || changed.has('error')) {
+    if (
+      changed.has('for') ||
+      changed.has('label') ||
+      changed.has('helperText') ||
+      changed.has('error')
+    ) {
       this.syncSlottedControl();
     }
   }
 
   private syncSlottedControl(): void {
     const control = this.slottedControl;
+    if (this.ownedControl && this.ownedControl !== control) {
+      // The control left (removed, replaced or moved to another field): take
+      // back what this element wrote, so it does not linger or pass for the
+      // consumer's own value.
+      releaseOwnedAttributes(this, this.ownedControl);
+    }
+    this.ownedControl = control;
     if (!control) {
-      this.controlId = null;
       return;
     }
 
@@ -145,49 +152,39 @@ export class GhFormField extends LitElement {
       control.id = this.baseId;
       this.lastAssignedId = this.baseId;
     }
-    this.controlId = control.id;
 
-    // Merge our helper/error ids into any existing aria-describedby instead
-    // of overwriting it — a consumer may already point it at something else
-    // (e.g. a tooltip). Only the ids *we* previously added are ever removed.
-    const ownIds: string[] = [];
-    if (this.helperText !== '') {
-      ownIds.push(this.helperId);
-    }
-    if (this.error !== '') {
-      ownIds.push(this.errorId);
-    }
-    const externalIds = (control.getAttribute('aria-describedby') ?? '')
-      .split(' ')
-      .filter(
-        (describedById) => describedById !== '' && !this.ownDescribedByIds.includes(describedById),
-      );
-    const mergedIds = [...externalIds, ...ownIds];
-    if (mergedIds.length > 0) {
-      control.setAttribute('aria-describedby', mergedIds.join(' '));
-    } else {
-      control.removeAttribute('aria-describedby');
-    }
-    this.ownDescribedByIds = ownIds;
+    // Name and describe the control with text (see the class comment). A
+    // consumer-set value is left alone; only a value a field set is refreshed.
+    syncOwnedAttribute(this, control, 'aria-label', this.label);
+    // Each property is `null` once its attribute is removed.
+    const description = [this.helperText, this.error].filter((text) => Boolean(text)).join(' ');
+    syncOwnedAttribute(this, control, 'aria-description', description);
 
-    // Same non-destructive principle for aria-invalid: only touch it while
-    // asserting an error, or clearing an assertion we made ourselves —
-    // never clobber a value a consumer set independently.
-    if (this.error !== '') {
-      control.setAttribute('aria-invalid', 'true');
-      this.weSetAriaInvalid = true;
-    } else if (this.weSetAriaInvalid) {
-      control.removeAttribute('aria-invalid');
-      this.weSetAriaInvalid = false;
-    }
+    // An error is always asserted; clearing it removes only an aria-invalid a
+    // field set, never one the consumer set independently.
+    syncOwnedAttribute(
+      this,
+      control,
+      'aria-invalid',
+      this.error ? 'true' : '',
+      Boolean(this.error),
+    );
   }
 
+  private readonly handleLabelClick = (): void => {
+    (this.slottedControl as HTMLElement | null)?.focus();
+  };
+
   protected override render(): unknown {
-    const hasHelperText = this.helperText !== '';
-    const hasError = this.error !== '';
+    const hasHelperText = Boolean(this.helperText);
+    const hasError = Boolean(this.error);
     return html`
-      ${this.label ? html`<label for=${this.labelForId}>${this.label}</label>` : nothing}
-      <slot></slot>
+      ${
+        this.label
+          ? html`<label aria-hidden="true" @click=${this.handleLabelClick}>${this.label}</label>`
+          : nothing
+      }
+      <slot @slotchange=${this.handleSlotChange}></slot>
       ${
         hasHelperText
           ? html`<span id=${this.helperId} class="helper">${this.helperText}</span>`

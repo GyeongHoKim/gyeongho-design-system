@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCombobox } from '../components/combobox.js';
+import '../components/form-field.js';
 import { cleanup, mount } from './fixture.js';
 
 const OPTIONS = [
@@ -70,5 +71,26 @@ describe('gh-combobox', () => {
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await el.updateComplete;
     expect(field.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // gh-form-field names its slotted control with aria-label/aria-description on
+  // the host and hides its own visible label, so the inner input must take them (GHD-106).
+  it('names the inner input through a wrapping gh-form-field', async () => {
+    const field = document.createElement('gh-form-field');
+    field.setAttribute('label', 'Role');
+    field.setAttribute('helper-text', 'Who can edit');
+    field.appendChild(new GhCombobox());
+    await mount(field);
+    const el = field.querySelector('gh-combobox') as GhCombobox;
+    await el.updateComplete;
+    const control = el.shadowRoot?.querySelector('input[role="combobox"]');
+    expect(control?.getAttribute('aria-label')).toBe('Role');
+    expect(control?.getAttribute('aria-description')).toBe('Who can edit');
+    field.setAttribute('label', 'Team role');
+    field.removeAttribute('helper-text');
+    await (field as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;
+    await el.updateComplete;
+    expect(control?.getAttribute('aria-label')).toBe('Team role');
+    expect(control?.hasAttribute('aria-description')).toBe(false);
   });
 });

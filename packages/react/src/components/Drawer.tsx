@@ -71,7 +71,7 @@ export function Drawer({ open, onClose, title, children, closeOnScrimClick = tru
     maxHeight: '85vh',
     overflow: 'auto',
     padding: drawer.padding,
-    color: tokens.sys.color.text.primary,
+    color: cssVars.sys.color.text.primary,
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
@@ -83,13 +83,13 @@ export function Drawer({ open, onClose, title, children, closeOnScrimClick = tru
     height: STROKE_WIDTH * 2,
     margin: `0 auto ${tokens.sys.spacing.md}`,
     borderRadius: tokens.sys.radius.pill,
-    background: tokens.sys.color.border.strong,
+    background: cssVars.sys.color.border.strong,
   };
 
   const titleStyle: CSSProperties = {
     position: 'relative',
     margin: `0 0 ${tokens.sys.spacing.md}`,
-    color: tokens.sys.color.text.primary,
+    color: cssVars.sys.color.text.primary,
     fontFamily: tokens.sys.typography.title.fontFamily,
     fontSize: tokens.sys.typography.title.fontSize,
     fontWeight: tokens.sys.typography.title.fontWeight,

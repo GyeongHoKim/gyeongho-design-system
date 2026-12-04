@@ -11,6 +11,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
 import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
@@ -427,6 +428,26 @@ export class GhSelect extends SketchyBase {
     }
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the combobox trigger,
+   * the element that is the control, as gh-button forwards its host ARIA. This
+   * is how a wrapping `gh-form-field` names and describes this control
+   * (GHD-106). A visible `label` still takes precedence for the name.
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     const selectedOption = this.options.find((option) => option.value === this.value);
     const labelId = `${this.selectId}-label`;
@@ -441,6 +462,8 @@ export class GhSelect extends SketchyBase {
         aria-expanded=${this.open}
         aria-controls=${listboxId}
         aria-labelledby=${this.label ? labelId : nothing}
+        aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
+        aria-description=${this.getAttribute('aria-description') || nothing}
         ?disabled=${this.disabled}
         @click=${this.handleTriggerClick}
         @keydown=${this.handleKeyDown}
@@ -456,7 +479,7 @@ export class GhSelect extends SketchyBase {
         .value=${this.value}
         .highlightedValue=${this.highlightedValue}
         .hostId=${this.selectId}
-        .listboxLabel=${this.label}
+        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
         @option-select=${this.handleOptionSelect}
         @option-highlight=${this.handleOptionHighlight}
       ></gh-select-listbox>

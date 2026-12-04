@@ -34,12 +34,63 @@ describe('gh-native-select', () => {
     expect(chevron?.getAttribute('name')).toBe('chevron-down');
   });
 
-  it('renders a label and associates it with the slotted select', async () => {
+  it('renders a label and names the slotted select with it (GHD-106)', async () => {
     const el = await mountSelect({ label: 'Country' });
     const label = el.shadowRoot?.querySelector('.label');
     expect(label?.textContent).toContain('Country');
     const select = el.querySelector('select');
-    expect(select?.getAttribute('aria-labelledby')).toBe(label?.id);
+    // An id reference cannot cross from the light DOM into the shadow root, so the
+    // name is set directly and the visible label is hidden from the a11y tree.
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+    expect(select?.hasAttribute('aria-labelledby')).toBe(false);
+    expect(label?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('follows label changes and removals', async () => {
+    const el = await mountSelect({ label: 'Country' });
+    const select = el.querySelector('select');
+    el.label = 'Region';
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Region');
+    el.label = undefined;
+    await el.updateComplete;
+    expect(select?.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('keeps an aria-label the consumer set on the select', async () => {
+    const el = new GhNativeSelect();
+    el.innerHTML = '<select aria-label="Country"><option>Alpha</option></select>';
+    await mount(el);
+    await el.updateComplete;
+    const select = el.querySelector('select');
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+    el.disabled = true;
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Country');
+  });
+
+  it('removes only the aria-label it set when the label is cleared', async () => {
+    const el = await mountSelect({ label: 'Region' });
+    const select = el.querySelector('select');
+    el.label = undefined;
+    await el.updateComplete;
+    expect(select?.hasAttribute('aria-label')).toBe(false);
+    select?.setAttribute('aria-label', 'Area');
+    el.invalid = true;
+    await el.updateComplete;
+    expect(select?.getAttribute('aria-label')).toBe('Area');
+  });
+
+  it('hands its label over when the select moves to another wrapper', async () => {
+    const first = await mountSelect({ label: 'Shipping country' });
+    const second = new GhNativeSelect();
+    second.label = 'Billing country';
+    await mount(second);
+    const select = first.querySelector('select') as HTMLSelectElement;
+    second.appendChild(select);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await second.updateComplete;
+    expect(select.getAttribute('aria-label')).toBe('Billing country');
   });
 
   it('reflects disabled/invalid and propagates them to the slotted select', async () => {

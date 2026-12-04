@@ -9,6 +9,8 @@ import '@fontsource/pretendard/500.css';
 import '@fontsource/pretendard/700.css';
 import type { Decorator, Preview } from '@storybook/react-vite';
 import { pinClock } from './pinClock';
+import { sketchFillContrastConfig } from './sketchFillContrast';
+import { waitForDomToSettle } from './waitForDomToSettle';
 
 // True when a browser-automation tool (storycap's puppeteer, Playwright) drives
 // the page. Do NOT detect storycap by `window.emitCapture` (what storycap's own
@@ -74,6 +76,8 @@ const withTheme: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+  // GHD-106: let measured sketch SVGs land before the a11y addon's axe check.
+  afterEach: [() => waitForDomToSettle()],
   // Block every story's first render on web font load. Sketchy components measure
   // their box via ResizeObserver and redraw only when that size changes — if a
   // custom font (esp. the variable fonts) swaps in *after* first paint, the reflow
@@ -101,7 +105,11 @@ const preview: Preview = {
     controls: {
       matchers: { color: /(background|color)$/i, date: /Date$/i },
     },
-    a11y: { test: 'error' },
+    a11y: {
+      test: 'error',
+      // GHD-106: see sketchFillContrast.ts.
+      config: sketchFillContrastConfig,
+    },
   },
 };
 

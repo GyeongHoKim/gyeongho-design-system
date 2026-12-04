@@ -9,11 +9,12 @@ interface FormFieldArgs {
 }
 
 /**
- * `<gh-form-field>` auto-wires `id`/`aria-describedby`/`aria-invalid` onto its
- * slotted control by reaching into its own light-DOM child directly (no
+ * `<gh-form-field>` auto-wires `id`/`aria-label`/`aria-description`/`aria-invalid`
+ * onto its slotted control by reaching into its own light-DOM child directly (no
  * `id`/`aria-*` attributes need to be set by hand on the `<input>` below). A
  * plain native `<input>` is used here (rather than `<gh-input>`) simply
- * because it's the simplest control to demonstrate the wrapper with.
+ * because it's the simplest control to demonstrate the wrapper with; `gh-input`
+ * and `gh-textarea` forward the label and description to their inner control.
  */
 const meta: Meta<FormFieldArgs> = {
   title: 'Components/FormField',

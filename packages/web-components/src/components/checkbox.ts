@@ -4,6 +4,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import './icon.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -225,6 +226,25 @@ export class GhCheckbox extends SketchyBase {
     this.checked = typeof state === 'string';
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the
+   * inner control and must re-render when they change: a wrapping
+   * `gh-form-field` names and describes this control through them (GHD-106).
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     return html`<div class="box">
         ${this.renderSketch()}
@@ -238,6 +258,7 @@ export class GhCheckbox extends SketchyBase {
           type="checkbox"
           .checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
+          aria-description=${this.getAttribute('aria-description') || nothing}
           ?disabled=${this.disabled}
           @change=${this.handleChange}
         />

@@ -105,6 +105,10 @@ export function InputGroupInput({ disabled, style, ...rest }: InputGroupInputPro
   return (
     <TextInput
       editable={!isDisabled}
+      accessibilityState={{ disabled: isDisabled }}
+      // react-native-web renders `editable={false}` as `readonly`, so set
+      // `aria-disabled` for the web target (GHD-106).
+      aria-disabled={isDisabled}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       placeholderTextColor={theme.colors.inputGroupTextDisabled}

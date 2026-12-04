@@ -117,7 +117,7 @@ export function DatePicker({
         fillColor={c.field.bg}
         fillRendering="fill"
       />
-      <span style={{ position: 'relative', opacity: selected ? 1 : 0.6 }}>
+      <span style={{ position: 'relative', color: selected ? undefined : c.placeholder }}>
         {selected ? format(selected) : placeholder}
       </span>
       <Icon name="calendar" size="sm" style={{ position: 'relative' }} />

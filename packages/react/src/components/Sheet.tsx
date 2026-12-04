@@ -98,7 +98,7 @@ export function Sheet({
     boxSizing: 'border-box',
     overflow: 'auto',
     padding: sheet.padding,
-    color: tokens.sys.color.text.primary,
+    color: cssVars.sys.color.text.primary,
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
@@ -108,7 +108,7 @@ export function Sheet({
   const titleStyle: CSSProperties = {
     position: 'relative',
     margin: `0 0 ${sheet.padding}`,
-    color: tokens.sys.color.text.primary,
+    color: cssVars.sys.color.text.primary,
     fontFamily: tokens.sys.typography.title.fontFamily,
     fontSize: tokens.sys.typography.title.fontSize,
     fontWeight: tokens.sys.typography.title.fontWeight,

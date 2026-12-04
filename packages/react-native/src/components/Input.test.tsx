@@ -30,4 +30,9 @@ describe('Input', () => {
     expect(field).toHaveAttribute('readonly');
     expect(field).not.toHaveAttribute('readonly', 'false');
   });
+
+  it('announces the disabled state, which readonly alone does not (GHD-106)', () => {
+    renderWithTheme(<Input placeholder="Email" testID="email" disabled />);
+    expect(screen.getByTestId('email')).toHaveAttribute('aria-disabled', 'true');
+  });
 });

@@ -2,6 +2,7 @@ import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { SketchyBase } from '../sketchy-base.js';
 
 export type GhInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
@@ -308,6 +309,26 @@ export class GhInput extends SketchyBase {
     }
   }
 
+  /**
+   * `aria-label` and `aria-description` set on the host are forwarded to the
+   * inner `<input>`, the element that is the control, as gh-button forwards its
+   * host ARIA. This is how a wrapping `gh-form-field` names and describes this
+   * control (GHD-106). A visible `label` still takes precedence for the name.
+   *
+   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
+   */
+  static override get observedAttributes(): string[] {
+    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
+    return [...super.observedAttributes, ...FORWARDED_ARIA];
+  }
+
+  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    super.attributeChangedCallback(name, old, value);
+    if (isForwardedAria(name) && old !== value) {
+      this.requestUpdate();
+    }
+  }
+
   protected override render(): unknown {
     const labelId = `${this.inputId}-label`;
     return html`<div class="field">
@@ -333,7 +354,8 @@ export class GhInput extends SketchyBase {
           placeholder=${this.placeholder || nothing}
           ?disabled=${this.disabled}
           ?required=${this.required}
-          aria-label=${this.label ? nothing : this.placeholder || nothing}
+          aria-label=${this.label ? nothing : this.getAttribute('aria-label') || this.placeholder || nothing}
+          aria-description=${this.getAttribute('aria-description') || nothing}
           @input=${this.handleInput}
           @change=${this.handleChange}
           @keydown=${this.handleKeydown}

@@ -3,10 +3,9 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
-
-let nativeSelectIdCounter = 0;
 
 /**
  * `<gh-native-select>` — a hand-drawn wrapper around a real native `<select>`.
@@ -124,7 +123,8 @@ export class GhNativeSelect extends SketchyBase {
 
   @query('.control') private controlEl!: HTMLDivElement;
 
-  private readonly labelId = `gh-native-select-${++nativeSelectIdCounter}-label`;
+  /** The select this element last labelled; its label is released when it leaves. */
+  private labelledSelect: HTMLSelectElement | null = null;
 
   /** The drawn box is the control row only — not the label above it. */
   protected override get frame(): HTMLElement {
@@ -155,6 +155,10 @@ export class GhNativeSelect extends SketchyBase {
 
   private readonly syncSelect = (): void => {
     const select = this.selectEl;
+    if (this.labelledSelect && this.labelledSelect !== select) {
+      releaseOwnedAttributes(this, this.labelledSelect);
+    }
+    this.labelledSelect = select;
     if (!select) {
       return;
     }
@@ -164,11 +168,10 @@ export class GhNativeSelect extends SketchyBase {
     } else {
       select.removeAttribute('aria-invalid');
     }
-    if (this.label !== undefined) {
-      select.setAttribute('aria-labelledby', this.labelId);
-    } else {
-      select.removeAttribute('aria-labelledby');
-    }
+    // An id reference cannot cross from the light-DOM <select> into this shadow root
+    // (aria-labelledby resolved to nothing), so name the select with the label text
+    // directly (GHD-106). A consumer's own aria-label is never replaced.
+    syncOwnedAttribute(this, select, 'aria-label', this.label ?? '');
     // Re-measure in case enabling/disabling changed the control's metrics.
     this.measure();
   };
@@ -191,7 +194,7 @@ export class GhNativeSelect extends SketchyBase {
   protected override render(): unknown {
     return html`${
       this.label !== undefined
-        ? html`<span class="label" id=${this.labelId}>${this.label}</span>`
+        ? html`<span class="label" aria-hidden="true">${this.label}</span>`
         : nothing
     }
       <div class="control" part="control">

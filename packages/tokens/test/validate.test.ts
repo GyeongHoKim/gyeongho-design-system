@@ -339,14 +339,88 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'button.text.danger', bg: 'button.bg.danger.default', min: 4.5 },
   { fg: 'button.text.danger', bg: 'button.bg.danger.hover', min: 4.5 },
   { fg: 'button.text.danger', bg: 'button.bg.danger.active', min: 4.5 },
+  // GHD-106: the weekday headers and the other-month days are active text on
+  // the Calendar surface (disabled dates use text.disabled and are exempt).
+  { fg: 'calendar.text.default', bg: 'calendar.bg', min: 4.5 },
+  { fg: 'calendar.text.muted', bg: 'calendar.bg', min: 4.5 },
+  { fg: 'datePicker.placeholder', bg: 'datePicker.field.bg', min: 4.5 },
+  // GHD-106: text drawn on a sketch fill. axe-core cannot see the fill (it
+  // mis-orders the fill's negative-z SVG behind the page background), so the
+  // React Storybook measures text on a sketch fill against the fill itself, and
+  // the default pairings are guaranteed here. Enabled states only (disabled is exempt).
+  // A `sys.` path names a sys token directly; anything else is under `comp.`.
+  { fg: 'tabs.tab.text.selected', bg: 'tabs.tab.bg.selected', min: 4.5 },
+  { fg: 'select.trigger.text.default', bg: 'select.trigger.bg.default', min: 4.5 },
+  // Menu and NavigationMenu triggers both draw comp.menu.trigger.
+  { fg: 'menu.trigger.text.default', bg: 'menu.trigger.bg.default', min: 4.5 },
+  { fg: 'inputOtp.text.value', bg: 'inputOtp.cell.bg.default', min: 4.5 },
+  { fg: 'datePicker.text', bg: 'datePicker.field.bg', min: 4.5 },
+  { fg: 'badge.text.neutral', bg: 'badge.bg.neutral', min: 4.5 },
+  { fg: 'badge.text.primary', bg: 'badge.bg.primary', min: 4.5 },
+  { fg: 'badge.text.success', bg: 'badge.bg.success', min: 4.5 },
+  { fg: 'badge.text.warning', bg: 'badge.bg.warning', min: 4.5 },
+  { fg: 'badge.text.danger', bg: 'badge.bg.danger', min: 4.5 },
+  { fg: 'badge.text.info', bg: 'badge.bg.info', min: 4.5 },
+  { fg: 'bubble.text.received', bg: 'bubble.bg.received', min: 4.5 },
+  { fg: 'bubble.text.sent', bg: 'bubble.bg.sent', min: 4.5 },
+  { fg: 'pagination.item.text.default', bg: 'pagination.item.bg.default', min: 4.5 },
+  { fg: 'pagination.item.text.selected', bg: 'pagination.item.bg.selected', min: 4.5 },
+  { fg: 'toggle.text.default', bg: 'toggle.bg.default', min: 4.5 },
+  { fg: 'toggle.text.default', bg: 'toggle.bg.hover', min: 4.5 },
+  { fg: 'toggle.text.pressed', bg: 'toggle.bg.pressed', min: 4.5 },
+  { fg: 'tooltip.text', bg: 'tooltip.bg', min: 4.5 },
+  { fg: 'popover.text', bg: 'popover.bg', min: 4.5 },
+  { fg: 'hoverCard.text', bg: 'hoverCard.bg', min: 4.5 },
+  { fg: 'combobox.text', bg: 'combobox.bg', min: 4.5 },
+  { fg: 'toast.text.title', bg: 'toast.bg', min: 4.5 },
+  { fg: 'modal.text.title', bg: 'modal.panel.bg', min: 4.5 },
+  { fg: 'alertDialog.text.title', bg: 'alertDialog.bg', min: 4.5 },
+  { fg: 'alert.text.title', bg: 'alert.bg', min: 4.5 },
+  { fg: 'card.text.title', bg: 'card.bg.default', min: 4.5 },
+  { fg: 'card.text.title', bg: 'card.bg.muted', min: 4.5 },
+  { fg: 'toast.text.body', bg: 'toast.bg', min: 4.5 },
+  { fg: 'modal.text.body', bg: 'modal.panel.bg', min: 4.5 },
+  { fg: 'alertDialog.text.body', bg: 'alertDialog.bg', min: 4.5 },
+  { fg: 'alert.text.body', bg: 'alert.bg', min: 4.5 },
+  { fg: 'card.text.body', bg: 'card.bg.default', min: 4.5 },
+  { fg: 'card.text.body', bg: 'card.bg.muted', min: 4.5 },
+  { fg: 'callout.text.heading', bg: 'callout.bg', min: 4.5 },
+  { fg: 'callout.text.body', bg: 'callout.bg', min: 4.5 },
+  { fg: 'menu.item.text.default', bg: 'menu.item.bg.default', min: 4.5 },
+  { fg: 'menu.item.text.default', bg: 'menu.item.bg.highlighted', min: 4.5 },
+  { fg: 'kbd.text', bg: 'kbd.bg', min: 4.5 },
+  { fg: 'attachment.text.name', bg: 'attachment.bg.default', min: 4.5 },
+  { fg: 'attachment.text.name', bg: 'attachment.bg.hover', min: 4.5 },
+  { fg: 'attachment.text.meta', bg: 'attachment.bg.default', min: 4.5 },
+  { fg: 'attachment.text.meta', bg: 'attachment.bg.hover', min: 4.5 },
+  { fg: 'table.text.header', bg: 'table.bg', min: 4.5 },
+  { fg: 'table.text.cell', bg: 'table.bg', min: 4.5 },
+  { fg: 'accordion.text.header', bg: 'accordion.bg', min: 4.5 },
+  { fg: 'accordion.text.content', bg: 'accordion.bg', min: 4.5 },
+  { fg: 'input.text.value', bg: 'input.bg.default', min: 4.5 },
+  { fg: 'input.text.placeholder', bg: 'input.bg.default', min: 4.5 },
+  { fg: 'input.text.danger', bg: 'input.bg.default', min: 4.5 },
+  { fg: 'textarea.text.value', bg: 'textarea.bg.default', min: 4.5 },
+  { fg: 'textarea.text.placeholder', bg: 'textarea.bg.default', min: 4.5 },
+  { fg: 'textarea.text.danger', bg: 'textarea.bg.default', min: 4.5 },
+  { fg: 'nativeSelect.text.value', bg: 'nativeSelect.bg.default', min: 4.5 },
+  { fg: 'nativeSelect.text.placeholder', bg: 'nativeSelect.bg.default', min: 4.5 },
+  { fg: 'nativeSelect.text.danger', bg: 'nativeSelect.bg.default', min: 4.5 },
+  { fg: 'inputGroup.text.value', bg: 'inputGroup.bg.default', min: 4.5 },
+  // The addon has no fill of its own: it is drawn on the group's sketch fill.
+  { fg: 'inputGroup.addon.text', bg: 'inputGroup.bg.default', min: 4.5 },
+  { fg: 'sys.color.text.primary', bg: 'drawer.bg', min: 4.5 },
+  { fg: 'sys.color.text.primary', bg: 'sheet.bg', min: 4.5 },
 ];
 
 describe('component control contrast', () => {
   for (const theme of THEMES) {
     const map = themeMap(theme);
     for (const pair of COMP_PAIRS) {
-      it(`${theme}: comp.${pair.fg} on comp.${pair.bg} ≥ ${pair.min}:1`, () => {
-        const ratio = contrast(resolve(`comp.${pair.fg}`, map), resolve(`comp.${pair.bg}`, map));
+      const fg = pair.fg.startsWith('sys.') ? pair.fg : `comp.${pair.fg}`;
+      const bg = pair.bg.startsWith('sys.') ? pair.bg : `comp.${pair.bg}`;
+      it(`${theme}: ${fg} on ${bg} ≥ ${pair.min}:1`, () => {
+        const ratio = contrast(resolve(fg, map), resolve(bg, map));
         expect(ratio).toBeGreaterThanOrEqual(pair.min);
       });
     }

@@ -27,6 +27,12 @@ describe('ScrollArea', () => {
     expect(viewport).toHaveStyle({ scrollbarWidth: 'thin' });
   });
 
+  it('makes the viewport keyboard-focusable so keyboard users can scroll it (GHD-106)', () => {
+    const { container } = render(<ScrollArea>content</ScrollArea>);
+    const viewport = container.firstElementChild?.lastElementChild as HTMLElement;
+    expect(viewport).toHaveAttribute('tabindex', '0');
+  });
+
   it('scrolls horizontally when orientation is horizontal', () => {
     const { container } = render(<ScrollArea orientation="horizontal">content</ScrollArea>);
     const viewport = container.firstElementChild?.lastElementChild as HTMLElement;

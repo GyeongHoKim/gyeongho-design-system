@@ -9,6 +9,7 @@ import '@fontsource/pretendard/500.css';
 import '@fontsource/pretendard/700.css';
 import type { Preview } from '@storybook/web-components';
 import { pinClock } from './pinClock';
+import { waitForDomToSettle } from './waitForDomToSettle';
 
 // True when a browser-automation tool (storycap's puppeteer, Playwright) drives
 // the page. Do NOT detect storycap by `window.emitCapture` (what storycap's own
@@ -60,6 +61,8 @@ const hideCaretUnderStorycap = (): void => {
  * stylesheet swaps every `--sys-*` value — no component re-render needed.
  */
 const preview: Preview = {
+  // GHD-106: let measured sketch SVGs land before the a11y addon's axe check.
+  afterEach: [() => waitForDomToSettle()],
   // Block every story's first render on web font load. Sketchy components measure
   // their box via ResizeObserver and redraw only when that size changes — if a
   // custom font (esp. the variable fonts) swaps in *after* first paint, the reflow

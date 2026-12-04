@@ -157,6 +157,13 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
   An indeterminate box uses the checked palette, so the same pairing covers the minus mark.
 - Button label on its filled background (4.5:1): `comp.button.text.{primary,danger}` on
   `comp.button.bg.{primary,danger}.{default,hover,active}`.
+- Text on a sketch fill (4.5:1): every enabled text token drawn on a component's sketch fill, such
+  as `comp.badge.text.*` on `comp.badge.bg.*` or `comp.toast.text.*` on `comp.toast.bg`. axe-core
+  cannot measure these: it sorts the React fill's `z-index: -1` SVG behind the page background,
+  so for text whose nearest painted ancestor is a `data-ghds-sketch-fill` host (set only for region
+  fills, not hachure) the React Storybook measures contrast against the fill itself instead. This
+  list guarantees the default pairings (GHD-106). A pair may name a `sys.` token directly, for
+  example `sys.color.text.primary` on `drawer.bg`.
 
 Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**
 validated: a disabled control uses its own `text.disabled` / `*.disabled` tokens, so never pair

@@ -12,6 +12,11 @@
         "minWidth": { "$type": "dimension", "$value": "{sys.field.minWidth}" }
       },
       "text": { "$type": "color", "$value": "{sys.color.text.primary}" },
+      "placeholder": {
+        "$type": "color",
+        "$description": "Placeholder shown before a date is picked. Text, so it must meet 4.5:1 on the field (GHD-106).",
+        "$value": "{sys.color.text.secondary}"
+      },
       "radius": { "$type": "dimension", "$value": "{sys.radius.md}" },
       "padding": {
         "$type": "dimension",

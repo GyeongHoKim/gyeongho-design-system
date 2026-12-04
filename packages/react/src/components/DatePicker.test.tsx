@@ -11,6 +11,13 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button')).toHaveAttribute('aria-haspopup', 'dialog');
   });
 
+  it('paints the placeholder with the placeholder token, not a faded text colour (GHD-106)', () => {
+    render(<DatePicker label="Due date" placeholder="Pick a day" />);
+    const placeholder = screen.getByText('Pick a day');
+    expect(placeholder.style.color).toContain('--comp-datePicker-placeholder');
+    expect(placeholder.style.opacity).toBe('');
+  });
+
   it('shows the formatted selected value', () => {
     render(
       <DatePicker label="Due date" value={new Date(2026, 5, 15)} format={() => 'Jun 15, 2026'} />,

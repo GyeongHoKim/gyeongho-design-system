@@ -23,8 +23,19 @@ export const WithControl: Story = {
   ),
 };
 
+/**
+ * A disabled label belongs to a disabled control: WCAG 1.4.3 exempts the text of
+ * an inactive control, and that association is what lets assistive tech (and the
+ * axe check) recognise it as inactive (GHD-106).
+ */
 export const Disabled: Story = {
   args: { children: 'Email address', disabled: true },
+  render: (args) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sys-spacing-xs)' }}>
+      <Label {...args} htmlFor="story-disabled-input" />
+      <input id="story-disabled-input" disabled style={{ padding: 'var(--sys-spacing-sm)' }} />
+    </div>
+  ),
 };
 
 export const OnDarkSurface: Story = {

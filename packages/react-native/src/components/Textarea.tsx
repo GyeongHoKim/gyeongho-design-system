@@ -120,6 +120,9 @@ export function Textarea({
           testID={testID}
           accessibilityLabel={label}
           accessibilityState={{ disabled }}
+          // react-native-web renders `editable={false}` as `readonly` and drops
+          // `accessibilityState`, so set `aria-disabled` for the web target (GHD-106).
+          aria-disabled={disabled}
           style={{
             height: autoResize ? measuredHeight : minHeight,
             color: disabled ? theme.colors.textDisabled : theme.colors.textPrimary,

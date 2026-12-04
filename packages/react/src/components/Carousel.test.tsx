@@ -23,6 +23,12 @@ function Basic() {
 }
 
 describe('Carousel', () => {
+  it('makes the scroll track keyboard-focusable (GHD-106)', () => {
+    render(<Basic />);
+    const track = screen.getByText('Slide 1').parentElement as HTMLElement;
+    expect(track).toHaveAttribute('tabindex', '0');
+  });
+
   it('renders a carousel region with its slides', () => {
     render(<Basic />);
     const region = screen.getByRole('region');
