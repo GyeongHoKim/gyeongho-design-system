@@ -1,7 +1,13 @@
 import { render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from './placeholder.js';
+import {
+  installPlaceholderRule,
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  rendersHoistedStyles,
+} from './placeholder.js';
 
 const RULE_SELECTOR = '[data-ghds-placeholder]::placeholder';
 
@@ -33,6 +39,25 @@ describe('placeholder helper', () => {
     expect(rules).toHaveLength(1);
     expect(rules[0]?.textContent).toContain('color:var(--ghds-placeholder-color)');
     expect(rules[0]?.textContent).toContain('opacity:1');
+  });
+
+  it('hoists the rule only on React 19 and later', () => {
+    // React 18 renders <style> in place, between the field's own elements (an
+    // InputGroup addon and its input), so it must not render one there.
+    expect(rendersHoistedStyles('18.3.1')).toBe(false);
+    expect(rendersHoistedStyles('19.0.0')).toBe(true);
+    expect(rendersHoistedStyles('20.1.0')).toBe(true);
+  });
+
+  it('installs the rule into <head> once for React 18', () => {
+    const doc = document.implementation.createHTMLDocument('');
+    installPlaceholderRule(doc);
+    installPlaceholderRule(doc);
+    const rules = [...doc.head.querySelectorAll('style')].filter((style) =>
+      style.textContent?.includes(RULE_SELECTOR),
+    );
+    expect(rules).toHaveLength(1);
+    expect(doc.body.querySelector('style')).toBeNull();
   });
 
   it('includes the rule in server-rendered HTML', () => {
