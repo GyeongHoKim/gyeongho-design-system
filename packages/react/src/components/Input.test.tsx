@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { FormField } from './FormField.js';
 import { Input } from './Input.js';
 
@@ -66,5 +67,25 @@ describe('Input', () => {
     const field = screen.getByLabelText('Email');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Required');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+
+    it('paints the placeholder with the placeholder token', () => {
+      render(<Input label="Email" placeholder="you@example.com" />);
+      const field = screen.getByLabelText('Email');
+      expect(field).toHaveAttribute('data-ghds-placeholder', '');
+      expect(colorVar(field)).toBe(cssVars.comp.input.text.placeholder);
+      expect(document.querySelector('style')?.textContent).toContain(
+        '[data-ghds-placeholder]::placeholder',
+      );
+    });
+
+    it('switches the placeholder to the disabled token when disabled at runtime', () => {
+      const { rerender } = render(<Input label="Email" placeholder="x" />);
+      rerender(<Input label="Email" placeholder="x" disabled />);
+      expect(colorVar(screen.getByLabelText('Email'))).toBe(cssVars.comp.input.text.disabled);
+    });
   });
 });

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { CSSProperties } from 'react';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './InputGroup.js';
 
 describe('InputGroup', () => {
@@ -48,5 +50,69 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(screen.getByRole('textbox', { name: 'q' })).toBeDisabled();
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+
+    const c = cssVars.comp.inputGroup.text;
+
+    it('paints the placeholder with the placeholder token', () => {
+      render(
+        <InputGroup>
+          <InputGroupInput aria-label="Site" placeholder="example.com" />
+        </InputGroup>,
+      );
+      const field = screen.getByRole('textbox', { name: 'Site' });
+      expect(field).toHaveAttribute('data-ghds-placeholder', '');
+      expect(colorVar(field)).toBe(c.placeholder);
+      expect(document.querySelector('style')?.textContent).toContain(
+        '[data-ghds-placeholder]::placeholder',
+      );
+    });
+
+    it('switches the placeholder to the disabled token when disabled at runtime', () => {
+      const ui = (disabled: boolean) => (
+        <InputGroup>
+          <InputGroupInput aria-label="Site" placeholder="x" disabled={disabled} />
+        </InputGroup>
+      );
+      const { rerender } = render(ui(false));
+      rerender(ui(true));
+      expect(colorVar(screen.getByRole('textbox', { name: 'Site' }))).toBe(c.disabled);
+    });
+
+    it('uses the disabled token when only the group is disabled', () => {
+      render(
+        <InputGroup disabled>
+          <InputGroupInput aria-label="Site" placeholder="x" />
+        </InputGroup>,
+      );
+      expect(colorVar(screen.getByRole('textbox', { name: 'Site' }))).toBe(c.disabled);
+    });
+
+    it("keeps the consumer's style next to the placeholder colour", () => {
+      render(
+        <InputGroup>
+          <InputGroupInput aria-label="Site" placeholder="x" style={{ letterSpacing: '1px' }} />
+        </InputGroup>,
+      );
+      const field = screen.getByRole('textbox', { name: 'Site' });
+      expect(field.style.letterSpacing).toBe('1px');
+      expect(colorVar(field)).toBe(c.placeholder);
+    });
+
+    it('lets the consumer override the placeholder colour through style', () => {
+      render(
+        <InputGroup>
+          <InputGroupInput
+            aria-label="Site"
+            placeholder="x"
+            style={{ '--ghds-placeholder-color': 'red' } as CSSProperties}
+          />
+        </InputGroup>,
+      );
+      expect(colorVar(screen.getByRole('textbox', { name: 'Site' }))).toBe('red');
+    });
   });
 });
