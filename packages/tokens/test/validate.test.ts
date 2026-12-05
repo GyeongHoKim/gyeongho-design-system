@@ -405,7 +405,12 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'textarea.text.danger', bg: 'textarea.bg.default', min: 4.5 },
   // GHD-108: placeholder text on each field. Input and Textarea pairs are above (GHD-106).
   { fg: 'inputGroup.text.placeholder', bg: 'inputGroup.bg.default', min: 4.5 },
+  // An input can stay enabled inside a disabled group (React and RN `disabled={false}`,
+  // a WC slotted input without `disabled`), so its placeholder is drawn on the disabled fill.
+  { fg: 'inputGroup.text.placeholder', bg: 'inputGroup.bg.disabled', min: 4.5 },
   { fg: 'combobox.placeholder', bg: 'combobox.bg', min: 4.5 },
+  // The React Native search field sits in the listbox panel, not on the trigger field.
+  { fg: 'combobox.placeholder', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'command.input.placeholder', bg: 'command.bg', min: 4.5 },
   { fg: 'nativeSelect.text.value', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'nativeSelect.text.placeholder', bg: 'nativeSelect.bg.default', min: 4.5 },
