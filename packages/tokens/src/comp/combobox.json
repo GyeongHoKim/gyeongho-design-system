@@ -4,6 +4,11 @@
       "$description": "Tier 3 component tokens for the hand-drawn Combobox (autocomplete input + listbox). References sys only.",
       "bg": { "$type": "color", "$value": "{sys.color.bg.surface}" },
       "text": { "$type": "color", "$value": "{sys.color.text.primary}" },
+      "placeholder": {
+        "$type": "color",
+        "$description": "Placeholder in the empty search field. Text, so it must meet 4.5:1 on the field (GHD-108).",
+        "$value": "{sys.color.text.secondary}"
+      },
       "stroke": {
         "$type": "color",
         "default": { "$value": "{sys.color.border.default}" },

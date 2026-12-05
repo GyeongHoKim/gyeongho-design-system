@@ -69,6 +69,12 @@ export class GhCombobox extends SketchyBase {
         line-height: var(--sys-typography-body-lineHeight);
       }
 
+      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108). */
+      input::placeholder {
+        color: var(--comp-combobox-placeholder);
+        opacity: 1;
+      }
+
       input:disabled {
         cursor: not-allowed;
       }

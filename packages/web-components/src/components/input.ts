@@ -142,8 +142,16 @@ export class GhInput extends SketchyBase {
         caret-color: var(--sys-color-border-focus);
       }
 
+      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108).
+         A disabled field keeps the disabled text colour, like its value. */
       input::placeholder {
-        color: var(--sys-color-text-disabled);
+        color: var(--comp-input-text-placeholder);
+        opacity: 1;
+      }
+
+      input:disabled::placeholder {
+        color: var(--comp-input-text-disabled);
+        opacity: 1;
       }
 
       input:disabled {

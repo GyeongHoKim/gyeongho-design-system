@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCombobox } from '../components/combobox.js';
 import '../components/form-field.js';
+import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 const OPTIONS = [
@@ -92,5 +93,15 @@ describe('gh-combobox', () => {
     await el.updateComplete;
     expect(control?.getAttribute('aria-label')).toBe('Team role');
     expect(control?.hasAttribute('aria-description')).toBe(false);
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const css = cssTextOf(GhCombobox.styles);
+
+    it('paints `input::placeholder` with --comp-combobox-placeholder', () => {
+      expect(paintsWithFullOpacity(css, 'input::placeholder', '--comp-combobox-placeholder')).toBe(
+        true,
+      );
+    });
   });
 });

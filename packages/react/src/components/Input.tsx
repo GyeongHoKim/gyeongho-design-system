@@ -10,6 +10,7 @@ import {
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -115,6 +116,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     fontWeight: tokens.sys.typography.body.fontWeight,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
     cursor: disabled ? 'not-allowed' : 'text',
+    ...placeholderColor(disabled ? c.text.disabled : c.text.placeholder),
   };
 
   const errorStyle: CSSProperties = {
@@ -127,6 +129,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
 
   return (
     <div style={fieldStyle}>
+      <PlaceholderStyle />
       {showLabel && (
         <Label htmlFor={inputId} style={labelStyle}>
           {label}
@@ -159,6 +162,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             setFocused(false);
             onBlur?.(event);
           }}
+          {...PLACEHOLDER_ATTRIBUTES}
           {...rest}
         />
       </div>

@@ -20,6 +20,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
+import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -246,6 +247,7 @@ export function Combobox({
     background: 'transparent',
     color: c.text,
     cursor: disabled ? 'not-allowed' : 'text',
+    ...placeholderColor(c.placeholder),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
@@ -267,6 +269,7 @@ export function Combobox({
 
   return (
     <div style={fieldStyle}>
+      <PlaceholderStyle />
       {label !== undefined && <Label htmlFor={comboId}>{label}</Label>}
       <div ref={mergeRefs(refs.setReference, sketchRef, wrapperRef)} style={inputWrapStyle}>
         <SketchSurface
@@ -294,6 +297,7 @@ export function Combobox({
           placeholder={placeholder}
           value={query}
           style={inputStyle}
+          {...PLACEHOLDER_ATTRIBUTES}
           onChange={(e) => {
             setQuery(e.target.value);
             setDirty(true);

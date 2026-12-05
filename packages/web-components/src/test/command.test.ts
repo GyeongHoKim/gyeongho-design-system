@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCommand } from '../components/command.js';
+import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 const ITEMS = [
@@ -66,5 +67,15 @@ describe('gh-command', () => {
     field.dispatchEvent(new Event('input'));
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('.empty')?.textContent).toContain('No results');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const css = cssTextOf(GhCommand.styles);
+
+    it('paints `.search::placeholder` with --comp-command-input-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(css, '.search::placeholder', '--comp-command-input-placeholder'),
+      ).toBe(true);
+    });
   });
 });

@@ -112,7 +112,9 @@ export function Textarea({
           value={value}
           onChangeText={onChangeText}
           placeholder={placeholder}
-          placeholderTextColor={theme.colors.textDisabled}
+          placeholderTextColor={
+            disabled ? theme.colors.textareaTextDisabled : theme.colors.textareaTextPlaceholder
+          }
           editable={!disabled}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -138,10 +139,22 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
       lineHeight: String(tokens.sys.typography.body.lineHeight),
       cursor: isDisabled ? 'not-allowed' : 'text',
       position: 'relative',
+      ...placeholderColor(isDisabled ? c.text.disabled : c.text.placeholder),
       ...style,
     };
 
-    return <input ref={forwardedRef} disabled={isDisabled} style={inputStyle} {...rest} />;
+    return (
+      <>
+        <PlaceholderStyle />
+        <input
+          ref={forwardedRef}
+          disabled={isDisabled}
+          style={inputStyle}
+          {...PLACEHOLDER_ATTRIBUTES}
+          {...rest}
+        />
+      </>
+    );
   },
 );
 

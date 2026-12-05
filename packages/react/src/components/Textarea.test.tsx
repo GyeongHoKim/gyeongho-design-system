@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { FormField } from './FormField.js';
 import { Textarea } from './Textarea.js';
 
@@ -110,5 +111,25 @@ describe('Textarea', () => {
     const field = screen.getByLabelText('Bio');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Required');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+
+    it('paints the placeholder with the placeholder token', () => {
+      render(<Textarea label="Bio" placeholder="Tell us" />);
+      const field = screen.getByLabelText('Bio');
+      expect(field).toHaveAttribute('data-ghds-placeholder', '');
+      expect(colorVar(field)).toBe(cssVars.comp.textarea.text.placeholder);
+      expect(document.querySelector('style')?.textContent).toContain(
+        '[data-ghds-placeholder]::placeholder',
+      );
+    });
+
+    it('switches the placeholder to the disabled token when disabled at runtime', () => {
+      const { rerender } = render(<Textarea label="Bio" placeholder="x" />);
+      rerender(<Textarea label="Bio" placeholder="x" disabled />);
+      expect(colorVar(screen.getByLabelText('Bio'))).toBe(cssVars.comp.textarea.text.disabled);
+    });
   });
 });
