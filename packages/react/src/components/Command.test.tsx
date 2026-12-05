@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
 
 const GROUPS: CommandGroup[] = [
@@ -69,5 +70,16 @@ describe('Command', () => {
     render(<CommandDialog open onClose={() => {}} groups={GROUPS} aria-label="Command palette" />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Command palette' })).toBeInTheDocument();
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    it('paints the search placeholder with the command input placeholder token', () => {
+      render(<Command groups={GROUPS} />);
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('data-ghds-placeholder', '');
+      expect(input.style.getPropertyValue('--ghds-placeholder-color')).toBe(
+        cssVars.comp.command.input.placeholder,
+      );
+    });
   });
 });
