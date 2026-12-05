@@ -17,9 +17,11 @@
  * shows between the lines, and content with its own CSS background inside a
  * filled host, for example a custom box inside a Modal, are left to axe's own
  * measurement.
- * An empty `<input>` or `<textarea>` shows its placeholder instead of its
- * value, so while `:placeholder-shown` matches, the `::placeholder` color and
- * opacity are what get measured (GHD-108); axe never measures placeholders.
+ * An empty `<input>` or `<textarea>` with a non-empty `placeholder` shows that
+ * hint instead of its value, so while `:placeholder-shown` matches, the
+ * `::placeholder` color and opacity are what get measured (GHD-108). axe never
+ * measures placeholders, so a placeholder color this check cannot convert fails
+ * instead of being left to axe.
  * `@ghds/tokens` (COMP_PAIRS) additionally validates every pairing the
  * components draw by default.
  */
@@ -59,7 +61,8 @@ function parseColor(value: string): Rgba | null {
     return { r: Number(r), g: Number(g), b: Number(b), a: parseFraction(alpha) };
   }
   const srgb =
-    /^color\(\s*srgb\s+(-?[\d.]+%?)\s+(-?[\d.]+%?)\s+(-?[\d.]+%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(
+    // Channels may be serialized with an exponent, e.g. 1e-05.
+    /^color\(\s*srgb\s+(-?[\d.]+(?:e[-+]?\d+)?%?)\s+(-?[\d.]+(?:e[-+]?\d+)?%?)\s+(-?[\d.]+(?:e[-+]?\d+)?%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(
       value.trim(),
     );
   if (srgb) {
@@ -165,7 +168,9 @@ function textOpacityOn(node: Element, host: Element): number | null {
 /** True for an empty text field, which shows its placeholder instead of a value. */
 function showsPlaceholder(node: Element): boolean {
   const isTextField = node.localName === 'input' || node.localName === 'textarea';
-  return isTextField && node.matches(':placeholder-shown');
+  // Firefox matches :placeholder-shown for placeholder="", which paints no text.
+  const hasHint = (node.getAttribute('placeholder') ?? '').trim() !== '';
+  return isTextField && hasHint && node.matches(':placeholder-shown');
 }
 
 function parseOpacity(value: string): number {
@@ -175,8 +180,9 @@ function parseOpacity(value: string): number {
 
 /**
  * The node's contrast against the sketch fill it is drawn on: `true` when it
- * meets AA, `false` when it does not, `null` when it is not on a sketch fill
- * (or it cannot be measured), which leaves it to axe's own check.
+ * meets AA, `false` when it does not (or it is a placeholder whose color it
+ * cannot convert), `null` when it is not on a sketch fill or its text cannot
+ * be measured, which leaves it to axe's own check.
  */
 export function contrastOnSketchFill(node: Element): boolean | null {
   const host = sketchFillHostOf(node);
@@ -187,6 +193,10 @@ export function contrastOnSketchFill(node: Element): boolean | null {
   const style = getComputedStyle(node);
   const placeholder = showsPlaceholder(node) ? getComputedStyle(node, '::placeholder') : null;
   const foreground = parseColor((placeholder ?? style).color);
+  if (!foreground && placeholder) {
+    // axe never measures ::placeholder, so leaving it to axe would pass it unmeasured.
+    return false;
+  }
   const opacity = textOpacityOn(node, host);
   if (!foreground || opacity === null) {
     return null;

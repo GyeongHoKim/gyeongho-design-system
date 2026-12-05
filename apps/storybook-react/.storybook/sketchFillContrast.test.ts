@@ -10,6 +10,7 @@ interface FakeElement {
   parentElement: FakeElement | null;
   fillPath: FakeElement | null;
   hasAttribute: (name: string) => boolean;
+  getAttribute: (name: string) => string | null;
   querySelector: () => FakeElement | null;
   matches: (selector: string) => boolean;
 }
@@ -34,6 +35,7 @@ function fake(
     parentElement: parent,
     fillPath,
     hasAttribute: (name) => name === 'data-ghds-sketch-fill' && fillPath !== null,
+    getAttribute: () => null,
     querySelector: () => fillPath,
     matches: () => false,
   };
@@ -44,12 +46,14 @@ function fakeInput(
   parent: FakeElement,
   style: Record<string, string>,
   placeholderStyle: Record<string, string>,
+  placeholder = 'Search',
 ): FakeElement {
   const input = fake(parent, style);
   return {
     ...input,
     localName: 'input',
     placeholderStyle,
+    getAttribute: (name) => (name === 'placeholder' ? placeholder : null),
     matches: (selector) => selector === ':placeholder-shown',
   };
 }
@@ -150,9 +154,23 @@ describe('contrastOnSketchFill', () => {
       expect(measure(fakeInput(black, { color: 'rgb(255, 255, 255)' }, underBlack))).toBe(false);
     });
 
-    it('leaves a colour space it does not convert to axe', () => {
-      const wide = { color: 'oklch(0.5 0.1 200)', opacity: '1' };
-      expect(measure(fakeInput(white(), {}, wide))).toBeNull();
+    it('fails a placeholder colour it cannot convert, since axe never measures it', () => {
+      // Firefox computes oklch() as is; a nearly white one on white would otherwise pass.
+      const wide = { color: 'oklch(0.95 0 0)', opacity: '1' };
+      expect(measure(fakeInput(white(), { color: BLACK }, wide))).toBe(false);
+    });
+
+    it('reads color(srgb …) channels serialized with an exponent', () => {
+      const black = fake(page, {}, BLACK);
+      const nearBlack = { color: 'color(srgb 1e-05 1e-05 1e-05)', opacity: '1' };
+      expect(measure(fakeInput(black, { color: 'rgb(255, 255, 255)' }, nearBlack))).toBe(false);
+      expect(measure(fakeInput(white(), { color: 'rgb(255, 255, 255)' }, nearBlack))).toBe(true);
+    });
+
+    it('measures the value colour when the placeholder is empty', () => {
+      // Firefox matches :placeholder-shown for placeholder="", which paints no text.
+      const faint = { color: 'rgb(250, 250, 250)', opacity: '1' };
+      expect(measure(fakeInput(white(), { color: BLACK }, faint, ''))).toBe(true);
     });
 
     it('applies the threshold for the placeholder typography, not the field', () => {
