@@ -19,8 +19,10 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
  * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input itself is
  * disabled; `disabled` on the group does not disable the input). That selector
- * is verified in Chromium and Firefox only; a browser without it shows its default
- * placeholder colour (GHD-108).
+ * is verified in Chromium and Firefox. WebKit added `::placeholder` after `::slotted()`
+ * only in February 2026 (WebKit commit 64c77be, bug 308321), so Safari releases built
+ * before it, Safari 18 included, ignore the rule and show the browser's default
+ * placeholder colour, which misses 4.5:1 (GHD-108; fallback tracked in GHD-112).
  */
 @customElement('gh-input-group')
 export class GhInputGroup extends SketchyBase {
