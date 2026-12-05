@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CSSProperties } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './InputGroup.js';
 
@@ -114,5 +114,21 @@ describe('InputGroup', () => {
       );
       expect(colorVar(screen.getByRole('textbox', { name: 'Site' }))).toBe('red');
     });
+  });
+
+  it('keeps a forwarded callback ref attached across re-renders', () => {
+    const ref = vi.fn();
+    const { rerender } = render(
+      <InputGroup>
+        <InputGroupInput aria-label="Amount" ref={ref} />
+      </InputGroup>,
+    );
+    rerender(
+      <InputGroup>
+        <InputGroupInput aria-label="Amount" ref={ref} placeholder="Changed" />
+      </InputGroup>,
+    );
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledWith(screen.getByRole('textbox'));
   });
 });

@@ -9,7 +9,13 @@ import {
   useState,
 } from 'react';
 import { cssVars } from '../lib/cssVars.js';
-import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
+import { mergeRefs } from '../lib/mergeRefs.js';
+import {
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  placeholderRuleRef,
+} from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
@@ -200,7 +206,7 @@ export function Command({
       <div style={inputRowStyle}>
         <Icon name="search" size="sm" />
         <input
-          ref={inputRef}
+          ref={mergeRefs(inputRef, placeholderRuleRef)}
           type="text"
           role="combobox"
           aria-label={ariaLabel ?? 'Command'}

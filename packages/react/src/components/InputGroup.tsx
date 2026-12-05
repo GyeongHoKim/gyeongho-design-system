@@ -7,11 +7,18 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   useContext,
+  useMemo,
   useState,
 } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
+import { mergeRefs } from '../lib/mergeRefs.js';
+import {
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  placeholderRuleRef,
+} from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -120,6 +127,8 @@ export interface InputGroupInputProps extends Omit<InputHTMLAttributes<HTMLInput
 /** The bare, borderless text input placed inside an {@link InputGroup}. */
 export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps>(
   function InputGroupInput({ disabled, style, ...rest }, forwardedRef) {
+    // Memoized so a forwarded callback ref is not detached and re-attached on every render.
+    const inputRef = useMemo(() => mergeRefs(forwardedRef, placeholderRuleRef), [forwardedRef]);
     const { disabled: groupDisabled } = useContext(InputGroupContext);
     const isDisabled = disabled ?? groupDisabled;
 
@@ -147,7 +156,7 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
       <>
         <PlaceholderStyle />
         <input
-          ref={forwardedRef}
+          ref={inputRef}
           disabled={isDisabled}
           style={inputStyle}
           {...PLACEHOLDER_ATTRIBUTES}

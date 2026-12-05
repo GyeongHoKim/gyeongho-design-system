@@ -14,7 +14,12 @@ import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
+import {
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  placeholderRuleRef,
+} from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -174,7 +179,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     lineHeight: String(tokens.sys.typography.caption.lineHeight),
   };
 
-  const ref = mergeRefs(textareaRef, forwardedRef);
+  const ref = mergeRefs(textareaRef, forwardedRef, placeholderRuleRef);
 
   return (
     <div style={fieldStyle}>

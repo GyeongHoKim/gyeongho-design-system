@@ -20,7 +20,12 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
-import { PLACEHOLDER_ATTRIBUTES, PlaceholderStyle, placeholderColor } from '../lib/placeholder.js';
+import {
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  placeholderRuleRef,
+} from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -282,7 +287,7 @@ export function Combobox({
           fillRendering="fill"
         />
         <input
-          ref={inputRef}
+          ref={mergeRefs(inputRef, placeholderRuleRef)}
           id={comboId}
           type="text"
           role="combobox"

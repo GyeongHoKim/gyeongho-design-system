@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactElement, useInsertionEffect, version } from 'react';
+import { type CSSProperties, type ReactElement, type RefCallback, version } from 'react';
 
 /**
  * Inline styles cannot reach `::placeholder`, so the fields share one rule
@@ -30,16 +30,47 @@ export function rendersHoistedStyles(reactVersion: string): boolean {
   return Number.parseInt(reactVersion, 10) >= 19;
 }
 
-/** Adds the shared rule to the document's `<head>`, once. */
-export function installPlaceholderRule(doc: Document): void {
-  if (doc.head.querySelector(`style[${INSTALLED_RULE_ATTRIBUTE}]`)) {
+/**
+ * Adds the shared rule to `root`, once: to the `<head>` of a document, or into
+ * a shadow root. Does nothing for a node that is in neither (a detached one).
+ */
+export function installPlaceholderRule(root: Node): void {
+  let target: ParentNode;
+  if (root.nodeType === Node.DOCUMENT_NODE) {
+    target = (root as Document).head;
+  } else if (root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in root) {
+    target = root as ShadowRoot;
+  } else {
     return;
   }
+  if (target.querySelector(`style[${INSTALLED_RULE_ATTRIBUTE}]`)) {
+    return;
+  }
+  const doc = root.ownerDocument ?? (root as Document);
   const style = doc.createElement('style');
   style.setAttribute(INSTALLED_RULE_ATTRIBUTE, '');
   style.textContent = PLACEHOLDER_RULE;
-  doc.head.appendChild(style);
+  target.appendChild(style);
 }
+
+/**
+ * A callback ref for the field element. On React 18 it adds the shared rule to
+ * the document or shadow root the field is rendered in, before paint; on React
+ * 19 it does nothing, since {@link PlaceholderStyle} hoists the rule there.
+ */
+export function createPlaceholderRuleRef(reactVersion: string): RefCallback<Element> {
+  if (rendersHoistedStyles(reactVersion)) {
+    return () => {};
+  }
+  return (node) => {
+    if (node !== null) {
+      installPlaceholderRule(node.getRootNode());
+    }
+  };
+}
+
+/** {@link createPlaceholderRuleRef} for the React version in use. Merge it into the field's ref. */
+export const placeholderRuleRef: RefCallback<Element> = createPlaceholderRuleRef(version);
 
 function HoistedPlaceholderStyle(): ReactElement {
   return (
@@ -49,22 +80,20 @@ function HoistedPlaceholderStyle(): ReactElement {
   );
 }
 
-function InstalledPlaceholderStyle(): null {
-  useInsertionEffect(() => {
-    installPlaceholderRule(document);
-  }, []);
+function NoPlaceholderStyle(): null {
   return null;
 }
 
 /**
  * Renders the shared placeholder rule without adding an element to the field.
- * React 19 hoists the `<style>` into `<head>` once, however many fields render
- * it (`href` + `precedence`), on the server too. React 18 would render it in
- * place, between the field's own elements (an InputGroup addon and its input),
- * so there the rule is added to `<head>` on the client instead; server HTML
+ * React 19 hoists the `<style>` once, however many fields render it (`href` +
+ * `precedence`), into the field's document or shadow root, on the server too.
+ * React 18 would render it in place, between the field's own elements (an
+ * InputGroup addon and its input), so there it renders nothing and
+ * {@link placeholderRuleRef} adds the rule on the client instead; server HTML
  * from React 18 shows the browser's placeholder colour until hydration.
  * `opacity: 1` undoes the translucency some browsers give placeholders.
  */
 export const PlaceholderStyle: () => ReactElement | null = rendersHoistedStyles(version)
   ? HoistedPlaceholderStyle
-  : InstalledPlaceholderStyle;
+  : NoPlaceholderStyle;

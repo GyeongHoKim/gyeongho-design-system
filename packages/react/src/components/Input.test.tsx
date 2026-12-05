@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { FormField } from './FormField.js';
 import { Input } from './Input.js';
@@ -87,5 +87,13 @@ describe('Input', () => {
       rerender(<Input label="Email" placeholder="x" disabled />);
       expect(colorVar(screen.getByLabelText('Email'))).toBe(cssVars.comp.input.text.disabled);
     });
+  });
+
+  it('keeps a forwarded callback ref attached across re-renders', () => {
+    const ref = vi.fn();
+    const { rerender } = render(<Input label="Name" ref={ref} />);
+    rerender(<Input label="Name" ref={ref} placeholder="Changed" />);
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledWith(screen.getByRole('textbox'));
   });
 });

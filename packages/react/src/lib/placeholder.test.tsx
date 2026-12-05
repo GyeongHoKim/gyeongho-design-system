@@ -2,6 +2,7 @@ import { render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  createPlaceholderRuleRef,
   installPlaceholderRule,
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -58,6 +59,42 @@ describe('placeholder helper', () => {
     );
     expect(rules).toHaveLength(1);
     expect(doc.body.querySelector('style')).toBeNull();
+  });
+
+  it('installs the rule into a shadow root once', () => {
+    const host = document.createElement('div');
+    const shadow = host.attachShadow({ mode: 'open' });
+    installPlaceholderRule(shadow);
+    installPlaceholderRule(shadow);
+    expect(shadow.querySelectorAll('style')).toHaveLength(1);
+    expect(shadow.querySelector('style')?.textContent).toContain(RULE_SELECTOR);
+  });
+
+  it('on React 18, installs the rule where the field is rendered', () => {
+    const install = createPlaceholderRuleRef('18.3.1');
+    // A field in a shadow root: the parent document's <head> would not reach it.
+    const shadow = document.createElement('div').attachShadow({ mode: 'open' });
+    const shadowField = document.createElement('input');
+    shadow.appendChild(shadowField);
+    install(shadowField);
+    expect(shadow.querySelectorAll('style')).toHaveLength(1);
+    // A field in another document, such as an iframe or a popup window.
+    const frameDoc = document.implementation.createHTMLDocument('');
+    const frameField = frameDoc.createElement('input');
+    frameDoc.body.appendChild(frameField);
+    install(frameField);
+    expect(frameDoc.head.querySelectorAll('style')).toHaveLength(1);
+    // Detached, and unmounting: nothing to install into.
+    expect(() => install(document.createElement('input'))).not.toThrow();
+    expect(() => install(null)).not.toThrow();
+  });
+
+  it('on React 19, leaves the rule to the hoisted <style>', () => {
+    const shadow = document.createElement('div').attachShadow({ mode: 'open' });
+    const field = document.createElement('input');
+    shadow.appendChild(field);
+    createPlaceholderRuleRef('19.0.0')(field);
+    expect(shadow.querySelector('style')).toBeNull();
   });
 
   it('includes the rule in server-rendered HTML', () => {
