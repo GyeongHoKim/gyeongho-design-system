@@ -403,6 +403,10 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'textarea.text.value', bg: 'textarea.bg.default', min: 4.5 },
   { fg: 'textarea.text.placeholder', bg: 'textarea.bg.default', min: 4.5 },
   { fg: 'textarea.text.danger', bg: 'textarea.bg.default', min: 4.5 },
+  // GHD-108: placeholder text on each field. Input and Textarea pairs are above (GHD-106).
+  { fg: 'inputGroup.text.placeholder', bg: 'inputGroup.bg.default', min: 4.5 },
+  { fg: 'combobox.placeholder', bg: 'combobox.bg', min: 4.5 },
+  { fg: 'command.input.placeholder', bg: 'command.bg', min: 4.5 },
   { fg: 'nativeSelect.text.value', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'nativeSelect.text.placeholder', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'nativeSelect.text.danger', bg: 'nativeSelect.bg.default', min: 4.5 },
