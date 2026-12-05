@@ -126,9 +126,35 @@ describe('contrastOnSketchFill', () => {
       expect(measure(field)).toBe(true);
     });
 
-    it('leaves an unparseable placeholder colour to axe', () => {
+    it('measures a placeholder computed as color(srgb …)', () => {
+      // Firefox's default placeholder, and Chromium's color-mix() results, compute to this form.
+      // axe never reads ::placeholder, so leaving it to axe would pass it unmeasured.
+      const black = fake(page, {}, BLACK);
       const firefoxDefault = { color: 'color(srgb 0 0 0 / 0.54)', opacity: '1' };
-      expect(measure(fakeInput(white(), {}, firefoxDefault))).toBeNull();
+      expect(measure(fakeInput(black, { color: 'rgb(255, 255, 255)' }, firefoxDefault))).toBe(
+        false,
+      );
+      // 0.33 of 255 is about rgb(84, 84, 84): about 7.6:1 on white.
+      const dark = { color: 'color(srgb 0.33 0.33 0.33)', opacity: '1' };
+      expect(measure(fakeInput(white(), { color: 'rgb(200, 200, 200)' }, dark))).toBe(true);
+    });
+
+    it('leaves a colour space it does not convert to axe', () => {
+      const wide = { color: 'oklch(0.5 0.1 200)', opacity: '1' };
+      expect(measure(fakeInput(white(), {}, wide))).toBeNull();
+    });
+
+    it('applies the threshold for the placeholder typography, not the field', () => {
+      // About 3.4:1 on white: enough for 24px text, not for a 16px placeholder.
+      const small = {
+        color: 'rgb(140, 140, 140)',
+        opacity: '1',
+        fontSize: '16px',
+        fontWeight: '400',
+      };
+      expect(measure(fakeInput(white(), { color: BLACK, fontSize: '24px' }, small))).toBe(false);
+      const large = { ...small, fontSize: '24px' };
+      expect(measure(fakeInput(white(), { color: BLACK, fontSize: '16px' }, large))).toBe(true);
     });
   });
 });

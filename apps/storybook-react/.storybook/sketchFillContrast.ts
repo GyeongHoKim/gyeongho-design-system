@@ -37,21 +37,39 @@ interface Rgba {
   a: number;
 }
 
-/** Parses a computed `rgb()`/`rgba()` color; null for anything else. */
+/** A 0–1 number, or a percentage of 1 (`54%` → 0.54); 1 when absent. */
+function parseFraction(value: string | undefined): number {
+  if (value === undefined) {
+    return 1;
+  }
+  return value.endsWith('%') ? Number.parseFloat(value) / 100 : Number.parseFloat(value);
+}
+
+/**
+ * Parses a computed `rgb()`/`rgba()` color, or `color(srgb …)` (Firefox's
+ * default placeholder and Chromium's `color-mix()` results compute to it);
+ * null for any other color space.
+ */
 function parseColor(value: string): Rgba | null {
-  const match =
-    /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(
+  const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(
+    value.trim(),
+  );
+  if (rgb) {
+    const [, r, g, b, alpha] = rgb;
+    return { r: Number(r), g: Number(g), b: Number(b), a: parseFraction(alpha) };
+  }
+  const srgb =
+    /^color\(\s*srgb\s+([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(
       value.trim(),
     );
-  if (!match) {
-    return null;
+  if (srgb) {
+    const [, r, g, b, alpha] = srgb;
+    // Channels are 0–1 (or 0–100%); scale them to the 0–255 of rgb().
+    // The three channel groups always match, but the regex types them as optional.
+    const channel = (part: string | undefined): number => parseFraction(part ?? '0') * 255;
+    return { r: channel(r), g: channel(g), b: channel(b), a: parseFraction(alpha) };
   }
-  const [, r, g, b, alpha] = match;
-  let a = 1;
-  if (alpha !== undefined) {
-    a = alpha.endsWith('%') ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha);
-  }
-  return { r: Number(r), g: Number(g), b: Number(b), a };
+  return null;
 }
 
 /** True when the element paints its own background behind its content. */
@@ -170,7 +188,8 @@ export function contrastOnSketchFill(node: Element): boolean | null {
     return null;
   }
   const placeholderOpacity = placeholder ? parseOpacity(placeholder.opacity) : 1;
-  const required = isLargeText(style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
+  // A placeholder can set its own font size or weight, so classify its own typography.
+  const required = isLargeText(placeholder ?? style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
   const alpha = foreground.a * opacity * placeholderOpacity;
   return contrastRatio({ ...foreground, a: alpha }, fill) >= required;
 }
