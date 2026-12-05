@@ -52,14 +52,10 @@ describe('gh-input-group', () => {
       ).toBe(true);
     });
 
-    it('paints `:host([disabled]) ::slotted(input)::placeholder` with --comp-inputGroup-text-disabled', () => {
-      expect(
-        paintsWithFullOpacity(
-          css,
-          ':host([disabled]) ::slotted(input)::placeholder',
-          '--comp-inputGroup-text-disabled',
-        ),
-      ).toBe(true);
+    it('leaves a still-enabled input in a disabled group on the placeholder token', () => {
+      // `disabled` on the group does not disable a slotted <input>, which stays editable,
+      // so its placeholder must keep the 4.5:1 token rather than the disabled one.
+      expect(css).not.toContain(':host([disabled]) ::slotted(input)::placeholder');
     });
 
     it('paints `::slotted(input:disabled)::placeholder` with --comp-inputGroup-text-disabled', () => {

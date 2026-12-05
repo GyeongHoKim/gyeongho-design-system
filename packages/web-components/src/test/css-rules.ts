@@ -8,7 +8,9 @@ export function cssTextOf(styles: unknown): string {
 
 /**
  * True when `cssText` holds a rule for exactly `selector` that paints the text
- * with `var(<variable>)` at full opacity (GHD-108 placeholder rules).
+ * with `var(<variable>)` at full opacity (GHD-108 placeholder rules). The selector
+ * must start the rule (after a `}`, a comment or the start of the text), so a
+ * descendant selector that merely ends with it does not count.
  */
 export function paintsWithFullOpacity(
   cssText: string,
@@ -20,7 +22,7 @@ export function paintsWithFullOpacity(
   const color = `color:\\s*var\\(${escapeRegExp(variable)}\\)`;
   const opacity = `opacity:\\s*1\\s*;`;
   const rule = new RegExp(
-    `(^|[}\\s])${escapeRegExp(selector)}\\s*\\{(?=${body}${color})(?=${body}${opacity})${body}\\}`,
+    `(?:^|\\}|\\*/)\\s*${escapeRegExp(selector)}\\s*\\{(?=${body}${color})(?=${body}${opacity})${body}\\}`,
   );
   return rule.test(cssText);
 }

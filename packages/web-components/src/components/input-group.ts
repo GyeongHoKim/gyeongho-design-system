@@ -17,7 +17,8 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * padding, radius and sketch parameter comes from `comp.inputGroup.*` tokens.
  *
  * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
- * (`comp.inputGroup.text.placeholder`, or `text.disabled` when disabled). That selector
+ * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input itself is
+ * disabled; `disabled` on the group does not disable the input). That selector
  * is verified in Chromium and Firefox only; a browser without it shows its default
  * placeholder colour (GHD-108).
  */
@@ -88,14 +89,10 @@ export class GhInputGroup extends SketchyBase {
       }
 
       /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108).
-         A disabled group, or a disabled input, keeps the disabled text colour. */
+         Only a disabled input takes the disabled colour: the disabled attribute on the
+         group alone leaves the input editable, so its placeholder keeps the 4.5:1 token. */
       ::slotted(input)::placeholder {
         color: var(--comp-inputGroup-text-placeholder);
-        opacity: 1;
-      }
-
-      :host([disabled]) ::slotted(input)::placeholder {
-        color: var(--comp-inputGroup-text-disabled);
         opacity: 1;
       }
 
