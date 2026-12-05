@@ -96,4 +96,13 @@ describe('Input', () => {
     expect(ref).toHaveBeenCalledTimes(1);
     expect(ref).toHaveBeenCalledWith(screen.getByRole('textbox'));
   });
+
+  it('runs the cleanup a forwarded callback ref returns on unmount', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn(() => cleanup);
+    const { unmount } = render(<Input label="Name" ref={ref} />);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledTimes(1);
+  });
 });

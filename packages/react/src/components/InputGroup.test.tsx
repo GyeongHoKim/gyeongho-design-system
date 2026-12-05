@@ -131,4 +131,17 @@ describe('InputGroup', () => {
     expect(ref).toHaveBeenCalledTimes(1);
     expect(ref).toHaveBeenCalledWith(screen.getByRole('textbox'));
   });
+
+  it('runs the cleanup a forwarded callback ref returns on unmount', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn(() => cleanup);
+    const { unmount } = render(
+      <InputGroup>
+        <InputGroupInput aria-label="Amount" ref={ref} />
+      </InputGroup>,
+    );
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledTimes(1);
+  });
 });
