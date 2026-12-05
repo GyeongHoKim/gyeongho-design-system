@@ -146,7 +146,7 @@ export function Command({
               value={query}
               onChangeText={setQuery}
               placeholder={placeholder}
-              placeholderTextColor={theme.colors.commandTextMuted}
+              placeholderTextColor={theme.colors.commandInputPlaceholder}
               autoFocus
               accessibilityLabel={placeholder}
               testID={testID ? `${testID}-search` : undefined}

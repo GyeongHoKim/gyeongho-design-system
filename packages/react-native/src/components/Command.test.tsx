@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { Command, type CommandItem } from './Command.js';
 
 const ITEMS: CommandItem[] = [
@@ -48,5 +49,17 @@ describe('Command', () => {
     fireEvent.click(screen.getByText('Open file'));
     expect(onSelect).toHaveBeenCalledWith('open');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const placeholderColor = (el: HTMLElement) =>
+      el.style.getPropertyValue('--placeholderTextColor');
+
+    it('paints the search placeholder with the command input placeholder token', () => {
+      renderWithTheme(<Command open onClose={() => {}} items={ITEMS} testID="cmd" />);
+      expect(placeholderColor(screen.getByTestId('cmd-search'))).toBe(
+        lightTheme.colors.commandInputPlaceholder,
+      );
+    });
   });
 });

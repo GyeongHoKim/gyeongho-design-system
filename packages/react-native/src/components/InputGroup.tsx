@@ -111,7 +111,9 @@ export function InputGroupInput({ disabled, style, ...rest }: InputGroupInputPro
       aria-disabled={isDisabled}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      placeholderTextColor={theme.colors.inputGroupTextDisabled}
+      placeholderTextColor={
+        isDisabled ? theme.colors.inputGroupTextDisabled : theme.colors.inputGroupTextPlaceholder
+      }
       style={[
         SKETCH_CONTENT_STYLE,
         {

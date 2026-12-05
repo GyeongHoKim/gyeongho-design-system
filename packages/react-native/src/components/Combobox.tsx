@@ -188,7 +188,7 @@ export function Combobox({
                 value={query}
                 onChangeText={setQuery}
                 placeholder={searchPlaceholder}
-                placeholderTextColor={theme.colors.selectTriggerTextPlaceholder}
+                placeholderTextColor={theme.colors.comboboxPlaceholder}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 autoFocus

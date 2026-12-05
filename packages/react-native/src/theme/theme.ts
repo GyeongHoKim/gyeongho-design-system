@@ -440,6 +440,7 @@ function buildTheme(t: Tokens) {
     // comp.combobox colors
     comboboxBg: t.comp.combobox.bg,
     comboboxText: t.comp.combobox.text,
+    comboboxPlaceholder: t.comp.combobox.placeholder,
     comboboxStrokeDefault: t.comp.combobox.stroke.default,
     comboboxStrokeFocus: t.comp.combobox.stroke.focus,
     comboboxListboxBg: t.comp.combobox.listbox.bg,
@@ -490,6 +491,7 @@ function buildTheme(t: Tokens) {
     commandTextMuted: t.comp.command.text.muted,
     commandStroke: t.comp.command.stroke,
     commandInputStroke: t.comp.command.input.stroke,
+    commandInputPlaceholder: t.comp.command.input.placeholder,
     commandItemHover: t.comp.command.item.hover,
     commandItemSelected: t.comp.command.item.selected,
 
@@ -536,6 +538,12 @@ function buildTheme(t: Tokens) {
     itemTextTitle: t.comp.item.text.title,
     itemTextDescription: t.comp.item.text.description,
 
+    // comp.input / comp.textarea colors (placeholder, GHD-108)
+    inputTextPlaceholder: t.comp.input.text.placeholder,
+    inputTextDisabled: t.comp.input.text.disabled,
+    textareaTextPlaceholder: t.comp.textarea.text.placeholder,
+    textareaTextDisabled: t.comp.textarea.text.disabled,
+
     // comp.inputGroup colors
     inputGroupBgDefault: t.comp.inputGroup.bg.default,
     inputGroupBgDisabled: t.comp.inputGroup.bg.disabled,
@@ -545,6 +553,7 @@ function buildTheme(t: Tokens) {
     inputGroupAddonBg: t.comp.inputGroup.addon.bg,
     inputGroupAddonText: t.comp.inputGroup.addon.text,
     inputGroupTextValue: t.comp.inputGroup.text.value,
+    inputGroupTextPlaceholder: t.comp.inputGroup.text.placeholder,
     inputGroupTextDisabled: t.comp.inputGroup.text.disabled,
 
     // comp.inputOtp colors
