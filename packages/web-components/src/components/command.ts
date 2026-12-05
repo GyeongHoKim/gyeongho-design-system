@@ -68,6 +68,12 @@ export class GhCommand extends SketchyBase {
         font: inherit;
       }
 
+      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108). */
+      .search::placeholder {
+        color: var(--comp-command-input-placeholder);
+        opacity: 1;
+      }
+
       .list {
         position: relative;
         display: flex;

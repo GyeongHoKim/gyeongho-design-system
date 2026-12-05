@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
 import { GhInput } from '../components/input.js';
 import '../components/form-field.js';
+import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function typeInto(el: GhInput, value: string): void {
@@ -417,5 +418,25 @@ describe('gh-input', () => {
     const control = el.shadowRoot?.querySelector('input');
     expect(control?.getAttribute('aria-label')).toBe('Email');
     expect(control?.getAttribute('aria-description')).toBe('Work address');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const css = cssTextOf(GhInput.styles);
+
+    it('paints `input::placeholder` with --comp-input-text-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(css, 'input::placeholder', '--comp-input-text-placeholder'),
+      ).toBe(true);
+    });
+
+    it('paints `input:disabled::placeholder` with --comp-input-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(css, 'input:disabled::placeholder', '--comp-input-text-disabled'),
+      ).toBe(true);
+    });
+
+    it('no longer paints the placeholder with the disabled text colour while enabled', () => {
+      expect(css).not.toMatch(/(^|[}\s])input::placeholder\s*\{[^}]*--sys-color-text-disabled/);
+    });
   });
 });

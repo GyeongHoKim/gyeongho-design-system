@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhInputGroup } from '../components/input-group.js';
+import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 describe('gh-input-group', () => {
@@ -36,5 +37,39 @@ describe('gh-input-group', () => {
     const el = await mount(new GhInputGroup());
     await setSize(el, 280, 40);
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length ?? 0).toBeGreaterThan(0);
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const css = cssTextOf(GhInputGroup.styles);
+
+    it('paints `::slotted(input)::placeholder` with --comp-inputGroup-text-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(
+          css,
+          '::slotted(input)::placeholder',
+          '--comp-inputGroup-text-placeholder',
+        ),
+      ).toBe(true);
+    });
+
+    it('paints `:host([disabled]) ::slotted(input)::placeholder` with --comp-inputGroup-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(
+          css,
+          ':host([disabled]) ::slotted(input)::placeholder',
+          '--comp-inputGroup-text-disabled',
+        ),
+      ).toBe(true);
+    });
+
+    it('paints `::slotted(input:disabled)::placeholder` with --comp-inputGroup-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(
+          css,
+          '::slotted(input:disabled)::placeholder',
+          '--comp-inputGroup-text-disabled',
+        ),
+      ).toBe(true);
+    });
   });
 });

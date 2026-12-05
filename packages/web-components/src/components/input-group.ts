@@ -15,6 +15,11 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * colour on `:focus-within`, and to the danger colour when `invalid`. When
  * `disabled` the surface mutes to the disabled background. Every colour,
  * padding, radius and sketch parameter comes from `comp.inputGroup.*` tokens.
+ *
+ * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
+ * (`comp.inputGroup.text.placeholder`, or `text.disabled` when disabled). That selector
+ * is verified in Chromium and Firefox only; a browser without it shows its default
+ * placeholder colour (GHD-108).
  */
 @customElement('gh-input-group')
 export class GhInputGroup extends SketchyBase {
@@ -80,6 +85,23 @@ export class GhInputGroup extends SketchyBase {
         font-size: inherit;
         font-weight: inherit;
         line-height: inherit;
+      }
+
+      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108).
+         A disabled group, or a disabled input, keeps the disabled text colour. */
+      ::slotted(input)::placeholder {
+        color: var(--comp-inputGroup-text-placeholder);
+        opacity: 1;
+      }
+
+      :host([disabled]) ::slotted(input)::placeholder {
+        color: var(--comp-inputGroup-text-disabled);
+        opacity: 1;
+      }
+
+      ::slotted(input:disabled)::placeholder {
+        color: var(--comp-inputGroup-text-disabled);
+        opacity: 1;
       }
     `,
   ];
