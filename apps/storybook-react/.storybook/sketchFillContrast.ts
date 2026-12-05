@@ -17,6 +17,9 @@
  * shows between the lines, and content with its own CSS background inside a
  * filled host, for example a custom box inside a Modal, are left to axe's own
  * measurement.
+ * An empty `<input>` or `<textarea>` shows its placeholder instead of its
+ * value, so while `:placeholder-shown` matches, the `::placeholder` color and
+ * opacity are what get measured (GHD-108); axe never measures placeholders.
  * `@ghds/tokens` (COMP_PAIRS) additionally validates every pairing the
  * components draw by default.
  */
@@ -113,8 +116,7 @@ function sketchFillHostOf(node: Element): Element | null {
 }
 
 function opacityOf(element: Element): number {
-  const opacity = Number.parseFloat(getComputedStyle(element).opacity);
-  return Number.isNaN(opacity) ? 1 : opacity;
+  return parseOpacity(getComputedStyle(element).opacity);
 }
 
 /**
@@ -138,6 +140,17 @@ function textOpacityOn(node: Element, host: Element): number | null {
   return opacity;
 }
 
+/** True for an empty text field, which shows its placeholder instead of a value. */
+function showsPlaceholder(node: Element): boolean {
+  const isTextField = node.localName === 'input' || node.localName === 'textarea';
+  return isTextField && node.matches(':placeholder-shown');
+}
+
+function parseOpacity(value: string): number {
+  const opacity = Number.parseFloat(value);
+  return Number.isNaN(opacity) ? 1 : opacity;
+}
+
 /**
  * The node's contrast against the sketch fill it is drawn on: `true` when it
  * meets AA, `false` when it does not, `null` when it is not on a sketch fill
@@ -150,13 +163,16 @@ export function contrastOnSketchFill(node: Element): boolean | null {
     return null;
   }
   const style = getComputedStyle(node);
-  const foreground = parseColor(style.color);
+  const placeholder = showsPlaceholder(node) ? getComputedStyle(node, '::placeholder') : null;
+  const foreground = parseColor((placeholder ?? style).color);
   const opacity = textOpacityOn(node, host);
   if (!foreground || opacity === null) {
     return null;
   }
+  const placeholderOpacity = placeholder ? parseOpacity(placeholder.opacity) : 1;
   const required = isLargeText(style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
-  return contrastRatio({ ...foreground, a: foreground.a * opacity }, fill) >= required;
+  const alpha = foreground.a * opacity * placeholderOpacity;
+  return contrastRatio({ ...foreground, a: alpha }, fill) >= required;
 }
 
 export const sketchFillContrastConfig = {
