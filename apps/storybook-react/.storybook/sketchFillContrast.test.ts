@@ -139,6 +139,17 @@ describe('contrastOnSketchFill', () => {
       expect(measure(fakeInput(white(), { color: 'rgb(200, 200, 200)' }, dark))).toBe(true);
     });
 
+    it('clips out-of-range color(srgb …) channels to what the screen paints', () => {
+      // Computed color() keeps out-of-range components; the display clips them.
+      // color(srgb 2 2 2) paints white, so it fails on a white fill.
+      const overWhite = { color: 'color(srgb 2 2 2)', opacity: '1' };
+      expect(measure(fakeInput(white(), { color: BLACK }, overWhite))).toBe(false);
+      // Negative components paint black, so they fail on a black fill.
+      const black = fake(page, {}, BLACK);
+      const underBlack = { color: 'color(srgb -0.5 -0.5 -0.5)', opacity: '1' };
+      expect(measure(fakeInput(black, { color: 'rgb(255, 255, 255)' }, underBlack))).toBe(false);
+    });
+
     it('leaves a colour space it does not convert to axe', () => {
       const wide = { color: 'oklch(0.5 0.1 200)', opacity: '1' };
       expect(measure(fakeInput(white(), {}, wide))).toBeNull();

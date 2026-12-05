@@ -59,14 +59,18 @@ function parseColor(value: string): Rgba | null {
     return { r: Number(r), g: Number(g), b: Number(b), a: parseFraction(alpha) };
   }
   const srgb =
-    /^color\(\s*srgb\s+([\d.]+%?)\s+([\d.]+%?)\s+([\d.]+%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(
+    /^color\(\s*srgb\s+(-?[\d.]+%?)\s+(-?[\d.]+%?)\s+(-?[\d.]+%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/.exec(
       value.trim(),
     );
   if (srgb) {
     const [, r, g, b, alpha] = srgb;
-    // Channels are 0–1 (or 0–100%); scale them to the 0–255 of rgb().
+    // Channels are 0–1 (or 0–100%); scale them to the 0–255 of rgb(). A computed
+    // color() keeps out-of-range components, which the display clips, so clip them
+    // here too. (Clipping matches the screen for neutral colors; a chromatic
+    // out-of-gamut color is gamut-mapped, which may paint a different sRGB color.)
     // The three channel groups always match, but the regex types them as optional.
-    const channel = (part: string | undefined): number => parseFraction(part ?? '0') * 255;
+    const channel = (part: string | undefined): number =>
+      Math.min(1, Math.max(0, parseFraction(part ?? '0'))) * 255;
     return { r: channel(r), g: channel(g), b: channel(b), a: parseFraction(alpha) };
   }
   return null;
