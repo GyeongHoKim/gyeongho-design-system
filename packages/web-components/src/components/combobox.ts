@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
@@ -385,7 +386,7 @@ export class GhCombobox extends SketchyBase {
           aria-label=${this.label || this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
-          .value=${this.query}
+          .value=${live(this.query)}
           ?disabled=${this.disabled}
           @input=${this.onInput}
           @focus=${() => this.openList()}

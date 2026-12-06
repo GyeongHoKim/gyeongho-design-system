@@ -190,6 +190,21 @@ describe('gh-combobox', () => {
       expect(labels).toEqual(['Apple']);
     });
 
+    it('restores the label when an input listener disables it before the next render', async () => {
+      const el = await mountCombobox();
+      el.value = 'apple';
+      await el.updateComplete;
+      await el.updateComplete;
+      const field = input(el);
+      el.addEventListener('input', () => {
+        el.disabled = true;
+      });
+      field.value = 'Ban';
+      field.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+      await el.updateComplete;
+      expect(field.value).toBe('Apple');
+    });
+
     it('clears an uncommitted query when disabled with no selection', async () => {
       const el = await mountCombobox();
       const field = input(el);
