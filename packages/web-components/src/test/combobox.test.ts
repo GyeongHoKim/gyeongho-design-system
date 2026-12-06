@@ -148,6 +148,33 @@ describe('gh-combobox', () => {
       ).toBe(true);
     });
 
+    it('closes the listbox when it becomes disabled while open', async () => {
+      const el = await mountCombobox();
+      const field = input(el);
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await el.updateComplete;
+      expect(field.getAttribute('aria-expanded')).toBe('true');
+      el.disabled = true;
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(field.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
+    });
+
+    it('does not commit an option while disabled', async () => {
+      const el = await mountCombobox();
+      const handler = vi.fn();
+      el.addEventListener('change', handler);
+      el.disabled = true;
+      await el.updateComplete;
+      el.shadowRoot
+        ?.querySelector('gh-select-listbox')
+        ?.dispatchEvent(new CustomEvent('option-select', { detail: { value: 'banana' } }));
+      await el.updateComplete;
+      expect(el.value).toBe('');
+      expect(handler).not.toHaveBeenCalled();
+    });
+
     it('reflects the disabled attribute and disables the inner input', async () => {
       const el = await mountCombobox();
       el.disabled = true;

@@ -177,6 +177,9 @@ export class GhCombobox extends SketchyBase {
   }
 
   private commit(nextValue: string): void {
+    if (this.disabled) {
+      return;
+    }
     const option = this.options.find((o) => o.value === nextValue);
     if (!option || option.disabled) {
       return;
@@ -303,6 +306,14 @@ export class GhCombobox extends SketchyBase {
     document.removeEventListener('pointerdown', this.onOutsidePointerDown);
     this.stopPositioning();
     super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // A combobox disabled while open closes, so its options cannot be chosen.
+    if (changed.has('disabled') && this.disabled) {
+      this.open = false;
+    }
   }
 
   protected override updated(changed: PropertyValues): void {
