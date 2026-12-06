@@ -2,7 +2,7 @@
 '@ghds/react-native': minor
 ---
 
-Show a disabled Combobox with the disabled tokens (GHD-110). Before, a disabled trigger looked the same as an enabled one. The trigger now uses `comboboxBgDisabled` and `comboboxStrokeDisabled` (outline and chevron), and its placeholder and selected value use `comboboxTextDisabled`, like a disabled Input and Select. The enabled trigger placeholder now uses `comboboxTextPlaceholder` instead of Select's `selectTriggerTextPlaceholder`, the no-results message uses `comboboxTextEmpty`, and a disabled option uses `comboboxOptionTextDisabled` instead of Select's `selectOptionTextDisabled`.
+Show a disabled Combobox with the disabled tokens (GHD-110). Before, a disabled trigger looked the same as an enabled one. The trigger now uses `comboboxBgDisabled` and `comboboxStrokeDisabled` (outline and chevron), and its placeholder and selected value use `comboboxTextDisabled`, like a disabled Input and Select. The enabled trigger placeholder now uses `comboboxTextPlaceholder` instead of Select's `selectTriggerTextPlaceholder`, the no-results message uses `comboboxTextEmpty`, and a disabled option uses `comboboxOptionTextDisabled` instead of Select's `selectOptionTextDisabled`. A Combobox that becomes disabled while its options are open now closes them, and an option can no longer be chosen while disabled.
 
 **Migration**
 

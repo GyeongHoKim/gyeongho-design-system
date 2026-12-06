@@ -1,5 +1,5 @@
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -81,6 +81,14 @@ export function Combobox({
     return options.filter((option) => option.label.toLowerCase().includes(q));
   }, [options, query]);
 
+  // A combobox disabled while open closes, so its options cannot be chosen.
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+      setFocused(false);
+    }
+  }, [disabled]);
+
   const handleOpen = () => {
     if (disabled) {
       return;
@@ -90,7 +98,7 @@ export function Combobox({
   };
 
   const handleSelect = (option: SelectOption) => {
-    if (option.disabled) {
+    if (disabled || option.disabled) {
       return;
     }
     onValueChange?.(option.value);

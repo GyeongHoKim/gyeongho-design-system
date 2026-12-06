@@ -180,6 +180,39 @@ describe('Combobox', () => {
     });
   });
 
+  describe('disabling while open (GHD-110)', () => {
+    it('closes the panel when the combobox becomes disabled', () => {
+      const { rerender } = renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} testID="cb" />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'true');
+      rerender(<Combobox label="Fruit" options={OPTIONS} testID="cb" disabled />);
+      expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('does not select an option from the closing panel', () => {
+      const onValueChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} onValueChange={onValueChange} testID="cb" />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      rerender(
+        <Combobox
+          label="Fruit"
+          options={OPTIONS}
+          onValueChange={onValueChange}
+          testID="cb"
+          disabled
+        />,
+      );
+      // The panel fades out, so its options stay in the DOM for a moment
+      // (jsdom never finishes the animation).
+      fireEvent.click(screen.getByText('Banana'));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+  });
+
   describe('listbox text', () => {
     it('paints the empty text with comboboxTextEmpty', () => {
       renderWithTheme(
