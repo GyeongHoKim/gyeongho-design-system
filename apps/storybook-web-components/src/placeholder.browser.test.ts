@@ -73,7 +73,13 @@ describe('placeholder colour in Chromium (GHD-108)', () => {
       'gh-combobox',
       '<gh-combobox placeholder="x"></gh-combobox>',
       'input',
-      '--comp-combobox-placeholder',
+      '--comp-combobox-text-placeholder',
+    ],
+    [
+      'disabled gh-combobox',
+      '<gh-combobox placeholder="x" disabled></gh-combobox>',
+      'input',
+      '--comp-combobox-text-disabled',
     ],
     [
       'gh-command',

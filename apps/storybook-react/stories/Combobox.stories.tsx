@@ -26,8 +26,18 @@ export const WithValue: Story = {
   args: { options: OPTIONS, label: 'Favourite fruit', defaultValue: 'cherry' },
 };
 
+/** A disabled field uses the comp.combobox disabled tokens on every platform (GHD-110). */
 export const Disabled: Story = {
-  args: { options: OPTIONS, label: 'Favourite fruit', disabled: true },
+  args: {
+    options: OPTIONS,
+    label: 'Favourite fruit',
+    placeholder: 'Search fruit…',
+    disabled: true,
+  },
+};
+
+export const DisabledWithValue: Story = {
+  args: { options: OPTIONS, label: 'Favourite fruit', defaultValue: 'cherry', disabled: true },
 };
 
 export const OnDarkSurface: Story = {
@@ -37,6 +47,21 @@ export const OnDarkSurface: Story = {
       style={{ background: 'var(--sys-color-bg-surface)', padding: 'var(--sys-spacing-lg)' }}
     >
       <Combobox options={OPTIONS} label="Favourite fruit" placeholder="Search fruit…" />
+    </div>
+  ),
+};
+
+/** The disabled tokens in the dark theme (GHD-110). */
+export const DisabledOnDarkSurface: Story = {
+  render: () => (
+    <div
+      data-theme="dark"
+      style={{ background: 'var(--sys-color-bg-surface)', padding: 'var(--sys-spacing-lg)' }}
+    >
+      <div style={{ display: 'flex', gap: 'var(--sys-spacing-lg)' }}>
+        <Combobox options={OPTIONS} label="Favourite fruit" placeholder="Search fruit…" disabled />
+        <Combobox options={OPTIONS} label="Favourite fruit" defaultValue="cherry" disabled />
+      </div>
     </div>
   ),
 };

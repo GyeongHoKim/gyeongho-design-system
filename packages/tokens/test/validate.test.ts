@@ -371,7 +371,14 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'tooltip.text', bg: 'tooltip.bg', min: 4.5 },
   { fg: 'popover.text', bg: 'popover.bg', min: 4.5 },
   { fg: 'hoverCard.text', bg: 'hoverCard.bg', min: 4.5 },
-  { fg: 'combobox.text', bg: 'combobox.bg', min: 4.5 },
+  { fg: 'combobox.text.value', bg: 'combobox.bg.default', min: 4.5 },
+  // GHD-110: the listbox draws option labels on the listbox and the option fills,
+  // and the no-results message on the listbox (React used `opacity: 0.7` before).
+  // The React Native search field also draws its value on the listbox.
+  { fg: 'combobox.text.value', bg: 'combobox.listbox.bg', min: 4.5 },
+  { fg: 'combobox.text.value', bg: 'combobox.option.bg.hover', min: 4.5 },
+  { fg: 'combobox.text.value', bg: 'combobox.option.bg.selected', min: 4.5 },
+  { fg: 'combobox.text.empty', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'toast.text.title', bg: 'toast.bg', min: 4.5 },
   { fg: 'modal.text.title', bg: 'modal.panel.bg', min: 4.5 },
   { fg: 'alertDialog.text.title', bg: 'alertDialog.bg', min: 4.5 },
@@ -408,9 +415,9 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // An input can stay enabled inside a disabled group (React and RN `disabled={false}`,
   // a WC slotted input without `disabled`), so its placeholder is drawn on the disabled fill.
   { fg: 'inputGroup.text.placeholder', bg: 'inputGroup.bg.disabled', min: 4.5 },
-  { fg: 'combobox.placeholder', bg: 'combobox.bg', min: 4.5 },
+  { fg: 'combobox.text.placeholder', bg: 'combobox.bg.default', min: 4.5 },
   // The React Native search field sits in the listbox panel, not on the trigger field.
-  { fg: 'combobox.placeholder', bg: 'combobox.listbox.bg', min: 4.5 },
+  { fg: 'combobox.text.placeholder', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'command.input.placeholder', bg: 'command.bg', min: 4.5 },
   { fg: 'nativeSelect.text.value', bg: 'nativeSelect.bg.default', min: 4.5 },
   { fg: 'nativeSelect.text.placeholder', bg: 'nativeSelect.bg.default', min: 4.5 },

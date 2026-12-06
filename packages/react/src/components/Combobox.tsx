@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -60,6 +61,13 @@ const combobox = tokens.comp.combobox;
 const c = cssVars.comp.combobox;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
+
+function resolveStroke(focused: boolean, disabled: boolean): string {
+  if (disabled) {
+    return c.stroke.disabled;
+  }
+  return focused ? c.stroke.focus : c.stroke.default;
+}
 
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
@@ -145,22 +153,28 @@ export function Combobox({
     inset: INSET,
   });
 
+  // Close without choosing, and restore the selected label so a partial query
+  // isn't left behind.
+  const dismiss = useCallback(() => {
+    setOpen(false);
+    setQuery(options.find((o) => o.value === currentValue)?.label ?? '');
+    setDirty(false);
+  }, [options, currentValue]);
+
   const outsideRefs = useMemo(() => [wrapperRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => {
-      setOpen(false);
-      // Restore the selected label so a partial query isn't left behind.
-      setQuery(options.find((o) => o.value === currentValue)?.label ?? '');
-      setDirty(false);
-    }, [options, currentValue]),
-  );
+  useClickOutside(outsideRefs, open, dismiss);
+
+  // A combobox disabled while open closes, so its options cannot be chosen.
+  useEffect(() => {
+    if (disabled) {
+      dismiss();
+    }
+  }, [disabled, dismiss]);
 
   const enabledFiltered = filtered.filter((o) => !o.disabled);
 
   const commit = (option: ComboboxOption) => {
-    if (option.disabled) {
+    if (disabled || option.disabled) {
       return;
     }
     if (!isControlled) {
@@ -250,9 +264,9 @@ export function Combobox({
     border: 'none',
     outline: 'none',
     background: 'transparent',
-    color: c.text,
+    color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'text',
-    ...placeholderColor(c.placeholder),
+    ...placeholderColor(disabled ? c.text.disabled : c.text.placeholder),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
@@ -281,9 +295,9 @@ export function Combobox({
           drawable={drawable}
           width={size.width}
           height={size.height}
-          strokeColor={focused ? c.stroke.focus : c.stroke.default}
+          strokeColor={resolveStroke(focused, disabled)}
           strokeWidth={STROKE_WIDTH}
-          fillColor={c.bg}
+          fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />
         <input
@@ -323,7 +337,7 @@ export function Combobox({
         style={panelStyle}
       >
         {filtered.length === 0 ? (
-          <div style={{ padding: combobox.padding.vertical, color: c.text, opacity: 0.7 }}>
+          <div style={{ padding: combobox.padding.vertical, color: c.text.empty }}>
             {emptyMessage}
           </div>
         ) : (
@@ -334,12 +348,11 @@ export function Combobox({
               padding: `${combobox.padding.vertical} ${combobox.padding.horizontal}`,
               borderRadius: combobox.radius,
               cursor: option.disabled ? 'not-allowed' : 'pointer',
-              color: c.text,
-              opacity: option.disabled ? 0.5 : 1,
+              color: option.disabled ? c.option.text.disabled : c.text.value,
               background: selected
-                ? c.option.selected
+                ? c.option.bg.selected
                 : highlighted
-                  ? c.option.hover
+                  ? c.option.bg.hover
                   : 'transparent',
             };
             return (

@@ -1,7 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
-import { lightTheme } from '../theme/theme.js';
+import { lightTheme, type Theme } from '../theme/theme.js';
 import { Combobox } from './Combobox.js';
 import type { SelectOption } from './Select.js';
 
@@ -10,6 +10,58 @@ const OPTIONS: SelectOption[] = [
   { value: 'banana', label: 'Banana' },
   { value: 'cherry', label: 'Cherry' },
 ];
+
+/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
+function rgb(hex: string): string {
+  const n = Number.parseInt(hex.slice(1, 7), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+/** Give the trigger a size so its sketch outline is drawn. */
+function layout(testID: string) {
+  act(() => {
+    const node = screen.getByTestId(testID) as HTMLElement & {
+      __reactLayoutHandler?: (e: unknown) => void;
+    };
+    node.__reactLayoutHandler?.({
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
+    });
+  });
+}
+
+/** Stroke colours of the paths in `svgs`. */
+function strokesOf(svgs: Element[]): (string | null)[] {
+  return svgs.flatMap((svg) =>
+    Array.from(svg.querySelectorAll('path'))
+      .map((p) => p.getAttribute('stroke'))
+      .filter((stroke) => stroke !== null && stroke !== 'none'),
+  );
+}
+
+/** The trigger's sketch outline: the SVG titled "sketch outline". */
+function outlineStrokes(testID: string): (string | null)[] {
+  return strokesOf(
+    Array.from(screen.getByTestId(testID).querySelectorAll('svg')).filter(
+      (svg) => svg.querySelector('title')?.textContent === 'sketch outline',
+    ),
+  );
+}
+
+/** The trigger's chevron icon, drawn in the 24×24 icon viewBox. */
+function chevronStrokes(testID: string): (string | null)[] {
+  return strokesOf(
+    Array.from(screen.getByTestId(testID).querySelectorAll('svg[viewBox="0 0 24 24"]')),
+  );
+}
+
+function triggerBg(testID: string): string {
+  return getComputedStyle(screen.getByTestId(testID).firstElementChild as HTMLElement)
+    .backgroundColor;
+}
+
+function colorOf(text: string): string {
+  return getComputedStyle(screen.getByText(text)).color;
+}
 
 describe('Combobox', () => {
   it('renders a collapsed trigger with the placeholder', () => {
@@ -64,8 +116,124 @@ describe('Combobox', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByTestId('cb'));
       expect(placeholderColor(screen.getByTestId('cb-search'))).toBe(
-        lightTheme.colors.comboboxPlaceholder,
+        lightTheme.colors.comboboxTextPlaceholder,
       );
+    });
+  });
+
+  // React and Web Components show a disabled combobox with the disabled tokens,
+  // like the RN Input and Select; the RN trigger looked enabled before.
+  describe('disabled (GHD-110)', () => {
+    it.each([
+      ['light', lightTheme],
+      ['dark', darkTheme],
+    ] as const)(
+      'fills and outlines the trigger with the disabled tokens (%s)',
+      (_name, theme: Theme) => {
+        renderWithTheme(
+          <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" disabled />,
+          theme,
+        );
+        layout('cb');
+        expect(triggerBg('cb')).toBe(rgb(theme.colors.comboboxBgDisabled));
+        const outline = outlineStrokes('cb');
+        const chevron = chevronStrokes('cb');
+        expect(outline.length).toBeGreaterThan(0);
+        expect(chevron.length).toBeGreaterThan(0);
+        expect(new Set(outline)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
+        expect(new Set(chevron)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
+      },
+    );
+
+    it('paints the placeholder with comboboxTextDisabled', () => {
+      renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" disabled />,
+      );
+      expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextDisabled));
+    });
+
+    it('paints the selected value with comboboxTextDisabled', () => {
+      renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" disabled />,
+      );
+      expect(colorOf('Banana')).toBe(rgb(lightTheme.colors.comboboxTextDisabled));
+    });
+
+    it('uses the enabled tokens when not disabled', () => {
+      renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" />,
+      );
+      layout('cb');
+      expect(triggerBg('cb')).toBe(rgb(lightTheme.colors.comboboxBgDefault));
+      const outline = outlineStrokes('cb');
+      const chevron = chevronStrokes('cb');
+      expect(outline.length).toBeGreaterThan(0);
+      expect(chevron.length).toBeGreaterThan(0);
+      expect(new Set(outline)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
+      expect(new Set(chevron)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
+      expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextPlaceholder));
+    });
+
+    it('paints an enabled selected value with comboboxTextValue', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" />);
+      expect(colorOf('Banana')).toBe(rgb(lightTheme.colors.comboboxTextValue));
+    });
+  });
+
+  describe('disabling while open (GHD-110)', () => {
+    it('closes the panel when the combobox becomes disabled', () => {
+      const { rerender } = renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} testID="cb" />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'true');
+      rerender(<Combobox label="Fruit" options={OPTIONS} testID="cb" disabled />);
+      expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('does not select an option from the closing panel', () => {
+      const onValueChange = vi.fn();
+      const { rerender } = renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} onValueChange={onValueChange} testID="cb" />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      rerender(
+        <Combobox
+          label="Fruit"
+          options={OPTIONS}
+          onValueChange={onValueChange}
+          testID="cb"
+          disabled
+        />,
+      );
+      // The panel fades out, so its options stay in the DOM for a moment
+      // (jsdom never finishes the animation).
+      fireEvent.click(screen.getByText('Banana'));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listbox text', () => {
+    it('paints the empty text with comboboxTextEmpty', () => {
+      renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} emptyText="Nothing found" testID="cb" />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.change(screen.getByTestId('cb-search'), { target: { value: 'zzz' } });
+      expect(colorOf('Nothing found')).toBe(rgb(lightTheme.colors.comboboxTextEmpty));
+    });
+
+    it('paints a disabled option with comboboxOptionTextDisabled', () => {
+      renderWithTheme(
+        <Combobox
+          label="Fruit"
+          options={[...OPTIONS, { value: 'durian', label: 'Durian', disabled: true }]}
+          testID="cb"
+        />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      expect(colorOf('Durian')).toBe(rgb(lightTheme.colors.comboboxOptionTextDisabled));
+      expect(colorOf('Apple')).toBe(rgb(lightTheme.colors.comboboxTextValue));
     });
   });
 });

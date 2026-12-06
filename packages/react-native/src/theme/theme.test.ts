@@ -100,8 +100,30 @@ describe('GHDS Restyle theme', () => {
       ['textareaTextPlaceholder', (t: RnTokens) => t.comp.textarea.text.placeholder],
       ['textareaTextDisabled', (t: RnTokens) => t.comp.textarea.text.disabled],
       ['inputGroupTextPlaceholder', (t: RnTokens) => t.comp.inputGroup.text.placeholder],
-      ['comboboxPlaceholder', (t: RnTokens) => t.comp.combobox.placeholder],
+      ['comboboxTextPlaceholder', (t: RnTokens) => t.comp.combobox.text.placeholder],
       ['commandInputPlaceholder', (t: RnTokens) => t.comp.command.input.placeholder],
+    ] as const;
+    for (const [key, token] of keys) {
+      expect(lightTheme.colors[key], key).toBe(token(lightTokens));
+      expect(darkTheme.colors[key], key).toBe(token(darkTokens));
+    }
+  });
+
+  it('derives every combobox color from its comp token, in both themes (GHD-110)', () => {
+    const keys = [
+      ['comboboxBgDefault', (t: RnTokens) => t.comp.combobox.bg.default],
+      ['comboboxBgDisabled', (t: RnTokens) => t.comp.combobox.bg.disabled],
+      ['comboboxTextValue', (t: RnTokens) => t.comp.combobox.text.value],
+      ['comboboxTextPlaceholder', (t: RnTokens) => t.comp.combobox.text.placeholder],
+      ['comboboxTextEmpty', (t: RnTokens) => t.comp.combobox.text.empty],
+      ['comboboxTextDisabled', (t: RnTokens) => t.comp.combobox.text.disabled],
+      ['comboboxStrokeDefault', (t: RnTokens) => t.comp.combobox.stroke.default],
+      ['comboboxStrokeFocus', (t: RnTokens) => t.comp.combobox.stroke.focus],
+      ['comboboxStrokeDisabled', (t: RnTokens) => t.comp.combobox.stroke.disabled],
+      ['comboboxListboxBg', (t: RnTokens) => t.comp.combobox.listbox.bg],
+      ['comboboxOptionBgHover', (t: RnTokens) => t.comp.combobox.option.bg.hover],
+      ['comboboxOptionBgSelected', (t: RnTokens) => t.comp.combobox.option.bg.selected],
+      ['comboboxOptionTextDisabled', (t: RnTokens) => t.comp.combobox.option.text.disabled],
     ] as const;
     for (const [key, token] of keys) {
       expect(lightTheme.colors[key], key).toBe(token(lightTokens));
