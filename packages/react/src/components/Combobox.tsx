@@ -153,24 +153,23 @@ export function Combobox({
     inset: INSET,
   });
 
+  // Close without choosing, and restore the selected label so a partial query
+  // isn't left behind.
+  const dismiss = useCallback(() => {
+    setOpen(false);
+    setQuery(options.find((o) => o.value === currentValue)?.label ?? '');
+    setDirty(false);
+  }, [options, currentValue]);
+
   const outsideRefs = useMemo(() => [wrapperRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => {
-      setOpen(false);
-      // Restore the selected label so a partial query isn't left behind.
-      setQuery(options.find((o) => o.value === currentValue)?.label ?? '');
-      setDirty(false);
-    }, [options, currentValue]),
-  );
+  useClickOutside(outsideRefs, open, dismiss);
 
   // A combobox disabled while open closes, so its options cannot be chosen.
   useEffect(() => {
     if (disabled) {
-      setOpen(false);
+      dismiss();
     }
-  }, [disabled]);
+  }, [disabled, dismiss]);
 
   const enabledFiltered = filtered.filter((o) => !o.disabled);
 

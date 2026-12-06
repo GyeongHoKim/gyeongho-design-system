@@ -126,6 +126,31 @@ describe('Combobox', () => {
       expect(screen.queryByRole('option', { name: 'Apple' })).toBeNull();
     });
 
+    it('restores the selected label when disabled mid-search', async () => {
+      const { rerender } = render(
+        <Combobox options={OPTIONS} label="Fruit" defaultValue="apple" />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.clear(input);
+      await userEvent.type(input, 'Ban');
+      expect(input).toHaveValue('Ban');
+      rerender(<Combobox options={OPTIONS} label="Fruit" defaultValue="apple" disabled />);
+      expect(input).toHaveValue('Apple');
+    });
+
+    it('shows the full list again after re-enabling', async () => {
+      const { rerender } = render(
+        <Combobox options={OPTIONS} label="Fruit" defaultValue="apple" />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.clear(input);
+      await userEvent.type(input, 'Ban');
+      rerender(<Combobox options={OPTIONS} label="Fruit" defaultValue="apple" disabled />);
+      rerender(<Combobox options={OPTIONS} label="Fruit" defaultValue="apple" />);
+      await userEvent.click(input);
+      expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+    });
+
     it('stays closed when re-enabled', async () => {
       const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" />);
       const input = screen.getByRole('combobox', { name: 'Fruit' });
