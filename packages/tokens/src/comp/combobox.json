@@ -2,17 +2,32 @@
   "comp": {
     "combobox": {
       "$description": "Tier 3 component tokens for the hand-drawn Combobox (autocomplete input + listbox). References sys only.",
-      "bg": { "$type": "color", "$value": "{sys.color.bg.surface}" },
-      "text": { "$type": "color", "$value": "{sys.color.text.primary}" },
-      "placeholder": {
+      "bg": {
         "$type": "color",
-        "$description": "Placeholder in the empty search field. Text, so it must meet 4.5:1 on the field (GHD-108).",
-        "$value": "{sys.color.text.secondary}"
+        "default": { "$value": "{sys.color.bg.surface}" },
+        "disabled": { "$value": "{sys.color.bg.muted}" }
+      },
+      "text": {
+        "$type": "color",
+        "value": { "$value": "{sys.color.text.primary}" },
+        "placeholder": {
+          "$description": "Placeholder in the empty search field. Text, so it must meet 4.5:1 on the field (GHD-108).",
+          "$value": "{sys.color.text.secondary}"
+        },
+        "empty": {
+          "$description": "The no-results message in the listbox.",
+          "$value": "{sys.color.text.secondary}"
+        },
+        "disabled": {
+          "$description": "Value and placeholder of a disabled combobox. Disabled text is exempt from contrast minimums (GHD-110).",
+          "$value": "{sys.color.text.disabled}"
+        }
       },
       "stroke": {
         "$type": "color",
         "default": { "$value": "{sys.color.border.default}" },
-        "focus": { "$value": "{sys.color.border.focus}" }
+        "focus": { "$value": "{sys.color.border.focus}" },
+        "disabled": { "$value": "{sys.color.border.subtle}" }
       },
       "field": {
         "minWidth": { "$type": "dimension", "$value": "{sys.field.minWidth}" }
@@ -27,9 +42,15 @@
         "bg": { "$type": "color", "$value": "{sys.color.bg.surface}" }
       },
       "option": {
-        "$type": "color",
-        "hover": { "$value": "{sys.color.bg.muted}" },
-        "selected": { "$value": "{sys.color.bg.subtle}" }
+        "bg": {
+          "$type": "color",
+          "hover": { "$value": "{sys.color.bg.muted}" },
+          "selected": { "$value": "{sys.color.bg.subtle}" }
+        },
+        "text": {
+          "$type": "color",
+          "disabled": { "$value": "{sys.color.text.disabled}" }
+        }
       },
       "sketch": {
         "$type": "number",

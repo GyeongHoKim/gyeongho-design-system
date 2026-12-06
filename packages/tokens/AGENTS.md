@@ -165,13 +165,13 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
   list guarantees the default pairings (GHD-106). A pair may name a `sys.` token directly, for
   example `sys.color.text.primary` on `drawer.bg`.
 - Placeholder on its field (4.5:1, GHD-108): `comp.input.text.placeholder`,
-  `comp.textarea.text.placeholder`, `comp.inputGroup.text.placeholder`, `comp.combobox.placeholder`
+  `comp.textarea.text.placeholder`, `comp.inputGroup.text.placeholder`, `comp.combobox.text.placeholder`
   and `comp.command.input.placeholder`, each on every background it is drawn on (the React
   Native Combobox search field sits on `comp.combobox.listbox.bg`, and an enabled input can sit
   on a disabled `comp.inputGroup.bg.disabled`). A placeholder is text, so never paint it with a
   `*.disabled` token while the field is enabled. A disabled Input, Textarea or InputGroup input
-  paints its placeholder with its `text.disabled` token and is exempt; Combobox has no disabled
-  text token and keeps `comp.combobox.placeholder`.
+  paints its placeholder with its `text.disabled` token and is exempt; so does a disabled
+  Combobox, with `comp.combobox.text.disabled` (GHD-110).
 
 Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**
 validated: a disabled control uses its own `text.disabled` / `*.disabled` tokens, so never pair
