@@ -30,7 +30,9 @@ export function paintsWithFullOpacity(
 
 /** The bodies of every rule for exactly `selector` in `cssText`, in source order. */
 export function ruleBodies(cssText: string, selector: string): string[] {
-  const rule = new RegExp(`(?:^|\\}|\\*/)\\s*${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g');
+  // The boundary is a lookbehind, so a rule's closing brace stays available as
+  // the boundary of an adjacent rule.
+  const rule = new RegExp(`(?<=^|\\}|\\*/)\\s*${escapeRegExp(selector)}\\s*\\{([^}]*)\\}`, 'g');
   return [...cssText.matchAll(rule)].map((match) => match[1] ?? '');
 }
 
