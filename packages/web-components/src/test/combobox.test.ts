@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCombobox } from '../components/combobox.js';
 import '../components/form-field.js';
-import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
+import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 const OPTIONS = [
@@ -98,10 +98,62 @@ describe('gh-combobox', () => {
   describe('placeholder colour (GHD-108)', () => {
     const css = cssTextOf(GhCombobox.styles);
 
-    it('paints `input::placeholder` with --comp-combobox-placeholder', () => {
-      expect(paintsWithFullOpacity(css, 'input::placeholder', '--comp-combobox-placeholder')).toBe(
+    it('paints `input::placeholder` with --comp-combobox-text-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(css, 'input::placeholder', '--comp-combobox-text-placeholder'),
+      ).toBe(true);
+    });
+  });
+
+  describe('enabled colours', () => {
+    const css = cssTextOf(GhCombobox.styles);
+
+    it('paints the value with --comp-combobox-text-value', () => {
+      expect(declares(css, 'input', 'color', '--comp-combobox-text-value')).toBe(true);
+    });
+
+    it('fills the field with --comp-combobox-bg-default', () => {
+      expect(declares(css, '.sketch-fill', 'fill', '--comp-combobox-bg-default')).toBe(true);
+    });
+  });
+
+  // React and React Native show a disabled combobox with the disabled tokens,
+  // like gh-input and gh-select; gh-combobox used to fade the host instead.
+  describe('disabled (GHD-110)', () => {
+    const css = cssTextOf(GhCombobox.styles);
+
+    it('does not fade the host with opacity', () => {
+      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+    });
+
+    it('outlines the field with --comp-combobox-stroke-disabled', () => {
+      expect(declares(css, ':host([disabled])', 'color', '--comp-combobox-stroke-disabled')).toBe(
         true,
       );
+    });
+
+    it('fills the field with --comp-combobox-bg-disabled', () => {
+      expect(
+        declares(css, ':host([disabled]) .sketch-fill', 'fill', '--comp-combobox-bg-disabled'),
+      ).toBe(true);
+    });
+
+    it('paints the value with --comp-combobox-text-disabled', () => {
+      expect(declares(css, 'input:disabled', 'color', '--comp-combobox-text-disabled')).toBe(true);
+    });
+
+    it('paints `input:disabled::placeholder` with --comp-combobox-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(css, 'input:disabled::placeholder', '--comp-combobox-text-disabled'),
+      ).toBe(true);
+    });
+
+    it('reflects the disabled attribute and disables the inner input', async () => {
+      const el = await mountCombobox();
+      el.disabled = true;
+      await el.updateComplete;
+      expect(el.hasAttribute('disabled')).toBe(true);
+      expect(input(el).disabled).toBe(true);
     });
   });
 });

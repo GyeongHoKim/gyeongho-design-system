@@ -39,8 +39,9 @@ export class GhCombobox extends SketchyBase {
         color: var(--comp-combobox-stroke-default);
       }
 
+      /* Disabled tokens, like gh-input and gh-select, not a faded host (GHD-110). */
       :host([disabled]) {
-        opacity: var(--sys-opacity-disabled, 0.5);
+        color: var(--comp-combobox-stroke-disabled);
       }
 
       .field {
@@ -63,7 +64,7 @@ export class GhCombobox extends SketchyBase {
         border: none;
         outline: none;
         background: transparent;
-        color: var(--comp-combobox-text);
+        color: var(--comp-combobox-text-value);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
         line-height: var(--sys-typography-body-lineHeight);
@@ -71,17 +72,28 @@ export class GhCombobox extends SketchyBase {
 
       /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108). */
       input::placeholder {
-        color: var(--comp-combobox-placeholder);
+        color: var(--comp-combobox-text-placeholder);
+        opacity: 1;
+      }
+
+      /* A disabled field is exempt from contrast minimums, so its placeholder takes the disabled text colour. */
+      input:disabled::placeholder {
+        color: var(--comp-combobox-text-disabled);
         opacity: 1;
       }
 
       input:disabled {
+        color: var(--comp-combobox-text-disabled);
         cursor: not-allowed;
       }
 
       .sketch-fill {
-        fill: var(--comp-combobox-bg);
+        fill: var(--comp-combobox-bg-default);
         stroke: none;
+      }
+
+      :host([disabled]) .sketch-fill {
+        fill: var(--comp-combobox-bg-disabled);
       }
     `,
   ];
