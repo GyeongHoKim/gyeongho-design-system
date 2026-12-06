@@ -74,9 +74,14 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
       accessibilityElementsHidden={label ? undefined : true}
       importantForAccessibility={label ? 'auto' : 'no-hide-descendants'}
     >
-      {drawable.strokePaths.map((d) => (
+      {drawable.strokePaths.map((d, i) => (
         <Path
-          key={`stroke:${d}`}
+          // A zero-length segment (a `Z` back at the subpath's start) sketches
+          // to the same path data on both passes, so the data cannot be the
+          // key (GHD-118). The list changes only with the icon and the sketch
+          // settings, so the index is stable.
+          // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+          key={i}
           d={d}
           stroke={stroke}
           strokeWidth={theme.borderWidths.default}
