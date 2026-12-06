@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
+import { comboboxControlsProps, listboxRoleProps } from '../listbox.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -50,6 +51,7 @@ export function Combobox({
 }: ComboboxProps) {
   const theme = useTheme<Theme>();
   const [open, setOpen] = useState(false);
+  const listboxId = useId();
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const triggerRef = useRef<View>(null);
@@ -134,6 +136,7 @@ export function Combobox({
         disabled={disabled}
         testID={testID}
         accessibilityRole="combobox"
+        {...comboboxControlsProps(listboxId, open)}
         accessibilityLabel={label}
         accessibilityState={{ disabled, expanded: open }}
         aria-expanded={open}
@@ -169,16 +172,22 @@ export function Combobox({
           <Icon name="chevron-down" size="sm" color={triggerStrokeColor} />
         </Box>
       </Pressable>
+      {/* No fade, like Select and the React and Web Components listboxes. While
+          react-native-web fades a Modal out, it leaves `aria-modal` without a
+          role on the overlay (GHD-113). */}
       <Modal
         visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-113).
+        accessibilityLabel={label}
         transparent
-        animationType="fade"
+        animationType="none"
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
+          accessibilityRole="button"
           accessibilityLabel="Close"
           testID={testID ? `${testID}-scrim` : undefined}
         />
@@ -227,7 +236,11 @@ export function Combobox({
                 }}
               />
             </Box>
-            <ScrollView keyboardShouldPersistTaps="handled" accessibilityRole="menu">
+            <ScrollView
+              keyboardShouldPersistTaps="handled"
+              {...listboxRoleProps(listboxId)}
+              accessibilityLabel={label}
+            >
               {filtered.length === 0 ? (
                 <Box paddingVertical="sm" paddingHorizontal="sm">
                   <Text variant="body" color="comboboxTextEmpty">
@@ -242,7 +255,7 @@ export function Combobox({
                       key={option.value}
                       onPress={() => handleSelect(option)}
                       disabled={option.disabled}
-                      accessibilityRole="menuitem"
+                      role="option"
                       accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                       aria-selected={isSelected}
                       style={{

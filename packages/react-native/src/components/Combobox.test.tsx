@@ -191,25 +191,15 @@ describe('Combobox', () => {
       expect(screen.getByTestId('cb')).toHaveAttribute('aria-expanded', 'false');
     });
 
-    it('does not select an option from the closing panel', () => {
-      const onValueChange = vi.fn();
+    it('removes the options at once, so none can be chosen', () => {
       const { rerender } = renderWithTheme(
-        <Combobox label="Fruit" options={OPTIONS} onValueChange={onValueChange} testID="cb" />,
+        <Combobox label="Fruit" options={OPTIONS} testID="cb" />,
       );
       fireEvent.click(screen.getByTestId('cb'));
-      rerender(
-        <Combobox
-          label="Fruit"
-          options={OPTIONS}
-          onValueChange={onValueChange}
-          testID="cb"
-          disabled
-        />,
-      );
-      // The panel fades out, so its options stay in the DOM for a moment
-      // (jsdom never finishes the animation).
-      fireEvent.click(screen.getByText('Banana'));
-      expect(onValueChange).not.toHaveBeenCalled();
+      expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+      rerender(<Combobox label="Fruit" options={OPTIONS} testID="cb" disabled />);
+      // The panel has no fade (GHD-113), so its options leave with it.
+      expect(screen.queryByRole('option')).toBeNull();
     });
   });
 
@@ -234,6 +224,71 @@ describe('Combobox', () => {
       fireEvent.click(screen.getByTestId('cb'));
       expect(colorOf('Durian')).toBe(rgb(lightTheme.colors.comboboxOptionTextDisabled));
       expect(colorOf('Apple')).toBe(rgb(lightTheme.colors.comboboxTextValue));
+    });
+  });
+
+  describe('panel accessibility (GHD-113)', () => {
+    it('lists the options as a listbox named by the label, like React and Web Components', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" />);
+      fireEvent.click(screen.getByTestId('cb'));
+      const listbox = screen.getByRole('listbox', { name: 'Fruit' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(screen.queryByRole('menuitem')).toBeNull();
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      expect(listbox).toContainElement(banana);
+      expect(banana).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute(
+        'aria-selected',
+        'false',
+      );
+    });
+
+    it('marks a disabled option with aria-disabled', () => {
+      renderWithTheme(
+        <Combobox
+          label="Fruit"
+          options={[...OPTIONS, { value: 'durian', label: 'Durian', disabled: true }]}
+          testID="cb"
+        />,
+      );
+      fireEvent.click(screen.getByTestId('cb'));
+      expect(screen.getByRole('option', { name: 'Durian' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('names the panel dialog with the label', async () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByTestId('cb'));
+      // react-native-web adds the dialog role once the Modal becomes active.
+      expect(await screen.findByRole('dialog', { name: 'Fruit' })).toBeInTheDocument();
+    });
+
+    it('points the expanded trigger at the listbox with aria-controls', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      const trigger = screen.getByTestId('cb');
+      expect(trigger).not.toHaveAttribute('aria-controls');
+      fireEvent.click(trigger);
+      const id = screen.getByRole('listbox').getAttribute('id');
+      expect(id).toBeTruthy();
+      expect(trigger).toHaveAttribute('aria-controls', id);
+    });
+
+    it('exposes the scrim as a Close button', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByTestId('cb'));
+      const scrim = screen.getByTestId('cb-scrim');
+      expect(scrim).toHaveAttribute('role', 'button');
+      expect(scrim).toHaveAccessibleName('Close');
+    });
+
+    it('removes the panel as soon as an option is chosen, like Select', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
+      expect(screen.queryByRole('listbox')).toBeNull();
+      expect(document.querySelector('[aria-modal]')).toBeNull();
     });
   });
 });

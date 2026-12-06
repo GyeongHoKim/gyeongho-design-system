@@ -34,7 +34,7 @@ describe('Select', () => {
     fireEvent.click(trigger);
     await waitForOpen(trigger);
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Banana' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
 
     expect(onValueChange).toHaveBeenCalledWith('banana');
   });
@@ -45,7 +45,7 @@ describe('Select', () => {
     const trigger = screen.getByRole('combobox');
     fireEvent.click(trigger);
     await waitForOpen(trigger);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cherry' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Cherry' }));
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
@@ -85,5 +85,48 @@ describe('Select', () => {
     expect(strokePath()?.getAttribute('stroke')).not.toBe(defaultStroke);
     fireEvent.blur(trigger);
     expect(strokePath()?.getAttribute('stroke')).toBe(defaultStroke);
+  });
+
+  describe('panel accessibility (GHD-113)', () => {
+    it('lists the options as a listbox named by the label, like React and Web Components', async () => {
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} value="banana" />);
+      const trigger = screen.getByRole('combobox');
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      const listbox = screen.getByRole('listbox', { name: 'Fruit' });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(screen.queryByRole('menuitem')).toBeNull();
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      expect(listbox).toContainElement(banana);
+      expect(banana).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveAttribute(
+        'aria-selected',
+        'false',
+      );
+      expect(screen.getByRole('option', { name: 'Cherry' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
+    });
+
+    it('names the panel dialog with the label', async () => {
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
+      const trigger = screen.getByRole('combobox');
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      // react-native-web adds the dialog role once the Modal becomes active.
+      expect(await screen.findByRole('dialog', { name: 'Fruit' })).toBeInTheDocument();
+    });
+
+    it('points the expanded trigger at the listbox with aria-controls', async () => {
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
+      const trigger = screen.getByRole('combobox');
+      expect(trigger).not.toHaveAttribute('aria-controls');
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      const id = screen.getByRole('listbox').getAttribute('id');
+      expect(id).toBeTruthy();
+      expect(trigger).toHaveAttribute('aria-controls', id);
+    });
   });
 });
