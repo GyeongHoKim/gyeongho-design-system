@@ -29,11 +29,29 @@ function layout(testID: string) {
   });
 }
 
-/** Stroke colours of the trigger's sketch outline and chevron. */
-function triggerStrokes(testID: string): (string | null)[] {
-  return Array.from(screen.getByTestId(testID).querySelectorAll('svg path'))
-    .map((p) => p.getAttribute('stroke'))
-    .filter((stroke) => stroke !== null && stroke !== 'none');
+/** Stroke colours of the paths in `svgs`. */
+function strokesOf(svgs: Element[]): (string | null)[] {
+  return svgs.flatMap((svg) =>
+    Array.from(svg.querySelectorAll('path'))
+      .map((p) => p.getAttribute('stroke'))
+      .filter((stroke) => stroke !== null && stroke !== 'none'),
+  );
+}
+
+/** The trigger's sketch outline: the SVG titled "sketch outline". */
+function outlineStrokes(testID: string): (string | null)[] {
+  return strokesOf(
+    Array.from(screen.getByTestId(testID).querySelectorAll('svg')).filter(
+      (svg) => svg.querySelector('title')?.textContent === 'sketch outline',
+    ),
+  );
+}
+
+/** The trigger's chevron icon, drawn in the 24×24 icon viewBox. */
+function chevronStrokes(testID: string): (string | null)[] {
+  return strokesOf(
+    Array.from(screen.getByTestId(testID).querySelectorAll('svg[viewBox="0 0 24 24"]')),
+  );
 }
 
 function triggerBg(testID: string): string {
@@ -118,9 +136,12 @@ describe('Combobox', () => {
         );
         layout('cb');
         expect(triggerBg('cb')).toBe(rgb(theme.colors.comboboxBgDisabled));
-        const strokes = triggerStrokes('cb');
-        expect(strokes.length).toBeGreaterThan(0);
-        expect(new Set(strokes)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
+        const outline = outlineStrokes('cb');
+        const chevron = chevronStrokes('cb');
+        expect(outline.length).toBeGreaterThan(0);
+        expect(chevron.length).toBeGreaterThan(0);
+        expect(new Set(outline)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
+        expect(new Set(chevron)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
       },
     );
 
@@ -144,9 +165,12 @@ describe('Combobox', () => {
       );
       layout('cb');
       expect(triggerBg('cb')).toBe(rgb(lightTheme.colors.comboboxBgDefault));
-      expect(new Set(triggerStrokes('cb'))).toEqual(
-        new Set([lightTheme.colors.comboboxStrokeDefault]),
-      );
+      const outline = outlineStrokes('cb');
+      const chevron = chevronStrokes('cb');
+      expect(outline.length).toBeGreaterThan(0);
+      expect(chevron.length).toBeGreaterThan(0);
+      expect(new Set(outline)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
+      expect(new Set(chevron)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
       expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextPlaceholder));
     });
 
