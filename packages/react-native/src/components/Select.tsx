@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -41,10 +42,10 @@ const MAX_ESTIMATED_PANEL_HEIGHT = 320;
  * above flip heuristic based on `View.measureInWindow()` and an *estimated*
  * (not measured-after-render) panel height — the same "good enough for v1,
  * don't over-engineer" scope already applied to `Textarea`'s `autoResize`.
- * `accessibilityRole="combobox"` on the trigger and `aria-expanded` (a
- * genuine first-class RN prop, verified directly against
- * `ViewAccessibility.d.ts`) are the only ARIA surface available — RN has no
- * `aria-haspopup`/`aria-controls`/`aria-activedescendant` in any form.
+ * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. On the
+ * web the panel is a `listbox` of `option`s, like React and Web Components;
+ * iOS and Android keep `menu` and `menuitem`, the roles they announce. See
+ * `listboxRoleProps`, `optionRoleProps` and `comboboxControlsProps` (GHD-113).
  */
 export function Select({
   label,
@@ -58,6 +59,7 @@ export function Select({
   const theme = useTheme<Theme>();
   const { height: windowHeight } = useWindowDimensions();
   const [open, setOpen] = useState(false);
+  const listboxId = useId();
   const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
   const triggerRef = useRef<View>(null);
@@ -136,6 +138,7 @@ export function Select({
         onBlur={() => setFocused(false)}
         testID={testID}
         accessibilityRole="combobox"
+        {...comboboxControlsProps(listboxId, open)}
         accessibilityLabel={label}
         accessibilityState={{ disabled, expanded: open }}
         // `accessibilityState.expanded` has no React Native Web equivalent
@@ -180,6 +183,8 @@ export function Select({
       </Pressable>
       <Modal
         visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-113).
+        accessibilityLabel={label}
         transparent
         animationType="none"
         statusBarTranslucent
@@ -197,7 +202,7 @@ export function Select({
           backgroundColor="bgSurface"
           borderRadius="md"
           padding="xs"
-          accessibilityRole="menu"
+          {...listboxRoleProps(listboxId)}
           accessibilityLabel={label}
         >
           <SketchBackground
@@ -214,7 +219,7 @@ export function Select({
                 key={option.value}
                 onPress={() => handleSelect(option)}
                 disabled={option.disabled}
-                accessibilityRole="menuitem"
+                {...optionRoleProps()}
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                 aria-selected={isSelected}
                 style={{
