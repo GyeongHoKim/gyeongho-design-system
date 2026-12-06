@@ -1,7 +1,7 @@
 import { Combobox, type ComboboxProps } from '@ghds/react-native/combobox';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useEffect, useState } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -67,7 +67,19 @@ export const SelectInteraction: Story = {
     await userEvent.click(await within(document.body).findByText('Banana'));
     await expect(args.onValueChange).toHaveBeenCalledWith('banana');
     await expect(within(trigger).getByText('Banana')).toBeInTheDocument();
-    // The panel fades out; end once it is gone so the a11y check sees the closed field.
-    await waitFor(() => expect(within(document.body).queryByRole('menu')).toBeNull());
+    await expect(within(document.body).queryByRole('listbox')).toBeNull();
+  },
+};
+
+/** The open panel, so the a11y check covers the listbox and its options (GHD-113). */
+export const Open: Story = {
+  args: { value: 'banana', testID: 'fruit-combobox' },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByTestId('fruit-combobox'));
+    const listbox = await within(document.body).findByRole('listbox', { name: 'Favourite fruit' });
+    await expect(within(listbox).getByRole('option', { name: 'Banana' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   },
 };
