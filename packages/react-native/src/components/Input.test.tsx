@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { Input } from './Input.js';
 
 describe('Input', () => {
@@ -34,5 +35,25 @@ describe('Input', () => {
   it('announces the disabled state, which readonly alone does not (GHD-106)', () => {
     renderWithTheme(<Input placeholder="Email" testID="email" disabled />);
     expect(screen.getByTestId('email')).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const placeholderColor = (el: HTMLElement) =>
+      el.style.getPropertyValue('--placeholderTextColor');
+
+    it('paints the placeholder with the placeholder token', () => {
+      renderWithTheme(<Input placeholder="Email" testID="email" />);
+      expect(placeholderColor(screen.getByTestId('email'))).toBe(
+        lightTheme.colors.inputTextPlaceholder,
+      );
+    });
+
+    it('uses the disabled text token for the placeholder when disabled', () => {
+      const { rerender } = renderWithTheme(<Input placeholder="Email" testID="email" />);
+      rerender(<Input placeholder="Email" testID="email" disabled />);
+      expect(placeholderColor(screen.getByTestId('email'))).toBe(
+        lightTheme.colors.inputTextDisabled,
+      );
+    });
   });
 });

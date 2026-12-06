@@ -1,6 +1,9 @@
-import { lightTokens } from '@ghds/tokens/rn';
+import { darkTokens, lightTokens } from '@ghds/tokens/rn';
 import { describe, expect, it } from 'vitest';
 import { darkTheme, lightTheme, resolveFontFamily, type Theme, toTextVariant } from './theme.js';
+
+/** Either theme's token object; their literal value types differ. */
+type RnTokens = typeof lightTokens | typeof darkTokens;
 
 describe('GHDS Restyle theme', () => {
   it('derives colors from sys/comp tokens (no hardcoded values)', () => {
@@ -88,6 +91,22 @@ describe('GHDS Restyle theme', () => {
   it('carries sketch parameters from the sketch token group', () => {
     expect(lightTheme.sketch.roughness).toBe(lightTokens.sys.sketch.roughness);
     expect(lightTheme.buttonSketch.bowing).toBe(lightTokens.comp.button.sketch.bowing);
+  });
+
+  it('derives every field placeholder color from its comp token, in both themes (GHD-108)', () => {
+    const keys = [
+      ['inputTextPlaceholder', (t: RnTokens) => t.comp.input.text.placeholder],
+      ['inputTextDisabled', (t: RnTokens) => t.comp.input.text.disabled],
+      ['textareaTextPlaceholder', (t: RnTokens) => t.comp.textarea.text.placeholder],
+      ['textareaTextDisabled', (t: RnTokens) => t.comp.textarea.text.disabled],
+      ['inputGroupTextPlaceholder', (t: RnTokens) => t.comp.inputGroup.text.placeholder],
+      ['comboboxPlaceholder', (t: RnTokens) => t.comp.combobox.placeholder],
+      ['commandInputPlaceholder', (t: RnTokens) => t.comp.command.input.placeholder],
+    ] as const;
+    for (const [key, token] of keys) {
+      expect(lightTheme.colors[key], key).toBe(token(lightTokens));
+      expect(darkTheme.colors[key], key).toBe(token(darkTokens));
+    }
   });
 
   it('derives checkbox/radio/switch colors and sketch params from their own comp tokens', () => {

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { FormField } from './FormField.js';
 import { Input } from './Input.js';
 
@@ -66,5 +67,42 @@ describe('Input', () => {
     const field = screen.getByLabelText('Email');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Required');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+
+    it('paints the placeholder with the placeholder token', () => {
+      render(<Input label="Email" placeholder="you@example.com" />);
+      const field = screen.getByLabelText('Email');
+      expect(field).toHaveAttribute('data-ghds-placeholder', '');
+      expect(colorVar(field)).toBe(cssVars.comp.input.text.placeholder);
+      expect(document.querySelector('style')?.textContent).toContain(
+        '[data-ghds-placeholder]::placeholder',
+      );
+    });
+
+    it('switches the placeholder to the disabled token when disabled at runtime', () => {
+      const { rerender } = render(<Input label="Email" placeholder="x" />);
+      rerender(<Input label="Email" placeholder="x" disabled />);
+      expect(colorVar(screen.getByLabelText('Email'))).toBe(cssVars.comp.input.text.disabled);
+    });
+  });
+
+  it('keeps a forwarded callback ref attached across re-renders', () => {
+    const ref = vi.fn();
+    const { rerender } = render(<Input label="Name" ref={ref} />);
+    rerender(<Input label="Name" ref={ref} placeholder="Changed" />);
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledWith(screen.getByRole('textbox'));
+  });
+
+  it('runs the cleanup a forwarded callback ref returns on unmount', () => {
+    const cleanup = vi.fn();
+    const ref = vi.fn(() => cleanup);
+    const { unmount } = render(<Input label="Name" ref={ref} />);
+    unmount();
+    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledTimes(1);
   });
 });

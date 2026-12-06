@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Combobox, type ComboboxOption } from './Combobox.js';
 
 const OPTIONS: ComboboxOption[] = [
@@ -60,5 +61,21 @@ describe('Combobox', () => {
       screen.getByRole('combobox', { name: 'Fruit' }).closest<HTMLElement>('[style*="min-width"]')
         ?.style.minWidth,
     ).toBe(tokens.comp.combobox.field.minWidth);
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+
+    it('paints the placeholder with the combobox placeholder token', () => {
+      render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />);
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveAttribute('data-ghds-placeholder', '');
+      expect(colorVar(input)).toBe(cssVars.comp.combobox.placeholder);
+    });
+
+    it('keeps the same token when disabled, like the value text', () => {
+      render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />);
+      expect(colorVar(screen.getByRole('combobox'))).toBe(cssVars.comp.combobox.placeholder);
+    });
   });
 });

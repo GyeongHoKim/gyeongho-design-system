@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhTextarea } from '../components/textarea.js';
 import '../components/form-field.js';
+import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function typeInto(el: GhTextarea, value: string): void {
@@ -187,5 +188,29 @@ describe('gh-textarea', () => {
     const control = el.shadowRoot?.querySelector('textarea');
     expect(control?.getAttribute('aria-label')).toBe('Email');
     expect(control?.getAttribute('aria-description')).toBe('Work address');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const css = cssTextOf(GhTextarea.styles);
+
+    it('paints `textarea::placeholder` with --comp-textarea-text-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(css, 'textarea::placeholder', '--comp-textarea-text-placeholder'),
+      ).toBe(true);
+    });
+
+    it('paints `textarea:disabled::placeholder` with --comp-textarea-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(
+          css,
+          'textarea:disabled::placeholder',
+          '--comp-textarea-text-disabled',
+        ),
+      ).toBe(true);
+    });
+
+    it('no longer paints the placeholder with the disabled text colour while enabled', () => {
+      expect(css).not.toMatch(/(^|[}\s])textarea::placeholder\s*\{[^}]*--sys-color-text-disabled/);
+    });
   });
 });

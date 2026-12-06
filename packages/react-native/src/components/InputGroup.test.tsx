@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './InputGroup.js';
 
 describe('InputGroup', () => {
@@ -59,5 +60,32 @@ describe('InputGroup', () => {
       </InputGroup>,
     );
     expect(getComputedStyle(screen.getByPlaceholderText('username')).position).toBe('relative');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const placeholderColor = (el: HTMLElement) =>
+      el.style.getPropertyValue('--placeholderTextColor');
+
+    it('paints the placeholder with the placeholder token', () => {
+      renderWithTheme(
+        <InputGroup>
+          <InputGroupInput placeholder="name" testID="field" />
+        </InputGroup>,
+      );
+      expect(placeholderColor(screen.getByTestId('field'))).toBe(
+        lightTheme.colors.inputGroupTextPlaceholder,
+      );
+    });
+
+    it('uses the disabled text token when only the group is disabled', () => {
+      renderWithTheme(
+        <InputGroup disabled>
+          <InputGroupInput placeholder="name" testID="field" />
+        </InputGroup>,
+      );
+      expect(placeholderColor(screen.getByTestId('field'))).toBe(
+        lightTheme.colors.inputGroupTextDisabled,
+      );
+    });
   });
 });

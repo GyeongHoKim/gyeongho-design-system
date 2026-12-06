@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { Combobox } from './Combobox.js';
 import type { SelectOption } from './Select.js';
 
@@ -53,5 +54,18 @@ describe('Combobox', () => {
     fireEvent.click(screen.getByTestId('cb'));
     fireEvent.click(screen.getByText('Cherry'));
     expect(onValueChange).toHaveBeenCalledWith('cherry');
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const placeholderColor = (el: HTMLElement) =>
+      el.style.getPropertyValue('--placeholderTextColor');
+
+    it('paints the search placeholder with the combobox placeholder token', () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByTestId('cb'));
+      expect(placeholderColor(screen.getByTestId('cb-search'))).toBe(
+        lightTheme.colors.comboboxPlaceholder,
+      );
+    });
   });
 });

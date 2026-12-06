@@ -10,7 +10,12 @@
       },
       "stroke": { "$type": "color", "$value": "{sys.color.border.strong}" },
       "input": {
-        "stroke": { "$type": "color", "$value": "{sys.color.border.default}" }
+        "stroke": { "$type": "color", "$value": "{sys.color.border.default}" },
+        "placeholder": {
+          "$type": "color",
+          "$description": "Placeholder in the empty search field. Text, so it must meet 4.5:1 on the palette (GHD-108).",
+          "$value": "{sys.color.text.secondary}"
+        }
       },
       "item": {
         "$type": "color",

@@ -9,6 +9,13 @@ import {
   useState,
 } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { mergeRefs } from '../lib/mergeRefs.js';
+import {
+  PLACEHOLDER_ATTRIBUTES,
+  PlaceholderStyle,
+  placeholderColor,
+  placeholderRuleRef,
+} from '../lib/placeholder.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
@@ -187,6 +194,7 @@ export function Command({
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...placeholderColor(c.input.placeholder),
   };
 
   // Track a running index so option ids line up with the flat `visible` list.
@@ -194,10 +202,11 @@ export function Command({
 
   return (
     <div style={rootStyle}>
+      <PlaceholderStyle />
       <div style={inputRowStyle}>
         <Icon name="search" size="sm" />
         <input
-          ref={inputRef}
+          ref={mergeRefs(inputRef, placeholderRuleRef)}
           type="text"
           role="combobox"
           aria-label={ariaLabel ?? 'Command'}
@@ -210,6 +219,7 @@ export function Command({
           placeholder={placeholder}
           value={query}
           style={inputStyle}
+          {...PLACEHOLDER_ATTRIBUTES}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
         />

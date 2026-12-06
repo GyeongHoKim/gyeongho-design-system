@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
+import { lightTheme } from '../theme/theme.js';
 import { Textarea } from './Textarea.js';
 
 function mockScrollHeight(el: HTMLElement, value: number): void {
@@ -64,5 +65,27 @@ describe('Textarea', () => {
 
     rerender(<Textarea label="Bio" testID="bio" autoResize rows={8} />);
     expect(Number.parseFloat(field.style.height)).toBeGreaterThan(smallHeight);
+  });
+
+  describe('placeholder colour (GHD-108)', () => {
+    const placeholderColor = (el: HTMLElement) =>
+      el.style.getPropertyValue('--placeholderTextColor');
+
+    it('paints the placeholder with the placeholder token', () => {
+      renderWithTheme(<Textarea label="Bio" placeholder="Tell us" testID="bio" />);
+      expect(placeholderColor(screen.getByTestId('bio'))).toBe(
+        lightTheme.colors.textareaTextPlaceholder,
+      );
+    });
+
+    it('uses the disabled text token for the placeholder when disabled', () => {
+      const { rerender } = renderWithTheme(
+        <Textarea label="Bio" placeholder="Tell us" testID="bio" />,
+      );
+      rerender(<Textarea label="Bio" placeholder="Tell us" testID="bio" disabled />);
+      expect(placeholderColor(screen.getByTestId('bio'))).toBe(
+        lightTheme.colors.textareaTextDisabled,
+      );
+    });
   });
 });

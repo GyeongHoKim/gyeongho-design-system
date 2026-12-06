@@ -17,6 +17,11 @@
  * shows between the lines, and content with its own CSS background inside a
  * filled host, for example a custom box inside a Modal, are left to axe's own
  * measurement.
+ * An empty `<input>` or `<textarea>` with a non-empty `placeholder` shows that
+ * hint instead of its value, so while `:placeholder-shown` matches, the
+ * `::placeholder` color and opacity are what get measured (GHD-108). axe never
+ * measures placeholders, so a placeholder color this check cannot convert fails
+ * instead of being left to axe.
  * `@ghds/tokens` (COMP_PAIRS) additionally validates every pairing the
  * components draw by default.
  */
@@ -34,21 +39,44 @@ interface Rgba {
   a: number;
 }
 
-/** Parses a computed `rgb()`/`rgba()` color; null for anything else. */
+/** A 0–1 number, or a percentage of 1 (`54%` → 0.54); 1 when absent. */
+function parseFraction(value: string | undefined): number {
+  if (value === undefined) {
+    return 1;
+  }
+  return value.endsWith('%') ? Number.parseFloat(value) / 100 : Number.parseFloat(value);
+}
+
+/**
+ * Parses a computed `rgb()`/`rgba()` color, or `color(srgb …)` (Firefox's
+ * default placeholder and Chromium's `color-mix()` results compute to it);
+ * null for any other color space.
+ */
 function parseColor(value: string): Rgba | null {
-  const match =
-    /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(
+  const rgb = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/.exec(
+    value.trim(),
+  );
+  if (rgb) {
+    const [, r, g, b, alpha] = rgb;
+    return { r: Number(r), g: Number(g), b: Number(b), a: parseFraction(alpha) };
+  }
+  const srgb =
+    // Channels may be serialized with an exponent, e.g. 1e-05.
+    /^color\(\s*srgb\s+(-?[\d.]+(?:e[-+]?\d+)?%?)\s+(-?[\d.]+(?:e[-+]?\d+)?%?)\s+(-?[\d.]+(?:e[-+]?\d+)?%?)(?:\s*\/\s*([\d.]+%?))?\s*\)$/i.exec(
       value.trim(),
     );
-  if (!match) {
-    return null;
+  if (srgb) {
+    const [, r, g, b, alpha] = srgb;
+    // Channels are 0–1 (or 0–100%); scale them to the 0–255 of rgb(). A computed
+    // color() keeps out-of-range components, which the display clips, so clip them
+    // here too. (Clipping matches the screen for neutral colors; a chromatic
+    // out-of-gamut color is gamut-mapped, which may paint a different sRGB color.)
+    // The three channel groups always match, but the regex types them as optional.
+    const channel = (part: string | undefined): number =>
+      Math.min(1, Math.max(0, parseFraction(part ?? '0'))) * 255;
+    return { r: channel(r), g: channel(g), b: channel(b), a: parseFraction(alpha) };
   }
-  const [, r, g, b, alpha] = match;
-  let a = 1;
-  if (alpha !== undefined) {
-    a = alpha.endsWith('%') ? Number.parseFloat(alpha) / 100 : Number.parseFloat(alpha);
-  }
-  return { r: Number(r), g: Number(g), b: Number(b), a };
+  return null;
 }
 
 /** True when the element paints its own background behind its content. */
@@ -113,8 +141,7 @@ function sketchFillHostOf(node: Element): Element | null {
 }
 
 function opacityOf(element: Element): number {
-  const opacity = Number.parseFloat(getComputedStyle(element).opacity);
-  return Number.isNaN(opacity) ? 1 : opacity;
+  return parseOpacity(getComputedStyle(element).opacity);
 }
 
 /**
@@ -138,10 +165,24 @@ function textOpacityOn(node: Element, host: Element): number | null {
   return opacity;
 }
 
+/** True for an empty text field, which shows its placeholder instead of a value. */
+function showsPlaceholder(node: Element): boolean {
+  const isTextField = node.localName === 'input' || node.localName === 'textarea';
+  // Firefox matches :placeholder-shown for placeholder="", which paints no text.
+  const hasHint = (node.getAttribute('placeholder') ?? '').trim() !== '';
+  return isTextField && hasHint && node.matches(':placeholder-shown');
+}
+
+function parseOpacity(value: string): number {
+  const opacity = Number.parseFloat(value);
+  return Number.isNaN(opacity) ? 1 : opacity;
+}
+
 /**
  * The node's contrast against the sketch fill it is drawn on: `true` when it
- * meets AA, `false` when it does not, `null` when it is not on a sketch fill
- * (or it cannot be measured), which leaves it to axe's own check.
+ * meets AA, `false` when it does not (or it is a placeholder whose color it
+ * cannot convert), `null` when it is not on a sketch fill or its text cannot
+ * be measured, which leaves it to axe's own check.
  */
 export function contrastOnSketchFill(node: Element): boolean | null {
   const host = sketchFillHostOf(node);
@@ -150,13 +191,21 @@ export function contrastOnSketchFill(node: Element): boolean | null {
     return null;
   }
   const style = getComputedStyle(node);
-  const foreground = parseColor(style.color);
+  const placeholder = showsPlaceholder(node) ? getComputedStyle(node, '::placeholder') : null;
+  const foreground = parseColor((placeholder ?? style).color);
+  if (!foreground && placeholder) {
+    // axe never measures ::placeholder, so leaving it to axe would pass it unmeasured.
+    return false;
+  }
   const opacity = textOpacityOn(node, host);
   if (!foreground || opacity === null) {
     return null;
   }
-  const required = isLargeText(style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
-  return contrastRatio({ ...foreground, a: foreground.a * opacity }, fill) >= required;
+  const placeholderOpacity = placeholder ? parseOpacity(placeholder.opacity) : 1;
+  // A placeholder can set its own font size or weight, so classify its own typography.
+  const required = isLargeText(placeholder ?? style) ? LARGE_TEXT_RATIO : NORMAL_TEXT_RATIO;
+  const alpha = foreground.a * opacity * placeholderOpacity;
+  return contrastRatio({ ...foreground, a: alpha }, fill) >= required;
 }
 
 export const sketchFillContrastConfig = {

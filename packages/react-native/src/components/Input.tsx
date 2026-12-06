@@ -80,7 +80,9 @@ export function Input({
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={theme.colors.textDisabled}
+        placeholderTextColor={
+          disabled ? theme.colors.inputTextDisabled : theme.colors.inputTextPlaceholder
+        }
         editable={!disabled}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
