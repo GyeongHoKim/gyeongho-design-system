@@ -283,6 +283,16 @@ describe('Combobox', () => {
       expect(scrim).toHaveAccessibleName('Close');
     });
 
+    // A Tab stop that covers the viewport draws its focus outline around the
+    // whole screen; Escape closes the panel from the keyboard (GHD-119).
+    it('keeps the scrim out of the Tab order, like Select', async () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      expect(screen.getByTestId('cb-scrim')).toHaveAttribute('tabindex', '-1');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
     it('removes the panel as soon as an option is chosen, like Select', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));

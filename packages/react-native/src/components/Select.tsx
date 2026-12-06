@@ -1,6 +1,6 @@
 import { useTheme } from '@shopify/restyle';
 import { useId, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -63,6 +63,7 @@ export function Select({
   const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
   const triggerRef = useRef<View>(null);
+  const optionRefs = useRef(new Map<string, View>());
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -102,6 +103,24 @@ export function Select({
       setAnchor({ top: y, left: x, width, height });
       setOpen(true);
     });
+  };
+
+  // The option that gets focus when the panel opens: the selected one, or the
+  // first enabled one, as React and Web Components highlight (GHD-119).
+  const initialFocusValue =
+    options.find((option) => option.value === value && !option.disabled)?.value ??
+    options.find((option) => !option.disabled)?.value;
+
+  // react-native-web's Modal focus trap focuses the first focusable element in
+  // the panel once the Modal is active, which was the full-viewport scrim. The
+  // Modal calls `onShow` just before it becomes active, so focus moved here is
+  // already inside the panel and the trap leaves it there. iOS and Android have
+  // no keyboard focus to move here; their screen readers start in the Modal.
+  const focusInitialOption = () => {
+    if (Platform.OS !== 'web' || initialFocusValue === undefined) {
+      return;
+    }
+    optionRefs.current.get(initialFocusValue)?.focus();
   };
 
   const handleSelect = (option: SelectOption) => {
@@ -188,12 +207,18 @@ export function Select({
         transparent
         animationType="none"
         statusBarTranslucent
+        onShow={focusInitialOption}
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-          accessibilityRole="none"
+          // A way to close the panel for screen readers, like Combobox. It is
+          // not a Tab stop: its focus outline would surround the whole screen,
+          // and Escape closes the panel from the keyboard (GHD-119).
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          tabIndex={-1}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box
@@ -217,6 +242,13 @@ export function Select({
             return (
               <Pressable
                 key={option.value}
+                ref={(node) => {
+                  if (node) {
+                    optionRefs.current.set(option.value, node);
+                  } else {
+                    optionRefs.current.delete(option.value);
+                  }
+                }}
                 onPress={() => handleSelect(option)}
                 disabled={option.disabled}
                 {...optionRoleProps()}

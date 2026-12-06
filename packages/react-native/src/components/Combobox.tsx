@@ -187,8 +187,11 @@ export function Combobox({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
+          // Not a Tab stop: its focus outline would surround the whole screen,
+          // and Escape closes the panel from the keyboard (GHD-119).
           accessibilityRole="button"
           accessibilityLabel="Close"
+          tabIndex={-1}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box flex={1} justifyContent="center" padding="lg" pointerEvents="box-none">

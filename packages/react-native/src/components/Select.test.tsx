@@ -129,4 +129,47 @@ describe('Select', () => {
       expect(trigger).toHaveAttribute('aria-controls', id);
     });
   });
+
+  // react-native-web's Modal focus trap focuses the first focusable element in
+  // the panel, which was the full-viewport scrim (GHD-119). React and Web
+  // Components highlight the selected option, or the first enabled one, when
+  // the panel opens.
+  describe('focus on open (GHD-119)', () => {
+    async function openSelect(options: SelectOption[], value?: string): Promise<void> {
+      renderWithTheme(<Select label="Fruit" options={options} value={value} testID="fs" />);
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' });
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      // The focus trap runs once the Modal becomes active.
+      await screen.findByRole('dialog', { name: 'Fruit' });
+    }
+
+    it('focuses the selected option', async () => {
+      await openSelect(FRUIT_OPTIONS, 'banana');
+      expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
+    });
+
+    it('focuses the first enabled option when nothing is selected', async () => {
+      await openSelect([
+        { value: 'cherry', label: 'Cherry', disabled: true },
+        { value: 'apple', label: 'Apple' },
+        { value: 'banana', label: 'Banana' },
+      ]);
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
+    });
+
+    it('focuses the first enabled option when the selected option is disabled', async () => {
+      await openSelect(FRUIT_OPTIONS, 'cherry');
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
+    });
+
+    it('exposes the scrim as a Close button outside the Tab order, like Combobox', async () => {
+      await openSelect(FRUIT_OPTIONS);
+      const scrim = screen.getByTestId('fs-scrim');
+      expect(scrim).toHaveAttribute('role', 'button');
+      expect(scrim).toHaveAccessibleName('Close');
+      expect(scrim).toHaveAttribute('tabindex', '-1');
+      expect(scrim).not.toHaveFocus();
+    });
+  });
 });

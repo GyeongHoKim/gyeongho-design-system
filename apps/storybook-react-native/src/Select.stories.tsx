@@ -1,6 +1,6 @@
 import { Select } from '@ghds/react-native/select';
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 const FRUIT_OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -50,9 +50,9 @@ export const Open: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('combobox', { name: 'Fruit' }));
     const listbox = await within(document.body).findByRole('listbox', { name: 'Fruit' });
-    await expect(within(listbox).getByRole('option', { name: 'Banana' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    const banana = within(listbox).getByRole('option', { name: 'Banana' });
+    await expect(banana).toHaveAttribute('aria-selected', 'true');
+    // Opening focuses the selected option, not the full-viewport scrim (GHD-119).
+    await waitFor(() => expect(banana).toHaveFocus());
   },
 };
