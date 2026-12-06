@@ -36,6 +36,39 @@ When you ship a breaking change:
 
 ## Log
 
+### `@ghds/tokens` / `@ghds/react` / `@ghds/web-components` / `@ghds/react-native`
+
+#### `@ghds/tokens` 0.18.0, `@ghds/react` 0.14.0, `@ghds/web-components` 0.15.0, `@ghds/react-native` 0.16.0 — Combobox token paths (GHD-110)
+
+`comp.combobox` now has the same structure as Input and Select, so it can hold
+disabled tokens. Five token paths are renamed, which also renames their CSS
+custom properties and the React Native theme colors. React and Web Components
+read only the new custom properties, so upgrade `@ghds/tokens` and import its
+new stylesheet together with them.
+
+**Migration**
+
+- Upgrade `@ghds/tokens` with the component packages, and import the new
+  `@ghds/tokens` CSS. A 0.17 stylesheet lacks the new custom properties:
+  `gh-combobox` loses its fill and text colors, and the React Combobox falls back
+  to the light colors in the dark theme.
+- Tokens, CSS custom properties and React Native theme colors:
+
+  | Before | After |
+  | --- | --- |
+  | `comp.combobox.bg` · `--comp-combobox-bg` · `comboboxBg` | `comp.combobox.bg.default` · `--comp-combobox-bg-default` · `comboboxBgDefault` |
+  | `comp.combobox.text` · `--comp-combobox-text` · `comboboxText` | `comp.combobox.text.value` · `--comp-combobox-text-value` · `comboboxTextValue` |
+  | `comp.combobox.placeholder` · `--comp-combobox-placeholder` · `comboboxPlaceholder` | `comp.combobox.text.placeholder` · `--comp-combobox-text-placeholder` · `comboboxTextPlaceholder` |
+  | `comp.combobox.option.hover` · `--comp-combobox-option-hover` · `comboboxOptionHover` | `comp.combobox.option.bg.hover` · `--comp-combobox-option-bg-hover` · `comboboxOptionBgHover` |
+  | `comp.combobox.option.selected` · `--comp-combobox-option-selected` · `comboboxOptionSelected` | `comp.combobox.option.bg.selected` · `--comp-combobox-option-bg-selected` · `comboboxOptionBgSelected` |
+
+- CSS overrides of the Combobox colors: set the new custom property.
+  - Before: `gh-combobox { --comp-combobox-bg: #fff; }`
+  - After: `gh-combobox { --comp-combobox-bg-default: #fff; }`
+- A disabled Combobox now uses `comp.combobox.{bg,stroke,text}.disabled`. A
+  `gh-combobox` no longer fades with `--sys-opacity-disabled`, so an override of
+  that property no longer reaches it; set the disabled custom properties instead.
+
 ### `@ghds/react-native`
 
 #### 0.15.0 — default `Text` colour and colour inheritance (GHD-88)
