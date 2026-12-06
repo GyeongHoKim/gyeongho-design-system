@@ -54,6 +54,8 @@ export const OnDarkSurface: Story = {
         label=${args.label}
         placeholder=${args.placeholder}
         .options=${OPTIONS}
+        value=${args.value}
+        ?disabled=${args.disabled}
       ></gh-combobox>
     </div>
   `,

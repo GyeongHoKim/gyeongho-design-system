@@ -1,6 +1,7 @@
 import { Combobox } from '@ghds/react-native/combobox';
 import type { Meta, StoryObj } from '@storybook/react';
-import { fn } from 'storybook/test';
+import { type ComponentProps, useState } from 'react';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -10,9 +11,25 @@ const OPTIONS = [
   { value: 'elderberry', label: 'Elderberry' },
 ];
 
+/** The Combobox is controlled: keep the chosen value so the trigger shows it. */
+function Interactive(args: ComponentProps<typeof Combobox>) {
+  const [value, setValue] = useState(args.value);
+  return (
+    <Combobox
+      {...args}
+      value={value}
+      onValueChange={(next) => {
+        setValue(next);
+        args.onValueChange?.(next);
+      }}
+    />
+  );
+}
+
 const meta: Meta<typeof Combobox> = {
   title: 'Components/Combobox',
   component: Combobox,
+  render: (args) => <Interactive {...args} />,
   args: {
     label: 'Favourite fruit',
     placeholder: 'Search fruit…',
@@ -35,3 +52,18 @@ export const WithValue: Story = { args: { value: 'cherry' } };
 export const Disabled: Story = { args: { disabled: true } };
 
 export const DisabledWithValue: Story = { args: { value: 'cherry', disabled: true } };
+
+/** Choosing an option shows it on the trigger. */
+export const SelectInteraction: Story = {
+  args: { testID: 'fruit-combobox' },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = await canvas.findByTestId('fruit-combobox');
+    await userEvent.click(trigger);
+    await userEvent.click(await within(document.body).findByText('Banana'));
+    await expect(args.onValueChange).toHaveBeenCalledWith('banana');
+    await expect(within(trigger).getByText('Banana')).toBeInTheDocument();
+    // The panel fades out; end once it is gone so the a11y check sees the closed field.
+    await waitFor(() => expect(within(document.body).queryByRole('menu')).toBeNull());
+  },
+};
