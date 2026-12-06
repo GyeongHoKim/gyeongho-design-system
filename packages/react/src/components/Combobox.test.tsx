@@ -70,12 +70,73 @@ describe('Combobox', () => {
       render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />);
       const input = screen.getByRole('combobox');
       expect(input).toHaveAttribute('data-ghds-placeholder', '');
-      expect(colorVar(input)).toBe(cssVars.comp.combobox.placeholder);
+      expect(colorVar(input)).toBe(cssVars.comp.combobox.text.placeholder);
+    });
+  });
+
+  describe('disabled (GHD-110)', () => {
+    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
+    const fills = (container: HTMLElement) =>
+      [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('fill'));
+    const strokes = (container: HTMLElement) =>
+      [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('stroke'));
+
+    it('paints the value and placeholder with comp.combobox.text.disabled', () => {
+      render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />);
+      const input = screen.getByRole('combobox');
+      expect(input.style.color).toBe(cssVars.comp.combobox.text.disabled);
+      expect(colorVar(input)).toBe(cssVars.comp.combobox.text.disabled);
     });
 
-    it('keeps the same token when disabled, like the value text', () => {
-      render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />);
-      expect(colorVar(screen.getByRole('combobox'))).toBe(cssVars.comp.combobox.placeholder);
+    it('fills and outlines the field with the disabled tokens', () => {
+      const { container } = render(<Combobox options={OPTIONS} label="Fruit" disabled />);
+      expect(fills(container)).toContain(cssVars.comp.combobox.bg.disabled);
+      expect(strokes(container)).toContain(cssVars.comp.combobox.stroke.disabled);
+      expect(fills(container)).not.toContain(cssVars.comp.combobox.bg.default);
+      expect(strokes(container)).not.toContain(cssVars.comp.combobox.stroke.default);
+    });
+
+    it('uses the enabled tokens when not disabled', () => {
+      const { container } = render(
+        <Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />,
+      );
+      const input = screen.getByRole('combobox');
+      expect(input.style.color).toBe(cssVars.comp.combobox.text.value);
+      expect(fills(container)).toContain(cssVars.comp.combobox.bg.default);
+      expect(strokes(container)).toContain(cssVars.comp.combobox.stroke.default);
+    });
+
+    it('switches to the enabled tokens when re-enabled at runtime', () => {
+      const { rerender } = render(
+        <Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />,
+      );
+      rerender(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />);
+      expect(colorVar(screen.getByRole('combobox'))).toBe(cssVars.comp.combobox.text.placeholder);
+    });
+  });
+
+  describe('listbox text', () => {
+    it('paints the no-results message with comp.combobox.text.empty, without opacity', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" emptyMessage="Nothing found" />);
+      await userEvent.type(screen.getByRole('combobox', { name: 'Fruit' }), 'zzz');
+      const message = screen.getByText('Nothing found');
+      expect(message.style.color).toBe(cssVars.comp.combobox.text.empty);
+      expect(message.style.opacity).toBe('');
+    });
+
+    it('paints a disabled option with comp.combobox.option.text.disabled, without opacity', async () => {
+      render(
+        <Combobox
+          options={[...OPTIONS, { value: 'durian', label: 'Durian', disabled: true }]}
+          label="Fruit"
+        />,
+      );
+      await userEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      const disabled = screen.getByRole('option', { name: 'Durian' });
+      expect(disabled.style.color).toBe(cssVars.comp.combobox.option.text.disabled);
+      expect(disabled.style.opacity).toBe('');
+      const enabled = screen.getByRole('option', { name: 'Apple' });
+      expect(enabled.style.color).toBe(cssVars.comp.combobox.text.value);
     });
   });
 });
