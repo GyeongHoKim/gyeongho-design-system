@@ -1,7 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useId, useRef, useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
-import { comboboxControlsProps, listboxRoleProps } from '../listbox.js';
+import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -42,10 +42,10 @@ const MAX_ESTIMATED_PANEL_HEIGHT = 320;
  * above flip heuristic based on `View.measureInWindow()` and an *estimated*
  * (not measured-after-render) panel height — the same "good enough for v1,
  * don't over-engineer" scope already applied to `Textarea`'s `autoResize`.
- * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. The
- * panel is a `listbox` of `option`s, like React and Web Components; React
- * Native's types have no `listbox` or `aria-controls`, so `listboxRoleProps`
- * and `comboboxControlsProps` add them for the web target only (GHD-113).
+ * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. On the
+ * web the panel is a `listbox` of `option`s, like React and Web Components;
+ * iOS and Android keep `menu` and `menuitem`, the roles they announce. See
+ * `listboxRoleProps`, `optionRoleProps` and `comboboxControlsProps` (GHD-113).
  */
 export function Select({
   label,
@@ -219,7 +219,7 @@ export function Select({
                 key={option.value}
                 onPress={() => handleSelect(option)}
                 disabled={option.disabled}
-                role="option"
+                {...optionRoleProps()}
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                 aria-selected={isSelected}
                 style={{

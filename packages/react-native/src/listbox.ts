@@ -3,17 +3,22 @@ import { Platform } from 'react-native';
 /** The accessibility props {@link listboxRoleProps} returns. */
 export interface ListboxRoleProps {
   id: string;
-  accessibilityRole?: 'list';
+  accessibilityRole?: 'menu';
+}
+
+/** The accessibility props {@link optionRoleProps} returns. */
+export interface OptionRoleProps {
+  accessibilityRole?: 'menuitem';
 }
 
 /**
- * Role props for the options panel of Select and Combobox, which React and Web
- * Components expose as `role="listbox"` (GHD-113).
+ * Role props for the options panel of Select and Combobox. On the web it is a
+ * `role="listbox"`, like React and Web Components (GHD-113).
  *
  * React Native's `Role` type has no `listbox`, and iOS and Android reject an
- * unknown role. react-native-web forwards `role` to the DOM unchanged, so the
- * web target gets `role="listbox"` and native gets the closest native role,
- * `list`. The options inside use `role="option"`, which React Native supports.
+ * unknown role, but react-native-web forwards `role` to the DOM unchanged.
+ * Native keeps the `menu` role, which Android announces; iOS has no trait for
+ * either role.
  *
  * @param id  The listbox id, which the trigger's `aria-controls` points at.
  */
@@ -21,7 +26,20 @@ export function listboxRoleProps(id: string): ListboxRoleProps {
   if (Platform.OS === 'web') {
     return { role: 'listbox', id } as unknown as ListboxRoleProps;
   }
-  return { accessibilityRole: 'list', id };
+  return { accessibilityRole: 'menu', id };
+}
+
+/**
+ * Role props for an option in the {@link listboxRoleProps} panel: `option` on
+ * the web, where `aria-selected` is allowed on it. Native keeps `menuitem`,
+ * because Android maps no native role for `option` and TalkBack would stop
+ * announcing a role, while iOS gives both the same traits.
+ */
+export function optionRoleProps(): OptionRoleProps {
+  if (Platform.OS === 'web') {
+    return { role: 'option' } as unknown as OptionRoleProps;
+  }
+  return { accessibilityRole: 'menuitem' };
 }
 
 /**

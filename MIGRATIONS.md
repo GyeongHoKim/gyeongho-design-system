@@ -73,13 +73,14 @@ new stylesheet together with them.
 
 #### 0.16.0 — Select and Combobox option roles (GHD-113)
 
-The Select and Combobox panels are now a `listbox` of `option`s, as in React and
-Web Components, instead of a `menu` of `menuitem`s. On iOS and Android the panel
-uses the `list` role, because React Native has no `listbox`.
+On the web (react-native-web), the Select and Combobox panels are now a
+`listbox` of `option`s, as in React and Web Components, instead of a `menu` of
+`menuitem`s. iOS and Android keep `menu` and `menuitem`.
 
 **Migration**
 
-- Tests and tools that find the options or the panel by role:
+- Web tests and tools (Storybook, jsdom with react-native-web) that find the
+  options or the panel by role. Native queries are unchanged.
   - Before: `getByRole('menuitem', { name: 'Banana' })`, `getByRole('menu')`
   - After: `getByRole('option', { name: 'Banana' })`, `getByRole('listbox')`
 

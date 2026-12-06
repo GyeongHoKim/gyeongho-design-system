@@ -1,7 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
-import { comboboxControlsProps, listboxRoleProps } from '../listbox.js';
+import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -255,7 +255,7 @@ export function Combobox({
                       key={option.value}
                       onPress={() => handleSelect(option)}
                       disabled={option.disabled}
-                      role="option"
+                      {...optionRoleProps()}
                       accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                       aria-selected={isSelected}
                       style={{
