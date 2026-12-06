@@ -155,6 +155,21 @@ describe('Select', () => {
       expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
     });
 
+    // The trap checks that the element it focused kept the focus; a handoff
+    // that moved focus at once made it try the next option instead.
+    it('focuses the selected option when it is not the first or second', async () => {
+      await openSelect(
+        [
+          { value: 'apple', label: 'Apple' },
+          { value: 'banana', label: 'Banana' },
+          { value: 'cherry', label: 'Cherry' },
+          { value: 'date', label: 'Date' },
+        ],
+        'cherry',
+      );
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Cherry' })).toHaveFocus());
+    });
+
     it('focuses the first enabled option when nothing is selected', async () => {
       await openSelect([
         { value: 'cherry', label: 'Cherry', disabled: true },
@@ -196,6 +211,28 @@ describe('Select', () => {
       expect(scrim).not.toHaveAttribute('tabindex');
       expect(scrim).not.toHaveAttribute('role', 'button');
       expect(scrim).not.toHaveAttribute('aria-label');
+    });
+
+    // react-native-web gives a disabled Pressable `tabindex="-1"`, which the
+    // trap can still focus.
+    it('skips disabled options when Tab wraps around the panel', async () => {
+      await openSelect(
+        [
+          { value: 'cherry', label: 'Cherry', disabled: true },
+          { value: 'apple', label: 'Apple' },
+          { value: 'banana', label: 'Banana' },
+          { value: 'durian', label: 'Durian', disabled: true },
+        ],
+        'apple',
+      );
+      const { leading, trailing } = focusBrackets('Fruit');
+
+      act(() => screen.getByRole('option', { name: 'Banana' }).focus());
+      act(() => trailing.focus());
+      expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
+
+      act(() => leading.focus());
+      expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
     });
 
     it('keeps focus in the listbox when Tab wraps around the panel', async () => {

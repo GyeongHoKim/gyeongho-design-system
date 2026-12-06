@@ -116,18 +116,21 @@ export function Select({
     options.find((option) => !option.disabled)?.value;
 
   // Once the Modal is active, react-native-web's focus trap focuses the first
-  // focusable element in the panel: the first option, as the scrim takes no
-  // focus on the web. The first option to get focus after opening hands it to
-  // the initial one. This follows the trap, so it also works when the trap
-  // runs late, as it does inside another Modal. iOS and Android have no
-  // keyboard focus to move; their screen readers start in the Modal.
+  // focusable element in the panel: the first enabled option, as the scrim
+  // and disabled options take no focus on the web. The first option to get
+  // focus after opening hands it to the initial one. This follows the trap,
+  // so it also works when the trap runs late, as it does inside another Modal.
+  // The handoff waits for a microtask: the trap checks that the element it
+  // focused kept the focus, and tries the next one if not. iOS and Android
+  // have no keyboard focus to move; their screen readers start in the Modal.
   const handleOptionFocus = (option: SelectOption) => {
     if (!initialFocusPending.current) {
       return;
     }
     initialFocusPending.current = false;
     if (initialFocusValue !== undefined && option.value !== initialFocusValue) {
-      optionRefs.current.get(initialFocusValue)?.focus();
+      const target = initialFocusValue;
+      void Promise.resolve().then(() => optionRefs.current.get(target)?.focus());
     }
   };
 
@@ -254,7 +257,7 @@ export function Select({
                 onPress={() => handleSelect(option)}
                 onFocus={() => handleOptionFocus(option)}
                 disabled={option.disabled}
-                {...optionRoleProps()}
+                {...optionRoleProps(option.disabled)}
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                 aria-selected={isSelected}
                 style={{

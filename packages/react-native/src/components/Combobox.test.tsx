@@ -290,6 +290,29 @@ describe('Combobox', () => {
       expect(screen.getByRole('textbox')).toHaveFocus();
     });
 
+    // react-native-web gives a disabled Pressable `tabindex="-1"`, which the
+    // trap can still focus.
+    it('skips a disabled last option when Shift+Tab wraps around the panel', async () => {
+      renderWithTheme(
+        <Combobox
+          label="Fruit"
+          options={[...OPTIONS, { value: 'durian', label: 'Durian', disabled: true }]}
+          testID="cb"
+        />,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      const trap = (await screen.findByRole('dialog', { name: 'Fruit' })).parentElement;
+      const leading = trap?.previousElementSibling;
+      if (!(leading instanceof HTMLElement)) {
+        throw new Error('focus trap bracket not found');
+      }
+      // Shift+Tab from the search field focuses the trap's leading bracket, and
+      // the trap moves focus to the last element in the panel it can focus.
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      act(() => leading.focus());
+      expect(screen.getByRole('option', { name: 'Cherry' })).toHaveFocus();
+    });
+
     it('moves focus to the search field when Tab wraps around the panel', async () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));

@@ -255,7 +255,7 @@ export function Combobox({
                       key={option.value}
                       onPress={() => handleSelect(option)}
                       disabled={option.disabled}
-                      {...optionRoleProps()}
+                      {...optionRoleProps(option.disabled)}
                       accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                       aria-selected={isSelected}
                       style={{
