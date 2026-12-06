@@ -46,9 +46,9 @@ export const PressInteraction: Story = {
 
 /** The open panel, so the a11y check covers the listbox and its options (GHD-113). */
 export const Open: Story = {
-  args: { value: 'banana', testID: 'fruit-select' },
+  args: { value: 'banana' },
   play: async ({ canvasElement }) => {
-    await userEvent.click(await within(canvasElement).findByTestId('fruit-select'));
+    await userEvent.click(await within(canvasElement).findByRole('combobox', { name: 'Fruit' }));
     const listbox = await within(document.body).findByRole('listbox', { name: 'Fruit' });
     await expect(within(listbox).getByRole('option', { name: 'Banana' })).toHaveAttribute(
       'aria-selected',

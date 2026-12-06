@@ -230,7 +230,7 @@ describe('Combobox', () => {
   describe('panel accessibility (GHD-113)', () => {
     it('lists the options as a listbox named by the label, like React and Web Components', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" />);
-      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
       const listbox = screen.getByRole('listbox', { name: 'Fruit' });
       expect(screen.queryByRole('menu')).toBeNull();
       expect(screen.queryByRole('menuitem')).toBeNull();
@@ -251,7 +251,7 @@ describe('Combobox', () => {
           testID="cb"
         />,
       );
-      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
       expect(screen.getByRole('option', { name: 'Durian' })).toHaveAttribute(
         'aria-disabled',
         'true',
@@ -260,14 +260,14 @@ describe('Combobox', () => {
 
     it('names the panel dialog with the label', async () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
-      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
       // react-native-web adds the dialog role once the Modal becomes active.
       expect(await screen.findByRole('dialog', { name: 'Fruit' })).toBeInTheDocument();
     });
 
     it('points the expanded trigger at the listbox with aria-controls', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
-      const trigger = screen.getByTestId('cb');
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' });
       expect(trigger).not.toHaveAttribute('aria-controls');
       fireEvent.click(trigger);
       const id = screen.getByRole('listbox').getAttribute('id');
@@ -277,7 +277,7 @@ describe('Combobox', () => {
 
     it('exposes the scrim as a Close button', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
-      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
       const scrim = screen.getByTestId('cb-scrim');
       expect(scrim).toHaveAttribute('role', 'button');
       expect(scrim).toHaveAccessibleName('Close');
@@ -285,7 +285,7 @@ describe('Combobox', () => {
 
     it('removes the panel as soon as an option is chosen, like Select', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
-      fireEvent.click(screen.getByTestId('cb'));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
       fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
       expect(screen.queryByRole('listbox')).toBeNull();
       expect(document.querySelector('[aria-modal]')).toBeNull();
