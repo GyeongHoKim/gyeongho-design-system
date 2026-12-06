@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { useId, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -64,6 +65,8 @@ export function Select({
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
   const triggerRef = useRef<View>(null);
   const optionRefs = useRef(new Map<string, View>());
+  // Whether the panel has just opened and its initial focus is still to come.
+  const initialFocusPending = useRef(false);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -101,6 +104,7 @@ export function Select({
     }
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ top: y, left: x, width, height });
+      initialFocusPending.current = Platform.OS === 'web';
       setOpen(true);
     });
   };
@@ -111,16 +115,20 @@ export function Select({
     options.find((option) => option.value === value && !option.disabled)?.value ??
     options.find((option) => !option.disabled)?.value;
 
-  // react-native-web's Modal focus trap focuses the first focusable element in
-  // the panel once the Modal is active, which was the full-viewport scrim. The
-  // Modal calls `onShow` just before it becomes active, so focus moved here is
-  // already inside the panel and the trap leaves it there. iOS and Android have
-  // no keyboard focus to move here; their screen readers start in the Modal.
-  const focusInitialOption = () => {
-    if (Platform.OS !== 'web' || initialFocusValue === undefined) {
+  // Once the Modal is active, react-native-web's focus trap focuses the first
+  // focusable element in the panel: the first option, as the scrim takes no
+  // focus on the web. The first option to get focus after opening hands it to
+  // the initial one. This follows the trap, so it also works when the trap
+  // runs late, as it does inside another Modal. iOS and Android have no
+  // keyboard focus to move; their screen readers start in the Modal.
+  const handleOptionFocus = (option: SelectOption) => {
+    if (!initialFocusPending.current) {
       return;
     }
-    optionRefs.current.get(initialFocusValue)?.focus();
+    initialFocusPending.current = false;
+    if (initialFocusValue !== undefined && option.value !== initialFocusValue) {
+      optionRefs.current.get(initialFocusValue)?.focus();
+    }
   };
 
   const handleSelect = (option: SelectOption) => {
@@ -207,18 +215,12 @@ export function Select({
         transparent
         animationType="none"
         statusBarTranslucent
-        onShow={focusInitialOption}
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-          // A way to close the panel for screen readers, like Combobox. It is
-          // not a Tab stop: its focus outline would surround the whole screen,
-          // and Escape closes the panel from the keyboard (GHD-119).
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          tabIndex={-1}
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box
@@ -250,6 +252,7 @@ export function Select({
                   }
                 }}
                 onPress={() => handleSelect(option)}
+                onFocus={() => handleOptionFocus(option)}
                 disabled={option.disabled}
                 {...optionRoleProps()}
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}

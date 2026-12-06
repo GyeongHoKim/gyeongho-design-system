@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -187,11 +188,7 @@ export function Combobox({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-          // Not a Tab stop: its focus outline would surround the whole screen,
-          // and Escape closes the panel from the keyboard (GHD-119).
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          tabIndex={-1}
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box flex={1} justifyContent="center" padding="lg" pointerEvents="box-none">
