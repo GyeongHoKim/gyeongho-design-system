@@ -310,9 +310,12 @@ export class GhCombobox extends SketchyBase {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    // A combobox disabled while open closes, so its options cannot be chosen.
+    // A combobox disabled while open closes, so its options cannot be chosen,
+    // and drops an uncommitted query so the field shows the selected label.
     if (changed.has('disabled') && this.disabled) {
       this.open = false;
+      this.query = this.options.find((o) => o.value === this.value)?.label ?? '';
+      this.highlightedValue = '';
     }
   }
 

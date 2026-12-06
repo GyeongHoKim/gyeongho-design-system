@@ -161,6 +161,46 @@ describe('gh-combobox', () => {
       expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
     });
 
+    it('restores the selected label and drops the typed filter when disabled mid-search', async () => {
+      const el = await mountCombobox();
+      el.value = 'apple';
+      await el.updateComplete;
+      // `updated()` copies the selected label into the query, which renders next.
+      await el.updateComplete;
+      const field = input(el);
+      expect(field.value).toBe('Apple');
+      field.value = 'Ban';
+      field.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      el.disabled = true;
+      await el.updateComplete;
+      expect(field.value).toBe('Apple');
+      el.disabled = false;
+      await el.updateComplete;
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await el.updateComplete;
+      await el.updateComplete;
+      // The abandoned `Ban` filter is gone: the list filters by the selected
+      // label, as it does after any selection.
+      const labels = [
+        ...(el.shadowRoot
+          ?.querySelector('gh-select-listbox')
+          ?.shadowRoot?.querySelectorAll('[role="option"]') ?? []),
+      ].map((option) => option.textContent?.trim());
+      expect(labels).toEqual(['Apple']);
+    });
+
+    it('clears an uncommitted query when disabled with no selection', async () => {
+      const el = await mountCombobox();
+      const field = input(el);
+      field.value = 'Ban';
+      field.dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      el.disabled = true;
+      await el.updateComplete;
+      expect(field.value).toBe('');
+    });
+
     it('does not commit an option while disabled', async () => {
       const el = await mountCombobox();
       const handler = vi.fn();
