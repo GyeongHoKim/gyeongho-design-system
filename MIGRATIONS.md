@@ -71,6 +71,18 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — Select and Combobox option roles (GHD-113)
+
+The Select and Combobox panels are now a `listbox` of `option`s, as in React and
+Web Components, instead of a `menu` of `menuitem`s. On iOS and Android the panel
+uses the `list` role, because React Native has no `listbox`.
+
+**Migration**
+
+- Tests and tools that find the options or the panel by role:
+  - Before: `getByRole('menuitem', { name: 'Banana' })`, `getByRole('menu')`
+  - After: `getByRole('option', { name: 'Banana' })`, `getByRole('listbox')`
+
 #### 0.15.0 — default `Text` colour and colour inheritance (GHD-88)
 
 `Text` without a colour now renders in `sys.color.text.primary`. Before, it fell
