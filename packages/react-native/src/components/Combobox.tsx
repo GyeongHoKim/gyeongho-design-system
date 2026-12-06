@@ -97,8 +97,22 @@ export function Combobox({
     setOpen(false);
   };
 
-  const strokeColor =
-    focused && !disabled ? theme.colors.comboboxStrokeFocus : theme.colors.comboboxStrokeDefault;
+  // The panel only opens while enabled, so its stroke never needs the disabled token.
+  const panelStrokeColor = focused
+    ? theme.colors.comboboxStrokeFocus
+    : theme.colors.comboboxStrokeDefault;
+  const triggerStrokeColor = disabled
+    ? theme.colors.comboboxStrokeDisabled
+    : theme.colors.comboboxStrokeDefault;
+
+  let triggerTextColor: string;
+  if (disabled) {
+    triggerTextColor = theme.colors.comboboxTextDisabled;
+  } else if (selectedOption) {
+    triggerTextColor = theme.colors.comboboxTextValue;
+  } else {
+    triggerTextColor = theme.colors.comboboxTextPlaceholder;
+  }
 
   return (
     <Box>
@@ -123,26 +137,28 @@ export function Combobox({
           borderRadius="md"
           paddingHorizontal="md"
           paddingVertical="sm"
-          backgroundColor="comboboxBg"
+          style={{
+            backgroundColor: disabled
+              ? theme.colors.comboboxBgDisabled
+              : theme.colors.comboboxBgDefault,
+          }}
         >
           <SketchBackground
             drawable={drawable}
             size={size}
-            strokeColor={theme.colors.comboboxStrokeDefault}
+            strokeColor={triggerStrokeColor}
             strokeWidth={theme.borderWidths.default}
           />
           <Text
             style={{
-              color: selectedOption
-                ? theme.colors.comboboxText
-                : theme.colors.selectTriggerTextPlaceholder,
+              color: triggerTextColor,
               fontFamily: theme.textVariants.body.fontFamily,
               fontSize: theme.textVariants.body.fontSize,
             }}
           >
             {selectedOption?.label ?? placeholder}
           </Text>
-          <Icon name="chevron-down" size="sm" color={theme.colors.comboboxStrokeDefault} />
+          <Icon name="chevron-down" size="sm" color={triggerStrokeColor} />
         </Box>
       </Pressable>
       <Modal
@@ -169,7 +185,7 @@ export function Combobox({
             <SketchBackground
               drawable={panelDrawable}
               size={panelSize}
-              strokeColor={strokeColor}
+              strokeColor={panelStrokeColor}
               strokeWidth={theme.borderWidths.default}
               shadowColor={theme.colors.borderSubtle}
             />
@@ -181,14 +197,14 @@ export function Combobox({
               flexDirection="row"
               alignItems="center"
               gap="sm"
-              style={{ borderWidth: theme.borderWidths.default, borderColor: strokeColor }}
+              style={{ borderWidth: theme.borderWidths.default, borderColor: panelStrokeColor }}
             >
               <Icon name="search" size="sm" color={theme.colors.comboboxStrokeDefault} />
               <TextInput
                 value={query}
                 onChangeText={setQuery}
                 placeholder={searchPlaceholder}
-                placeholderTextColor={theme.colors.comboboxPlaceholder}
+                placeholderTextColor={theme.colors.comboboxTextPlaceholder}
                 onFocus={() => setFocused(true)}
                 onBlur={() => setFocused(false)}
                 autoFocus
@@ -197,7 +213,7 @@ export function Combobox({
                 style={{
                   flex: 1,
                   padding: 0,
-                  color: theme.colors.comboboxText,
+                  color: theme.colors.comboboxTextValue,
                   fontFamily: theme.textVariants.body.fontFamily,
                   fontSize: theme.textVariants.body.fontSize,
                 }}
@@ -206,7 +222,7 @@ export function Combobox({
             <ScrollView keyboardShouldPersistTaps="handled" accessibilityRole="menu">
               {filtered.length === 0 ? (
                 <Box paddingVertical="sm" paddingHorizontal="sm">
-                  <Text variant="body" color="textSecondary">
+                  <Text variant="body" color="comboboxTextEmpty">
                     {emptyText}
                   </Text>
                 </Box>
@@ -226,15 +242,15 @@ export function Combobox({
                         paddingHorizontal: theme.spacing.md,
                         borderRadius: theme.borderRadii.sm,
                         backgroundColor: isSelected
-                          ? theme.colors.comboboxOptionSelected
+                          ? theme.colors.comboboxOptionBgSelected
                           : theme.colors.transparent,
                       }}
                     >
                       <Text
                         style={{
                           color: option.disabled
-                            ? theme.colors.selectOptionTextDisabled
-                            : theme.colors.comboboxText,
+                            ? theme.colors.comboboxOptionTextDisabled
+                            : theme.colors.comboboxTextValue,
                           fontFamily: theme.textVariants.body.fontFamily,
                           fontSize: theme.textVariants.body.fontSize,
                         }}

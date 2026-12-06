@@ -438,14 +438,19 @@ function buildTheme(t: Tokens) {
     toggleGroupStroke: t.comp.toggleGroup.stroke,
 
     // comp.combobox colors
-    comboboxBg: t.comp.combobox.bg,
-    comboboxText: t.comp.combobox.text,
-    comboboxPlaceholder: t.comp.combobox.placeholder,
+    comboboxBgDefault: t.comp.combobox.bg.default,
+    comboboxBgDisabled: t.comp.combobox.bg.disabled,
+    comboboxTextValue: t.comp.combobox.text.value,
+    comboboxTextPlaceholder: t.comp.combobox.text.placeholder,
+    comboboxTextEmpty: t.comp.combobox.text.empty,
+    comboboxTextDisabled: t.comp.combobox.text.disabled,
     comboboxStrokeDefault: t.comp.combobox.stroke.default,
     comboboxStrokeFocus: t.comp.combobox.stroke.focus,
+    comboboxStrokeDisabled: t.comp.combobox.stroke.disabled,
     comboboxListboxBg: t.comp.combobox.listbox.bg,
-    comboboxOptionHover: t.comp.combobox.option.hover,
-    comboboxOptionSelected: t.comp.combobox.option.selected,
+    comboboxOptionBgHover: t.comp.combobox.option.bg.hover,
+    comboboxOptionBgSelected: t.comp.combobox.option.bg.selected,
+    comboboxOptionTextDisabled: t.comp.combobox.option.text.disabled,
 
     // comp.alertDialog colors
     alertDialogBg: t.comp.alertDialog.bg,
