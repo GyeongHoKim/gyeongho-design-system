@@ -50,3 +50,18 @@ export const OnDarkSurface: Story = {
     </div>
   ),
 };
+
+/** The disabled tokens in the dark theme (GHD-110). */
+export const DisabledOnDarkSurface: Story = {
+  render: () => (
+    <div
+      data-theme="dark"
+      style={{ background: 'var(--sys-color-bg-surface)', padding: 'var(--sys-spacing-lg)' }}
+    >
+      <div style={{ display: 'flex', gap: 'var(--sys-spacing-lg)' }}>
+        <Combobox options={OPTIONS} label="Favourite fruit" placeholder="Search fruit…" disabled />
+        <Combobox options={OPTIONS} label="Favourite fruit" defaultValue="cherry" disabled />
+      </div>
+    </div>
+  ),
+};

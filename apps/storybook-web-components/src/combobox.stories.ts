@@ -60,3 +60,13 @@ export const OnDarkSurface: Story = {
     </div>
   `,
 };
+
+/** The disabled tokens in the dark theme (GHD-110). */
+export const DisabledOnDarkSurface: Story = {
+  render: (args) => html`
+    <div data-theme="dark" style="background: var(--sys-color-bg-surface); padding: var(--sys-spacing-lg); display: flex; gap: var(--sys-spacing-lg);">
+      <gh-combobox label=${args.label} placeholder=${args.placeholder} .options=${OPTIONS} disabled></gh-combobox>
+      <gh-combobox label=${args.label} .options=${OPTIONS} value="cherry" disabled></gh-combobox>
+    </div>
+  `,
+};
