@@ -1,6 +1,6 @@
-import { Combobox } from '@ghds/react-native/combobox';
+import { Combobox, type ComboboxProps } from '@ghds/react-native/combobox';
 import type { Meta, StoryObj } from '@storybook/react';
-import { type ComponentProps, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 const OPTIONS = [
@@ -11,9 +11,13 @@ const OPTIONS = [
   { value: 'elderberry', label: 'Elderberry' },
 ];
 
-/** The Combobox is controlled: keep the chosen value so the trigger shows it. */
-function Interactive(args: ComponentProps<typeof Combobox>) {
+/**
+ * The Combobox is controlled: keep the chosen value so the trigger shows it,
+ * and follow the `value` arg when it changes in the Controls panel.
+ */
+function Interactive(args: ComboboxProps) {
   const [value, setValue] = useState(args.value);
+  useEffect(() => setValue(args.value), [args.value]);
   return (
     <Combobox
       {...args}
