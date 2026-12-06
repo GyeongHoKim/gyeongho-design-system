@@ -372,8 +372,10 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   { fg: 'popover.text', bg: 'popover.bg', min: 4.5 },
   { fg: 'hoverCard.text', bg: 'hoverCard.bg', min: 4.5 },
   { fg: 'combobox.text.value', bg: 'combobox.bg.default', min: 4.5 },
-  // GHD-110: the listbox draws option labels on the option fills and the
-  // no-results message on the listbox (React used `opacity: 0.7` before).
+  // GHD-110: the listbox draws option labels on the listbox and the option fills,
+  // and the no-results message on the listbox (React used `opacity: 0.7` before).
+  // The React Native search field also draws its value on the listbox.
+  { fg: 'combobox.text.value', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'combobox.text.value', bg: 'combobox.option.bg.hover', min: 4.5 },
   { fg: 'combobox.text.value', bg: 'combobox.option.bg.selected', min: 4.5 },
   { fg: 'combobox.text.empty', bg: 'combobox.listbox.bg', min: 4.5 },
