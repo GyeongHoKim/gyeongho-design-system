@@ -63,8 +63,8 @@ new stylesheet together with them.
   | `comp.combobox.option.selected` · `--comp-combobox-option-selected` · `comboboxOptionSelected` | `comp.combobox.option.bg.selected` · `--comp-combobox-option-bg-selected` · `comboboxOptionBgSelected` |
 
 - CSS overrides of the Combobox colors: set the new custom property.
-  - Before: `gh-combobox { --comp-combobox-bg: #fff; }`
-  - After: `gh-combobox { --comp-combobox-bg-default: #fff; }`
+  - Before: `gh-combobox { --comp-combobox-bg: var(--sys-color-bg-surface); }`
+  - After: `gh-combobox { --comp-combobox-bg-default: var(--sys-color-bg-surface); }`
 - A disabled Combobox now uses `comp.combobox.{bg,stroke,text}.disabled`. A
   `gh-combobox` no longer fades with `--sys-opacity-disabled`, so an override of
   that property no longer reaches it; set the disabled custom properties instead.
