@@ -1,5 +1,14 @@
 # @ghds/storybook-web-components
 
+## 0.0.24
+
+### Patch Changes
+
+- Updated dependencies [1cc5989]
+- Updated dependencies [cddd9cb]
+  - @ghds/web-components@0.14.3
+  - @ghds/tokens@0.17.0
+
 ## 0.0.23
 
 ### Patch Changes
