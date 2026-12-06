@@ -115,6 +115,27 @@ describe('Combobox', () => {
     });
   });
 
+  describe('disabling while open (GHD-110)', () => {
+    it('closes the listbox when the combobox becomes disabled', async () => {
+      const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+      rerender(<Combobox options={OPTIONS} label="Fruit" disabled />);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('option', { name: 'Apple' })).toBeNull();
+    });
+
+    it('stays closed when re-enabled', async () => {
+      const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      rerender(<Combobox options={OPTIONS} label="Fruit" disabled />);
+      rerender(<Combobox options={OPTIONS} label="Fruit" />);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   describe('listbox text', () => {
     it('paints the no-results message with comp.combobox.text.empty, without opacity', async () => {
       render(<Combobox options={OPTIONS} label="Fruit" emptyMessage="Nothing found" />);

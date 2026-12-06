@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -164,10 +165,17 @@ export function Combobox({
     }, [options, currentValue]),
   );
 
+  // A combobox disabled while open closes, so its options cannot be chosen.
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
+
   const enabledFiltered = filtered.filter((o) => !o.disabled);
 
   const commit = (option: ComboboxOption) => {
-    if (option.disabled) {
+    if (disabled || option.disabled) {
       return;
     }
     if (!isControlled) {
