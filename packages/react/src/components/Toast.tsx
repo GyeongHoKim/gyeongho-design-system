@@ -92,7 +92,32 @@ function getServerSnapshot(): ToastRecord[] {
   return EMPTY;
 }
 
+// The page element that lost the focus last, read from the composed path: a
+// focus event's `relatedTarget` is retargeted to the host of a shadow root.
+// Tracked from the first toast on, so it is known before any toast renders
+// (an action with autoFocus can take the focus as the Toaster mounts).
+let lastBlurred: HTMLElement | SVGElement | null = null;
+let trackingFocus = false;
+
+function trackFocus(): void {
+  if (trackingFocus || typeof document === 'undefined') {
+    return;
+  }
+  trackingFocus = true;
+  document.addEventListener(
+    'focusout',
+    (event) => {
+      const node = event.composedPath()[0];
+      if (isFocusable(node) && node.isConnected) {
+        lastBlurred = node;
+      }
+    },
+    true,
+  );
+}
+
 function addToast(message: ReactNode, options: ToastOptions = {}): string {
+  trackFocus();
   counter += 1;
   const id = `toast-${counter}`;
   records = [
@@ -305,6 +330,10 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
+// A layout effect on the client; on the server, where it would only warn
+// (React 18), a plain effect that never runs.
+const useClientLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
 /**
  * Whether `node` is an element that can take the focus. Reads the node type
  * rather than use `instanceof`, which fails for a node from another window.
@@ -360,28 +389,13 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   // cleanups that follow see it, and a hidden row is not taken for a removed
   // one when its toast later expires.
   const hidden = useRef(false);
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     hidden.current = false;
     return () => {
       hidden.current = true;
     };
   }, []);
-  // The element that lost the focus last, read from the composed path: a focus
-  // event's `relatedTarget` is retargeted to the host of a shadow root. (The
-  // viewport is portalled to `body`, so it never shares a shadow root.)
-  const lastBlurred = useRef<HTMLElement | SVGElement | null>(null);
-
-  useEffect(() => {
-    const onFocusOut = (event: FocusEvent) => {
-      const node = event.composedPath()[0];
-      // Not a toast's removed button, which is no longer in the viewport.
-      if (isFocusable(node) && node.isConnected && !viewportRef.current?.contains(node)) {
-        lastBlurred.current = node;
-      }
-    };
-    document.addEventListener('focusout', onFocusOut, true);
-    return () => document.removeEventListener('focusout', onFocusOut, true);
-  }, []);
+  useEffect(trackFocus, []);
 
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
@@ -427,10 +441,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
           (from === null && rowWithFocus.current !== null) ||
           (from instanceof Node && !from.isConnected);
         if (!inViewport(from) && !handoff) {
-          // The blur is read from the composed path; without one (the focus
-          // moved before the listener was added), use the related target.
-          returnTo.current =
-            from === null ? null : (lastBlurred.current ?? (isFocusable(from) ? from : null));
+          returnTo.current = from === null ? null : lastBlurred;
         }
       }}
     >

@@ -634,6 +634,39 @@ describe('Toaster focus, hidden and handed-off toasts (GHD-126)', () => {
   });
 });
 
+describe('Toaster focus on its first mount (GHD-126)', () => {
+  it('returns the focus to a shadow root control an action took it from as the Toaster mounted', () => {
+    const host = document.createElement('div');
+    const inner = document.createElement('button');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    act(() => inner.focus());
+    let id = '';
+    act(() => {
+      id = toast(<AutoFocusAction />, { duration: 0 });
+    });
+    render(<Toaster />);
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveFocus();
+    act(() => toast.dismiss(id));
+    expect(host.shadowRoot?.activeElement).toBe(inner);
+    host.remove();
+  });
+
+  it('renders nothing on the server without a warning', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
+    Object.defineProperty(globalThis, 'document', { value: undefined, configurable: true });
+    try {
+      expect(renderToString(<Toaster />)).toBe('');
+    } finally {
+      if (descriptor) Object.defineProperty(globalThis, 'document', descriptor);
+    }
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
 function setupWith(message: ReactNode) {
   render(
     <>
