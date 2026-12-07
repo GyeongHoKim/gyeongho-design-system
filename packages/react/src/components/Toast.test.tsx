@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -12,6 +12,18 @@ function showEditor(shown: boolean) {
   editorShown = shown;
   for (const listener of editorListeners) listener();
 }
+// A toast action that replaces itself with text once pressed.
+function UndoAction() {
+  const [done, setDone] = useState(false);
+  return done ? (
+    <span>Restored</span>
+  ) : (
+    <button type="button" onClick={() => setDone(true)}>
+      Undo
+    </button>
+  );
+}
+
 function MaybeEditor() {
   const shown = useSyncExternalStore(
     (listener) => {
@@ -258,5 +270,28 @@ describe('Toaster focus (GHD-126)', () => {
     act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
     act(() => toast.dismiss(id));
     expect(svg).toHaveFocus();
+  });
+
+  it('does not move the focus when an action inside a toast that stays goes away', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    act(() => {
+      toast(<UndoAction />, { duration: 0 });
+    });
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('Restored')).toBeInTheDocument();
+    act(() => {
+      toast.info('Another', { duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
   });
 });

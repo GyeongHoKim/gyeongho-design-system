@@ -337,8 +337,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   // Where the focus came from when it entered the toasts, while it is in them.
   const returnTo = useRef<HTMLElement | SVGElement | null>(null);
-  // The element in the toasts that has (or last had) the focus.
+  // The element in the toasts that has (or last had) the focus, and its toast.
   const focused = useRef<Element | null>(null);
+  const focusedToast = useRef<string | null>(null);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -358,19 +359,21 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
 
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
   useEffect(() => {
     const active = document.activeElement;
     const lost = active === null || active === document.body || !active.isConnected;
-    // Only when the element that had the focus was removed with its toast.
     if (!focused.current || focused.current.isConnected) {
       return;
     }
+    // Only when the element was removed with its toast, not an action inside a
+    // toast that stays (an Undo button that turns into text).
+    const toastRemoved = !toasts.some((record) => record.id === focusedToast.current);
     const target = returnTo.current;
     focused.current = null;
+    focusedToast.current = null;
     returnTo.current = null;
     // The focus may have moved on in the same commit (an input's autoFocus).
-    if (lost && target?.isConnected) {
+    if (toastRemoved && lost && target?.isConnected) {
       target.focus();
     }
   }, [toasts]);
@@ -392,6 +395,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
           returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
         }
         focused.current = event.target;
+        focusedToast.current =
+          event.target.closest('[data-toast-id]')?.getAttribute('data-toast-id') ?? null;
       }}
       onBlur={(event) => {
         if (inViewport(event.relatedTarget)) {
@@ -407,7 +412,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       }}
     >
       {toasts.map((record) => (
-        <div key={record.id} style={{ pointerEvents: 'auto' }}>
+        <div key={record.id} data-toast-id={record.id} style={{ pointerEvents: 'auto' }}>
           <ToasterItem record={record} />
         </div>
       ))}

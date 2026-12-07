@@ -281,6 +281,7 @@ function ToasterItem({ record }: { record: ToastRecord }) {
 interface FocusNode {
   focus(): void;
   readonly isConnected: boolean;
+  readonly ownerDocument?: FocusDocument | null;
 }
 interface FocusDocument extends FocusOutTarget {
   readonly activeElement: FocusNode | null;
@@ -364,12 +365,14 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
       return;
     }
     const target = returnTo.current;
+    // The document the toaster renders into, which may be an iframe's.
+    const owner = focused.current.ownerDocument ?? doc;
     focused.current = null;
     returnTo.current = null;
-    const active = doc.activeElement;
+    const active = owner.activeElement;
     // The focus may have moved on in the same commit (an input's autoFocus).
     // jsdom keeps a removed element as the active element.
-    const lost = active === null || active === doc.body || !active.isConnected;
+    const lost = active === null || active === owner.body || !active.isConnected;
     if (lost && target?.isConnected) {
       target.focus();
     }

@@ -126,6 +126,8 @@ export class GhToaster extends LitElement {
   private focusedNode: FocusableElement | null = null;
   /** Whether {@link focusedNode} had the focus just before the current update. */
   private focusedBeforeUpdate = false;
+  /** Set while the toaster gives the focus back to a toast it moved. */
+  private refocusing = false;
   /** The root this toaster sits in, when that is a shadow root. */
   private observedRoot: ShadowRoot | null = null;
 
@@ -146,7 +148,8 @@ export class GhToaster extends LitElement {
   };
 
   private readonly onFocusIn = (event: FocusEvent): void => {
-    if (!this.isOwnNode(event.relatedTarget)) {
+    // Giving the focus back to a moved toast comes from `body`; keep the origin.
+    if (!this.refocusing && !this.isOwnNode(event.relatedTarget)) {
       this.returnFocusTo = event.relatedTarget === null ? null : this.lastBlurred;
     }
     const node = event.composedPath()[0];
@@ -195,8 +198,10 @@ export class GhToaster extends LitElement {
   protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
     super.willUpdate(changed);
     if (changed.has('toasts')) {
+      // Read from this toaster's own shadow root: the document cannot see past
+      // a closed shadow root the toaster may sit in.
       this.focusedBeforeUpdate =
-        this.focusedNode !== null && deepActiveElement() === this.focusedNode;
+        this.focusedNode !== null && deepActiveElement(this.renderRoot) === this.focusedNode;
     }
   }
 
@@ -219,7 +224,12 @@ export class GhToaster extends LitElement {
     this.focusedBeforeUpdate = false;
     if (node.isConnected) {
       if (hadFocus && focusLost()) {
-        node.focus();
+        this.refocusing = true;
+        try {
+          node.focus();
+        } finally {
+          this.refocusing = false;
+        }
       }
       return;
     }
@@ -300,9 +310,9 @@ function isFocusable(node: unknown): node is FocusableElement {
   return node instanceof HTMLElement || node instanceof SVGElement;
 }
 
-/** The element that really has the focus, through shadow roots. */
-function deepActiveElement(): Element | null {
-  let active = document.activeElement;
+/** The element that really has the focus in `root`, through open shadow roots. */
+function deepActiveElement(root: Node = document): Element | null {
+  let active = root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;
   }

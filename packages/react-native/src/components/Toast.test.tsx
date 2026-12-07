@@ -296,4 +296,23 @@ describe('Toaster focus on the web (GHD-126)', () => {
     expect(root.activeElement).toBe(trigger);
     host.remove();
   });
+
+  it('returns the focus in the document the toaster renders into', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const frameDoc = frame.contentDocument as Document;
+    const trigger = frameDoc.createElement('button');
+    const container = frameDoc.createElement('div');
+    frameDoc.body.append(trigger, container);
+    renderWithTheme(<Toaster />, undefined, { container, baseElement: frameDoc.body });
+    act(() => trigger.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => frameDoc.querySelector<HTMLElement>('[aria-label="Dismiss"]')?.focus());
+    act(() => toast.dismiss(id));
+    expect(frameDoc.activeElement).toBe(trigger);
+    frame.remove();
+  });
 });
