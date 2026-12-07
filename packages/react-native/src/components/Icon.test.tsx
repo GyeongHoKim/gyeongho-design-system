@@ -1,7 +1,8 @@
-import { iconNames } from '@ghds/icons';
+import { iconNames, iconPaths, iconSeed } from '@ghds/icons';
+import { path } from '@ghds/sketch-core';
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { describe, expect, it, vi } from 'vitest';
+import { lightTheme, renderWithTheme } from '../test-utils.js';
 import { Icon } from './Icon.js';
 
 describe('Icon', () => {
@@ -37,6 +38,29 @@ describe('Icon', () => {
       const { container, unmount } = renderWithTheme(<Icon name={name} />);
       expect(container.querySelectorAll('path').length).toBeGreaterThan(0);
       unmount();
+    }
+  });
+
+  // A `Z` that closes a subpath already back at its start (search's circle,
+  // `… A7 7 0 1 0 11 4 Z`) is a zero-length segment. It sketches to the same
+  // path data on both passes, so a key built from the path data repeats
+  // (GHD-118).
+  it.each(iconNames)('renders every sketch path of %s without a duplicate key', (name) => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const { container } = renderWithTheme(<Icon name={name} />);
+      const expected = path(iconPaths[name], {
+        roughness: lightTheme.sketch.roughness,
+        bowing: lightTheme.sketch.bowing,
+        seed: iconSeed(name),
+      }).strokePaths;
+      expect(container.querySelectorAll('path')).toHaveLength(expected.length);
+      const keyWarnings = errors.mock.calls.filter((args) =>
+        args.some((arg) => typeof arg === 'string' && arg.includes('same key')),
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      errors.mockRestore();
     }
   });
 
