@@ -812,6 +812,8 @@ function buildTheme(t: Tokens) {
       roughness: t.comp.toast.sketch.roughness,
       bowing: t.comp.toast.sketch.bowing,
     },
+    // Stacking order of the Toaster region, above the page (GHD-124).
+    toastZIndex: t.comp.toast.zIndex,
     modalScrimOpacity: t.comp.modal.scrim.opacity,
     paginationSketch: {
       roughness: t.comp.pagination.sketch.roughness,

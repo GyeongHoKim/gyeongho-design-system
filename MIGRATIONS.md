@@ -71,6 +71,21 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — the Toaster is not modal (GHD-124)
+
+The `Toaster` no longer renders in a react-native `Modal`. Its region lets
+touches and clicks outside a toast through to the app, and the focus stays where
+it was, as in React and Web Components.
+
+**Migration**
+
+- iOS and Android: mount the `Toaster` as the last child of the app's root view,
+  so its region covers the screen. Mounted inside a smaller view, the toasts now
+  show at that view's edge.
+  - Before: `<Toaster />` anywhere in the tree
+  - After: `<View style={{ flex: 1 }}>{app}<Toaster /></View>`
+- A toast is now drawn under an open `Modal`, where before it showed above it.
+
 #### 0.16.0 — overlay scrims on the web (GHD-117)
 
 On the web (react-native-web), the scrims behind the Modal, AlertDialog, Sheet,
