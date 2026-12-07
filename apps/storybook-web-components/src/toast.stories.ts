@@ -73,3 +73,32 @@ export const DismissReturnsFocus: Story = {
     await expect(deepActive()).toBe(save);
   },
 };
+
+/**
+ * Raising a toast with the id of the one that has the focus replaces it and
+ * moves it to the end of the stack; the focus stays on its Dismiss button.
+ */
+export const ReplaceKeepsFocus: Story = {
+  render: () => html`<gh-toaster></gh-toaster>`,
+  play: async ({ canvasElement }) => {
+    const toaster = canvasElement.querySelector('gh-toaster') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+      show(options: { id?: string; message: string; duration: number }): string;
+      clear(): void;
+    };
+    const id = toaster.show({ message: 'Uploading…', duration: 0 });
+    toaster.show({ message: 'Other', duration: 0 });
+    await toaster.updateComplete;
+    const item = toaster.shadowRoot?.querySelector('gh-toast') as HTMLElement & {
+      updateComplete: Promise<boolean>;
+    };
+    await item.updateComplete;
+    const close = item.shadowRoot?.querySelector('button.close') as HTMLButtonElement;
+    close.focus();
+    await expect(deepActive()).toBe(close);
+    toaster.show({ id, message: 'Uploaded', duration: 0 });
+    await toaster.updateComplete;
+    await expect(deepActive()).toBe(close);
+    toaster.clear();
+  },
+};

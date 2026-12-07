@@ -225,4 +225,59 @@ describe('gh-toaster focus (GHD-126)', () => {
     expect(deepActive()).toBe(document.body);
     save.remove();
   });
+
+  it('keeps the focus on a toast that show() replaces by id', async () => {
+    const { save, el, id, close } = await setup();
+    el.show({ message: 'Second', duration: 0 });
+    await el.updateComplete;
+    close.focus();
+    el.show({ id, message: 'Saved again', duration: 0 });
+    await el.updateComplete;
+    expect(deepActive()).toBe(close);
+    save.remove();
+  });
+
+  it('returns the focus to a control in the same shadow root as the toaster', async () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const trigger = document.createElement('button');
+    const el = new GhToaster();
+    root.append(trigger, el);
+    document.body.append(host);
+    await el.updateComplete;
+    trigger.focus();
+    const id = el.show({ message: 'Saved', duration: 0 });
+    await el.updateComplete;
+    const item = el.shadowRoot?.querySelector('gh-toast');
+    await item?.updateComplete;
+    item?.shadowRoot?.querySelector<HTMLButtonElement>('button.close')?.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(root.activeElement).toBe(trigger);
+    host.remove();
+  });
+
+  it('leaves the focus alone when a dismiss listener blurs the button', async () => {
+    const { save, el, id, close } = await setup();
+    el.addEventListener('dismiss', () => close.blur(), { once: true });
+    close.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(document.body);
+    save.remove();
+  });
+
+  it('returns the focus to a focusable SVG element', async () => {
+    const { save, el, id, close } = await setup();
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('tabindex', '0');
+    document.body.append(svg);
+    svg.focus();
+    close.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(svg);
+    save.remove();
+    svg.remove();
+  });
 });

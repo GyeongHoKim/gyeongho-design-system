@@ -1,9 +1,29 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Platform, TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { modalOverlay, renderWithTheme } from '../test-utils.js';
 import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
+
+// Renders a text input with autoFocus when `showEditor()` is called, so a test
+// can move the focus in the same commit that removes a toast.
+let editorShown = false;
+const editorListeners = new Set<() => void>();
+function showEditor(shown: boolean) {
+  editorShown = shown;
+  for (const listener of editorListeners) listener();
+}
+function MaybeEditor() {
+  const shown = useSyncExternalStore(
+    (listener) => {
+      editorListeners.add(listener);
+      return () => editorListeners.delete(listener);
+    },
+    () => editorShown,
+  );
+  return shown ? <TextInput accessibilityLabel="Editor" autoFocus /> : null;
+}
 
 describe('Toast (per-item visual)', () => {
   it('renders the title, description and variant icon', () => {
@@ -225,6 +245,55 @@ describe('Toaster focus on the web (GHD-126)', () => {
     act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
     act(() => toast.dismiss(id));
     expect(host.shadowRoot?.activeElement).toBe(inner);
+    host.remove();
+  });
+
+  it('forgets the removed toast when the focus moved elsewhere in the same commit', () => {
+    renderWithTheme(
+      <>
+        <Button label="Save" onPress={() => {}} />
+        <MaybeEditor />
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => {
+      toast.dismiss(id);
+      showEditor(true);
+    });
+    const editor = screen.getByRole('textbox', { name: 'Editor' });
+    expect(editor).toHaveFocus();
+    act(() => editor.blur());
+    act(() => {
+      toast.info({ title: 'Another', duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    act(() => showEditor(false));
+  });
+
+  it('returns the focus to a control in the same shadow root as the toaster', () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const trigger = document.createElement('button');
+    const container = document.createElement('div');
+    root.append(trigger, container);
+    document.body.append(host);
+    renderWithTheme(<Toaster />, undefined, { container });
+    act(() => trigger.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    const dismiss = root.querySelector<HTMLElement>('[aria-label="Dismiss"]');
+    act(() => dismiss?.focus());
+    act(() => toast.dismiss(id));
+    expect(root.activeElement).toBe(trigger);
     host.remove();
   });
 });

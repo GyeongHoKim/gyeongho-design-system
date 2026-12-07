@@ -282,9 +282,11 @@ interface FocusNode {
   focus(): void;
   readonly isConnected: boolean;
 }
-interface FocusDocument {
+interface FocusDocument extends FocusOutTarget {
   readonly activeElement: FocusNode | null;
   readonly body: unknown;
+}
+interface FocusOutTarget {
   addEventListener(
     type: 'focusout',
     listener: (event: ComposedEvent) => void,
@@ -301,6 +303,7 @@ interface ComposedEvent {
 }
 interface FocusRegion {
   contains(node: unknown): boolean;
+  getRootNode(): unknown;
 }
 
 /** The page's `document` on the web, where react-native-web renders to the DOM. */
@@ -326,7 +329,10 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
   const inRegion = (node: unknown) =>
     node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `inRegion` reads only refs.
+  // A move inside one shadow root stops at that root, so when the region sits
+  // in a shadow root, that root is watched as well as the document.
+  const mounted = toasts.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `inRegion` reads only refs; `mounted` re-reads the region's root.
   useEffect(() => {
     const doc = webDocument();
     if (!doc) {
@@ -338,9 +344,17 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
         lastBlurred.current = node as FocusNode;
       }
     };
-    doc.addEventListener('focusout', onFocusOut, true);
-    return () => doc.removeEventListener('focusout', onFocusOut, true);
-  }, []);
+    const root = (region.current as unknown as FocusRegion | null)?.getRootNode();
+    const targets = [doc, ...(root != null && root !== doc ? [root as FocusOutTarget] : [])];
+    for (const target of targets) {
+      target.addEventListener('focusout', onFocusOut, true);
+    }
+    return () => {
+      for (const target of targets) {
+        target.removeEventListener('focusout', onFocusOut, true);
+      }
+    };
+  }, [mounted]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
   useEffect(() => {
@@ -349,16 +363,16 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
     if (!doc || !focused.current || focused.current.isConnected) {
       return;
     }
-    const active = doc.activeElement;
-    // jsdom keeps a removed element as the active element.
-    if (active !== null && active !== doc.body && active.isConnected) {
-      return;
-    }
+    const target = returnTo.current;
     focused.current = null;
-    if (returnTo.current?.isConnected) {
-      returnTo.current.focus();
-    }
     returnTo.current = null;
+    const active = doc.activeElement;
+    // The focus may have moved on in the same commit (an input's autoFocus).
+    // jsdom keeps a removed element as the active element.
+    const lost = active === null || active === doc.body || !active.isConnected;
+    if (lost && target?.isConnected) {
+      target.focus();
+    }
   }, [toasts]);
 
   if (Platform.OS !== 'web') {

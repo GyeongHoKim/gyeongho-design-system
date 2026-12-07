@@ -120,22 +120,27 @@ export class GhToaster extends LitElement {
 
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly internals: ElementInternals = this.attachInternals();
-  /** Where the focus came from when it entered the toasts, while it is in them. */
-  private returnFocusTo: HTMLElement | null = null;
+  /** Where the focus came from when it entered the toasts. */
+  private returnFocusTo: FocusableElement | null = null;
   /** The element in the toasts that has (or last had) the focus. */
-  private focusedNode: Node | null = null;
+  private focusedNode: FocusableElement | null = null;
+  /** Whether {@link focusedNode} had the focus just before the current update. */
+  private focusedBeforeUpdate = false;
+  /** The root this toaster sits in, when that is a shadow root. */
+  private observedRoot: ShadowRoot | null = null;
 
   /**
    * The element outside this toaster that lost the focus last. A focus event's
    * `relatedTarget` is retargeted to the host of another shadow root, so the
    * element is read from the composed path of the `focusout` that comes just
-   * before the focus enters the toasts.
+   * before the focus enters the toasts. A move inside one shadow root stops at
+   * that root, so the toaster's own root is watched as well as the document.
    */
-  private lastBlurred: HTMLElement | null = null;
+  private lastBlurred: FocusableElement | null = null;
 
-  private readonly onDocumentFocusOut = (event: FocusEvent): void => {
+  private readonly onRootFocusOut = (event: Event): void => {
     const node = event.composedPath()[0];
-    if (node instanceof HTMLElement && !this.isOwnNode(event.target)) {
+    if (isFocusable(node) && !this.isOwnNode(node)) {
       this.lastBlurred = node;
     }
   };
@@ -145,40 +150,19 @@ export class GhToaster extends LitElement {
       this.returnFocusTo = event.relatedTarget === null ? null : this.lastBlurred;
     }
     const node = event.composedPath()[0];
-    this.focusedNode = node instanceof Node ? node : null;
+    this.focusedNode = isFocusable(node) ? node : null;
   };
 
-  private readonly onFocusOut = (event: FocusEvent): void => {
-    if (this.isOwnNode(event.relatedTarget)) {
-      return;
-    }
-    if (event.relatedTarget !== null) {
-      this.leaveToasts();
-      return;
-    }
-    // No related target: a click on a part of the page that takes no focus, or
-    // the button's removal with its toast (Chromium blurs it while it is still
-    // in the document). Only a button still there afterwards means the user left.
-    const blurred = event.composedPath()[0];
-    queueMicrotask(() => {
-      if (blurred instanceof Node && blurred.isConnected && !this.focusIsInside()) {
-        this.leaveToasts();
-      }
-    });
-  };
-
-  private leaveToasts(): void {
-    this.focusedNode = null;
-    this.returnFocusTo = null;
-  }
-
-  private focusIsInside(): boolean {
-    return this.isOwnNode(document.activeElement);
-  }
-
-  /** Whether `node` is this toaster or inside it (a node in its shadow tree is retargeted to it). */
+  /** Whether `node` is this toaster or inside it, its shadow tree included. */
   private isOwnNode(node: EventTarget | null): boolean {
-    return node === this || (node instanceof Node && this.contains(node));
+    let current: Node | null = node instanceof Node ? node : null;
+    while (current) {
+      if (current === this) {
+        return true;
+      }
+      current = current instanceof ShadowRoot ? current.host : current.parentNode;
+    }
+    return false;
   }
 
   override connectedCallback(): void {
@@ -187,8 +171,10 @@ export class GhToaster extends LitElement {
     this.internals.ariaLabel = 'Notifications';
     activeToaster = this;
     this.addEventListener('focusin', this.onFocusIn);
-    this.addEventListener('focusout', this.onFocusOut);
-    document.addEventListener('focusout', this.onDocumentFocusOut, true);
+    document.addEventListener('focusout', this.onRootFocusOut, true);
+    const root = this.getRootNode();
+    this.observedRoot = root instanceof ShadowRoot ? root : null;
+    this.observedRoot?.addEventListener('focusout', this.onRootFocusOut, true);
   }
 
   override disconnectedCallback(): void {
@@ -200,28 +186,49 @@ export class GhToaster extends LitElement {
       activeToaster = undefined;
     }
     this.removeEventListener('focusin', this.onFocusIn);
-    this.removeEventListener('focusout', this.onFocusOut);
-    document.removeEventListener('focusout', this.onDocumentFocusOut, true);
+    document.removeEventListener('focusout', this.onRootFocusOut, true);
+    this.observedRoot?.removeEventListener('focusout', this.onRootFocusOut, true);
+    this.observedRoot = null;
     super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: Map<PropertyKey, unknown>): void {
+    super.willUpdate(changed);
+    if (changed.has('toasts')) {
+      this.focusedBeforeUpdate =
+        this.focusedNode !== null && deepActiveElement() === this.focusedNode;
+    }
   }
 
   /**
    * When the toast that has the focus goes away, its removed Dismiss button
    * takes the focus with it to `body`; send it back to where it came from
-   * (GHD-126). Like React's Toaster, a toast never takes the focus itself.
+   * (GHD-126). A toast replaced by id moves to the end of the stack, and the
+   * move drops the focus too; give it back to the moved button. Only when that
+   * button had the focus as the update began, so a blur before it (the user
+   * leaving, or a `dismiss` listener) is left alone. Like React's Toaster, a
+   * toast never takes the focus itself.
    */
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    // Only when this update removed the element that had the focus.
-    const removed = this.focusedNode !== null && !this.focusedNode.isConnected;
-    if (!changed.has('toasts') || !removed || !focusLost()) {
+    const node = this.focusedNode;
+    if (!changed.has('toasts') || node === null) {
       return;
     }
-    this.focusedNode = null;
-    if (this.returnFocusTo?.isConnected) {
-      this.returnFocusTo.focus();
+    const hadFocus = this.focusedBeforeUpdate;
+    this.focusedBeforeUpdate = false;
+    if (node.isConnected) {
+      if (hadFocus && focusLost()) {
+        node.focus();
+      }
+      return;
     }
+    const target = this.returnFocusTo;
+    this.focusedNode = null;
     this.returnFocusTo = null;
+    if (hadFocus && focusLost() && target?.isConnected) {
+      target.focus();
+    }
   }
 
   /** Raise a toast; returns its id. Reusing an id replaces that toast. */
@@ -286,15 +293,25 @@ export class GhToaster extends LitElement {
   }
 }
 
-/**
- * Whether the focus is lost: the element that really has it, through shadow
- * roots, is none, `body`, or no longer in the document.
- */
-function focusLost(): boolean {
+/** An element that can take the focus: an HTML element, or an SVG one such as a link. */
+type FocusableElement = HTMLElement | SVGElement;
+
+function isFocusable(node: unknown): node is FocusableElement {
+  return node instanceof HTMLElement || node instanceof SVGElement;
+}
+
+/** The element that really has the focus, through shadow roots. */
+function deepActiveElement(): Element | null {
   let active = document.activeElement;
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;
   }
+  return active;
+}
+
+/** Whether the focus is lost: on nothing, on `body`, or on an element no longer in the document. */
+function focusLost(): boolean {
+  const active = deepActiveElement();
   return active === null || active === document.body || !active.isConnected;
 }
 

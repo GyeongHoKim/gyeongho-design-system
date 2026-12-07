@@ -1,7 +1,28 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
+
+// Renders an input with autoFocus when `showEditor()` is called, so a test can
+// move the focus in the same commit that removes a toast.
+let editorShown = false;
+const editorListeners = new Set<() => void>();
+function showEditor(shown: boolean) {
+  editorShown = shown;
+  for (const listener of editorListeners) listener();
+}
+function MaybeEditor() {
+  const shown = useSyncExternalStore(
+    (listener) => {
+      editorListeners.add(listener);
+      return () => editorListeners.delete(listener);
+    },
+    () => editorShown,
+  );
+  // biome-ignore lint/a11y/noAutofocus: the test needs the focus to move during a commit.
+  return shown ? <input aria-label="Editor" autoFocus /> : null;
+}
 
 // Clear any queued toasts between tests (the store is module-level).
 afterEach(() => {
@@ -189,5 +210,53 @@ describe('Toaster focus (GHD-126)', () => {
     act(() => toast.dismiss(id));
     expect(host.shadowRoot?.activeElement).toBe(inner);
     host.remove();
+  });
+
+  it('forgets the removed toast when the focus moved elsewhere in the same commit', () => {
+    render(
+      <>
+        <button type="button">Save</button>
+        <MaybeEditor />
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => {
+      toast.dismiss(id);
+      showEditor(true);
+    });
+    const editor = screen.getByRole('textbox', { name: 'Editor' });
+    expect(editor).toHaveFocus();
+    act(() => editor.blur());
+    act(() => {
+      toast.info('Another', { duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    act(() => showEditor(false));
+  });
+
+  it('returns the focus to a focusable SVG element', () => {
+    render(
+      <>
+        {/* biome-ignore lint/a11y/noNoninteractiveTabindex: the test needs a focusable SVG element. */}
+        <svg tabIndex={0} aria-label="Chart" role="img" />
+        <Toaster />
+      </>,
+    );
+    const svg = screen.getByRole('img', { name: 'Chart' });
+    act(() => svg.focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => toast.dismiss(id));
+    expect(svg).toHaveFocus();
   });
 });

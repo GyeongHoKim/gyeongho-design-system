@@ -336,17 +336,19 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const viewportRef = useRef<HTMLDivElement>(null);
   // Where the focus came from when it entered the toasts, while it is in them.
-  const returnTo = useRef<HTMLElement | null>(null);
+  const returnTo = useRef<HTMLElement | SVGElement | null>(null);
   // The element in the toasts that has (or last had) the focus.
   const focused = useRef<Element | null>(null);
   // The element that lost the focus last, read from the composed path: a focus
-  // event's `relatedTarget` is retargeted to the host of a shadow root.
-  const lastBlurred = useRef<HTMLElement | null>(null);
+  // event's `relatedTarget` is retargeted to the host of a shadow root. (The
+  // viewport is portalled to `body`, so it never shares a shadow root.)
+  const lastBlurred = useRef<HTMLElement | SVGElement | null>(null);
 
   useEffect(() => {
     const onFocusOut = (event: FocusEvent) => {
       const node = event.composedPath()[0];
-      if (node instanceof HTMLElement && !viewportRef.current?.contains(node)) {
+      const focusable = node instanceof HTMLElement || node instanceof SVGElement;
+      if (focusable && !viewportRef.current?.contains(node)) {
         lastBlurred.current = node;
       }
     };
@@ -361,14 +363,16 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     const active = document.activeElement;
     const lost = active === null || active === document.body || !active.isConnected;
     // Only when the element that had the focus was removed with its toast.
-    if (!focused.current || focused.current.isConnected || !lost) {
+    if (!focused.current || focused.current.isConnected) {
       return;
     }
+    const target = returnTo.current;
     focused.current = null;
-    if (returnTo.current?.isConnected) {
-      returnTo.current.focus();
-    }
     returnTo.current = null;
+    // The focus may have moved on in the same commit (an input's autoFocus).
+    if (lost && target?.isConnected) {
+      target.focus();
+    }
   }, [toasts]);
 
   if (typeof document === 'undefined') {
