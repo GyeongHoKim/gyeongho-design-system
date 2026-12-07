@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { Platform } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
@@ -82,5 +83,18 @@ describe('AlertDialog overlay on the web (GHD-117)', () => {
     const { rerender } = renderWithTheme(dialog(true));
     rerender(dialog(false));
     expect(modalOverlay()).toBeNull();
+  });
+
+  describe('on iOS and Android', () => {
+    const webOS = Platform.OS;
+    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
+
+    // The visible Cancel button already cancels, so the scrim is not a second one.
+    it('exposes only the visible Cancel button', () => {
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      renderWithTheme(dialog(true));
+      expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
+      expect(screen.getByTestId('alert-scrim')).not.toHaveAttribute('aria-label');
+    });
   });
 });

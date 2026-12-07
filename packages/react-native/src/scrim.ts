@@ -29,3 +29,25 @@ export function panelScrimProps(label = 'Close'): PanelScrimProps {
   }
   return { accessibilityRole: 'button', accessibilityLabel: label };
 }
+
+/** The props {@link hiddenScrimProps} returns on iOS and Android. */
+export interface HiddenScrimProps {
+  accessibilityRole?: 'none';
+  accessible?: false;
+  accessibilityElementsHidden?: true;
+  importantForAccessibility?: 'no';
+}
+
+/**
+ * Props for a scrim behind a panel that has its own visible dismiss action,
+ * such as AlertDialog's Cancel button (GHD-117). Pressing the scrim still
+ * dismisses the panel, but screen readers do not see it: a second button with
+ * the same name would only repeat the visible one. On the web it takes no
+ * focus, as {@link panelScrimProps} explains.
+ */
+export function hiddenScrimProps(): HiddenScrimProps {
+  if (Platform.OS === 'web') {
+    return { accessibilityRole: 'none', tabIndex: null } as unknown as HiddenScrimProps;
+  }
+  return { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no' };
+}

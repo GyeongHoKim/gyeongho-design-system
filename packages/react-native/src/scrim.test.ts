@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
-import { panelScrimProps } from './scrim.js';
+import { hiddenScrimProps, panelScrimProps } from './scrim.js';
 
 const webOS = Platform.OS;
 
@@ -39,5 +39,25 @@ describe('panel scrim (GHD-119)', () => {
   it('has no label on the web whatever label is passed', () => {
     setOS('web');
     expect(panelScrimProps('Close dialog')).toEqual({ accessibilityRole: 'none', tabIndex: null });
+  });
+});
+
+// A panel with its own visible dismiss action, like AlertDialog's Cancel
+// button, needs no second one in the scrim (GHD-117).
+describe('hidden scrim', () => {
+  afterEach(() => setOS(webOS));
+
+  it('takes no focus and has no role on the web', () => {
+    setOS('web');
+    expect(hiddenScrimProps()).toEqual({ accessibilityRole: 'none', tabIndex: null });
+  });
+
+  it.each(['ios', 'android'])('is hidden from screen readers on %s', (os) => {
+    setOS(os);
+    expect(hiddenScrimProps()).toEqual({
+      accessible: false,
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no',
+    });
   });
 });

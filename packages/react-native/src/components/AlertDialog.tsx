@@ -1,6 +1,6 @@
 import { useTheme } from '@shopify/restyle';
 import { Pressable, StyleSheet } from 'react-native';
-import { panelScrimProps } from '../scrim.js';
+import { hiddenScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
@@ -78,7 +78,7 @@ export function AlertDialog({
             { backgroundColor: theme.colors.alertDialogScrim, opacity: theme.modalScrimOpacity },
           ]}
           onPress={onCancel}
-          {...panelScrimProps('Cancel')}
+          {...hiddenScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box
