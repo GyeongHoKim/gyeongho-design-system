@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -45,6 +45,25 @@ class ShadowAction extends HTMLElement {
 }
 if (!customElements.get('test-shadow-action')) {
   customElements.define('test-shadow-action', ShadowAction);
+}
+
+// Raises a toast from a layout effect when it mounts.
+function NotifyOnMount() {
+  useLayoutEffect(() => {
+    toast.info('Next', { duration: 0 });
+  }, []);
+  return null;
+}
+
+function MaybeNotifier() {
+  const shown = useSyncExternalStore(
+    (listener) => {
+      editorListeners.add(listener);
+      return () => editorListeners.delete(listener);
+    },
+    () => editorShown,
+  );
+  return shown ? <NotifyOnMount /> : null;
 }
 
 function MaybeEditor() {
@@ -375,6 +394,32 @@ describe('Toaster focus (GHD-126)', () => {
       dismiss.blur();
     });
     expect(save).not.toHaveFocus();
+  });
+});
+
+describe('Toaster focus with a toast raised in the same commit (GHD-126)', () => {
+  it('returns the focus when a layout effect raises a toast as the focused one goes', () => {
+    render(
+      <>
+        <button type="button">Save</button>
+        <MaybeNotifier />
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => {
+      toast.dismiss(id);
+      showEditor(true);
+    });
+    expect(screen.getByText('Next')).toBeInTheDocument();
+    expect(save).toHaveFocus();
+    act(() => showEditor(false));
   });
 });
 

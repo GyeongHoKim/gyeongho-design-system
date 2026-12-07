@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/web-components';
 import '@ghds/web-components/button';
 import '@ghds/web-components/toast';
-import { toast } from '@ghds/web-components/toaster';
+import type { GhToaster } from '@ghds/web-components/toaster';
+import '@ghds/web-components/toaster';
 import { html } from 'lit';
 import { expect, waitFor } from 'storybook/test';
 
@@ -49,7 +50,16 @@ function deepActive(): Element | null {
  */
 export const DismissReturnsFocus: Story = {
   render: () => html`
-    <button type="button" @click=${() => toast.success('Saved', { duration: 0 })}>Save</button>
+    <button
+      type="button"
+      @click=${(event: Event) => {
+        // This story's own toaster: on the docs page another one mounts after it.
+        const toaster = (event.currentTarget as HTMLElement).nextElementSibling as GhToaster;
+        toaster.show({ message: 'Saved', variant: 'success', duration: 0 });
+      }}
+    >
+      Save
+    </button>
     <gh-toaster></gh-toaster>
   `,
   play: async ({ canvasElement }) => {

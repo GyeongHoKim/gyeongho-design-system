@@ -358,10 +358,16 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     document.addEventListener('focusout', onFocusOut, true);
     // The store notifies before React renders the change: note whether the
     // focus is still on the toast element at that moment. Both sides are seen
-    // from the document, so a web component action counts as its host.
+    // from the document, so a web component action counts as its host. Once
+    // the element is gone, a later change (a toast raised in the same commit)
+    // keeps what was noted before the removal.
     const unsubscribe = subscribe(() => {
-      focusedAtChange.current =
-        focused.current !== null && document.activeElement === focused.current;
+      const node = focused.current;
+      if (node === null) {
+        focusedAtChange.current = false;
+      } else if (node.isConnected) {
+        focusedAtChange.current = document.activeElement === node;
+      }
     });
     return () => {
       document.removeEventListener('focusout', onFocusOut, true);
