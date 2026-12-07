@@ -12,5 +12,5 @@ The toasts now sit in a region at the top or bottom edge that lets touches and c
   - iOS and Android: mounted inside a smaller view, the toasts now show at that view's edge. The region does not add the safe-area insets itself; on Android the `Modal` kept clear of the system bars.
   - Web: mounted inside a `ScrollView` or another view with a transform, the region is fixed to that view instead of the browser viewport.
   - Before: `<Toaster />` anywhere in the tree
-  - After: `<SafeAreaView style={{ flex: 1 }}>{app}<Toaster /></SafeAreaView>`, with the `SafeAreaView` of `react-native-safe-area-context` or another view inside the insets
+  - After: `<SafeAreaView style={{ flex: 1 }}><View style={{ flex: 1 }}>{app}<Toaster /></View></SafeAreaView>`, with the `SafeAreaView` of `react-native-safe-area-context`. The inner view matters: the region is positioned against the edge of its parent, so the `SafeAreaView`'s inset padding does not move it.
 - A toast is now drawn under an open `Modal`, where before it showed above it.

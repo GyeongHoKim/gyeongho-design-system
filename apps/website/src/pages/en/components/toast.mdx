@@ -139,8 +139,9 @@ toast.success('Your changes have been saved.', { title: 'Saved' });
 import { View } from 'react-native';
 import { Toaster, toast } from '@ghds/react-native/toast';
 
-// Mount the viewport once, as the last child of the app's root view, inside the
-// safe-area insets:
+// Mount the viewport once, as the last child of the app's root view. Keep that
+// view inside the safe-area insets, for example inside a SafeAreaView; do not
+// mount the Toaster in the SafeAreaView itself.
 <View style={{ flex: 1 }}>
   {/* …the app… */}
   <Toaster position="bottom" />

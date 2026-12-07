@@ -289,7 +289,9 @@ function ToasterItem({ record }: { record: ToastRecord }) {
  * insets (system bars, notch, home indicator):
  *
  * - On iOS and Android the region is positioned absolutely in the view that
- *   holds the `Toaster`, and does not add the safe-area insets itself.
+ *   holds the `Toaster`, against its edge, not inside its padding. It does not
+ *   add the safe-area insets itself, so put the `Toaster` in a view inside a
+ *   `SafeAreaView`, not directly in the `SafeAreaView`.
  * - On the web it is fixed to the viewport, unless an ancestor has a transform,
  *   as a `ScrollView` does: then it is fixed to that ancestor.
  *
