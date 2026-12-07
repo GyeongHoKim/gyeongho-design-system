@@ -317,6 +317,28 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
+/**
+ * Whether `node` is an element that can take the focus. Reads the node type
+ * rather than use `instanceof`, which fails for a node from another window.
+ */
+function isFocusable(node: unknown): node is HTMLElement | SVGElement {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    (node as Node).nodeType === Node.ELEMENT_NODE &&
+    typeof (node as Partial<HTMLElement>).focus === 'function'
+  );
+}
+
+/** The id of the toast row (a child of the viewport) that holds `node`. */
+function toastRowId(viewport: HTMLElement | null, node: Element): string | null {
+  let row: Element | null = node;
+  while (row && row.parentElement !== viewport) {
+    row = row.parentElement;
+  }
+  return row?.getAttribute('data-ghds-toast-row') ?? null;
+}
+
 function viewportStyle(position: ToasterPosition): CSSProperties {
   const [vertical, horizontal] = position.split('-') as [
     'top' | 'bottom',
@@ -355,6 +377,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const focusedToast = useRef<string | null>(null);
   // Whether that element still had the focus when the toasts last changed.
   const focusedAtChange = useRef(false);
+  // The toasts as last rendered; the store's snapshot differs while a change
+  // waits to be rendered.
+  const rendered = useRef(toasts);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -363,8 +388,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   useEffect(() => {
     const onFocusOut = (event: FocusEvent) => {
       const node = event.composedPath()[0];
-      const focusable = node instanceof HTMLElement || node instanceof SVGElement;
-      if (focusable && !viewportRef.current?.contains(node)) {
+      if (isFocusable(node) && !viewportRef.current?.contains(node)) {
         lastBlurred.current = node;
       }
     };
@@ -391,6 +415,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
   useEffect(() => {
+    rendered.current = toasts;
     if (!focused.current || focused.current.isConnected) {
       return;
     }
@@ -428,8 +453,11 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
           returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
         }
         focused.current = event.target;
-        focusedToast.current =
-          event.target.closest('[data-toast-id]')?.getAttribute('data-toast-id') ?? null;
+        focusedToast.current = toastRowId(viewportRef.current, event.target);
+        // A change that waits to be rendered was noted before this focus (a
+        // blur handler on the page that dismissed this very toast): it holds
+        // the focus as that change lands.
+        focusedAtChange.current = getSnapshot() !== rendered.current;
       }}
       // A blur React sees is not the removal (React ignores events while it
       // commits): the focus left on purpose, so do not return it later.
@@ -438,7 +466,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       }}
     >
       {toasts.map((record) => (
-        <div key={record.id} data-toast-id={record.id} style={{ pointerEvents: 'auto' }}>
+        <div key={record.id} data-ghds-toast-row={record.id} style={{ pointerEvents: 'auto' }}>
           <ToasterItem record={record} />
         </div>
       ))}

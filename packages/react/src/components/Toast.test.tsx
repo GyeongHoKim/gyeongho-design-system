@@ -24,6 +24,24 @@ function UndoAction() {
   );
 }
 
+// Like UndoAction, and raises a notification as it turns into text.
+function NotifyingUndo() {
+  const [done, setDone] = useState(false);
+  return done ? (
+    <span>Restored</span>
+  ) : (
+    <button
+      type="button"
+      onClick={() => {
+        setDone(true);
+        toast.info('Item restored', { duration: 0 });
+      }}
+    >
+      Undo
+    </button>
+  );
+}
+
 // A toast action that keeps its focus events to itself.
 function QuietAction() {
   return (
@@ -420,6 +438,53 @@ describe('Toaster focus with a toast raised in the same commit (GHD-126)', () =>
     expect(screen.getByText('Next')).toBeInTheDocument();
     expect(save).toHaveFocus();
     act(() => showEditor(false));
+  });
+});
+
+describe('Toaster focus edge cases (GHD-126)', () => {
+  it('returns the focus when a blur handler dismisses the toast the focus moves into', async () => {
+    const user = userEvent.setup();
+    let id = '';
+    render(
+      <>
+        <button type="button" onBlur={() => toast.dismiss(id)}>
+          Save
+        </button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    await user.tab();
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(save).toHaveFocus();
+  });
+
+  it('finds the toast from its row, not from markup in the message', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    act(() => {
+      toast(
+        <span data-toast-id="nested">
+          <NotifyingUndo />
+        </span>,
+        { duration: 0 },
+      );
+    });
+    await user.tab();
+    await user.keyboard('{Enter}');
+    expect(screen.getByText('Item restored')).toBeInTheDocument();
+    expect(save).not.toHaveFocus();
   });
 });
 
