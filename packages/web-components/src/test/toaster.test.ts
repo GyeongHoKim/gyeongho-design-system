@@ -65,3 +65,77 @@ describe('gh-toaster', () => {
     expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(1);
   });
 });
+
+// Dismissing the toast that has the focus removes the focused button; the
+// focus must go back to the page rather than to `body` (GHD-126).
+describe('gh-toaster focus (GHD-126)', () => {
+  afterEach(() => {
+    toast.clear();
+    cleanup();
+  });
+
+  /** The element that really has the focus, through shadow roots. */
+  const deepActive = (): Element | null => {
+    let active = document.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement;
+    }
+    return active;
+  };
+
+  const setup = async () => {
+    const save = document.createElement('button');
+    save.textContent = 'Save';
+    document.body.append(save);
+    const el = await mount(new GhToaster());
+    save.focus();
+    const id = el.show({ message: 'Saved', duration: 0 });
+    await el.updateComplete;
+    const item = el.shadowRoot?.querySelector('gh-toast');
+    await item?.updateComplete;
+    const close = item?.shadowRoot?.querySelector<HTMLButtonElement>('button.close');
+    if (!close) {
+      throw new Error('no Dismiss button');
+    }
+    return { save, el, id, close };
+  };
+
+  it('leaves the focus where it was when a toast appears', async () => {
+    const { save } = await setup();
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
+
+  it('returns the focus to the page when the focused toast is dismissed', async () => {
+    const { save, el, close } = await setup();
+    close.focus();
+    expect(deepActive()).toBe(close);
+    close.click();
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('gh-toast')).toBeNull();
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
+
+  it('returns the focus to the page when the focused toast goes away by itself', async () => {
+    const { save, el, id, close } = await setup();
+    close.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
+
+  it('leaves the focus alone when focus already left the toasts', async () => {
+    const { save, el, id, close } = await setup();
+    const other = document.createElement('button');
+    document.body.append(other);
+    close.focus();
+    other.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(other);
+    save.remove();
+    other.remove();
+  });
+});

@@ -152,3 +152,50 @@ describe('Toaster is not modal (GHD-124)', () => {
     expect(screen.queryByTestId('toaster')).toBeNull();
   });
 });
+
+// Dismissing the toast that has the focus removes the focused button; the
+// focus must go back to the page rather than to `body`, as in React and Web
+// Components (GHD-126).
+describe('Toaster focus on the web (GHD-126)', () => {
+  afterEach(() => act(() => toast.dismissAll()));
+
+  const setup = () => {
+    renderWithTheme(
+      <>
+        <Button label="Save" onPress={() => {}} />
+        <Toaster testID="toaster" />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    return { save, id };
+  };
+
+  it('returns the focus to the page when the focused toast is dismissed', () => {
+    const { save } = setup();
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    fireEvent.click(dismiss);
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(save).toHaveFocus();
+  });
+
+  it('returns the focus to the page when the focused toast goes away by itself', () => {
+    const { save, id } = setup();
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+
+  it('leaves the focus alone when it already left the toasts', () => {
+    const { save, id } = setup();
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => save.focus());
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+});

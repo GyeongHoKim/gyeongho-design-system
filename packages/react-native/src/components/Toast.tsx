@@ -277,6 +277,77 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
+// The package builds without the DOM types; this is the part of it used here.
+interface FocusNode {
+  focus(): void;
+  readonly isConnected: boolean;
+}
+interface FocusDocument {
+  readonly activeElement: FocusNode | null;
+  readonly body: unknown;
+}
+interface FocusRegion {
+  contains(node: unknown): boolean;
+}
+
+/** The page's `document` on the web, where react-native-web renders to the DOM. */
+function webDocument(): FocusDocument | undefined {
+  return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
+}
+
+/**
+ * On the web, when the toast that has the focus goes away, its removed Dismiss
+ * button takes the focus with it to `body`. Remembers where the focus came from
+ * when it entered the toaster region and sends it back there, as the React and
+ * Web Components toasters do. A toast never takes the focus itself (GHD-126).
+ */
+function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
+  const region = useRef<View>(null);
+  const returnTo = useRef<FocusNode | null>(null);
+  const focusInside = useRef(false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
+  useEffect(() => {
+    const doc = webDocument();
+    if (!doc || !focusInside.current) {
+      return;
+    }
+    const active = doc.activeElement;
+    // jsdom keeps a removed element as the active element.
+    if (active !== null && active !== doc.body && active.isConnected) {
+      return;
+    }
+    focusInside.current = false;
+    if (returnTo.current?.isConnected) {
+      returnTo.current.focus();
+    }
+    returnTo.current = null;
+  }, [toasts]);
+
+  if (Platform.OS !== 'web') {
+    return { region, focusProps: {} };
+  }
+  const inRegion = (node: unknown) =>
+    node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
+  // react-native-web passes these React focus events (which bubble) to the DOM.
+  const focusProps = {
+    onFocus: (event: { relatedTarget: unknown }) => {
+      if (!inRegion(event.relatedTarget)) {
+        returnTo.current = (event.relatedTarget as FocusNode | null) ?? null;
+      }
+      focusInside.current = true;
+    },
+    onBlur: (event: { relatedTarget: unknown }) => {
+      // Moving to the page; a removed button blurs with no related target.
+      if (event.relatedTarget != null && !inRegion(event.relatedTarget)) {
+        focusInside.current = false;
+        returnTo.current = null;
+      }
+    },
+  } as Readonly<Record<never, never>>;
+  return { region, focusProps };
+}
+
 /**
  * The toast viewport. Mount one `Toaster` near the root of the app; it
  * subscribes to the module-level store and stacks the active toasts at the top
@@ -305,6 +376,7 @@ export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) 
 
   // Keep the most recent `max`; older ones stay queued until room frees up.
   const visible = toasts.slice(-max);
+  const { region, focusProps } = useReturnFocusFromToasts(visible);
   if (visible.length === 0) {
     return null;
   }
@@ -312,6 +384,8 @@ export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) 
   return (
     <TextColorReset>
       <View
+        ref={region}
+        {...focusProps}
         style={[
           styles.passThrough,
           {

@@ -106,3 +106,57 @@ describe('toast() + Toaster', () => {
     expect(screen.queryByText('Closable')).toBeNull();
   });
 });
+
+// Dismissing the toast that has the focus removes the focused element; the
+// focus must go back to the page rather than to `body` (GHD-126).
+describe('Toaster focus (GHD-126)', () => {
+  const setup = () => {
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    return { save, id };
+  };
+
+  it('leaves the focus where it was when a toast appears', () => {
+    const { save } = setup();
+    expect(save).toHaveFocus();
+  });
+
+  it('returns the focus to the page when the focused toast is dismissed', async () => {
+    const user = userEvent.setup();
+    const { save } = setup();
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(save).toHaveFocus();
+  });
+
+  it('returns the focus to the page when the focused toast goes away by itself', async () => {
+    const user = userEvent.setup();
+    const { save, id } = setup();
+    await user.tab();
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+
+  it('leaves the focus alone when another toast goes away', () => {
+    const { save } = setup();
+    let other = '';
+    act(() => {
+      other = toast.info('Other', { duration: 0 });
+    });
+    act(() => save.focus());
+    act(() => toast.dismiss(other));
+    expect(save).toHaveFocus();
+  });
+});

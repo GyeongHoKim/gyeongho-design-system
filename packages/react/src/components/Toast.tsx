@@ -334,13 +334,54 @@ function viewportStyle(position: ToasterPosition): CSSProperties {
  */
 export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  // Where the focus came from when it entered the toasts, while it is in them.
+  const returnTo = useRef<HTMLElement | null>(null);
+  const focusInside = useRef(false);
+
+  // When the toast that has the focus goes away, its removed button takes the
+  // focus with it to `body`; send it back to where it came from (GHD-126).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
+  useEffect(() => {
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || !active.isConnected;
+    if (!focusInside.current || !lost) {
+      return;
+    }
+    focusInside.current = false;
+    if (returnTo.current?.isConnected) {
+      returnTo.current.focus();
+    }
+    returnTo.current = null;
+  }, [toasts]);
 
   if (typeof document === 'undefined') {
     return null;
   }
 
+  const inViewport = (node: EventTarget | null) =>
+    node instanceof Node && (viewportRef.current?.contains(node) ?? false);
+
   return createPortal(
-    <div style={viewportStyle(position)}>
+    // biome-ignore lint/a11y/noStaticElementInteractions: only observes where the focus enters and leaves the toasts.
+    <div
+      ref={viewportRef}
+      style={viewportStyle(position)}
+      onFocus={(event) => {
+        if (!inViewport(event.relatedTarget)) {
+          returnTo.current =
+            event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+        }
+        focusInside.current = true;
+      }}
+      onBlur={(event) => {
+        // Moving to the page; a removed button blurs with no related target.
+        if (event.relatedTarget !== null && !inViewport(event.relatedTarget)) {
+          focusInside.current = false;
+          returnTo.current = null;
+        }
+      }}
+    >
       {toasts.map((record) => (
         <div key={record.id} style={{ pointerEvents: 'auto' }}>
           <ToasterItem record={record} />

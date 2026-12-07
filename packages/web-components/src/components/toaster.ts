@@ -119,12 +119,37 @@ export class GhToaster extends LitElement {
 
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly internals: ElementInternals = this.attachInternals();
+  /** Where the focus came from when it entered the toasts, while it is in them. */
+  private returnFocusTo: HTMLElement | null = null;
+  private focusInside = false;
+
+  private readonly onFocusIn = (event: FocusEvent): void => {
+    if (!this.isOwnNode(event.relatedTarget)) {
+      this.returnFocusTo = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+    }
+    this.focusInside = true;
+  };
+
+  private readonly onFocusOut = (event: FocusEvent): void => {
+    // Moving to the page; a removed button blurs with no related target.
+    if (event.relatedTarget !== null && !this.isOwnNode(event.relatedTarget)) {
+      this.focusInside = false;
+      this.returnFocusTo = null;
+    }
+  };
+
+  /** Whether `node` is this toaster or inside it (a node in its shadow tree is retargeted to it). */
+  private isOwnNode(node: EventTarget | null): boolean {
+    return node === this || (node instanceof Node && this.contains(node));
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.internals.role = 'region';
     this.internals.ariaLabel = 'Notifications';
     activeToaster = this;
+    this.addEventListener('focusin', this.onFocusIn);
+    this.addEventListener('focusout', this.onFocusOut);
   }
 
   override disconnectedCallback(): void {
@@ -135,7 +160,26 @@ export class GhToaster extends LitElement {
     if (activeToaster === this) {
       activeToaster = undefined;
     }
+    this.removeEventListener('focusin', this.onFocusIn);
+    this.removeEventListener('focusout', this.onFocusOut);
     super.disconnectedCallback();
+  }
+
+  /**
+   * When the toast that has the focus goes away, its removed Dismiss button
+   * takes the focus with it to `body`; send it back to where it came from
+   * (GHD-126). Like React's Toaster, a toast never takes the focus itself.
+   */
+  protected override updated(changed: Map<PropertyKey, unknown>): void {
+    super.updated(changed);
+    if (!changed.has('toasts') || !this.focusInside || !focusLost()) {
+      return;
+    }
+    this.focusInside = false;
+    if (this.returnFocusTo?.isConnected) {
+      this.returnFocusTo.focus();
+    }
+    this.returnFocusTo = null;
   }
 
   /** Raise a toast; returns its id. Reusing an id replaces that toast. */
@@ -194,6 +238,18 @@ export class GhToaster extends LitElement {
       </div>`,
     )}`;
   }
+}
+
+/**
+ * Whether the focus is lost: the element that really has it, through shadow
+ * roots, is none, `body`, or no longer in the document.
+ */
+function focusLost(): boolean {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active === null || active === document.body || !active.isConnected;
 }
 
 /** Resolve (or lazily create) the active toaster. */
