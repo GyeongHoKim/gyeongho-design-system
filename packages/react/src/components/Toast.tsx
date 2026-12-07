@@ -96,7 +96,8 @@ function getServerSnapshot(): ToastRecord[] {
 // focus event's `relatedTarget` is retargeted to the host of a shadow root.
 // Tracked from the first toast on, so it is known before any toast renders
 // (an action with autoFocus can take the focus as the Toaster mounts).
-let lastBlurred: HTMLElement | SVGElement | null = null;
+// Held weakly, so a page subtree removed after its last blur can be freed.
+let lastBlurred: WeakRef<HTMLElement | SVGElement> | null = null;
 let trackingFocus = false;
 
 function trackFocus(): void {
@@ -109,7 +110,7 @@ function trackFocus(): void {
     (event) => {
       const node = event.composedPath()[0];
       if (isFocusable(node) && node.isConnected) {
-        lastBlurred = node;
+        lastBlurred = new WeakRef(node);
       }
     },
     true,
@@ -434,14 +435,17 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       // Capture, so a toast action that stops its focus events cannot hide them.
       onFocusCapture={(event) => {
         const from = event.relatedTarget;
+        // `currentTarget`, not the ref: an action's autoFocus as the Toaster
+        // first mounts runs before React attaches the ref.
+        const fromToast = from instanceof Node && event.currentTarget.contains(from);
         // From the page; not from another toast, and not as a focused toast
         // goes in this commit (an action's autoFocus), whose focus comes from
         // its removed button or from nowhere.
         const handoff =
           (from === null && rowWithFocus.current !== null) ||
           (from instanceof Node && !from.isConnected);
-        if (!inViewport(from) && !handoff) {
-          returnTo.current = from === null ? null : lastBlurred;
+        if (!fromToast && !handoff) {
+          returnTo.current = from === null ? null : (lastBlurred?.deref() ?? null);
         }
       }}
     >

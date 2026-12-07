@@ -652,6 +652,24 @@ describe('Toaster focus on its first mount (GHD-126)', () => {
     host.remove();
   });
 
+  it('returns the focus after two queued actions took it as the Toaster mounted', () => {
+    render(<button type="button">Save</button>);
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let first = '';
+    let second = '';
+    act(() => {
+      first = toast(<AutoFocusAction />, { duration: 0 });
+      second = toast(<AutoFocusAction />, { duration: 0 });
+    });
+    render(<Toaster />);
+    act(() => {
+      toast.dismiss(first);
+      toast.dismiss(second);
+    });
+    expect(save).toHaveFocus();
+  });
+
   it('renders nothing on the server without a warning', async () => {
     const { renderToString } = await import('react-dom/server');
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
