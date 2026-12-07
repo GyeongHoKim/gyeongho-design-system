@@ -1,6 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
-import { Pressable, type View } from 'react-native';
+import { Pressable, StyleSheet, type View } from 'react-native';
+import { disabledItemFocusProps } from '../overlay.js';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -102,52 +104,63 @@ export function Menu({ label, items, onSelect, disabled = false, testID }: MenuP
           {label}
         </Text>
       </Pressable>
-      <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        accessibilityLabel={label}
+        transparent
+        animationType="none"
+        onRequestClose={() => setOpen(false)}
+      >
+        {/* The scrim sits behind the menu, as in the other panels, instead of
+            wrapping it, so it is not a focusable, labelled element around the
+            menu items (GHD-117). */}
         <Pressable
-          style={{ flex: 1 }}
-          accessibilityLabel="Close menu"
+          style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-        >
-          {open && (
-            <Box
-              role="menu"
-              accessibilityLabel={label}
-              backgroundColor="menuPanelBg"
-              padding="xs"
-              style={{
-                position: 'absolute',
-                top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-                left: anchor?.x ?? 0,
-                minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.menu),
-                borderWidth: theme.borderWidths.default,
-                borderColor: theme.colors.menuPanelStroke,
-                borderRadius: theme.borderRadii.md,
-              }}
-            >
-              {items.map((item) => (
-                <Pressable
-                  key={item.value}
-                  onPress={() => select(item)}
-                  disabled={item.disabled}
-                  accessibilityRole="menuitem"
-                  accessibilityState={{ disabled: item.disabled }}
-                  style={{
-                    paddingHorizontal: theme.spacing.sm,
-                    paddingVertical: theme.spacing.xs,
-                    borderRadius: theme.borderRadii.sm,
-                  }}
+          {...panelScrimProps('Close menu')}
+          testID={testID ? `${testID}-scrim` : undefined}
+        />
+        {open && (
+          <Box
+            role="menu"
+            accessibilityLabel={label}
+            backgroundColor="menuPanelBg"
+            padding="xs"
+            style={{
+              position: 'absolute',
+              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
+              left: anchor?.x ?? 0,
+              minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.menu),
+              borderWidth: theme.borderWidths.default,
+              borderColor: theme.colors.menuPanelStroke,
+              borderRadius: theme.borderRadii.md,
+            }}
+          >
+            {items.map((item) => (
+              <Pressable
+                key={item.value}
+                onPress={() => select(item)}
+                disabled={item.disabled}
+                accessibilityRole="menuitem"
+                accessibilityState={{ disabled: item.disabled }}
+                {...disabledItemFocusProps(item.disabled)}
+                style={{
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: theme.spacing.xs,
+                  borderRadius: theme.borderRadii.sm,
+                }}
+              >
+                <Text
+                  variant="body"
+                  color={item.disabled ? 'menuItemTextDisabled' : 'menuItemTextDefault'}
                 >
-                  <Text
-                    variant="body"
-                    color={item.disabled ? 'menuItemTextDisabled' : 'menuItemTextDefault'}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              ))}
-            </Box>
-          )}
-        </Pressable>
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </Box>
+        )}
       </Modal>
     </>
   );

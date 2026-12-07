@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -115,15 +116,19 @@ export function DatePicker({
       </Pressable>
       <Modal
         visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        accessibilityLabel={label}
         transparent
-        animationType="fade"
+        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+        // without a role. React and Web Components do not fade either (GHD-117).
+        animationType="none"
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-          accessibilityLabel="Close"
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box

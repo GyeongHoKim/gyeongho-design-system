@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import { disabledItemFocusProps } from './overlay.js';
 
 /** The accessibility props {@link listboxRoleProps} returns. */
 export interface ListboxRoleProps {
@@ -35,19 +36,14 @@ export function listboxRoleProps(id: string): ListboxRoleProps {
  * because Android maps no native role for `option` and TalkBack would stop
  * announcing a role, while iOS gives both the same traits.
  *
- * A disabled web option also takes no focus (GHD-119). react-native-web gives
- * a disabled Pressable `tabindex="-1"`, and its Modal focus trap focuses any
- * element whose `focus()` succeeds, so Tab could wrap onto a disabled option.
- * react-native-web leaves out `tabindex` for a value other than 0 or -1, so
- * this passes `null`. The option stays `aria-disabled`.
+ * A disabled web option also takes no focus (GHD-119); see
+ * {@link disabledItemFocusProps}.
  *
  * @param disabled  Whether the option is disabled.
  */
 export function optionRoleProps(disabled = false): OptionRoleProps {
   if (Platform.OS === 'web') {
-    return (disabled
-      ? { role: 'option', tabIndex: null }
-      : { role: 'option' }) as unknown as OptionRoleProps;
+    return { role: 'option', ...disabledItemFocusProps(disabled) } as OptionRoleProps;
   }
   return { accessibilityRole: 'menuitem' };
 }

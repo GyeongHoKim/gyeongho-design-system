@@ -1,6 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
+import { disabledItemFocusProps } from '../overlay.js';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -88,11 +90,20 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
       >
         {trigger}
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        accessibilityLabel={triggerLabel}
+        transparent
+        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+        // without a role. React and Web Components do not fade either (GHD-117).
+        animationType="none"
+        onRequestClose={() => setOpen(false)}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="Close menu"
           onPress={() => setOpen(false)}
+          {...panelScrimProps('Close menu')}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         {open && (
@@ -124,6 +135,7 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
                 disabled={item.disabled}
                 accessibilityRole="menuitem"
                 accessibilityState={{ disabled: item.disabled }}
+                {...disabledItemFocusProps(item.disabled)}
                 style={{
                   paddingHorizontal: theme.spacing.sm,
                   paddingVertical: theme.spacing.xs,

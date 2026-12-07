@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { Platform } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Modal } from './Modal.js';
 
@@ -27,11 +33,60 @@ describe('Modal', () => {
   it('closes when the scrim is tapped', () => {
     const onClose = vi.fn();
     renderWithTheme(
-      <Modal open onClose={onClose} title="Settings">
+      <Modal open onClose={onClose} title="Settings" testID="modal">
         <Text>Body</Text>
       </Modal>,
     );
-    fireEvent.click(screen.getByLabelText('Close dialog'));
+    fireEvent.click(screen.getByTestId('modal-scrim'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Modal overlay (GHD-117)', () => {
+  const modal = (open: boolean) => (
+    <Modal open={open} onClose={() => {}} title="Settings" testID="modal">
+      <Text>Body</Text>
+    </Modal>
+  );
+
+  it('names the overlay dialog after the title on the web', () => {
+    renderWithTheme(modal(true));
+    expectNamedOverlay('Settings');
+  });
+
+  it('keeps the scrim out of focus on the web', () => {
+    renderWithTheme(modal(true));
+    expectScrimOutOfFocus(screen.getByTestId('modal-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    const { rerender } = renderWithTheme(modal(true));
+    rerender(modal(false));
+    expect(modalOverlay()).toBeNull();
+  });
+  describe('on iOS and Android', () => {
+    const webOS = Platform.OS;
+    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
+
+    it('exposes the scrim as a Close dialog button', () => {
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      renderWithTheme(modal(true));
+      expect(screen.getByTestId('modal-scrim')).toHaveAttribute('role', 'button');
+      expect(screen.getByTestId('modal-scrim')).toHaveAttribute('aria-label', 'Close dialog');
+    });
+
+    // A button that does nothing would mislead screen reader users.
+    it('does not expose the scrim as a button when pressing it does not close', () => {
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      renderWithTheme(
+        <Modal open onClose={() => {}} title="Settings" closeOnScrimClick={false} testID="modal">
+          <Text>Body</Text>
+        </Modal>,
+      );
+      const scrim = screen.getByTestId('modal-scrim');
+      expect(scrim).not.toHaveAttribute('role');
+      expect(scrim).not.toHaveAttribute('aria-label');
+      expect(scrim).not.toHaveAttribute('tabindex');
+    });
   });
 });

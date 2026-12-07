@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
 const ITEMS: NavigationMenuItem[] = [
@@ -42,5 +48,28 @@ describe('NavigationMenu', () => {
   it('highlights the active value in dark theme', () => {
     renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />, darkTheme);
     expect(screen.getByText('Pricing')).toBeInTheDocument();
+  });
+});
+
+describe('NavigationMenu overlay on the web (GHD-117)', () => {
+  const openPanel = () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} testID="nm" />);
+    fireEvent.click(screen.getByTestId('nm-products'));
+  };
+
+  it('names the overlay dialog after the open entry', () => {
+    openPanel();
+    expectNamedOverlay('Products');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    openPanel();
+    expectScrimOutOfFocus(screen.getByTestId('nm-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    openPanel();
+    fireEvent.click(screen.getByTestId('nm-scrim'));
+    expect(modalOverlay()).toBeNull();
   });
 });
