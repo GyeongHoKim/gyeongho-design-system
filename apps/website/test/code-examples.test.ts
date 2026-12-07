@@ -85,7 +85,10 @@ describe('component page code examples', () => {
     expect(examples.length).toBeGreaterThan(0);
   });
 
-  it('parse as valid TS/TSX', () => {
+  // One `tsc` run over every example takes about 3 s, and longer when CI runs
+  // the other packages' tests at the same time, so the 5 s default is too
+  // short (GHD-123).
+  it('parse as valid TS/TSX', { timeout: 30_000 }, () => {
     expect(syntaxErrors()).toEqual([]);
   });
 
