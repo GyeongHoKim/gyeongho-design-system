@@ -285,15 +285,15 @@ function ToasterItem({ record }: { record: ToastRecord }) {
  *
  * Like the React and Web Components toasters it is not modal: the focus stays
  * where it was, and touches and clicks outside a toast reach the app (GHD-124).
- * Mount it as the last child of the app's root view, inside the safe-area
- * insets (system bars, notch, home indicator):
+ * Mount it as the last child of the app's root view:
  *
  * - On iOS and Android the region is positioned absolutely in the view that
  *   holds the `Toaster`, against its edge, not inside its padding. It does not
  *   add the safe-area insets itself, so put the `Toaster` in a view inside a
  *   `SafeAreaView`, not directly in the `SafeAreaView`.
  * - On the web it is fixed to the viewport, unless an ancestor has a transform,
- *   as a `ScrollView` does: then it is fixed to that ancestor.
+ *   as a `ScrollView` does: then it is fixed to that ancestor. Like the React
+ *   toaster, it does not add `env(safe-area-inset-*)`.
  *
  * It is drawn under an open `Modal`.
  */
