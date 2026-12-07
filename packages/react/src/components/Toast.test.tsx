@@ -24,6 +24,15 @@ function UndoAction() {
   );
 }
 
+// A toast action that keeps its focus events to itself.
+function QuietAction() {
+  return (
+    <button type="button" onFocus={(event) => event.stopPropagation()}>
+      Retry
+    </button>
+  );
+}
+
 function MaybeEditor() {
   const shown = useSyncExternalStore(
     (listener) => {
@@ -293,5 +302,45 @@ describe('Toaster focus (GHD-126)', () => {
       toast.info('Another', { duration: 0 });
     });
     expect(save).not.toHaveFocus();
+  });
+
+  it('does not move the focus when a toast is dismissed after its focused action went away', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast(<UndoAction />, { duration: 0 });
+    });
+    await user.tab();
+    await user.keyboard('{Enter}');
+    act(() => toast.dismiss(id));
+    expect(save).not.toHaveFocus();
+  });
+
+  it('returns the focus from an action that stops its focus events', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <button type="button">Save</button>
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast(<QuietAction />, { duration: 0 });
+    });
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveFocus();
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
   });
 });

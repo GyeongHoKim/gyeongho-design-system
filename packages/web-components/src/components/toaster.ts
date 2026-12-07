@@ -128,15 +128,16 @@ export class GhToaster extends LitElement {
   private focusedBeforeUpdate = false;
   /** Set while the toaster gives the focus back to a toast it moved. */
   private refocusing = false;
-  /** The root this toaster sits in, when that is a shadow root. */
-  private observedRoot: ShadowRoot | null = null;
+  /** The shadow roots this toaster sits in, innermost first. */
+  private observedRoots: ShadowRoot[] = [];
 
   /**
    * The element outside this toaster that lost the focus last. A focus event's
    * `relatedTarget` is retargeted to the host of another shadow root, so the
    * element is read from the composed path of the `focusout` that comes just
    * before the focus enters the toasts. A move inside one shadow root stops at
-   * that root, so the toaster's own root is watched as well as the document.
+   * that root, so every shadow root the toaster sits in is watched as well as
+   * the document.
    */
   private lastBlurred: FocusableElement | null = null;
 
@@ -175,9 +176,15 @@ export class GhToaster extends LitElement {
     activeToaster = this;
     this.addEventListener('focusin', this.onFocusIn);
     document.addEventListener('focusout', this.onRootFocusOut, true);
-    const root = this.getRootNode();
-    this.observedRoot = root instanceof ShadowRoot ? root : null;
-    this.observedRoot?.addEventListener('focusout', this.onRootFocusOut, true);
+    this.observedRoots = [];
+    for (
+      let root = this.getRootNode();
+      root instanceof ShadowRoot;
+      root = root.host.getRootNode()
+    ) {
+      this.observedRoots.push(root);
+      root.addEventListener('focusout', this.onRootFocusOut, true);
+    }
   }
 
   override disconnectedCallback(): void {
@@ -190,8 +197,10 @@ export class GhToaster extends LitElement {
     }
     this.removeEventListener('focusin', this.onFocusIn);
     document.removeEventListener('focusout', this.onRootFocusOut, true);
-    this.observedRoot?.removeEventListener('focusout', this.onRootFocusOut, true);
-    this.observedRoot = null;
+    for (const root of this.observedRoots) {
+      root.removeEventListener('focusout', this.onRootFocusOut, true);
+    }
+    this.observedRoots = [];
     super.disconnectedCallback();
   }
 

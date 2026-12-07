@@ -304,6 +304,15 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
+/** The element that really has the focus, through open shadow roots. */
+function deepActiveElement(): Element | null {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active;
+}
+
 function viewportStyle(position: ToasterPosition): CSSProperties {
   const [vertical, horizontal] = position.split('-') as [
     'top' | 'bottom',
@@ -335,11 +344,13 @@ function viewportStyle(position: ToasterPosition): CSSProperties {
 export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const viewportRef = useRef<HTMLDivElement>(null);
-  // Where the focus came from when it entered the toasts, while it is in them.
+  // Where the focus came from when it entered the toasts.
   const returnTo = useRef<HTMLElement | SVGElement | null>(null);
   // The element in the toasts that has (or last had) the focus, and its toast.
   const focused = useRef<Element | null>(null);
   const focusedToast = useRef<string | null>(null);
+  // Whether that element still had the focus when the toasts last changed.
+  const focusedAtChange = useRef(false);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -354,26 +365,36 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       }
     };
     document.addEventListener('focusout', onFocusOut, true);
-    return () => document.removeEventListener('focusout', onFocusOut, true);
+    // The store notifies before React renders the change: note whether the
+    // focus is still on the toast element at that moment.
+    const unsubscribe = subscribe(() => {
+      focusedAtChange.current = focused.current !== null && deepActiveElement() === focused.current;
+    });
+    return () => {
+      document.removeEventListener('focusout', onFocusOut, true);
+      unsubscribe();
+    };
   }, []);
 
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
   useEffect(() => {
-    const active = document.activeElement;
-    const lost = active === null || active === document.body || !active.isConnected;
     if (!focused.current || focused.current.isConnected) {
       return;
     }
-    // Only when the element was removed with its toast, not an action inside a
-    // toast that stays (an Undo button that turns into text).
+    // Only when the toast that held the focus right up to the change was
+    // removed. Not after the user left it, and not when an action inside a
+    // toast that stays went away (an Undo button that turns into text).
     const toastRemoved = !toasts.some((record) => record.id === focusedToast.current);
+    const hadFocus = focusedAtChange.current;
     const target = returnTo.current;
     focused.current = null;
     focusedToast.current = null;
     returnTo.current = null;
     // The focus may have moved on in the same commit (an input's autoFocus).
-    if (toastRemoved && lost && target?.isConnected) {
+    const active = document.activeElement;
+    const lost = active === null || active === document.body || !active.isConnected;
+    if (hadFocus && toastRemoved && lost && target?.isConnected) {
       target.focus();
     }
   }, [toasts]);
@@ -386,29 +407,17 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     node instanceof Node && (viewportRef.current?.contains(node) ?? false);
 
   return createPortal(
-    // biome-ignore lint/a11y/noStaticElementInteractions: only observes where the focus enters and leaves the toasts.
     <div
       ref={viewportRef}
       style={viewportStyle(position)}
-      onFocus={(event) => {
+      // Capture, so a toast action that stops its focus events cannot hide them.
+      onFocusCapture={(event) => {
         if (!inViewport(event.relatedTarget)) {
           returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
         }
         focused.current = event.target;
         focusedToast.current =
           event.target.closest('[data-toast-id]')?.getAttribute('data-toast-id') ?? null;
-      }}
-      onBlur={(event) => {
-        if (inViewport(event.relatedTarget)) {
-          return;
-        }
-        // Left for the page, or blurred on a toast that is still there (a
-        // click on a part of the page that takes no focus). A button removed
-        // with its toast is no longer in the document.
-        if (event.relatedTarget !== null || event.target.isConnected) {
-          focused.current = null;
-          returnTo.current = null;
-        }
       }}
     >
       {toasts.map((record) => (

@@ -300,4 +300,26 @@ describe('gh-toaster focus (GHD-126)', () => {
     expect(root.activeElement).toBe(trigger);
     host.remove();
   });
+
+  it('returns the focus to a control in an outer shadow root', async () => {
+    const outer = document.createElement('div');
+    const outerRoot = outer.attachShadow({ mode: 'open' });
+    const trigger = document.createElement('button');
+    const inner = document.createElement('div');
+    outerRoot.append(trigger, inner);
+    const el = new GhToaster();
+    inner.attachShadow({ mode: 'open' }).append(el);
+    document.body.append(outer);
+    await el.updateComplete;
+    trigger.focus();
+    const id = el.show({ message: 'Saved', duration: 0 });
+    await el.updateComplete;
+    const item = el.shadowRoot?.querySelector('gh-toast');
+    await item?.updateComplete;
+    item?.shadowRoot?.querySelector<HTMLButtonElement>('button.close')?.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(outerRoot.activeElement).toBe(trigger);
+    outer.remove();
+  });
 });

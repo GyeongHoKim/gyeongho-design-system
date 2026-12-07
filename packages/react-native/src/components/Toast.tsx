@@ -302,6 +302,9 @@ interface FocusOutTarget {
 interface ComposedEvent {
   composedPath(): readonly unknown[];
 }
+interface ShadowRootLike extends FocusOutTarget {
+  readonly host?: { getRootNode(): unknown };
+}
 interface FocusRegion {
   contains(node: unknown): boolean;
   getRootNode(): unknown;
@@ -330,8 +333,8 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
   const inRegion = (node: unknown) =>
     node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
 
-  // A move inside one shadow root stops at that root, so when the region sits
-  // in a shadow root, that root is watched as well as the document.
+  // A move inside one shadow root stops at that root, so every shadow root the
+  // region sits in is watched as well as the document.
   const mounted = toasts.length > 0;
   // biome-ignore lint/correctness/useExhaustiveDependencies: `inRegion` reads only refs; `mounted` re-reads the region's root.
   useEffect(() => {
@@ -345,8 +348,15 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
         lastBlurred.current = node as FocusNode;
       }
     };
-    const root = (region.current as unknown as FocusRegion | null)?.getRootNode();
-    const targets = [doc, ...(root != null && root !== doc ? [root as FocusOutTarget] : [])];
+    const targets: FocusOutTarget[] = [doc];
+    let root = (region.current as unknown as FocusRegion | null)?.getRootNode() as
+      | ShadowRootLike
+      | undefined;
+    while (root != null && root !== doc) {
+      targets.push(root);
+      // A shadow root has a host; a document (an iframe's) ends the walk.
+      root = root.host?.getRootNode() as ShadowRootLike | undefined;
+    }
     for (const target of targets) {
       target.addEventListener('focusout', onFocusOut, true);
     }
