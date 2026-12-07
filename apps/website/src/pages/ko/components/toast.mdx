@@ -51,8 +51,9 @@ import { withBase } from '../../../lib/withBase';
 
 - **모든 플랫폼**: `danger` 토스트는 `role="alert"`(단정적)을 사용해요; 나머지는 `role="status"`
   (정중) / `aria-live` 영역을 사용해서, 포커스를 빼앗지 않고 알려져요. 라벨이 있는 "닫기" 버튼이 항상 있어요.
-- **React Native**: 투명한 `Modal`에 `pointerEvents="box-none"`으로 렌더링돼서, 토스트 외부의 탭이
-  통과해요.
+- **React Native**: `Toaster`는 React·Web Components처럼 모달이 아니에요. 포커스는 그대로 있고, 토스트
+  바깥의 탭은 앱에 전달돼요. 앱 루트 뷰의 마지막 자식으로, safe-area 안쪽에 마운트하세요. 열린 `Modal`
+  아래에 그려져요.
 - <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
 ## 콘텐츠
@@ -91,12 +92,13 @@ import { withBase } from '../../../lib/withBase';
       platform: 'React Native',
       packageName: '@ghds/react-native',
       rows: [
-        { name: 'open', type: 'boolean', description: '토스트 표시 여부.' },
-        { name: 'onClose', type: '() => void', description: '자동 닫기 또는 닫기 버튼에서 호출돼요.' },
         { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", default: "'info'", description: '심각도.' },
         { name: 'title', type: 'string', description: '선택적 굵은 제목.' },
-        { name: 'children', type: 'ReactNode', description: '메시지 본문.' },
-        { name: 'duration', type: 'number', default: '5000', description: '자동 닫기 ms; 0이면 지속.' },
+        { name: 'description', type: 'string', description: '메시지 본문.' },
+        { name: 'duration', type: 'number', default: '5000', description: 'toast() 옵션: 자동 닫기 ms; 0이면 지속.' },
+        { name: 'onDismiss', type: '() => void', description: 'Toast: 닫기 버튼에서 호출돼요.' },
+        { name: 'position', type: "'top' | 'bottom'", default: "'bottom'", description: 'Toaster: 스택을 붙일 가장자리.' },
+        { name: 'max', type: 'number', default: '3', description: 'Toaster: 한 번에 보이는 토스트 수; 나머지는 대기해요.' },
         { name: 'testID', type: 'string', description: '쿼리용 테스트 핸들.' },
       ],
     },
@@ -133,11 +135,18 @@ toast.success('Your changes have been saved.', { title: 'Saved' });
 
 ```tsx
 // React Native — @ghds/react-native
-import { Toast } from '@ghds/react-native/toast';
+import { View } from 'react-native';
+import { Toaster, toast } from '@ghds/react-native/toast';
 
-<Toast open={open} onClose={() => setOpen(false)} variant="success" title="Saved">
-  Your changes have been saved.
-</Toast>;
+// 뷰포트는 앱 루트 뷰의 마지막 자식으로 한 번만 마운트합니다. 그 뷰는 safe-area
+// 안쪽에 둡니다: 예를 들어 SafeAreaView 안에 둡니다. Toaster를 SafeAreaView에 바로 넣지는 않습니다.
+<View style={{ flex: 1 }}>
+  {/* …앱… */}
+  <Toaster position="bottom" />
+</View>;
+
+// 그다음 명령형으로 토스트를 띄웁니다:
+toast.success({ title: '저장됨', description: '변경 사항을 저장했습니다.' });
 ```
 
 ## 라이브 데모

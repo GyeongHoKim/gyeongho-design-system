@@ -52,8 +52,9 @@ persist). Controlled via `open`/`onClose`; render several to stack them.
 - **All platforms**: `danger` toasts use `role="alert"` (assertive); the rest `role="status"`
   (polite) / an `aria-live` region, so they are announced without stealing focus. A labelled
   "Dismiss" button is always present.
-- **React Native**: rendered in a transparent `Modal` with `pointerEvents="box-none"` so taps outside
-  the toast pass through.
+- **React Native**: the `Toaster` is not modal, like the React and Web Components toasters: the
+  focus stays where it was, and taps outside a toast reach the app. Mount it as the last child of the
+  app's root view, inside the safe-area insets. It is drawn under an open `Modal`.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a>.
 
 ## Content
@@ -92,12 +93,13 @@ motion token); pass `duration={0}` to keep it until dismissed.
       platform: 'React Native',
       packageName: '@ghds/react-native',
       rows: [
-        { name: 'open', type: 'boolean', description: 'Whether the toast is shown.' },
-        { name: 'onClose', type: '() => void', description: 'Called on auto-dismiss or close button.' },
         { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", default: "'info'", description: 'Severity.' },
         { name: 'title', type: 'string', description: 'Optional bold title.' },
-        { name: 'children', type: 'ReactNode', description: 'Message body.' },
-        { name: 'duration', type: 'number', default: '5000', description: 'Auto-dismiss ms; 0 to persist.' },
+        { name: 'description', type: 'string', description: 'Message body.' },
+        { name: 'duration', type: 'number', default: '5000', description: 'toast() option: auto-dismiss ms; 0 to persist.' },
+        { name: 'onDismiss', type: '() => void', description: 'Toast: called by the close button.' },
+        { name: 'position', type: "'top' | 'bottom'", default: "'bottom'", description: 'Toaster: edge the stack is anchored to.' },
+        { name: 'max', type: 'number', default: '3', description: 'Toaster: toasts shown at once; older ones wait.' },
         { name: 'testID', type: 'string', description: 'Test handle for queries.' },
       ],
     },
@@ -134,11 +136,19 @@ toast.success('Your changes have been saved.', { title: 'Saved' });
 
 ```tsx
 // React Native — @ghds/react-native
-import { Toast } from '@ghds/react-native/toast';
+import { View } from 'react-native';
+import { Toaster, toast } from '@ghds/react-native/toast';
 
-<Toast open={open} onClose={() => setOpen(false)} variant="success" title="Saved">
-  Your changes have been saved.
-</Toast>;
+// Mount the viewport once, as the last child of the app's root view. Keep that
+// view inside the safe-area insets, for example inside a SafeAreaView; do not
+// mount the Toaster in the SafeAreaView itself.
+<View style={{ flex: 1 }}>
+  {/* …the app… */}
+  <Toaster position="bottom" />
+</View>;
+
+// Then trigger toasts imperatively:
+toast.success({ title: 'Saved', description: 'Your changes have been saved.' });
 ```
 
 ## Live Demo

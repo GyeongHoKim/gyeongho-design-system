@@ -71,6 +71,29 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — the Toaster is not modal (GHD-124)
+
+The `Toaster` no longer renders in a react-native `Modal`. Its region lets
+touches and clicks outside a toast through to the app, and the focus stays where
+it was, as in React and Web Components.
+
+**Migration**
+
+- Mount the `Toaster` as the last child of the app's root view.
+  - iOS and Android: mounted inside a smaller view, the toasts now show at that
+    view's edge. The region does not add the safe-area insets itself, so keep
+    that view inside them (below).
+  - Web: mounted inside a `ScrollView` or another view with a transform, the
+    region is fixed to that view instead of the browser viewport.
+  - Before: `<Toaster />` anywhere in the tree
+  - After, on iOS and Android: `<SafeAreaView style={{ flex: 1 }}><View style={{ flex: 1 }}>{app}<Toaster /></View></SafeAreaView>`
+    (the `SafeAreaView` of `react-native-safe-area-context`). The inner view
+    matters: the region is positioned against the edge of its parent, so the
+    `SafeAreaView`'s inset padding does not move it. On the web the region is
+    fixed to the browser viewport whatever its parent's padding, and, like the
+    React toaster, does not add `env(safe-area-inset-*)`.
+- A toast is now drawn under an open `Modal`, where before it showed above it.
+
 #### 0.16.0 — overlay scrims on the web (GHD-117)
 
 On the web (react-native-web), the scrims behind the Modal, AlertDialog, Sheet,

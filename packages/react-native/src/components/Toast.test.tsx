@@ -1,6 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { modalOverlay, renderWithTheme } from '../test-utils.js';
+import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
 
 describe('Toast (per-item visual)', () => {
@@ -77,5 +79,76 @@ describe('toast() system + Toaster', () => {
     expect(screen.queryByText('One')).toBeNull();
     expect(screen.getByText('Two')).toBeInTheDocument();
     expect(screen.getByText('Three')).toBeInTheDocument();
+  });
+});
+
+// React and Web Components show toasts in a fixed region that leaves the page
+// usable; a react-native `Modal` covers the page, traps the focus and, on the
+// web, takes every click (GHD-124).
+describe('Toaster is not modal (GHD-124)', () => {
+  afterEach(() => act(() => toast.dismissAll()));
+
+  const showToast = () => {
+    renderWithTheme(
+      <>
+        <Button label="Save" onPress={() => {}} />
+        <Toaster testID="toaster" />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    act(() => {
+      toast.success({ title: 'Saved', duration: 0 });
+    });
+    return save;
+  };
+
+  it('shows the toast without a modal overlay', () => {
+    showToast();
+    expect(screen.getByRole('status')).toHaveTextContent('Saved');
+    expect(modalOverlay()).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves the focus where it was', () => {
+    const save = showToast();
+    expect(save).toHaveFocus();
+  });
+
+  it('lets pointer events through its viewport to the page', () => {
+    showToast();
+    const viewport = screen.getByTestId('toaster');
+    expect(getComputedStyle(viewport).position).toBe('fixed');
+    expect(getComputedStyle(viewport).pointerEvents).toBe('none');
+    expect(getComputedStyle(screen.getByRole('status')).pointerEvents).not.toBe('none');
+  });
+
+  // Each toast's row spans the region, wider than the card.
+  it('lets pointer events through beside each toast', () => {
+    showToast();
+    const card = screen.getByRole('status');
+    const row = card.parentElement as HTMLElement;
+    expect(screen.getByTestId('toaster')).toContainElement(row);
+    expect(getComputedStyle(row).pointerEvents).toBe('none');
+    expect(getComputedStyle(card).pointerEvents).not.toBe('none');
+  });
+
+  // A react-native `Modal` sits above the app on iOS and Android and takes the
+  // touches there too, so the region is a plain absolutely positioned view.
+  it.each(['ios', 'android'] as const)('places the region over the app on %s', (os) => {
+    const webOS = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+    try {
+      showToast();
+      expect(modalOverlay()).toBeNull();
+      expect(getComputedStyle(screen.getByTestId('toaster')).position).toBe('absolute');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true });
+    }
+  });
+
+  it('renders nothing while no toast is shown', () => {
+    renderWithTheme(<Toaster testID="toaster" />);
+    expect(screen.queryByTestId('toaster')).toBeNull();
   });
 });

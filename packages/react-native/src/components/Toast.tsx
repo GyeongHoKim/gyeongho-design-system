@@ -1,10 +1,18 @@
 import type { IconName } from '@ghds/icons';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, Text, TextColorReset } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 
@@ -255,7 +263,9 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   }, [opacity, duration]);
 
   return (
-    <Animated.View style={{ opacity, width: '100%', alignItems: 'center' }}>
+    // The row spans the region, wider than the card on a wide screen; let
+    // touches beside the card through (GHD-124).
+    <Animated.View style={[styles.passThrough, { opacity, width: '100%', alignItems: 'center' }]}>
       <Toast
         variant={record.variant}
         title={record.title}
@@ -269,10 +279,23 @@ function ToasterItem({ record }: { record: ToastRecord }) {
 
 /**
  * The toast viewport. Mount one `Toaster` near the root of the app; it
- * subscribes to the module-level store and renders the active toasts in a
- * stacked overlay (a transparent `Modal` so touches pass through to the app).
- * Entrance is faded unless the OS "reduce motion" setting is on. Also exported
- * as `ToastProvider`.
+ * subscribes to the module-level store and stacks the active toasts at the top
+ * or bottom edge. Entrance is faded unless the OS "reduce motion" setting is on.
+ * Also exported as `ToastProvider`.
+ *
+ * Like the React and Web Components toasters it is not modal: the focus stays
+ * where it was, and touches and clicks outside a toast reach the app (GHD-124).
+ * Mount it as the last child of the app's root view:
+ *
+ * - On iOS and Android the region is positioned absolutely in the view that
+ *   holds the `Toaster`, against its edge, not inside its padding. It does not
+ *   add the safe-area insets itself, so put the `Toaster` in a view inside a
+ *   `SafeAreaView`, not directly in the `SafeAreaView`.
+ * - On the web it is fixed to the viewport, unless an ancestor has a transform,
+ *   as a `ScrollView` does: then it is fixed to that ancestor. Like the React
+ *   toaster, it does not add `env(safe-area-inset-*)`.
+ *
+ * It is drawn under an open `Modal`.
  */
 export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) {
   const theme = useTheme<Theme>();
@@ -282,27 +305,44 @@ export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) 
 
   // Keep the most recent `max`; older ones stay queued until room frees up.
   const visible = toasts.slice(-max);
+  if (visible.length === 0) {
+    return null;
+  }
 
   return (
-    <RNModal visible={toasts.length > 0} transparent animationType="fade">
+    <TextColorReset>
       <View
-        pointerEvents="box-none"
-        style={{
-          flex: 1,
-          justifyContent: position === 'top' ? 'flex-start' : 'flex-end',
-          alignItems: 'center',
-          padding: theme.spacing.md,
-          gap: theme.spacing.sm,
-        }}
+        style={[
+          styles.passThrough,
+          {
+            // Not a react-native `Modal`: that covers the app, traps the focus and,
+            // on the web, takes every click (GHD-124). `passThrough` lets
+            // touches outside the toasts through to the app.
+            position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as ViewStyle['position'],
+            left: 0,
+            right: 0,
+            [position]: 0,
+            zIndex: theme.toastZIndex,
+            alignItems: 'center',
+            padding: theme.spacing.md,
+            gap: theme.spacing.sm,
+          },
+        ]}
         testID={testID}
       >
         {visible.map((record) => (
           <ToasterItem key={record.id} record={record} />
         ))}
       </View>
-    </RNModal>
+    </TextColorReset>
   );
 }
+
+const styles = StyleSheet.create({
+  // react-native-web turns `box-none` into CSS (`pointer-events: none` with
+  // `auto` on the children) only in a StyleSheet, not in an inline style.
+  passThrough: { pointerEvents: 'box-none' },
+});
 
 /** Alias for {@link Toaster} — the provider you mount once in the tree. */
 export const ToastProvider = Toaster;
