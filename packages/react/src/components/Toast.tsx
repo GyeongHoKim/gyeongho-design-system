@@ -382,7 +382,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const inViewport = (node: EventTarget | null) =>
     node instanceof Node && (viewportRef.current?.contains(node) ?? false);
   // Where the focus came from when it entered the toasts.
-  const returnTo = useRef<HTMLElement | SVGElement | null>(null);
+  // Held weakly: the user may leave the toasts and that screen may unmount.
+  const returnTo = useRef<WeakRef<HTMLElement | SVGElement> | null>(null);
   // A toast row whose layout effect cleanup ran while the focus was in it.
   const rowWithFocus = useRef<HTMLElement | null>(null);
   // Set while the whole Toaster is hidden (an Activity) or unmounted. React
@@ -409,7 +410,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     if (row === null || row.isConnected) {
       return;
     }
-    const target = returnTo.current;
+    const target = returnTo.current?.deref();
     const active = document.activeElement;
     // The focus moved to another toast in the same commit (an action with
     // autoFocus): keep the place to return to for when that one goes.
@@ -445,7 +446,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
           (from === null && rowWithFocus.current !== null) ||
           (from instanceof Node && !from.isConnected);
         if (!fromToast && !handoff) {
-          returnTo.current = from === null ? null : (lastBlurred?.deref() ?? null);
+          returnTo.current = from === null ? null : lastBlurred;
         }
       }}
     >

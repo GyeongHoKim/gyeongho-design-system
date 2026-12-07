@@ -58,6 +58,12 @@ function AutoFocusAction() {
   );
 }
 
+// An inline editor that removes itself when it loses the focus.
+function InlineEditor() {
+  const [open, setOpen] = useState(true);
+  return open ? <input aria-label="Inline" onBlur={() => setOpen(false)} /> : null;
+}
+
 // A toast action that keeps its focus events to itself.
 function QuietAction() {
   return (
@@ -682,6 +688,20 @@ describe('Toaster focus on its first mount (GHD-126)', () => {
     }
     expect(error).not.toHaveBeenCalled();
     error.mockRestore();
+  });
+});
+
+describe('Toaster focus origin checks (GHD-126)', () => {
+  it('does not return the focus to an earlier control after the origin removed itself', () => {
+    const { save, id } = setupWith('Saved');
+    render(<InlineEditor />);
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    act(() => screen.getByRole('textbox', { name: 'Inline' }).focus());
+    act(() => dismiss.focus());
+    expect(screen.queryByRole('textbox', { name: 'Inline' })).toBeNull();
+    act(() => toast.dismiss(id));
+    expect(save).not.toHaveFocus();
   });
 });
 
