@@ -349,10 +349,12 @@ function viewportStyle(position: ToasterPosition): CSSProperties {
 export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const inViewport = (node: EventTarget | null) =>
+    node instanceof Node && (viewportRef.current?.contains(node) ?? false);
   // Where the focus came from when it entered the toasts.
   const returnTo = useRef<HTMLElement | SVGElement | null>(null);
-  // Set when a toast row is removed while the focus is in it.
-  const removedWithFocus = useRef(false);
+  // A toast row whose layout effect cleanup ran while the focus was in it.
+  const rowWithFocus = useRef<HTMLElement | null>(null);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -361,7 +363,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   useEffect(() => {
     const onFocusOut = (event: FocusEvent) => {
       const node = event.composedPath()[0];
-      if (isFocusable(node) && !viewportRef.current?.contains(node)) {
+      // Not a toast's removed button, which is no longer in the viewport.
+      if (isFocusable(node) && node.isConnected && !viewportRef.current?.contains(node)) {
         lastBlurred.current = node;
       }
     };
@@ -373,14 +376,22 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   // focus with it to `body`; send it back to where it came from (GHD-126).
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
   useEffect(() => {
-    if (!removedWithFocus.current) {
+    const row = rowWithFocus.current;
+    rowWithFocus.current = null;
+    // The cleanup also runs when an Activity hides the row, which stays in the
+    // document: only a removed row counts.
+    if (row === null || row.isConnected) {
       return;
     }
-    removedWithFocus.current = false;
     const target = returnTo.current;
+    const active = document.activeElement;
+    // The focus moved to another toast in the same commit (an action with
+    // autoFocus): keep the place to return to for when that one goes.
+    if (active?.isConnected && inViewport(active)) {
+      return;
+    }
     returnTo.current = null;
     // The focus may have moved on in the same commit (an input's autoFocus).
-    const active = document.activeElement;
     const lost = active === null || active === document.body || !active.isConnected;
     if (lost && target?.isConnected) {
       target.focus();
@@ -391,17 +402,23 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     return null;
   }
 
-  const inViewport = (node: EventTarget | null) =>
-    node instanceof Node && (viewportRef.current?.contains(node) ?? false);
-
   return createPortal(
     <div
       ref={viewportRef}
       style={viewportStyle(position)}
       // Capture, so a toast action that stops its focus events cannot hide them.
       onFocusCapture={(event) => {
-        if (!inViewport(event.relatedTarget)) {
-          returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
+        const from = event.relatedTarget;
+        // From the page; not from another toast, and not as a focused toast
+        // goes in this commit (an action's autoFocus), whose focus comes from
+        // its removed button or from nowhere.
+        const handoff =
+          rowWithFocus.current !== null || (from instanceof Node && !from.isConnected);
+        if (!inViewport(from) && !handoff) {
+          // The blur is read from the composed path; without one (the focus
+          // moved before the listener was added), use the related target.
+          returnTo.current =
+            from === null ? null : (lastBlurred.current ?? (isFocusable(from) ? from : null));
         }
       }}
     >
@@ -409,8 +426,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         <ToasterRow
           key={record.id}
           record={record}
-          onRemovedWithFocus={() => {
-            removedWithFocus.current = true;
+          onRemovedWithFocus={(row) => {
+            rowWithFocus.current = row;
           }}
         />
       ))}
@@ -431,7 +448,7 @@ function ToasterRow({
   onRemovedWithFocus,
 }: {
   record: ToastRecord;
-  onRemovedWithFocus: () => void;
+  onRemovedWithFocus: (row: HTMLElement) => void;
 }) {
   const rowRef = useRef<HTMLDivElement>(null);
   const onRemoved = useRef(onRemovedWithFocus);
@@ -440,7 +457,7 @@ function ToasterRow({
     const row = rowRef.current;
     return () => {
       if (row?.contains(row.ownerDocument.activeElement)) {
-        onRemoved.current();
+        onRemoved.current(row);
       }
     };
   }, []);

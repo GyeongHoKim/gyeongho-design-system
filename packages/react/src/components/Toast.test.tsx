@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { Activity, type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
@@ -46,6 +46,16 @@ function NotifyingUndo() {
 // NotifyingUndo, rendered through a portal outside the toast.
 function PortalUndo() {
   return createPortal(<NotifyingUndo />, document.body);
+}
+
+// An action that takes the focus when it mounts.
+function AutoFocusAction() {
+  return (
+    // biome-ignore lint/a11y/noAutofocus: the test needs a toast action that takes the focus.
+    <button type="button" autoFocus>
+      Review
+    </button>
+  );
 }
 
 // A toast action that keeps its focus events to itself.
@@ -515,6 +525,60 @@ describe('Toaster focus after earlier changes (GHD-126)', () => {
     fireEvent.click(undo);
     expect(screen.getByText('Item restored')).toBeInTheDocument();
     expect(save).not.toHaveFocus();
+  });
+});
+
+describe('Toaster focus, more React cases (GHD-126)', () => {
+  it('does not move the focus after an Activity hides and shows the toasts', () => {
+    const ui = (mode: 'hidden' | 'visible') => (
+      <>
+        <button type="button">Save</button>
+        <Activity mode={mode}>
+          <Toaster />
+        </Activity>
+      </>
+    );
+    const { rerender } = render(ui('visible'));
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    act(() => {
+      toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    rerender(ui('hidden'));
+    act(() => (document.activeElement as HTMLElement).blur());
+    rerender(ui('visible'));
+    act(() => {
+      toast.info('Another', { duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+  });
+
+  it('keeps the place to return to when the focus moves to another toast in the same commit', () => {
+    const { save, id } = setupWith('Saved');
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    let second = '';
+    act(() => {
+      toast.dismiss(id);
+      second = toast(<AutoFocusAction />, { duration: 0 });
+    });
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveFocus();
+    act(() => toast.dismiss(second));
+    expect(save).toHaveFocus();
+  });
+
+  it('returns the focus when an action took it as the Toaster mounted', () => {
+    render(<button type="button">Save</button>);
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast(<AutoFocusAction />, { duration: 0 });
+    });
+    render(<Toaster />);
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveFocus();
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
   });
 });
 
