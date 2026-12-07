@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { Platform } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
@@ -71,5 +72,63 @@ describe('NavigationMenu overlay on the web (GHD-117)', () => {
     openPanel();
     fireEvent.click(screen.getByTestId('nm-scrim'));
     expect(modalOverlay()).toBeNull();
+  });
+});
+
+// React and Web Components render a `<nav>` of entries: a button that opens a
+// panel, or a link. A `menubar` may hold only menu items, and `aria-selected`
+// is not allowed on a menu item, link or button (GHD-125).
+describe('NavigationMenu roles (GHD-125)', () => {
+  it('is a named navigation landmark with a list of entries, not a menubar', () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} accessibilityLabel="Main" testID="nm" />);
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(screen.queryByRole('menubar')).toBeNull();
+    const list = screen.getByRole('list');
+    expect(nav).toContainElement(list);
+    expect(screen.getAllByRole('listitem')).toHaveLength(ITEMS.length);
+  });
+
+  it('makes an entry with links a button that opens a menu', () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} testID="nm" />);
+    const products = screen.getByRole('button', { name: 'Products' });
+    expect(products).toHaveAttribute('aria-haspopup', 'menu');
+    expect(products).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(products);
+    expect(products).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('makes a leaf entry a link, marked as the current page when active', () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
+    const pricing = screen.getByRole('link', { name: 'Pricing' });
+    expect(pricing).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Products' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('marks the current link in the open panel without aria-selected', () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} value="crm" testID="nm" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Products' }));
+    expect(screen.getByRole('menuitem', { name: 'CRM' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('menuitem', { name: 'Analytics' })).not.toHaveAttribute('aria-current');
+    expect(document.querySelector('[aria-selected]')).toBeNull();
+  });
+
+  it('uses no aria-selected on the bar', () => {
+    renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
+    expect(document.querySelector('[aria-selected]')).toBeNull();
+  });
+
+  describe('on iOS and Android', () => {
+    const webOS = Platform.OS;
+    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
+
+    // Native screen readers have no "current page"; they announce "selected".
+    it.each(['ios', 'android'] as const)('marks the active entry as selected on %s', (os) => {
+      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
+      expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    });
   });
 });

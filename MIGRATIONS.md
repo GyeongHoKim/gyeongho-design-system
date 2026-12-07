@@ -71,6 +71,20 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — NavigationMenu roles (GHD-125)
+
+The NavigationMenu bar is a `navigation` landmark with a list of entries, like
+the React and Web Components menus, instead of a `menubar`. An entry with links
+is a button; any other entry is a link.
+
+**Migration**
+
+- Queries for the bar or its entries by role change: `getByRole('menubar')`
+  becomes `getByRole('navigation', { name })`, and a leaf entry is a `link`, not
+  a `menuitem`. Panel links are still menu items.
+  - Before: `getByRole('menuitem', { name: 'Pricing' })`
+  - After: `getByRole('link', { name: 'Pricing' })`
+
 #### 0.16.0 — the Toaster is not modal (GHD-124)
 
 The `Toaster` no longer renders in a react-native `Modal`. Its region lets
