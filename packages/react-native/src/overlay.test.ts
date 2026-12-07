@@ -190,4 +190,22 @@ describe('useReturnFocusOnDismiss (GHD-122)', () => {
     expect(opener).toHaveFocus();
     opener.remove();
   });
+
+  it('ignores a dismissal that arrives after the panel reopened', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    rerender({ open: false });
+    rerender({ open: true });
+    result.current(); // the first close's dismissal, late
+    opener.blur();
+    rerender({ open: false });
+    result.current();
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
 });

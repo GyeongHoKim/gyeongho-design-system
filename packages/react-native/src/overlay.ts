@@ -145,6 +145,10 @@ export function useReturnFocusOnDismiss(
     [],
   );
   return useCallback(() => {
+    // A late dismissal of an earlier close, after the panel reopened.
+    if (committedOpen.current) {
+      return;
+    }
     const doc = webDocument();
     if (doc && pending.current) {
       returnFocus(doc, pending.current);
