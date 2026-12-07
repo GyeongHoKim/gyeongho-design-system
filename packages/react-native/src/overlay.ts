@@ -128,7 +128,9 @@ export function useReturnFocusOnDismiss(
       null) as FocusTarget | null;
   }
   useDOMLayoutEffect(() => {
-    if (open && !committedOpen.current && webDocument()) {
+    // A panel that reopens before it was dismissed keeps its first target: the
+    // focus may still be in the closing panel.
+    if (open && !committedOpen.current && webDocument() && pending.current === null) {
       pending.current = candidate.current;
     }
     committedOpen.current = open;

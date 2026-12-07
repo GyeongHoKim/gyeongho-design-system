@@ -171,4 +171,23 @@ describe('useReturnFocusOnDismiss (GHD-122)', () => {
     expect(document.activeElement).toBe(document.body);
     opener.remove();
   });
+
+  it('keeps the first opener when the panel reopens before it was dismissed', () => {
+    const opener = document.createElement('button');
+    const search = document.createElement('input');
+    document.body.append(opener, search);
+    opener.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    search.focus();
+    rerender({ open: false });
+    rerender({ open: true });
+    search.remove();
+    rerender({ open: false });
+    result.current();
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
 });
