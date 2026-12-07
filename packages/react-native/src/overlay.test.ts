@@ -1,9 +1,21 @@
-import { renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
+import { createElement, Suspense, startTransition } from 'react';
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
 import { disabledItemFocusProps, panelDialogProps, useReturnFocusOnDismiss } from './overlay.js';
 
 const webOS = Platform.OS;
+
+/** Never resolves: a component that throws it suspends for good. */
+const never = new Promise<never>(() => {});
+function Suspends(): null {
+  throw never;
+}
+/** A panel that suspends as it opens. */
+function SuspendingPanel({ open }: { open: boolean }) {
+  useReturnFocusOnDismiss(open);
+  return open ? createElement(Suspends) : null;
+}
 
 function setOS(os: string) {
   Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
@@ -120,24 +132,6 @@ describe('useReturnFocusOnDismiss (GHD-122)', () => {
     trigger.remove();
   });
 
-  // react-native-web's focus trap restores through `UIManager.focus`, which
-  // gives an element without a tabindex `tabindex="-1"`.
-  it('takes back a tabindex the focus trap gave the opener', () => {
-    const opener = document.createElement('button');
-    document.body.append(opener);
-    opener.focus();
-    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
-      initialProps: { open: false },
-    });
-    rerender({ open: true });
-    rerender({ open: false });
-    opener.setAttribute('tabindex', '-1');
-    result.current();
-    expect(opener).toHaveFocus();
-    expect(opener).not.toHaveAttribute('tabindex');
-    opener.remove();
-  });
-
   it('returns the focus when it unmounts after closing but before the dismissal', () => {
     const opener = document.createElement('button');
     document.body.append(opener);
@@ -150,6 +144,31 @@ describe('useReturnFocusOnDismiss (GHD-122)', () => {
     rerender({ open: false });
     unmount();
     expect(opener).toHaveFocus();
+    opener.remove();
+  });
+
+  // A transition that opens the panel and then suspends never commits.
+  it('ignores an open that never committed', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const view = render(
+      createElement(Suspense, { fallback: null }, createElement(SuspendingPanel, { open: false })),
+    );
+    act(() => {
+      startTransition(() => {
+        view.rerender(
+          createElement(
+            Suspense,
+            { fallback: null },
+            createElement(SuspendingPanel, { open: true }),
+          ),
+        );
+      });
+    });
+    opener.blur();
+    view.unmount();
+    expect(document.activeElement).toBe(document.body);
     opener.remove();
   });
 });

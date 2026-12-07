@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 /** The props {@link panelDialogProps} returns. */
@@ -67,8 +67,6 @@ export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps
 interface FocusTarget {
   focus(): void;
   readonly isConnected: boolean;
-  getAttribute(name: string): string | null;
-  removeAttribute(name: string): void;
 }
 interface FocusDocument {
   readonly activeElement: FocusTarget | null;
@@ -80,30 +78,22 @@ function webDocument(): FocusDocument | undefined {
   return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
 }
 
-/** Where to return the focus, and whether it had a `tabindex` when the panel opened. */
-interface ReturnFocus {
-  target: FocusTarget | null;
-  hadTabIndex: boolean;
-}
-
 /**
  * Focus `target` if the focus was lost: it is on no element, on `body`, or on an
  * element no longer in the document (jsdom keeps a removed element focused).
- * Takes back a `tabindex="-1"` that react-native-web's `UIManager.focus` gave
- * the target, which takes an element out of the Tab order.
  */
-function returnFocus(doc: FocusDocument, { target, hadTabIndex }: ReturnFocus): void {
-  if (!target?.isConnected) {
-    return;
-  }
-  if (!hadTabIndex && target.getAttribute('tabindex') === '-1') {
-    target.removeAttribute('tabindex');
-  }
+function returnFocus(doc: FocusDocument, target: FocusTarget): void {
   const active = doc.activeElement;
-  if (active === null || active === doc.body || !active.isConnected) {
+  if (target.isConnected && (active === null || active === doc.body || !active.isConnected)) {
     target.focus();
   }
 }
+
+/** `useLayoutEffect` where there is a DOM; no warning when rendered on a server. */
+const useDOMLayoutEffect =
+  typeof (globalThis as { document?: unknown }).document !== 'undefined'
+    ? useLayoutEffect
+    : useEffect;
 
 /**
  * On the web, returns the focus to the element that had it when `open` became
@@ -118,29 +108,31 @@ function returnFocus(doc: FocusDocument, { target, hadTabIndex }: ReturnFocus): 
  * goes through `UIManager.focus`, which gives an element without a tabindex
  * `tabindex="-1"` and takes a plain `<button>` out of the Tab order, and it
  * runs even when the focus has already moved on. This hook calls `focus()`,
- * only when the focus would otherwise be on `body`, and takes back such a
- * `tabindex`. Give `target` when the panel has its own trigger: a click does not
- * focus a button in Safari, so the focused element may not be the trigger.
+ * and only when the focus would otherwise be on `body`. Give `target` when the
+ * panel has its own trigger: a click does not focus a button in Safari, so the
+ * focused element may not be the trigger.
  */
 export function useReturnFocusOnDismiss(
   open: boolean,
   target?: { readonly current: unknown },
 ): () => void {
-  // Set while a panel is open or closing, until the focus has been returned.
-  const pending = useRef<ReturnFocus | null>(null);
-  const openedRef = useRef(false);
+  // Set while a committed panel is open or closing, until the focus returns.
+  const pending = useRef<FocusTarget | null>(null);
+  const candidate = useRef<FocusTarget | null>(null);
+  const committedOpen = useRef(false);
   // Read in render: a child's `autoFocus` moves the focus during the commit,
-  // before any effect of this component runs.
-  if (open && !openedRef.current) {
-    const doc = webDocument();
-    const returnTo = ((target?.current as FocusTarget | null | undefined) ??
-      doc?.activeElement ??
+  // before any effect of this component runs. It counts only once committed.
+  if (open && !committedOpen.current) {
+    candidate.current = ((target?.current as FocusTarget | null | undefined) ??
+      webDocument()?.activeElement ??
       null) as FocusTarget | null;
-    pending.current = doc
-      ? { target: returnTo, hadTabIndex: returnTo?.getAttribute('tabindex') != null }
-      : null;
   }
-  openedRef.current = open;
+  useDOMLayoutEffect(() => {
+    if (open && !committedOpen.current && webDocument()) {
+      pending.current = candidate.current;
+    }
+    committedOpen.current = open;
+  }, [open]);
   useEffect(
     () => () => {
       const doc = webDocument();
