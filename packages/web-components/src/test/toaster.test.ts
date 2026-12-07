@@ -322,4 +322,21 @@ describe('gh-toaster focus (GHD-126)', () => {
     expect(outerRoot.activeElement).toBe(trigger);
     outer.remove();
   });
+
+  it('returns the focus after it moved from one toast to another', async () => {
+    const { save, el, close } = await setup();
+    const second = el.show({ message: 'Second', duration: 0 });
+    await el.updateComplete;
+    const items = el.shadowRoot?.querySelectorAll('gh-toast') ?? [];
+    const last = items[items.length - 1];
+    await last?.updateComplete;
+    const secondClose = last?.shadowRoot?.querySelector<HTMLButtonElement>('button.close');
+    close.focus();
+    secondClose?.focus();
+    expect(deepActive()).toBe(secondClose);
+    el.dismiss(second);
+    await el.updateComplete;
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
 });

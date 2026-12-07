@@ -304,15 +304,6 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
-/** The element that really has the focus, through open shadow roots. */
-function deepActiveElement(): Element | null {
-  let active = document.activeElement;
-  while (active?.shadowRoot?.activeElement) {
-    active = active.shadowRoot.activeElement;
-  }
-  return active;
-}
-
 function viewportStyle(position: ToasterPosition): CSSProperties {
   const [vertical, horizontal] = position.split('-') as [
     'top' | 'bottom',
@@ -366,9 +357,11 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
     };
     document.addEventListener('focusout', onFocusOut, true);
     // The store notifies before React renders the change: note whether the
-    // focus is still on the toast element at that moment.
+    // focus is still on the toast element at that moment. Both sides are seen
+    // from the document, so a web component action counts as its host.
     const unsubscribe = subscribe(() => {
-      focusedAtChange.current = focused.current !== null && deepActiveElement() === focused.current;
+      focusedAtChange.current =
+        focused.current !== null && document.activeElement === focused.current;
     });
     return () => {
       document.removeEventListener('focusout', onFocusOut, true);
@@ -418,6 +411,11 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         focused.current = event.target;
         focusedToast.current =
           event.target.closest('[data-toast-id]')?.getAttribute('data-toast-id') ?? null;
+      }}
+      // A blur React sees is not the removal (React ignores events while it
+      // commits): the focus left on purpose, so do not return it later.
+      onBlurCapture={() => {
+        focusedAtChange.current = false;
       }}
     >
       {toasts.map((record) => (

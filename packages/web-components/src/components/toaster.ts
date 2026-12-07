@@ -174,7 +174,9 @@ export class GhToaster extends LitElement {
     this.internals.role = 'region';
     this.internals.ariaLabel = 'Notifications';
     activeToaster = this;
-    this.addEventListener('focusin', this.onFocusIn);
+    // On the shadow root: a move between two toasts is retargeted to this host
+    // on both sides, so it never reaches the host itself.
+    this.renderRoot.addEventListener('focusin', this.onFocusIn as EventListener);
     document.addEventListener('focusout', this.onRootFocusOut, true);
     this.observedRoots = [];
     for (
@@ -195,7 +197,7 @@ export class GhToaster extends LitElement {
     if (activeToaster === this) {
       activeToaster = undefined;
     }
-    this.removeEventListener('focusin', this.onFocusIn);
+    this.renderRoot.removeEventListener('focusin', this.onFocusIn as EventListener);
     document.removeEventListener('focusout', this.onRootFocusOut, true);
     for (const root of this.observedRoots) {
       root.removeEventListener('focusout', this.onRootFocusOut, true);

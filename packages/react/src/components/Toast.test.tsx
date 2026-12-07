@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -31,6 +31,20 @@ function QuietAction() {
       Retry
     </button>
   );
+}
+
+// A web component action: its button sits in an open shadow root.
+class ShadowAction extends HTMLElement {
+  connectedCallback() {
+    if (!this.shadowRoot) {
+      const button = document.createElement('button');
+      button.textContent = 'Open';
+      this.attachShadow({ mode: 'open' }).append(button);
+    }
+  }
+}
+if (!customElements.get('test-shadow-action')) {
+  customElements.define('test-shadow-action', ShadowAction);
 }
 
 function MaybeEditor() {
@@ -343,4 +357,47 @@ describe('Toaster focus (GHD-126)', () => {
     act(() => toast.dismiss(id));
     expect(save).toHaveFocus();
   });
+
+  it('returns the focus from a web component action in a toast', () => {
+    const { save, id } = setupWith(<test-shadow-action />);
+    const action = document.querySelector('test-shadow-action');
+    act(() => action?.shadowRoot?.querySelector('button')?.focus());
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+
+  it('leaves the focus alone when the button is blurred as its toast is dismissed', () => {
+    const { save, id } = setupWith('Saved');
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    act(() => {
+      toast.dismiss(id);
+      dismiss.blur();
+    });
+    expect(save).not.toHaveFocus();
+  });
 });
+
+function setupWith(message: ReactNode) {
+  render(
+    <>
+      <button type="button">Save</button>
+      <Toaster />
+    </>,
+  );
+  const save = screen.getByRole('button', { name: 'Save' });
+  act(() => save.focus());
+  let id = '';
+  act(() => {
+    id = toast(message, { duration: 0 });
+  });
+  return { save, id };
+}
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements {
+      'test-shadow-action': Record<string, never>;
+    }
+  }
+}
