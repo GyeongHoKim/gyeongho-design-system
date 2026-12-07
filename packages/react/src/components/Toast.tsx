@@ -375,8 +375,13 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         focusInside.current = true;
       }}
       onBlur={(event) => {
-        // Moving to the page; a removed button blurs with no related target.
-        if (event.relatedTarget !== null && !inViewport(event.relatedTarget)) {
+        if (inViewport(event.relatedTarget)) {
+          return;
+        }
+        // Left for the page, or blurred on a toast that is still there (a
+        // click on a part of the page that takes no focus). A button removed
+        // with its toast is no longer in the document.
+        if (event.relatedTarget !== null || event.target.isConnected) {
           focusInside.current = false;
           returnTo.current = null;
         }

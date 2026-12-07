@@ -1,6 +1,7 @@
 import { Button } from '@ghds/react/button';
 import { Toast, Toaster, type ToastVariant, toast } from '@ghds/react/toast';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useRef } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 const meta = {
@@ -50,13 +51,29 @@ export const WithToaster: Story = {
  * Keyboard: Tab from the page reaches a toast's Dismiss button; dismissing it
  * returns the focus to where it came from, not to `body` (GHD-126).
  */
-export const DismissReturnsFocus: Story = {
-  render: () => (
+function SaveWithToaster() {
+  // The toasts persist in a module-level queue; clear this story's on leaving.
+  const ids = useRef<string[]>([]);
+  useEffect(
+    () => () => {
+      for (const id of ids.current) {
+        toast.dismiss(id);
+      }
+    },
+    [],
+  );
+  return (
     <>
-      <Button onClick={() => toast.success('Saved', { duration: 0 })}>Save</Button>
+      <Button onClick={() => ids.current.push(toast.success('Saved', { duration: 0 }))}>
+        Save
+      </Button>
       <Toaster position="bottom-right" />
     </>
-  ),
+  );
+}
+
+export const DismissReturnsFocus: Story = {
+  render: () => <SaveWithToaster />,
   play: async ({ canvasElement }) => {
     const save = within(canvasElement).getByRole('button', { name: 'Save' });
     await userEvent.click(save);

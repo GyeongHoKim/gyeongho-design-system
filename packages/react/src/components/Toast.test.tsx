@@ -159,4 +159,18 @@ describe('Toaster focus (GHD-126)', () => {
     act(() => toast.dismiss(other));
     expect(save).toHaveFocus();
   });
+
+  // Clicking a part of the page that takes no focus blurs the button with no
+  // related target, as a removal does; the toast is still there.
+  it('does not move the focus later after the user left the toast', () => {
+    const { save } = setup();
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    act(() => dismiss.blur());
+    act(() => {
+      toast.info('Another', { duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
 });

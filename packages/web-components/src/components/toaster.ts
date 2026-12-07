@@ -1,5 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { repeat } from 'lit/directives/repeat.js';
 import type { GhToastVariant } from './toast.js';
 import './toast.js';
 
@@ -123,20 +124,54 @@ export class GhToaster extends LitElement {
   private returnFocusTo: HTMLElement | null = null;
   private focusInside = false;
 
+  /**
+   * The element focused last outside this toaster. A focus event's
+   * `relatedTarget` is retargeted to the host of another shadow root, so the
+   * element is read from the composed path of every focus on the page.
+   */
+  private lastFocusOutside: HTMLElement | null = null;
+
+  private readonly onDocumentFocusIn = (event: FocusEvent): void => {
+    const target = event.composedPath()[0];
+    if (target instanceof HTMLElement && !this.isOwnNode(event.target)) {
+      this.lastFocusOutside = target;
+    }
+  };
+
   private readonly onFocusIn = (event: FocusEvent): void => {
     if (!this.isOwnNode(event.relatedTarget)) {
-      this.returnFocusTo = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+      this.returnFocusTo = this.lastFocusOutside;
     }
     this.focusInside = true;
   };
 
   private readonly onFocusOut = (event: FocusEvent): void => {
-    // Moving to the page; a removed button blurs with no related target.
-    if (event.relatedTarget !== null && !this.isOwnNode(event.relatedTarget)) {
-      this.focusInside = false;
-      this.returnFocusTo = null;
+    if (this.isOwnNode(event.relatedTarget)) {
+      return;
     }
+    if (event.relatedTarget !== null) {
+      this.leaveToasts();
+      return;
+    }
+    // No related target: a click on a part of the page that takes no focus, or
+    // the button's removal with its toast (Chromium blurs it while it is still
+    // in the document). Only a button still there afterwards means the user left.
+    const blurred = event.composedPath()[0];
+    queueMicrotask(() => {
+      if (blurred instanceof Node && blurred.isConnected && !this.focusIsInside()) {
+        this.leaveToasts();
+      }
+    });
   };
+
+  private leaveToasts(): void {
+    this.focusInside = false;
+    this.returnFocusTo = null;
+  }
+
+  private focusIsInside(): boolean {
+    return this.isOwnNode(document.activeElement);
+  }
 
   /** Whether `node` is this toaster or inside it (a node in its shadow tree is retargeted to it). */
   private isOwnNode(node: EventTarget | null): boolean {
@@ -150,6 +185,7 @@ export class GhToaster extends LitElement {
     activeToaster = this;
     this.addEventListener('focusin', this.onFocusIn);
     this.addEventListener('focusout', this.onFocusOut);
+    document.addEventListener('focusin', this.onDocumentFocusIn, true);
   }
 
   override disconnectedCallback(): void {
@@ -162,6 +198,7 @@ export class GhToaster extends LitElement {
     }
     this.removeEventListener('focusin', this.onFocusIn);
     this.removeEventListener('focusout', this.onFocusOut);
+    document.removeEventListener('focusin', this.onDocumentFocusIn, true);
     super.disconnectedCallback();
   }
 
@@ -225,7 +262,11 @@ export class GhToaster extends LitElement {
   }
 
   protected override render(): unknown {
-    return html`${this.toasts.map(
+    // Keyed, so dismissing a toast removes its own row (and a focused button in
+    // it) rather than reusing the row for the next toast.
+    return html`${repeat(
+      this.toasts,
+      (t) => t.id,
       (t) => html`<div class="item">
         <gh-toast
           .open=${true}

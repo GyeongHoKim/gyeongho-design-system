@@ -198,4 +198,16 @@ describe('Toaster focus on the web (GHD-126)', () => {
     act(() => toast.dismiss(id));
     expect(save).toHaveFocus();
   });
+
+  it('does not move the focus later after the user left the toast', () => {
+    const { save } = setup();
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    act(() => dismiss.blur());
+    act(() => {
+      toast.info({ title: 'Another', duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
 });

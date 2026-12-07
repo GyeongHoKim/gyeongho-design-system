@@ -138,4 +138,44 @@ describe('gh-toaster focus (GHD-126)', () => {
     save.remove();
     other.remove();
   });
+
+  it('does not move the focus later after the user left the toast', async () => {
+    const { save, el, close } = await setup();
+    close.focus();
+    close.blur();
+    el.show({ message: 'Another', duration: 0 });
+    await el.updateComplete;
+    expect(deepActive()).toBe(document.body);
+    save.remove();
+  });
+
+  it('returns the focus to the page when the focused one of two toasts is dismissed', async () => {
+    const { save, el, id, close } = await setup();
+    el.show({ message: 'Second', duration: 0 });
+    await el.updateComplete;
+    close.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(1);
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
+
+  it('returns the focus to a control inside another shadow root', async () => {
+    const host = document.createElement('div');
+    const inner = document.createElement('button');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    const el = await mount(new GhToaster());
+    inner.focus();
+    const id = el.show({ message: 'Saved', duration: 0 });
+    await el.updateComplete;
+    const item = el.shadowRoot?.querySelector('gh-toast');
+    await item?.updateComplete;
+    item?.shadowRoot?.querySelector<HTMLButtonElement>('button.close')?.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(inner);
+    host.remove();
+  });
 });

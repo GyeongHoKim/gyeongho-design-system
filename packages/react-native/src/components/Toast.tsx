@@ -337,9 +337,14 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
       }
       focusInside.current = true;
     },
-    onBlur: (event: { relatedTarget: unknown }) => {
-      // Moving to the page; a removed button blurs with no related target.
-      if (event.relatedTarget != null && !inRegion(event.relatedTarget)) {
+    onBlur: (event: { relatedTarget: unknown; target: unknown }) => {
+      if (inRegion(event.relatedTarget)) {
+        return;
+      }
+      // Left for the page, or blurred on a toast that is still there (a click
+      // on a part of the page that takes no focus). A button removed with its
+      // toast is no longer in the document.
+      if (event.relatedTarget != null || (event.target as FocusNode).isConnected) {
         focusInside.current = false;
         returnTo.current = null;
       }
