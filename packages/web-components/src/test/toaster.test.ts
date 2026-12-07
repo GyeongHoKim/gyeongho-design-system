@@ -359,4 +359,15 @@ describe('gh-toaster focus (GHD-126)', () => {
     expect(frameDoc.activeElement).toBe(trigger);
     frame.remove();
   });
+
+  it('returns the focus after it entered through a focusable toaster host', async () => {
+    const { save, el, id, close } = await setup();
+    el.tabIndex = 0;
+    el.focus();
+    close.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(deepActive()).toBe(save);
+    save.remove();
+  });
 });

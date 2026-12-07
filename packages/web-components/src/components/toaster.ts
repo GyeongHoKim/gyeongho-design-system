@@ -157,6 +157,12 @@ export class GhToaster extends LitElement {
     this.focusedNode = isFocusable(node) ? node : null;
   };
 
+  private readonly onHostFocusIn = (event: FocusEvent): void => {
+    if (event.composedPath()[0] === this) {
+      this.onFocusIn(event);
+    }
+  };
+
   /** Whether `node` is this toaster or inside it, its shadow tree included. */
   private isOwnNode(node: EventTarget | null): boolean {
     let current: Node | null = isNode(node) ? node : null;
@@ -177,6 +183,8 @@ export class GhToaster extends LitElement {
     // On the shadow root: a move between two toasts is retargeted to this host
     // on both sides, so it never reaches the host itself.
     this.renderRoot.addEventListener('focusin', this.onFocusIn as EventListener);
+    // And on the host, for the focus landing on the host itself (a tabindex).
+    this.addEventListener('focusin', this.onHostFocusIn);
     // The shadow roots it sits in, then its own document (an iframe's, when
     // it was moved into one).
     this.observedRoots = [];
@@ -200,6 +208,7 @@ export class GhToaster extends LitElement {
       activeToaster = undefined;
     }
     this.renderRoot.removeEventListener('focusin', this.onFocusIn as EventListener);
+    this.removeEventListener('focusin', this.onHostFocusIn);
     for (const root of this.observedRoots) {
       root.removeEventListener('focusout', this.onRootFocusOut, true);
     }

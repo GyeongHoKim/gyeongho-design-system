@@ -1,6 +1,7 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -40,6 +41,11 @@ function NotifyingUndo() {
       Undo
     </button>
   );
+}
+
+// NotifyingUndo, rendered through a portal outside the toast.
+function PortalUndo() {
+  return createPortal(<NotifyingUndo />, document.body);
 }
 
 // A toast action that keeps its focus events to itself.
@@ -483,6 +489,30 @@ describe('Toaster focus edge cases (GHD-126)', () => {
     });
     await user.tab();
     await user.keyboard('{Enter}');
+    expect(screen.getByText('Item restored')).toBeInTheDocument();
+    expect(save).not.toHaveFocus();
+  });
+});
+
+describe('Toaster focus after earlier changes (GHD-126)', () => {
+  it('does not move the focus when a toast expires after its action lost the focus', async () => {
+    const user = userEvent.setup();
+    const { save, id } = setupWith(<UndoAction />);
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveFocus();
+    act(() => {
+      toast.info('Another', { duration: 0 });
+    });
+    await user.keyboard('{Enter}');
+    act(() => toast.dismiss(id));
+    expect(save).not.toHaveFocus();
+  });
+
+  it('does not move the focus when a portalled action in a toast goes away', () => {
+    const { save } = setupWith(<PortalUndo />);
+    const undo = screen.getByRole('button', { name: 'Undo' });
+    act(() => undo.focus());
+    fireEvent.click(undo);
     expect(screen.getByText('Item restored')).toBeInTheDocument();
     expect(save).not.toHaveFocus();
   });

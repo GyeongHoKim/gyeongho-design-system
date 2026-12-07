@@ -5,6 +5,7 @@ import {
   forwardRef,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -67,25 +68,12 @@ export interface ToastOptions {
 
 let records: ToastRecord[] = [];
 const listeners = new Set<() => void>();
-// Called before `listeners`, so before React can render the change: a legacy
-// root (React 18 `ReactDOM.render`) renders synchronously inside its listener.
-const beforeChangeListeners = new Set<() => void>();
 let counter = 0;
 
 function emit(): void {
-  for (const listener of beforeChangeListeners) {
-    listener();
-  }
   for (const listener of listeners) {
     listener();
   }
-}
-
-function subscribeBeforeChange(listener: () => void): () => void {
-  beforeChangeListeners.add(listener);
-  return () => {
-    beforeChangeListeners.delete(listener);
-  };
 }
 
 function subscribe(listener: () => void): () => void {
@@ -330,15 +318,6 @@ function isFocusable(node: unknown): node is HTMLElement | SVGElement {
   );
 }
 
-/** The id of the toast row (a child of the viewport) that holds `node`. */
-function toastRowId(viewport: HTMLElement | null, node: Element): string | null {
-  let row: Element | null = node;
-  while (row && row.parentElement !== viewport) {
-    row = row.parentElement;
-  }
-  return row?.getAttribute('data-ghds-toast-row') ?? null;
-}
-
 function viewportStyle(position: ToasterPosition): CSSProperties {
   const [vertical, horizontal] = position.split('-') as [
     'top' | 'bottom',
@@ -372,14 +351,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   // Where the focus came from when it entered the toasts.
   const returnTo = useRef<HTMLElement | SVGElement | null>(null);
-  // The element in the toasts that has (or last had) the focus, and its toast.
-  const focused = useRef<Element | null>(null);
-  const focusedToast = useRef<string | null>(null);
-  // Whether that element still had the focus when the toasts last changed.
-  const focusedAtChange = useRef(false);
-  // The toasts as last rendered; the store's snapshot differs while a change
-  // waits to be rendered.
-  const rendered = useRef(toasts);
+  // Set when a toast row is removed while the focus is in it.
+  const removedWithFocus = useRef(false);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -393,45 +366,23 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       }
     };
     document.addEventListener('focusout', onFocusOut, true);
-    // Notified before React can render the change: note whether the focus is
-    // still on the toast element at that moment. Both sides are seen
-    // from the document, so a web component action counts as its host. Once
-    // the element is gone, a later change (a toast raised in the same commit)
-    // keeps what was noted before the removal.
-    const unsubscribe = subscribeBeforeChange(() => {
-      const node = focused.current;
-      if (node === null) {
-        focusedAtChange.current = false;
-      } else if (node.isConnected) {
-        focusedAtChange.current = document.activeElement === node;
-      }
-    });
-    return () => {
-      document.removeEventListener('focusout', onFocusOut, true);
-      unsubscribe();
-    };
+    return () => document.removeEventListener('focusout', onFocusOut, true);
   }, []);
 
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
   useEffect(() => {
-    rendered.current = toasts;
-    if (!focused.current || focused.current.isConnected) {
+    if (!removedWithFocus.current) {
       return;
     }
-    // Only when the toast that held the focus right up to the change was
-    // removed. Not after the user left it, and not when an action inside a
-    // toast that stays went away (an Undo button that turns into text).
-    const toastRemoved = !toasts.some((record) => record.id === focusedToast.current);
-    const hadFocus = focusedAtChange.current;
+    removedWithFocus.current = false;
     const target = returnTo.current;
-    focused.current = null;
-    focusedToast.current = null;
     returnTo.current = null;
     // The focus may have moved on in the same commit (an input's autoFocus).
     const active = document.activeElement;
     const lost = active === null || active === document.body || !active.isConnected;
-    if (hadFocus && toastRemoved && lost && target?.isConnected) {
+    if (lost && target?.isConnected) {
       target.focus();
     }
   }, [toasts]);
@@ -452,25 +403,50 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         if (!inViewport(event.relatedTarget)) {
           returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
         }
-        focused.current = event.target;
-        focusedToast.current = toastRowId(viewportRef.current, event.target);
-        // A change that waits to be rendered was noted before this focus (a
-        // blur handler on the page that dismissed this very toast): it holds
-        // the focus as that change lands.
-        focusedAtChange.current = getSnapshot() !== rendered.current;
-      }}
-      // A blur React sees is not the removal (React ignores events while it
-      // commits): the focus left on purpose, so do not return it later.
-      onBlurCapture={() => {
-        focusedAtChange.current = false;
       }}
     >
       {toasts.map((record) => (
-        <div key={record.id} data-ghds-toast-row={record.id} style={{ pointerEvents: 'auto' }}>
-          <ToasterItem record={record} />
-        </div>
+        <ToasterRow
+          key={record.id}
+          record={record}
+          onRemovedWithFocus={() => {
+            removedWithFocus.current = true;
+          }}
+        />
       ))}
     </div>,
     document.body,
+  );
+}
+
+/**
+ * One toast in the viewport. React runs a removed row's layout effect cleanup
+ * before it takes the row out of the document (a React 18 legacy root too), so
+ * the cleanup can tell whether the focus is still in the row as it goes: not
+ * after the user left it, and not for an action that went away earlier. Seen
+ * from the document, a web component action counts as its host.
+ */
+function ToasterRow({
+  record,
+  onRemovedWithFocus,
+}: {
+  record: ToastRecord;
+  onRemovedWithFocus: () => void;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const onRemoved = useRef(onRemovedWithFocus);
+  onRemoved.current = onRemovedWithFocus;
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    return () => {
+      if (row?.contains(row.ownerDocument.activeElement)) {
+        onRemoved.current();
+      }
+    };
+  }, []);
+  return (
+    <div ref={rowRef} style={{ pointerEvents: 'auto' }}>
+      <ToasterItem record={record} />
+    </div>
   );
 }
