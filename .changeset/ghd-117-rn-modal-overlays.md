@@ -13,7 +13,7 @@ Fix the accessibility violations axe reported in the open overlays of Modal, Ale
 
 **Migration**
 
-Web tests and tools (Storybook, jsdom with react-native-web) that find a scrim by its label need another query, such as a `testID`. The scrims of Modal, AlertDialog and Menu now take `${testID}-scrim`, like the other panels. Native labels are unchanged.
+Web tests and tools (Storybook, jsdom with react-native-web) that find a scrim by its label need another query, such as a `testID`. The scrims of Modal, AlertDialog and Menu now take `${testID}-scrim`, like the other panels. Native labels are unchanged, except that the AlertDialog scrim and the scrim of a Modal with `closeOnScrimClick={false}` have none: cancel an AlertDialog with its visible Cancel button.
 
 - Before: `getByLabelText('Close dialog')`
 - After: `getByTestId('my-modal-scrim')` with `<Modal testID="my-modal">`

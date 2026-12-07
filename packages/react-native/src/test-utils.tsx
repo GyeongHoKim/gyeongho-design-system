@@ -1,7 +1,14 @@
 import { ThemeProvider } from '@shopify/restyle';
-import { type RenderOptions, type RenderResult, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  type RenderOptions,
+  type RenderResult,
+  render,
+  screen,
+} from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { expect } from 'vitest';
+import { expect, vi } from 'vitest';
 import { darkTheme, lightTheme, type Theme } from './theme/theme.js';
 
 type Wrapper = (props: { children: ReactNode }) => ReactElement;
@@ -59,6 +66,21 @@ export function expectScrimOutOfFocus(scrim: HTMLElement): void {
   expect(scrim).not.toHaveAttribute('tabindex');
   expect(scrim).not.toHaveAttribute('aria-label');
   expect(scrim).not.toHaveAttribute('role', 'button');
+}
+
+/**
+ * Long-press `element` as react-native-web's Pressable sees it: a mouse press
+ * held past `delayLongPress`, then released.
+ */
+export function longPress(element: HTMLElement, holdMs = 1000): void {
+  vi.useFakeTimers();
+  try {
+    fireEvent.mouseDown(element, { button: 0 });
+    act(() => vi.advanceTimersByTime(holdMs));
+    fireEvent.mouseUp(element, { button: 0 });
+  } finally {
+    vi.useRealTimers();
+  }
 }
 
 export { darkTheme, lightTheme };
