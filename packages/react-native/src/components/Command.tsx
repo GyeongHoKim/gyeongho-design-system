@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { disabledItemFocusProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -191,6 +192,7 @@ export function Command({
                       disabled={item.disabled}
                       accessibilityRole="menuitem"
                       accessibilityState={{ disabled: item.disabled }}
+                      {...disabledItemFocusProps(item.disabled)}
                       style={{
                         paddingHorizontal: theme.spacing.md,
                         paddingVertical: theme.spacing.sm,

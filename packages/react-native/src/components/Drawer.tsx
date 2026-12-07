@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import { panelDialogProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -61,10 +62,7 @@ export function Drawer({ open, onClose, title, children, testID }: DrawerProps) 
         />
         <Box
           onLayout={onLayout}
-          role="dialog"
-          aria-modal
-          accessibilityViewIsModal
-          accessibilityLabel={title}
+          {...panelDialogProps(title, { modal: true })}
           backgroundColor="drawerBg"
           padding="lg"
           style={{ maxHeight: '80%' }}

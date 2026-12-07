@@ -22,7 +22,8 @@ export const Default: Story = {};
 export const Open: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Dimensions' }));
-    const dialogs = await within(document.body).findAllByRole('dialog', { name: 'Dimensions' });
-    await expect(dialogs.length).toBeGreaterThan(0);
+    // One dialog: the Modal overlay, not a panel inside it too (GHD-117).
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Dimensions' });
+    await expect(dialog).toBeVisible();
   },
 };

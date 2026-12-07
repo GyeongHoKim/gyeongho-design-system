@@ -85,6 +85,10 @@ such as "Close dialog".
   are unchanged.
   - Before: `getByLabelText('Close dialog')`
   - After: `getByTestId('my-modal-scrim')` with `<Modal testID="my-modal">`
+- A web query for the dialog by its name, such as
+  `getByRole('dialog', { name: 'Settings' })`, now finds the overlay instead of
+  the panel inside it. The panel of Modal, Sheet, Drawer, Popover and HoverCard
+  is no longer a `dialog` on the web.
 
 #### 0.16.0 — Select and Combobox option roles (GHD-113)
 

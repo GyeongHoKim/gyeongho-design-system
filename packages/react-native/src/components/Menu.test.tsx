@@ -57,6 +57,21 @@ describe('Menu overlay on the web (GHD-117)', () => {
     expect(scrim).not.toContainElement(screen.getByRole('menu', { name: 'Actions' }));
   });
 
+  // react-native-web gives a disabled Pressable `tabindex="-1"`, and the Modal
+  // focus trap focuses any element whose `focus()` succeeds (GHD-119).
+  it('focuses the first enabled item when the panel opens, not a disabled one', () => {
+    renderWithTheme(
+      <Menu
+        label="Actions"
+        items={[{ value: 'archive', label: 'Archive', disabled: true }, ...ITEMS]}
+        testID="menu"
+      />,
+    );
+    fireEvent.click(screen.getByTestId('menu'));
+    expect(screen.getByRole('menuitem', { name: 'Archive' })).not.toHaveAttribute('tabindex');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+  });
+
   it('closes from the scrim', () => {
     openMenu();
     fireEvent.click(screen.getByTestId('menu-scrim'));

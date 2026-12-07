@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
+import { disabledItemFocusProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -134,6 +135,7 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
                 disabled={item.disabled}
                 accessibilityRole="menuitem"
                 accessibilityState={{ disabled: item.disabled }}
+                {...disabledItemFocusProps(item.disabled)}
                 style={{
                   paddingHorizontal: theme.spacing.sm,
                   paddingVertical: theme.spacing.xs,

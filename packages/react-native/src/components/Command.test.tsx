@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
@@ -89,6 +89,31 @@ describe('Command overlay on the web (GHD-117)', () => {
   it('keeps the scrim out of focus', () => {
     renderWithTheme(palette(true));
     expectScrimOutOfFocus(screen.getByTestId('cmd-scrim'));
+  });
+
+  // react-native-web gives a disabled Pressable `tabindex="-1"`, and the Modal
+  // focus trap focuses any element whose `focus()` succeeds, so Shift+Tab from
+  // the search field could wrap onto a disabled last item (GHD-119).
+  it('skips a disabled last item when Shift+Tab wraps around the panel', () => {
+    renderWithTheme(
+      <Command
+        open
+        onClose={() => {}}
+        items={[...ITEMS, { value: 'quit', label: 'Quit', disabled: true }]}
+        testID="cmd"
+      />,
+    );
+    expect(screen.getByRole('menuitem', { name: 'Quit' })).not.toHaveAttribute('tabindex');
+    const leading = screen.getByRole('dialog', { name: 'Type a command…' }).parentElement
+      ?.previousElementSibling;
+    if (!(leading instanceof HTMLElement)) {
+      throw new Error('focus trap bracket not found');
+    }
+    // Shift+Tab from the search field focuses the trap's leading bracket, and
+    // the trap moves focus to the last element in the panel it can focus.
+    expect(screen.getByTestId('cmd-search')).toHaveFocus();
+    act(() => leading.focus());
+    expect(screen.getByRole('menuitem', { name: 'Toggle theme' })).toHaveFocus();
   });
 
   it('removes the overlay as soon as it closes', () => {

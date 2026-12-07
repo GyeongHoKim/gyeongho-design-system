@@ -23,8 +23,9 @@ export const Open: Story = {
   play: async ({ canvasElement }) => {
     const trigger = await within(canvasElement).findByRole('button', { name: '@ghost' });
     await userEvent.pointer({ keys: '[MouseLeft>]', target: trigger });
-    const dialogs = await within(document.body).findAllByRole('dialog', { name: '@ghost' });
+    // One dialog: the Modal overlay, not a panel inside it too (GHD-117).
+    const dialog = await within(document.body).findByRole('dialog', { name: '@ghost' });
     await userEvent.pointer({ keys: '[/MouseLeft]', target: trigger });
-    await expect(dialogs.length).toBeGreaterThan(0);
+    await expect(dialog).toBeVisible();
   },
 };

@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
+import { panelDialogProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -88,8 +89,7 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
         {open && (
           <Box
             onLayout={onLayout}
-            role="dialog"
-            accessibilityLabel={triggerLabel}
+            {...panelDialogProps(triggerLabel, { modal: false })}
             backgroundColor="hoverCardBg"
             paddingHorizontal="md"
             paddingVertical="sm"

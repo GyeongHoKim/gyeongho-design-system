@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
+import { panelDialogProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -114,8 +115,7 @@ export function Popover({
         {open && (
           <Box
             onLayout={onLayout}
-            role="dialog"
-            accessibilityLabel={triggerLabel}
+            {...panelDialogProps(triggerLabel, { modal: false })}
             backgroundColor="popoverBg"
             paddingHorizontal="md"
             paddingVertical="sm"

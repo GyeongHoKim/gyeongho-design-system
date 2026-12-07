@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { panelDialogProps } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -76,10 +77,7 @@ export function Sheet({ open, onClose, side = 'right', title, children, testID }
       />
       <Box
         onLayout={onLayout}
-        role="dialog"
-        aria-modal
-        accessibilityViewIsModal
-        accessibilityLabel={title}
+        {...panelDialogProps(title, { modal: true })}
         backgroundColor="sheetBg"
         padding="lg"
         style={panelLayout(side)}

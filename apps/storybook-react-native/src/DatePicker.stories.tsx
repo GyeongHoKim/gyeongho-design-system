@@ -44,7 +44,8 @@ export const Open: Story = {
   render: (args) => <StatefulDatePicker {...args} value={new Date()} />,
   play: async ({ canvasElement }) => {
     await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Due date' }));
-    const dialogs = await within(document.body).findAllByRole('dialog', { name: 'Due date' });
-    await expect(dialogs.length).toBeGreaterThan(0);
+    // One dialog: the Modal overlay, not a panel inside it too (GHD-117).
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Due date' });
+    await expect(dialog).toBeVisible();
   },
 };

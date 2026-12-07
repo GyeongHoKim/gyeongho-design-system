@@ -34,5 +34,9 @@ export const Open: Story = {
     const menu = await within(document.body).findByRole('menu', { name: 'report.pdf' });
     await userEvent.pointer({ keys: '[/MouseLeft]', target: trigger });
     await expect(within(menu).getAllByRole('menuitem')).toHaveLength(4);
+    // A disabled item takes no focus on the web (GHD-117).
+    await expect(within(menu).getByRole('menuitem', { name: 'Share' })).not.toHaveAttribute(
+      'tabindex',
+    );
   },
 };

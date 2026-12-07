@@ -35,7 +35,8 @@ export const Open: Story = {
     await userEvent.click(
       await within(canvasElement).findByRole('button', { name: 'Open right sheet' }),
     );
-    const dialogs = await within(document.body).findAllByRole('dialog', { name: 'Filters' });
-    await expect(dialogs.length).toBeGreaterThan(0);
+    // One dialog: the Modal overlay, not a panel inside it too (GHD-117).
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Filters' });
+    await expect(dialog).toBeVisible();
   },
 };
