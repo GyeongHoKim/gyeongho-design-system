@@ -355,6 +355,17 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const returnTo = useRef<HTMLElement | SVGElement | null>(null);
   // A toast row whose layout effect cleanup ran while the focus was in it.
   const rowWithFocus = useRef<HTMLElement | null>(null);
+  // Set while the whole Toaster is hidden (an Activity) or unmounted. React
+  // runs a parent's layout effect cleanup before its children's, so the rows'
+  // cleanups that follow see it, and a hidden row is not taken for a removed
+  // one when its toast later expires.
+  const hidden = useRef(false);
+  useLayoutEffect(() => {
+    hidden.current = false;
+    return () => {
+      hidden.current = true;
+    };
+  }, []);
   // The element that lost the focus last, read from the composed path: a focus
   // event's `relatedTarget` is retargeted to the host of a shadow root. (The
   // viewport is portalled to `body`, so it never shares a shadow root.)
@@ -413,7 +424,8 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         // goes in this commit (an action's autoFocus), whose focus comes from
         // its removed button or from nowhere.
         const handoff =
-          rowWithFocus.current !== null || (from instanceof Node && !from.isConnected);
+          (from === null && rowWithFocus.current !== null) ||
+          (from instanceof Node && !from.isConnected);
         if (!inViewport(from) && !handoff) {
           // The blur is read from the composed path; without one (the focus
           // moved before the listener was added), use the related target.
@@ -427,7 +439,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
           key={record.id}
           record={record}
           onRemovedWithFocus={(row) => {
-            rowWithFocus.current = row;
+            if (!hidden.current) {
+              rowWithFocus.current = row;
+            }
           }}
         />
       ))}

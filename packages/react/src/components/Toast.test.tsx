@@ -582,6 +582,58 @@ describe('Toaster focus, more React cases (GHD-126)', () => {
   });
 });
 
+describe('Toaster focus, hidden and handed-off toasts (GHD-126)', () => {
+  it('does not move the focus when a toast expires while an Activity hides it', () => {
+    const ui = (mode: 'hidden' | 'visible') => (
+      <>
+        <button type="button">Save</button>
+        <Activity mode={mode}>
+          <Toaster />
+        </Activity>
+      </>
+    );
+    const { rerender } = render(ui('visible'));
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    rerender(ui('hidden'));
+    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => toast.dismiss(id));
+    rerender(ui('visible'));
+    expect(save).not.toHaveFocus();
+  });
+
+  it('takes a page control the focus passes through during a handoff as the new origin', () => {
+    render(
+      <>
+        <button type="button">Save</button>
+        <MaybeEditor />
+        <Toaster />
+      </>,
+    );
+    act(() => screen.getByRole('button', { name: 'Save' }).focus());
+    let id = '';
+    act(() => {
+      id = toast.success('Saved', { duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    let second = '';
+    act(() => {
+      toast.dismiss(id);
+      showEditor(true);
+      second = toast(<AutoFocusAction />, { duration: 0 });
+    });
+    expect(screen.getByRole('button', { name: 'Review' })).toHaveFocus();
+    act(() => toast.dismiss(second));
+    expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
+    act(() => showEditor(false));
+  });
+});
+
 function setupWith(message: ReactNode) {
   render(
     <>
