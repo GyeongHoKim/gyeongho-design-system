@@ -20,6 +20,7 @@ const ITEMS: NavigationMenuItem[] = [
     ],
   },
   { value: 'pricing', label: 'Pricing' },
+  { value: 'docs', label: 'Docs' },
 ];
 
 describe('NavigationMenu', () => {
@@ -112,6 +113,19 @@ describe('NavigationMenu roles (GHD-125)', () => {
     expect(document.querySelector('[aria-selected]')).toBeNull();
   });
 
+  // react-native-web leaves Enter on a `role="link"` to the browser, which
+  // follows an `href`; these links have none, only `onSelect`.
+  it('selects a leaf link with Enter', () => {
+    const onSelect = vi.fn();
+    renderWithTheme(<NavigationMenu items={ITEMS} onSelect={onSelect} testID="nm" />);
+    const pricing = screen.getByRole('link', { name: 'Pricing' });
+    pricing.focus();
+    fireEvent.keyDown(pricing, { key: 'Enter' });
+    fireEvent.keyUp(pricing, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect).toHaveBeenCalledWith('pricing');
+  });
+
   it('uses no aria-selected on the bar', () => {
     renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
     expect(document.querySelector('[aria-selected]')).toBeNull();
@@ -129,6 +143,8 @@ describe('NavigationMenu roles (GHD-125)', () => {
         'aria-selected',
         'true',
       );
+      // Explicitly false, so TalkBack announces "unselected" when it changes.
+      expect(screen.getByRole('link', { name: 'Docs' })).toHaveAttribute('aria-selected', 'false');
     });
   });
 });

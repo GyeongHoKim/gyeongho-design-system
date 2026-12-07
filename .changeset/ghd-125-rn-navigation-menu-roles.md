@@ -6,8 +6,8 @@ Give the NavigationMenu the roles of the React and Web Components menus (GHD-125
 
 - The bar is a `navigation` landmark, named by `accessibilityLabel`, with a list of entries.
 - An entry with `links` is a button with `aria-haspopup="menu"` and `aria-expanded`. Before, react-native-web dropped the expanded state, since it ignores `accessibilityState`.
-- Any other entry is a link.
-- The entry or panel link for the current `value` has `aria-current="page"` on the web, as in Web Components. iOS and Android announce it as selected.
+- Any other entry is a link. On the web Enter selects it: react-native-web leaves Enter on a link to the browser, which needs an `href`.
+- The entry or panel link for the current `value` has `aria-current="page"` on the web, as in Web Components. iOS and Android announce it as selected, and the other entries and links as not selected.
 
 **Migration**
 

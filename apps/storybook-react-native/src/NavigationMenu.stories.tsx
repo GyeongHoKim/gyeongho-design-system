@@ -1,12 +1,13 @@
 import { NavigationMenu } from '@ghds/react-native/navigation-menu';
 import type { Meta, StoryObj } from '@storybook/react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 const meta: Meta<typeof NavigationMenu> = {
   title: 'Components/NavigationMenu',
   component: NavigationMenu,
   args: {
     accessibilityLabel: 'Main',
+    onSelect: fn(),
     value: 'pricing',
     items: [
       {
@@ -28,13 +29,21 @@ type Story = StoryObj<typeof NavigationMenu>;
 
 /** A `navigation` landmark with a list of entries, like React and Web Components (GHD-125). */
 export const Default: Story = {
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('navigation', { name: 'Main' })).toBeVisible();
-    await expect(canvas.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
+    const pricing = canvas.getByRole('link', { name: 'Pricing' });
+    await expect(pricing).toHaveAttribute('aria-current', 'page');
+    // Keyboard: Enter follows a link and opens an entry's panel.
+    const docs = canvas.getByRole('link', { name: 'Docs' });
+    docs.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(args.onSelect).toHaveBeenCalledWith('docs');
+    const products = canvas.getByRole('button', { name: 'Products' });
+    products.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect(products).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.keyboard('{Escape}');
   },
 };
 

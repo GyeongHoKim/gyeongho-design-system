@@ -40,15 +40,31 @@ export interface NavigationMenuProps {
  * Marks the entry or link for the current `value`. The web uses
  * `aria-current="page"`, as the Web Components menu does; `aria-selected` is
  * not allowed on a link, button or menu item. iOS and Android have no "current"
- * state, so they announce it as selected (GHD-125).
+ * state, so they announce it as selected; `false` is explicit so that TalkBack
+ * announces "unselected" when the value moves on (GHD-125).
  */
 function currentProps(active: boolean): Readonly<Record<never, never>> {
-  if (!active) {
+  if (Platform.OS !== 'web') {
+    return { 'aria-selected': active } as Readonly<Record<never, never>>;
+  }
+  return (active ? { 'aria-current': 'page' } : {}) as Readonly<Record<never, never>>;
+}
+
+/**
+ * Enter on a web link: react-native-web leaves it to the browser, which follows
+ * an `href`. These links have none, only `onSelect` (GHD-125).
+ */
+function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
+  if (Platform.OS !== 'web') {
     return {};
   }
-  return (
-    Platform.OS === 'web' ? { 'aria-current': 'page' } : { 'aria-selected': true }
-  ) as Readonly<Record<never, never>>;
+  return {
+    onKeyDown: (event: { key: string; repeat: boolean }) => {
+      if (event.key === 'Enter' && !event.repeat) {
+        onActivate();
+      }
+    },
+  } as Readonly<Record<never, never>>;
 }
 
 interface Anchor {
@@ -134,6 +150,7 @@ export function NavigationMenu({
                   aria-expanded={hasLinks ? openValue === item.value : undefined}
                   aria-haspopup={hasLinks ? 'menu' : undefined}
                   {...currentProps(active)}
+                  {...(hasLinks ? {} : linkKeyProps(() => handleTrigger(item)))}
                   testID={testID ? `${testID}-${item.value}` : undefined}
                   style={{
                     paddingHorizontal: theme.spacing.sm,
