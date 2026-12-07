@@ -339,4 +339,24 @@ describe('gh-toaster focus (GHD-126)', () => {
     expect(deepActive()).toBe(save);
     save.remove();
   });
+
+  it('returns the focus inside an iframe the toaster was moved into', async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const frameDoc = frame.contentDocument as Document;
+    const trigger = frameDoc.createElement('button');
+    const el = new GhToaster();
+    frameDoc.body.append(trigger, el);
+    await el.updateComplete;
+    trigger.focus();
+    const id = el.show({ message: 'Saved', duration: 0 });
+    await el.updateComplete;
+    const item = el.shadowRoot?.querySelector('gh-toast');
+    await item?.updateComplete;
+    item?.shadowRoot?.querySelector<HTMLButtonElement>('button.close')?.focus();
+    el.dismiss(id);
+    await el.updateComplete;
+    expect(frameDoc.activeElement).toBe(trigger);
+    frame.remove();
+  });
 });

@@ -128,8 +128,8 @@ export class GhToaster extends LitElement {
   private focusedBeforeUpdate = false;
   /** Set while the toaster gives the focus back to a toast it moved. */
   private refocusing = false;
-  /** The shadow roots this toaster sits in, innermost first. */
-  private observedRoots: ShadowRoot[] = [];
+  /** The shadow roots this toaster sits in, innermost first, then its document. */
+  private observedRoots: (ShadowRoot | Document)[] = [];
 
   /**
    * The element outside this toaster that lost the focus last. A focus event's
@@ -159,12 +159,12 @@ export class GhToaster extends LitElement {
 
   /** Whether `node` is this toaster or inside it, its shadow tree included. */
   private isOwnNode(node: EventTarget | null): boolean {
-    let current: Node | null = node instanceof Node ? node : null;
+    let current: Node | null = isNode(node) ? node : null;
     while (current) {
       if (current === this) {
         return true;
       }
-      current = current instanceof ShadowRoot ? current.host : current.parentNode;
+      current = isShadowRoot(current) ? current.host : current.parentNode;
     }
     return false;
   }
@@ -177,15 +177,17 @@ export class GhToaster extends LitElement {
     // On the shadow root: a move between two toasts is retargeted to this host
     // on both sides, so it never reaches the host itself.
     this.renderRoot.addEventListener('focusin', this.onFocusIn as EventListener);
-    document.addEventListener('focusout', this.onRootFocusOut, true);
+    // The shadow roots it sits in, then its own document (an iframe's, when
+    // it was moved into one).
     this.observedRoots = [];
-    for (
-      let root = this.getRootNode();
-      root instanceof ShadowRoot;
-      root = root.host.getRootNode()
-    ) {
+    let root = this.getRootNode();
+    while (isShadowRoot(root)) {
       this.observedRoots.push(root);
-      root.addEventListener('focusout', this.onRootFocusOut, true);
+      root = root.host.getRootNode();
+    }
+    this.observedRoots.push(this.ownerDocument);
+    for (const target of this.observedRoots) {
+      target.addEventListener('focusout', this.onRootFocusOut, true);
     }
   }
 
@@ -198,7 +200,6 @@ export class GhToaster extends LitElement {
       activeToaster = undefined;
     }
     this.renderRoot.removeEventListener('focusin', this.onFocusIn as EventListener);
-    document.removeEventListener('focusout', this.onRootFocusOut, true);
     for (const root of this.observedRoots) {
       root.removeEventListener('focusout', this.onRootFocusOut, true);
     }
@@ -234,7 +235,7 @@ export class GhToaster extends LitElement {
     const hadFocus = this.focusedBeforeUpdate;
     this.focusedBeforeUpdate = false;
     if (node.isConnected) {
-      if (hadFocus && focusLost()) {
+      if (hadFocus && focusLost(this.ownerDocument)) {
         this.refocusing = true;
         try {
           node.focus();
@@ -247,7 +248,7 @@ export class GhToaster extends LitElement {
     const target = this.returnFocusTo;
     this.focusedNode = null;
     this.returnFocusTo = null;
-    if (hadFocus && focusLost() && target?.isConnected) {
+    if (hadFocus && focusLost(this.ownerDocument) && target?.isConnected) {
       target.focus();
     }
   }
@@ -317,13 +318,29 @@ export class GhToaster extends LitElement {
 /** An element that can take the focus: an HTML element, or an SVG one such as a link. */
 type FocusableElement = HTMLElement | SVGElement;
 
+// The checks below read node types rather than use `instanceof`, which fails
+// for a node from another window (a toaster moved into an iframe).
+
+function isNode(value: unknown): value is Node {
+  return typeof value === 'object' && value !== null && 'nodeType' in value;
+}
+
+function isShadowRoot(node: Node): node is ShadowRoot {
+  return node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && 'host' in node;
+}
+
 function isFocusable(node: unknown): node is FocusableElement {
-  return node instanceof HTMLElement || node instanceof SVGElement;
+  return (
+    isNode(node) &&
+    node.nodeType === Node.ELEMENT_NODE &&
+    typeof (node as Partial<FocusableElement>).focus === 'function'
+  );
 }
 
 /** The element that really has the focus in `root`, through open shadow roots. */
-function deepActiveElement(root: Node = document): Element | null {
-  let active = root instanceof Document || root instanceof ShadowRoot ? root.activeElement : null;
+function deepActiveElement(root: Node): Element | null {
+  let active =
+    'activeElement' in root ? (root as unknown as DocumentOrShadowRoot).activeElement : null;
   while (active?.shadowRoot?.activeElement) {
     active = active.shadowRoot.activeElement;
   }
@@ -331,9 +348,9 @@ function deepActiveElement(root: Node = document): Element | null {
 }
 
 /** Whether the focus is lost: on nothing, on `body`, or on an element no longer in the document. */
-function focusLost(): boolean {
-  const active = deepActiveElement();
-  return active === null || active === document.body || !active.isConnected;
+function focusLost(doc: Document): boolean {
+  const active = deepActiveElement(doc);
+  return active === null || active === doc.body || !active.isConnected;
 }
 
 /** Resolve (or lazily create) the active toaster. */

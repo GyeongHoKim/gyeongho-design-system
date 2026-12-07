@@ -67,12 +67,25 @@ export interface ToastOptions {
 
 let records: ToastRecord[] = [];
 const listeners = new Set<() => void>();
+// Called before `listeners`, so before React can render the change: a legacy
+// root (React 18 `ReactDOM.render`) renders synchronously inside its listener.
+const beforeChangeListeners = new Set<() => void>();
 let counter = 0;
 
 function emit(): void {
+  for (const listener of beforeChangeListeners) {
+    listener();
+  }
   for (const listener of listeners) {
     listener();
   }
+}
+
+function subscribeBeforeChange(listener: () => void): () => void {
+  beforeChangeListeners.add(listener);
+  return () => {
+    beforeChangeListeners.delete(listener);
+  };
 }
 
 function subscribe(listener: () => void): () => void {
@@ -356,12 +369,12 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       }
     };
     document.addEventListener('focusout', onFocusOut, true);
-    // The store notifies before React renders the change: note whether the
-    // focus is still on the toast element at that moment. Both sides are seen
+    // Notified before React can render the change: note whether the focus is
+    // still on the toast element at that moment. Both sides are seen
     // from the document, so a web component action counts as its host. Once
     // the element is gone, a later change (a toast raised in the same commit)
     // keeps what was noted before the removal.
-    const unsubscribe = subscribe(() => {
+    const unsubscribe = subscribeBeforeChange(() => {
       const node = focused.current;
       if (node === null) {
         focusedAtChange.current = false;
