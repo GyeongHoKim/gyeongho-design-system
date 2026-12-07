@@ -275,12 +275,57 @@ describe('Combobox', () => {
       expect(trigger).toHaveAttribute('aria-controls', id);
     });
 
-    it('exposes the scrim as a Close button', () => {
+    // The trap focuses any element whose `focus()` succeeds, including one with
+    // `tabindex="-1"`, so the scrim has no tabindex at all on the web, where
+    // Escape closes the panel. iOS and Android keep a "Close" button; see
+    // `scrim.test.ts` (GHD-119).
+    it('keeps the scrim out of focus on the web', async () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      await screen.findByRole('dialog', { name: 'Fruit' });
       const scrim = screen.getByTestId('cb-scrim');
-      expect(scrim).toHaveAttribute('role', 'button');
-      expect(scrim).toHaveAccessibleName('Close');
+      expect(scrim).not.toHaveAttribute('tabindex');
+      expect(scrim).not.toHaveAttribute('role', 'button');
+      expect(scrim).not.toHaveAttribute('aria-label');
+      expect(screen.getByRole('textbox')).toHaveFocus();
+    });
+
+    // react-native-web gives a disabled Pressable `tabindex="-1"`, which the
+    // trap can still focus.
+    it('skips a disabled last option when Shift+Tab wraps around the panel', async () => {
+      renderWithTheme(
+        <Combobox
+          label="Fruit"
+          options={[...OPTIONS, { value: 'durian', label: 'Durian', disabled: true }]}
+          testID="cb"
+        />,
+      );
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      const trap = (await screen.findByRole('dialog', { name: 'Fruit' })).parentElement;
+      const leading = trap?.previousElementSibling;
+      if (!(leading instanceof HTMLElement)) {
+        throw new Error('focus trap bracket not found');
+      }
+      // Shift+Tab from the search field focuses the trap's leading bracket, and
+      // the trap moves focus to the last element in the panel it can focus.
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      act(() => leading.focus());
+      expect(screen.getByRole('option', { name: 'Cherry' })).toHaveFocus();
+    });
+
+    it('moves focus to the search field when Tab wraps around the panel', async () => {
+      renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+      fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      const trap = (await screen.findByRole('dialog', { name: 'Fruit' })).parentElement;
+      const trailing = trap?.nextElementSibling;
+      if (!(trailing instanceof HTMLElement)) {
+        throw new Error('focus trap bracket not found');
+      }
+      // Tab past the last option focuses the trap's trailing bracket, and the
+      // trap moves focus to the first element in the panel it can focus.
+      act(() => screen.getByRole('option', { name: 'Cherry' }).focus());
+      act(() => trailing.focus());
+      expect(screen.getByRole('textbox')).toHaveFocus();
     });
 
     it('removes the panel as soon as an option is chosen, like Select', () => {

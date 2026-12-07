@@ -1,7 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import { useId, useRef, useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -63,6 +64,9 @@ export function Select({
   const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
   const triggerRef = useRef<View>(null);
+  const optionRefs = useRef(new Map<string, View>());
+  // Whether the panel has just opened and its initial focus is still to come.
+  const initialFocusPending = useRef(false);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -100,8 +104,34 @@ export function Select({
     }
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ top: y, left: x, width, height });
+      initialFocusPending.current = Platform.OS === 'web';
       setOpen(true);
     });
+  };
+
+  // The option that gets focus when the panel opens: the selected one, or the
+  // first enabled one, as React and Web Components highlight (GHD-119).
+  const initialFocusValue =
+    options.find((option) => option.value === value && !option.disabled)?.value ??
+    options.find((option) => !option.disabled)?.value;
+
+  // Once the Modal is active, react-native-web's focus trap focuses the first
+  // focusable element in the panel: the first enabled option, as the scrim
+  // and disabled options take no focus on the web. The first option to get
+  // focus after opening hands it to the initial one. This follows the trap,
+  // so it also works when the trap runs late, as it does inside another Modal.
+  // The handoff waits for a microtask: the trap checks that the element it
+  // focused kept the focus, and tries the next one if not. iOS and Android
+  // have no keyboard focus to move; their screen readers start in the Modal.
+  const handleOptionFocus = (option: SelectOption) => {
+    if (!initialFocusPending.current) {
+      return;
+    }
+    initialFocusPending.current = false;
+    if (initialFocusValue !== undefined && option.value !== initialFocusValue) {
+      const target = initialFocusValue;
+      void Promise.resolve().then(() => optionRefs.current.get(target)?.focus());
+    }
   };
 
   const handleSelect = (option: SelectOption) => {
@@ -193,7 +223,7 @@ export function Select({
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={() => setOpen(false)}
-          accessibilityRole="none"
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box
@@ -217,9 +247,17 @@ export function Select({
             return (
               <Pressable
                 key={option.value}
+                ref={(node) => {
+                  if (node) {
+                    optionRefs.current.set(option.value, node);
+                  } else {
+                    optionRefs.current.delete(option.value);
+                  }
+                }}
                 onPress={() => handleSelect(option)}
+                onFocus={() => handleOptionFocus(option)}
                 disabled={option.disabled}
-                {...optionRoleProps()}
+                {...optionRoleProps(option.disabled)}
                 accessibilityState={{ selected: isSelected, disabled: option.disabled }}
                 aria-selected={isSelected}
                 style={{

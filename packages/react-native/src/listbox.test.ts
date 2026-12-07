@@ -17,12 +17,22 @@ describe('listbox roles (GHD-113)', () => {
     expect(optionRoleProps()).toEqual({ role: 'option' });
   });
 
+  // react-native-web gives a disabled Pressable `tabindex="-1"`, which the
+  // Modal focus trap can still focus when Tab wraps around the panel. It
+  // leaves out `tabindex` for a value other than 0 or -1 (GHD-119).
+  it('takes a disabled web option out of focus', () => {
+    setOS('web');
+    expect(optionRoleProps(true)).toEqual({ role: 'option', tabIndex: null });
+    expect(optionRoleProps(false)).toEqual({ role: 'option' });
+  });
+
   // Android maps no native role for `option`, and iOS gives `option` and
   // `menuitem` the same traits, so native keeps the roles TalkBack announces.
   it.each(['ios', 'android'])('keeps the menu and menuitem roles on %s', (os) => {
     setOS(os);
     expect(listboxRoleProps('lb')).toEqual({ accessibilityRole: 'menu', id: 'lb' });
     expect(optionRoleProps()).toEqual({ accessibilityRole: 'menuitem' });
+    expect(optionRoleProps(true)).toEqual({ accessibilityRole: 'menuitem' });
   });
 
   it('points an expanded web combobox at the listbox', () => {
