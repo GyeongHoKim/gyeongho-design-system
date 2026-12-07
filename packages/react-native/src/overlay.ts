@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 /** The props {@link panelDialogProps} returns. */
@@ -60,4 +61,75 @@ export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps
     return { tabIndex: null } as unknown as DisabledItemFocusProps;
   }
   return {};
+}
+
+// The package builds without the DOM types; this is the part of it used here.
+interface FocusTarget {
+  focus(): void;
+  readonly isConnected: boolean;
+}
+interface FocusDocument {
+  readonly activeElement: FocusTarget | null;
+  readonly body: unknown;
+}
+
+/** The page's `document` on the web, where react-native-web renders to the DOM. */
+function webDocument(): FocusDocument | undefined {
+  return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
+}
+
+/**
+ * Focus `target` if the focus was lost: it is on no element, on `body`, or on an
+ * element no longer in the document (jsdom keeps a removed element focused).
+ */
+function returnFocusIfLost(doc: FocusDocument, target: FocusTarget | null): void {
+  const active = doc.activeElement;
+  const lost = active === null || active === doc.body || !active.isConnected;
+  if (target?.isConnected && lost) {
+    target.focus();
+  }
+}
+
+/**
+ * On the web, returns the focus to the element that had it before `open`
+ * became true, once the panel's `Modal` is gone and only if the focus was lost
+ * with it (GHD-122). Pass the result to the `Modal` as `onDismiss`, which
+ * react-native-web calls after the Modal's content has unmounted.
+ *
+ * react-native-web's Modal focus trap does this only for the element focused
+ * when the trap mounts. A search box with `autoFocus` takes the focus first, so
+ * the trap remembers the box, which closes with the panel. Its restore also
+ * goes through `UIManager.focus`, which gives an element without a tabindex
+ * `tabindex="-1"` and takes a plain `<button>` out of the Tab order, and it
+ * runs even when the focus has already moved on. This hook calls `focus()`,
+ * and only when the focus would otherwise be on `body`. It also does so when
+ * the component unmounts while open.
+ */
+export function useReturnFocusOnDismiss(open: boolean): () => void {
+  const returnTo = useRef<FocusTarget | null>(null);
+  const wasOpen = useRef(false);
+  // Read in render: a child's `autoFocus` moves the focus during the commit,
+  // before any effect of this component runs.
+  if (open && !wasOpen.current) {
+    returnTo.current = webDocument()?.activeElement ?? null;
+  }
+  useLayoutEffect(() => {
+    wasOpen.current = open;
+  }, [open]);
+  useEffect(
+    () => () => {
+      const doc = webDocument();
+      if (wasOpen.current && doc) {
+        returnFocusIfLost(doc, returnTo.current);
+      }
+    },
+    [],
+  );
+  return useCallback(() => {
+    const doc = webDocument();
+    if (doc) {
+      returnFocusIfLost(doc, returnTo.current);
+    }
+    returnTo.current = null;
+  }, []);
 }

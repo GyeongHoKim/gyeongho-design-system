@@ -1,6 +1,7 @@
+import { renderHook } from '@testing-library/react';
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it } from 'vitest';
-import { disabledItemFocusProps, panelDialogProps } from './overlay.js';
+import { disabledItemFocusProps, panelDialogProps, useReturnFocusOnDismiss } from './overlay.js';
 
 const webOS = Platform.OS;
 
@@ -51,5 +52,56 @@ describe('disabled item focus props (GHD-117, GHD-119)', () => {
   it.each(['ios', 'android'])('changes nothing on %s', (os) => {
     setOS(os);
     expect(disabledItemFocusProps(true)).toEqual({});
+  });
+});
+
+describe('useReturnFocusOnDismiss (GHD-122)', () => {
+  afterEach(() => setOS(webOS));
+
+  it('returns the focus on the web when it was lost', () => {
+    const before = document.createElement('button');
+    document.body.append(before);
+    before.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    before.blur();
+    rerender({ open: false });
+    result.current();
+    expect(before).toHaveFocus();
+    before.remove();
+  });
+
+  it('does nothing on iOS and Android, where there is no DOM focus', () => {
+    setOS('ios');
+    const outside = document.createElement('button');
+    document.body.append(outside);
+    outside.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: true },
+    });
+    outside.blur();
+    rerender({ open: false });
+    result.current();
+    expect(document.activeElement).toBe(document.body);
+    outside.remove();
+  });
+
+  it('leaves the focus on the web when it moved elsewhere', () => {
+    const before = document.createElement('button');
+    const elsewhere = document.createElement('button');
+    document.body.append(before, elsewhere);
+    before.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    elsewhere.focus();
+    rerender({ open: false });
+    result.current();
+    expect(elsewhere).toHaveFocus();
+    before.remove();
+    elsewhere.remove();
   });
 });
