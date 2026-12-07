@@ -104,4 +104,52 @@ describe('useReturnFocusOnDismiss (GHD-122)', () => {
     before.remove();
     elsewhere.remove();
   });
+
+  // Safari does not focus a button on click, and `element.click()` never does.
+  it('returns the focus to an explicit target when the opener never had it', () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    const { result, rerender } = renderHook(
+      ({ open }) => useReturnFocusOnDismiss(open, { current: trigger }),
+      { initialProps: { open: false } },
+    );
+    rerender({ open: true });
+    rerender({ open: false });
+    result.current();
+    expect(trigger).toHaveFocus();
+    trigger.remove();
+  });
+
+  // react-native-web's focus trap restores through `UIManager.focus`, which
+  // gives an element without a tabindex `tabindex="-1"`.
+  it('takes back a tabindex the focus trap gave the opener', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { result, rerender } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    rerender({ open: false });
+    opener.setAttribute('tabindex', '-1');
+    result.current();
+    expect(opener).toHaveFocus();
+    expect(opener).not.toHaveAttribute('tabindex');
+    opener.remove();
+  });
+
+  it('returns the focus when it unmounts after closing but before the dismissal', () => {
+    const opener = document.createElement('button');
+    document.body.append(opener);
+    opener.focus();
+    const { rerender, unmount } = renderHook(({ open }) => useReturnFocusOnDismiss(open), {
+      initialProps: { open: false },
+    });
+    rerender({ open: true });
+    opener.blur();
+    rerender({ open: false });
+    unmount();
+    expect(opener).toHaveFocus();
+    opener.remove();
+  });
 });

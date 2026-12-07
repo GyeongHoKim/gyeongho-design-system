@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 
 /** The props {@link panelDialogProps} returns. */
@@ -67,6 +67,8 @@ export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps
 interface FocusTarget {
   focus(): void;
   readonly isConnected: boolean;
+  getAttribute(name: string): string | null;
+  removeAttribute(name: string): void;
 }
 interface FocusDocument {
   readonly activeElement: FocusTarget | null;
@@ -78,23 +80,37 @@ function webDocument(): FocusDocument | undefined {
   return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
 }
 
+/** Where to return the focus, and whether it had a `tabindex` when the panel opened. */
+interface ReturnFocus {
+  target: FocusTarget | null;
+  hadTabIndex: boolean;
+}
+
 /**
  * Focus `target` if the focus was lost: it is on no element, on `body`, or on an
  * element no longer in the document (jsdom keeps a removed element focused).
+ * Takes back a `tabindex="-1"` that react-native-web's `UIManager.focus` gave
+ * the target, which takes an element out of the Tab order.
  */
-function returnFocusIfLost(doc: FocusDocument, target: FocusTarget | null): void {
+function returnFocus(doc: FocusDocument, { target, hadTabIndex }: ReturnFocus): void {
+  if (!target?.isConnected) {
+    return;
+  }
+  if (!hadTabIndex && target.getAttribute('tabindex') === '-1') {
+    target.removeAttribute('tabindex');
+  }
   const active = doc.activeElement;
-  const lost = active === null || active === doc.body || !active.isConnected;
-  if (target?.isConnected && lost) {
+  if (active === null || active === doc.body || !active.isConnected) {
     target.focus();
   }
 }
 
 /**
- * On the web, returns the focus to the element that had it before `open`
- * became true, once the panel's `Modal` is gone and only if the focus was lost
- * with it (GHD-122). Pass the result to the `Modal` as `onDismiss`, which
- * react-native-web calls after the Modal's content has unmounted.
+ * On the web, returns the focus to the element that had it when `open` became
+ * true, or to `target` when given, once the panel's `Modal` is gone and only if
+ * the focus was lost with it (GHD-122). Pass the result to the `Modal` as
+ * `onDismiss`, which react-native-web calls after the Modal's content has
+ * unmounted. If the component unmounts first, it returns the focus then.
  *
  * react-native-web's Modal focus trap does this only for the element focused
  * when the trap mounts. A search box with `autoFocus` takes the focus first, so
@@ -102,34 +118,43 @@ function returnFocusIfLost(doc: FocusDocument, target: FocusTarget | null): void
  * goes through `UIManager.focus`, which gives an element without a tabindex
  * `tabindex="-1"` and takes a plain `<button>` out of the Tab order, and it
  * runs even when the focus has already moved on. This hook calls `focus()`,
- * and only when the focus would otherwise be on `body`. It also does so when
- * the component unmounts while open.
+ * only when the focus would otherwise be on `body`, and takes back such a
+ * `tabindex`. Give `target` when the panel has its own trigger: a click does not
+ * focus a button in Safari, so the focused element may not be the trigger.
  */
-export function useReturnFocusOnDismiss(open: boolean): () => void {
-  const returnTo = useRef<FocusTarget | null>(null);
-  const wasOpen = useRef(false);
+export function useReturnFocusOnDismiss(
+  open: boolean,
+  target?: { readonly current: unknown },
+): () => void {
+  // Set while a panel is open or closing, until the focus has been returned.
+  const pending = useRef<ReturnFocus | null>(null);
+  const openedRef = useRef(false);
   // Read in render: a child's `autoFocus` moves the focus during the commit,
   // before any effect of this component runs.
-  if (open && !wasOpen.current) {
-    returnTo.current = webDocument()?.activeElement ?? null;
+  if (open && !openedRef.current) {
+    const doc = webDocument();
+    const returnTo = ((target?.current as FocusTarget | null | undefined) ??
+      doc?.activeElement ??
+      null) as FocusTarget | null;
+    pending.current = doc
+      ? { target: returnTo, hadTabIndex: returnTo?.getAttribute('tabindex') != null }
+      : null;
   }
-  useLayoutEffect(() => {
-    wasOpen.current = open;
-  }, [open]);
+  openedRef.current = open;
   useEffect(
     () => () => {
       const doc = webDocument();
-      if (wasOpen.current && doc) {
-        returnFocusIfLost(doc, returnTo.current);
+      if (doc && pending.current) {
+        returnFocus(doc, pending.current);
       }
     },
     [],
   );
   return useCallback(() => {
     const doc = webDocument();
-    if (doc) {
-      returnFocusIfLost(doc, returnTo.current);
+    if (doc && pending.current) {
+      returnFocus(doc, pending.current);
     }
-    returnTo.current = null;
+    pending.current = null;
   }, []);
 }

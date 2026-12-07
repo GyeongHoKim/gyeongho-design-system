@@ -363,6 +363,15 @@ describe('Combobox focus on the web (GHD-122)', () => {
     expect(trigger).toHaveFocus();
   });
 
+  // Safari does not focus a button on click, and `element.click()` never does.
+  it('returns the focus to the trigger even when opening did not focus it', () => {
+    renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+    const trigger = screen.getByTestId('cb');
+    fireEvent.click(trigger);
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+  });
+
   it('returns the focus to the trigger when the scrim closes it', () => {
     const trigger = openFromTrigger();
     fireEvent.click(screen.getByTestId('cb-scrim'));

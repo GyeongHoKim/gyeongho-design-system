@@ -58,7 +58,7 @@ export function Combobox({
   const [focused, setFocused] = useState(false);
   const triggerRef = useRef<View>(null);
   // On the web, closing returns the focus to the trigger (GHD-122).
-  const returnFocus = useReturnFocusOnDismiss(open);
+  const returnFocus = useReturnFocusOnDismiss(open, triggerRef);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
