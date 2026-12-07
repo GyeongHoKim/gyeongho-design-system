@@ -337,7 +337,22 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   // Where the focus came from when it entered the toasts, while it is in them.
   const returnTo = useRef<HTMLElement | null>(null);
-  const focusInside = useRef(false);
+  // The element in the toasts that has (or last had) the focus.
+  const focused = useRef<Element | null>(null);
+  // The element that lost the focus last, read from the composed path: a focus
+  // event's `relatedTarget` is retargeted to the host of a shadow root.
+  const lastBlurred = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const onFocusOut = (event: FocusEvent) => {
+      const node = event.composedPath()[0];
+      if (node instanceof HTMLElement && !viewportRef.current?.contains(node)) {
+        lastBlurred.current = node;
+      }
+    };
+    document.addEventListener('focusout', onFocusOut, true);
+    return () => document.removeEventListener('focusout', onFocusOut, true);
+  }, []);
 
   // When the toast that has the focus goes away, its removed button takes the
   // focus with it to `body`; send it back to where it came from (GHD-126).
@@ -345,10 +360,11 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   useEffect(() => {
     const active = document.activeElement;
     const lost = active === null || active === document.body || !active.isConnected;
-    if (!focusInside.current || !lost) {
+    // Only when the element that had the focus was removed with its toast.
+    if (!focused.current || focused.current.isConnected || !lost) {
       return;
     }
-    focusInside.current = false;
+    focused.current = null;
     if (returnTo.current?.isConnected) {
       returnTo.current.focus();
     }
@@ -369,10 +385,9 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
       style={viewportStyle(position)}
       onFocus={(event) => {
         if (!inViewport(event.relatedTarget)) {
-          returnTo.current =
-            event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null;
+          returnTo.current = event.relatedTarget === null ? null : lastBlurred.current;
         }
-        focusInside.current = true;
+        focused.current = event.target;
       }}
       onBlur={(event) => {
         if (inViewport(event.relatedTarget)) {
@@ -382,7 +397,7 @@ export function Toaster({ position = 'bottom-right' }: ToasterProps) {
         // click on a part of the page that takes no focus). A button removed
         // with its toast is no longer in the document.
         if (event.relatedTarget !== null || event.target.isConnected) {
-          focusInside.current = false;
+          focused.current = null;
           returnTo.current = null;
         }
       }}

@@ -285,6 +285,19 @@ interface FocusNode {
 interface FocusDocument {
   readonly activeElement: FocusNode | null;
   readonly body: unknown;
+  addEventListener(
+    type: 'focusout',
+    listener: (event: ComposedEvent) => void,
+    capture: boolean,
+  ): void;
+  removeEventListener(
+    type: 'focusout',
+    listener: (event: ComposedEvent) => void,
+    capture: boolean,
+  ): void;
+}
+interface ComposedEvent {
+  composedPath(): readonly unknown[];
 }
 interface FocusRegion {
   contains(node: unknown): boolean;
@@ -304,12 +317,36 @@ function webDocument(): FocusDocument | undefined {
 function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
   const region = useRef<View>(null);
   const returnTo = useRef<FocusNode | null>(null);
-  const focusInside = useRef(false);
+  // The element in the toasts that has (or last had) the focus.
+  const focused = useRef<FocusNode | null>(null);
+  // The element that lost the focus last, read from the composed path: a focus
+  // event's `relatedTarget` is retargeted to the host of a shadow root.
+  const lastBlurred = useRef<FocusNode | null>(null);
+
+  const inRegion = (node: unknown) =>
+    node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `inRegion` reads only refs.
+  useEffect(() => {
+    const doc = webDocument();
+    if (!doc) {
+      return;
+    }
+    const onFocusOut = (event: ComposedEvent) => {
+      const node = event.composedPath()[0];
+      if (node != null && !inRegion(node)) {
+        lastBlurred.current = node as FocusNode;
+      }
+    };
+    doc.addEventListener('focusout', onFocusOut, true);
+    return () => doc.removeEventListener('focusout', onFocusOut, true);
+  }, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
   useEffect(() => {
     const doc = webDocument();
-    if (!doc || !focusInside.current) {
+    // Only when the element that had the focus was removed with its toast.
+    if (!doc || !focused.current || focused.current.isConnected) {
       return;
     }
     const active = doc.activeElement;
@@ -317,7 +354,7 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
     if (active !== null && active !== doc.body && active.isConnected) {
       return;
     }
-    focusInside.current = false;
+    focused.current = null;
     if (returnTo.current?.isConnected) {
       returnTo.current.focus();
     }
@@ -327,15 +364,13 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
   if (Platform.OS !== 'web') {
     return { region, focusProps: {} };
   }
-  const inRegion = (node: unknown) =>
-    node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
   // react-native-web passes these React focus events (which bubble) to the DOM.
   const focusProps = {
-    onFocus: (event: { relatedTarget: unknown }) => {
+    onFocus: (event: { relatedTarget: unknown; target: unknown }) => {
       if (!inRegion(event.relatedTarget)) {
-        returnTo.current = (event.relatedTarget as FocusNode | null) ?? null;
+        returnTo.current = event.relatedTarget == null ? null : lastBlurred.current;
       }
-      focusInside.current = true;
+      focused.current = event.target as FocusNode;
     },
     onBlur: (event: { relatedTarget: unknown; target: unknown }) => {
       if (inRegion(event.relatedTarget)) {
@@ -345,7 +380,7 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
       // on a part of the page that takes no focus). A button removed with its
       // toast is no longer in the document.
       if (event.relatedTarget != null || (event.target as FocusNode).isConnected) {
-        focusInside.current = false;
+        focused.current = null;
         returnTo.current = null;
       }
     },

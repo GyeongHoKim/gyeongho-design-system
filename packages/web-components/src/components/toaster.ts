@@ -122,27 +122,30 @@ export class GhToaster extends LitElement {
   private readonly internals: ElementInternals = this.attachInternals();
   /** Where the focus came from when it entered the toasts, while it is in them. */
   private returnFocusTo: HTMLElement | null = null;
-  private focusInside = false;
+  /** The element in the toasts that has (or last had) the focus. */
+  private focusedNode: Node | null = null;
 
   /**
-   * The element focused last outside this toaster. A focus event's
+   * The element outside this toaster that lost the focus last. A focus event's
    * `relatedTarget` is retargeted to the host of another shadow root, so the
-   * element is read from the composed path of every focus on the page.
+   * element is read from the composed path of the `focusout` that comes just
+   * before the focus enters the toasts.
    */
-  private lastFocusOutside: HTMLElement | null = null;
+  private lastBlurred: HTMLElement | null = null;
 
-  private readonly onDocumentFocusIn = (event: FocusEvent): void => {
-    const target = event.composedPath()[0];
-    if (target instanceof HTMLElement && !this.isOwnNode(event.target)) {
-      this.lastFocusOutside = target;
+  private readonly onDocumentFocusOut = (event: FocusEvent): void => {
+    const node = event.composedPath()[0];
+    if (node instanceof HTMLElement && !this.isOwnNode(event.target)) {
+      this.lastBlurred = node;
     }
   };
 
   private readonly onFocusIn = (event: FocusEvent): void => {
     if (!this.isOwnNode(event.relatedTarget)) {
-      this.returnFocusTo = this.lastFocusOutside;
+      this.returnFocusTo = event.relatedTarget === null ? null : this.lastBlurred;
     }
-    this.focusInside = true;
+    const node = event.composedPath()[0];
+    this.focusedNode = node instanceof Node ? node : null;
   };
 
   private readonly onFocusOut = (event: FocusEvent): void => {
@@ -165,7 +168,7 @@ export class GhToaster extends LitElement {
   };
 
   private leaveToasts(): void {
-    this.focusInside = false;
+    this.focusedNode = null;
     this.returnFocusTo = null;
   }
 
@@ -185,7 +188,7 @@ export class GhToaster extends LitElement {
     activeToaster = this;
     this.addEventListener('focusin', this.onFocusIn);
     this.addEventListener('focusout', this.onFocusOut);
-    document.addEventListener('focusin', this.onDocumentFocusIn, true);
+    document.addEventListener('focusout', this.onDocumentFocusOut, true);
   }
 
   override disconnectedCallback(): void {
@@ -198,7 +201,7 @@ export class GhToaster extends LitElement {
     }
     this.removeEventListener('focusin', this.onFocusIn);
     this.removeEventListener('focusout', this.onFocusOut);
-    document.removeEventListener('focusin', this.onDocumentFocusIn, true);
+    document.removeEventListener('focusout', this.onDocumentFocusOut, true);
     super.disconnectedCallback();
   }
 
@@ -209,10 +212,12 @@ export class GhToaster extends LitElement {
    */
   protected override updated(changed: Map<PropertyKey, unknown>): void {
     super.updated(changed);
-    if (!changed.has('toasts') || !this.focusInside || !focusLost()) {
+    // Only when this update removed the element that had the focus.
+    const removed = this.focusedNode !== null && !this.focusedNode.isConnected;
+    if (!changed.has('toasts') || !removed || !focusLost()) {
       return;
     }
-    this.focusInside = false;
+    this.focusedNode = null;
     if (this.returnFocusTo?.isConnected) {
       this.returnFocusTo.focus();
     }
