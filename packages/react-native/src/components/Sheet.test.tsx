@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Sheet } from './Sheet.js';
 
@@ -34,5 +40,29 @@ describe('Sheet', () => {
       darkTheme,
     );
     expect(screen.getByText('Filters')).toBeInTheDocument();
+  });
+});
+
+describe('Sheet overlay on the web (GHD-117)', () => {
+  const panel = (open: boolean) => (
+    <Sheet open={open} onClose={() => {}} title="Filters" testID="sheet">
+      <Text>Body</Text>
+    </Sheet>
+  );
+
+  it('names the overlay dialog after the title', () => {
+    renderWithTheme(panel(true));
+    expectNamedOverlay('Filters');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    renderWithTheme(panel(true));
+    expectScrimOutOfFocus(screen.getByTestId('sheet-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    const { rerender } = renderWithTheme(panel(true));
+    rerender(panel(false));
+    expect(modalOverlay()).toBeNull();
   });
 });

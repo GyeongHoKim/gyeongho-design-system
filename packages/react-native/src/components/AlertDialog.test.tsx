@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { AlertDialog } from './AlertDialog.js';
 
 describe('AlertDialog', () => {
@@ -44,5 +50,37 @@ describe('AlertDialog', () => {
       darkTheme,
     );
     expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+  });
+});
+
+describe('AlertDialog overlay on the web (GHD-117)', () => {
+  const dialog = (open: boolean, onCancel = () => {}) => (
+    <AlertDialog
+      open={open}
+      onCancel={onCancel}
+      onConfirm={() => {}}
+      title="Delete file?"
+      testID="alert"
+    />
+  );
+
+  it('names the overlay dialog after the title', () => {
+    renderWithTheme(dialog(true));
+    expectNamedOverlay('Delete file?');
+  });
+
+  it('keeps the scrim out of focus, and pressing it still cancels', () => {
+    const onCancel = vi.fn();
+    renderWithTheme(dialog(true, onCancel));
+    const scrim = screen.getByTestId('alert-scrim');
+    expectScrimOutOfFocus(scrim);
+    fireEvent.click(scrim);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    const { rerender } = renderWithTheme(dialog(true));
+    rerender(dialog(false));
+    expect(modalOverlay()).toBeNull();
   });
 });

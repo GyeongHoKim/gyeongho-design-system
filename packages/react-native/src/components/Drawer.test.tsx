@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Drawer } from './Drawer.js';
 
@@ -34,5 +40,29 @@ describe('Drawer', () => {
       darkTheme,
     );
     expect(screen.getByText('Menu')).toBeInTheDocument();
+  });
+});
+
+describe('Drawer overlay on the web (GHD-117)', () => {
+  const panel = (open: boolean) => (
+    <Drawer open={open} onClose={() => {}} title="Filters" testID="drawer">
+      <Text>Body</Text>
+    </Drawer>
+  );
+
+  it('names the overlay dialog after the title', () => {
+    renderWithTheme(panel(true));
+    expectNamedOverlay('Filters');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    renderWithTheme(panel(true));
+    expectScrimOutOfFocus(screen.getByTestId('drawer-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    const { rerender } = renderWithTheme(panel(true));
+    rerender(panel(false));
+    expect(modalOverlay()).toBeNull();
   });
 });

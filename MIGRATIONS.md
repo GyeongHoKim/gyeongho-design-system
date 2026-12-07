@@ -71,6 +71,21 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — overlay scrims on the web (GHD-117)
+
+On the web (react-native-web), the scrims behind the Modal, AlertDialog, Sheet,
+Drawer, Command, DatePicker, Popover, HoverCard, ContextMenu, Menu and
+NavigationMenu panels no longer have a label. iOS and Android keep their labels,
+such as "Close dialog".
+
+**Migration**
+
+- Web tests and tools that find a scrim by its label. The Modal, AlertDialog and
+  Menu scrims now take `${testID}-scrim`, like the other panels. Native queries
+  are unchanged.
+  - Before: `getByLabelText('Close dialog')`
+  - After: `getByTestId('my-modal-scrim')` with `<Modal testID="my-modal">`
+
 #### 0.16.0 — Select and Combobox option roles (GHD-113)
 
 On the web (react-native-web), the Select and Combobox panels are now a

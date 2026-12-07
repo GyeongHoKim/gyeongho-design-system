@@ -1,0 +1,41 @@
+import { Button } from '@ghds/react-native/button';
+import { Drawer } from '@ghds/react-native/drawer';
+import { Text } from '@ghds/react-native/theme';
+import type { Meta, StoryObj } from '@storybook/react';
+import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
+
+const meta: Meta<typeof Drawer> = {
+  title: 'Components/Drawer',
+  component: Drawer,
+};
+
+export default meta;
+type Story = StoryObj<typeof Drawer>;
+
+export const Default: Story = {
+  render: () => {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button label="Open drawer" onPress={() => setOpen(true)} />
+        <Drawer open={open} onClose={() => setOpen(false)} title="Share">
+          <Text>Send this page to a teammate.</Text>
+          <Button label="Close" onPress={() => setOpen(false)} />
+        </Drawer>
+      </>
+    );
+  },
+};
+
+/** The open drawer, so the a11y check covers it (GHD-117). */
+export const Open: Story = {
+  ...Default,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByRole('button', { name: 'Open drawer' }),
+    );
+    const dialogs = await within(document.body).findAllByRole('dialog', { name: 'Share' });
+    await expect(dialogs.length).toBeGreaterThan(0);
+  },
+};

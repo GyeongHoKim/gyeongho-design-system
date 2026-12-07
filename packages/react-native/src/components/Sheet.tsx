@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
@@ -55,8 +56,12 @@ export function Sheet({ open, onClose, side = 'right', title, children, testID }
   return (
     <RNModal
       visible={open}
+      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      accessibilityLabel={title}
       transparent
-      animationType="fade"
+      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+      // without a role. React and Web Components do not fade either (GHD-117).
+      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
@@ -65,8 +70,8 @@ export function Sheet({ open, onClose, side = 'right', title, children, testID }
           StyleSheet.absoluteFill,
           { backgroundColor: theme.colors.sheetScrim, opacity: theme.modalScrimOpacity },
         ]}
-        accessibilityLabel="Close"
         onPress={onClose}
+        {...panelScrimProps()}
         testID={testID ? `${testID}-scrim` : undefined}
       />
       <Box

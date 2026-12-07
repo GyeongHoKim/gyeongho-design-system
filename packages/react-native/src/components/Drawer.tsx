@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
@@ -21,10 +22,10 @@ export interface DrawerProps {
 }
 
 /**
- * A hand-drawn drawer: a bottom sheet that rises from the bottom edge with a
- * grab handle. Built on React Native's `Modal` (using its native `slide`
- * animation from the bottom) — the touch-native counterpart to a desktop
- * dialog. Colours and sketch parameters come from `@ghds/tokens`
+ * A hand-drawn drawer: a bottom sheet anchored to the bottom edge with a grab
+ * handle. Built on React Native's `Modal` — the touch-native counterpart to a
+ * desktop dialog. Like the React and Web Components drawers it appears without
+ * an animation. Colours and sketch parameters come from `@ghds/tokens`
  * (`comp.drawer.*`) via the Restyle theme.
  */
 export function Drawer({ open, onClose, title, children, testID }: DrawerProps) {
@@ -38,8 +39,13 @@ export function Drawer({ open, onClose, title, children, testID }: DrawerProps) 
   return (
     <RNModal
       visible={open}
+      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      accessibilityLabel={title}
       transparent
-      animationType="slide"
+      // No slide: while it runs, react-native-web leaves the overlay's
+      // `aria-modal` without a role. The React and Web Components drawers do not
+      // animate either (GHD-117).
+      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
@@ -49,8 +55,8 @@ export function Drawer({ open, onClose, title, children, testID }: DrawerProps) 
             StyleSheet.absoluteFill,
             { backgroundColor: theme.colors.drawerScrim, opacity: theme.modalScrimOpacity },
           ]}
-          accessibilityLabel="Close"
           onPress={onClose}
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box

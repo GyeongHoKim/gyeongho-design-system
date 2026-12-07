@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { DatePicker } from './DatePicker.js';
 
 describe('DatePicker', () => {
@@ -26,5 +32,28 @@ describe('DatePicker', () => {
     renderWithTheme(<DatePicker label="Due" disabled testID="dp" />, darkTheme);
     fireEvent.click(screen.getByTestId('dp'));
     expect(screen.queryByText(/2026/)).toBeNull();
+  });
+});
+
+describe('DatePicker overlay on the web (GHD-117)', () => {
+  const openPicker = () => {
+    renderWithTheme(<DatePicker label="Due" value={new Date(2026, 6, 1)} testID="dp" />);
+    fireEvent.click(screen.getByTestId('dp'));
+  };
+
+  it('names the overlay dialog after the label', () => {
+    openPicker();
+    expectNamedOverlay('Due');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    openPicker();
+    expectScrimOutOfFocus(screen.getByTestId('dp-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    openPicker();
+    fireEvent.click(screen.getByTestId('dp-scrim'));
+    expect(modalOverlay()).toBeNull();
   });
 });

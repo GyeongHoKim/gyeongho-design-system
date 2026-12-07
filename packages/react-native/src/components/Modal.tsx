@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
@@ -43,24 +44,38 @@ export function Modal({
     bowing: theme.modalSketch.bowing,
   });
 
+  const scrimStyle = [
+    StyleSheet.absoluteFill,
+    { backgroundColor: theme.colors.modalScrimColor, opacity: theme.modalScrimOpacity },
+  ];
+  const scrimTestID = testID ? `${testID}-scrim` : undefined;
+
   return (
     <RNModal
       visible={open}
+      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      accessibilityLabel={title}
       transparent
-      animationType="fade"
+      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+      // without a role. React and Web Components do not fade either (GHD-117).
+      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
       <Box flex={1} alignItems="center" justifyContent="center" padding="lg">
-        {/* Scrim as its own layer so its opacity does not fade the panel. */}
-        <Pressable
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.modalScrimColor, opacity: theme.modalScrimOpacity },
-          ]}
-          accessibilityLabel="Close dialog"
-          onPress={closeOnScrimClick ? onClose : undefined}
-        />
+        {/* Scrim as its own layer so its opacity does not fade the panel. When
+            pressing it does not close, it is not a Pressable, so iOS and
+            Android do not expose it as a button that does nothing. */}
+        {closeOnScrimClick ? (
+          <Pressable
+            style={scrimStyle}
+            onPress={onClose}
+            {...panelScrimProps('Close dialog')}
+            testID={scrimTestID}
+          />
+        ) : (
+          <View style={scrimStyle} testID={scrimTestID} />
+        )}
         <Box
           onLayout={onLayout}
           role="dialog"

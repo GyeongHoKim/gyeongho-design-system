@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -102,16 +103,20 @@ export function Command({
   return (
     <Modal
       visible={open}
+      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      accessibilityLabel={placeholder}
       transparent
-      animationType="fade"
+      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+      // without a role. React and Web Components do not fade either (GHD-117).
+      animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
       testID={testID}
     >
       <Pressable
         style={StyleSheet.absoluteFill}
-        accessibilityLabel="Close"
         onPress={onClose}
+        {...panelScrimProps()}
         testID={testID ? `${testID}-scrim` : undefined}
       />
       <Box flex={1} justifyContent="flex-start" padding="lg" pointerEvents="box-none">

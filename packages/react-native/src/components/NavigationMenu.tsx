@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, type View } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
@@ -132,14 +133,18 @@ export function NavigationMenu({
       </ScrollView>
       <Modal
         visible={openItem !== null}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        accessibilityLabel={openItem?.label}
         transparent
-        animationType="fade"
+        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+        // without a role. React and Web Components do not fade either (GHD-117).
+        animationType="none"
         onRequestClose={() => setOpenValue(null)}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="Close"
           onPress={() => setOpenValue(null)}
+          {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         {openItem !== null && (

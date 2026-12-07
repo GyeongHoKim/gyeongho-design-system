@@ -26,4 +26,18 @@ describe('panel scrim (GHD-119)', () => {
     expect(props).not.toHaveProperty('tabIndex');
     expect(props).not.toHaveProperty('focusable');
   });
+
+  // Each panel keeps the label its scrim had before (GHD-117).
+  it.each(['ios', 'android'])('takes the label of the Close button on %s', (os) => {
+    setOS(os);
+    expect(panelScrimProps('Close dialog')).toEqual({
+      accessibilityRole: 'button',
+      accessibilityLabel: 'Close dialog',
+    });
+  });
+
+  it('has no label on the web whatever label is passed', () => {
+    setOS('web');
+    expect(panelScrimProps('Close dialog')).toEqual({ accessibilityRole: 'none', tabIndex: null });
+  });
 });

@@ -1,5 +1,6 @@
 import { useTheme } from '@shopify/restyle';
 import { Pressable, StyleSheet } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
@@ -61,8 +62,12 @@ export function AlertDialog({
   return (
     <RNModal
       visible={open}
+      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      accessibilityLabel={title}
       transparent
-      animationType="fade"
+      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+      // without a role. React and Web Components do not fade either (GHD-117).
+      animationType="none"
       onRequestClose={onCancel}
       testID={testID}
     >
@@ -72,8 +77,9 @@ export function AlertDialog({
             StyleSheet.absoluteFill,
             { backgroundColor: theme.colors.alertDialogScrim, opacity: theme.modalScrimOpacity },
           ]}
-          accessibilityLabel="Cancel"
           onPress={onCancel}
+          {...panelScrimProps('Cancel')}
+          testID={testID ? `${testID}-scrim` : undefined}
         />
         <Box
           onLayout={onLayout}

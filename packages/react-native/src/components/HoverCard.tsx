@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
+import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, PortalModal as Modal } from '../theme/primitives.js';
@@ -68,11 +69,20 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
       >
         {trigger}
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        accessibilityLabel={triggerLabel}
+        transparent
+        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
+        // without a role. React and Web Components do not fade either (GHD-117).
+        animationType="none"
+        onRequestClose={() => setOpen(false)}
+      >
         <Pressable
           style={StyleSheet.absoluteFill}
-          accessibilityLabel="Close preview"
           onPress={() => setOpen(false)}
+          {...panelScrimProps('Close preview')}
           testID={testID ? `${testID}-scrim` : undefined}
         />
         {open && (

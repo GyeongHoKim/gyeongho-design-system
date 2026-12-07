@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Command, type CommandItem } from './Command.js';
 
@@ -61,5 +67,33 @@ describe('Command', () => {
         lightTheme.colors.commandInputPlaceholder,
       );
     });
+  });
+});
+
+describe('Command overlay on the web (GHD-117)', () => {
+  const palette = (open: boolean) => (
+    <Command
+      open={open}
+      onClose={() => {}}
+      items={ITEMS}
+      placeholder="Search commands"
+      testID="cmd"
+    />
+  );
+
+  it('names the overlay dialog after the search placeholder', () => {
+    renderWithTheme(palette(true));
+    expectNamedOverlay('Search commands');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    renderWithTheme(palette(true));
+    expectScrimOutOfFocus(screen.getByTestId('cmd-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    const { rerender } = renderWithTheme(palette(true));
+    rerender(palette(false));
+    expect(modalOverlay()).toBeNull();
   });
 });

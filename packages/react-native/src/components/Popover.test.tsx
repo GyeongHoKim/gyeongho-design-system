@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  darkTheme,
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Popover } from './Popover.js';
 
@@ -50,5 +56,32 @@ describe('Popover', () => {
     );
     fireEvent.click(screen.getByTestId('pop'));
     expect(screen.queryByText('Panel body')).toBeNull();
+  });
+});
+
+describe('Popover overlay on the web (GHD-117)', () => {
+  const openPopover = () => {
+    renderWithTheme(
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} testID="pop">
+        <Text>Panel</Text>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByTestId('pop'));
+  };
+
+  it('names the overlay dialog after the trigger', () => {
+    openPopover();
+    expectNamedOverlay('More');
+  });
+
+  it('keeps the scrim out of focus', () => {
+    openPopover();
+    expectScrimOutOfFocus(screen.getByTestId('pop-scrim'));
+  });
+
+  it('removes the overlay as soon as it closes', () => {
+    openPopover();
+    fireEvent.click(screen.getByTestId('pop-scrim'));
+    expect(modalOverlay()).toBeNull();
   });
 });

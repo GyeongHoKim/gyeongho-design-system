@@ -1,7 +1,7 @@
 import { DatePicker, type DatePickerProps } from '@ghds/react-native/date-picker';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { fn } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 /** DatePicker is controlled, so the story keeps the picked date in state. */
 function StatefulDatePicker(props: DatePickerProps) {
@@ -38,3 +38,13 @@ export const WithValue: Story = {
 };
 
 export const Disabled: Story = { args: { disabled: true } };
+
+/** The open calendar panel, so the a11y check covers it (GHD-117). */
+export const Open: Story = {
+  render: (args) => <StatefulDatePicker {...args} value={new Date()} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('button', { name: 'Due date' }));
+    const dialogs = await within(document.body).findAllByRole('dialog', { name: 'Due date' });
+    await expect(dialogs.length).toBeGreaterThan(0);
+  },
+};

@@ -1,6 +1,11 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import {
+  expectNamedOverlay,
+  expectScrimOutOfFocus,
+  modalOverlay,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Menu, type MenuItem } from './Menu.js';
 
 const ITEMS: MenuItem[] = [
@@ -29,5 +34,33 @@ describe('Menu', () => {
     fireEvent.click(screen.getByTestId('menu'));
     fireEvent.click(screen.getByText('Duplicate'));
     expect(onSelect).toHaveBeenCalledWith('duplicate');
+  });
+});
+
+describe('Menu overlay on the web (GHD-117)', () => {
+  const openMenu = () => {
+    renderWithTheme(<Menu label="Actions" items={ITEMS} testID="menu" />);
+    fireEvent.click(screen.getByTestId('menu'));
+  };
+
+  it('names the overlay dialog after the label', () => {
+    openMenu();
+    expectNamedOverlay('Actions');
+  });
+
+  // The scrim used to wrap the menu, so it was a focusable, labelled element
+  // around the menu items. Now it sits behind the menu, as in the other panels.
+  it('keeps the scrim out of focus and outside the menu', () => {
+    openMenu();
+    const scrim = screen.getByTestId('menu-scrim');
+    expectScrimOutOfFocus(scrim);
+    expect(scrim).not.toContainElement(screen.getByRole('menu', { name: 'Actions' }));
+  });
+
+  it('closes from the scrim', () => {
+    openMenu();
+    fireEvent.click(screen.getByTestId('menu-scrim'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(modalOverlay()).toBeNull();
   });
 });
