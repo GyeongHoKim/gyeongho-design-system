@@ -54,7 +54,7 @@ persist). Controlled via `open`/`onClose`; render several to stack them.
   "Dismiss" button is always present.
 - **React Native**: the `Toaster` is not modal, like the React and Web Components toasters: the
   focus stays where it was, and taps outside a toast reach the app. Mount it as the last child of the
-  app's root view. It is drawn under an open `Modal`.
+  app's root view, inside the safe-area insets. It is drawn under an open `Modal`.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a>.
 
 ## Content
@@ -139,7 +139,8 @@ toast.success('Your changes have been saved.', { title: 'Saved' });
 import { View } from 'react-native';
 import { Toaster, toast } from '@ghds/react-native/toast';
 
-// Mount the viewport once, as the last child of the app's root view:
+// Mount the viewport once, as the last child of the app's root view, inside the
+// safe-area insets:
 <View style={{ flex: 1 }}>
   {/* …the app… */}
   <Toaster position="bottom" />

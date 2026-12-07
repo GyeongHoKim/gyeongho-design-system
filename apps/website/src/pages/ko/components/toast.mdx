@@ -52,7 +52,8 @@ import { withBase } from '../../../lib/withBase';
 - **모든 플랫폼**: `danger` 토스트는 `role="alert"`(단정적)을 사용해요; 나머지는 `role="status"`
   (정중) / `aria-live` 영역을 사용해서, 포커스를 빼앗지 않고 알려져요. 라벨이 있는 "닫기" 버튼이 항상 있어요.
 - **React Native**: `Toaster`는 React·Web Components처럼 모달이 아니에요. 포커스는 그대로 있고, 토스트
-  바깥의 탭은 앱에 전달돼요. 앱 루트 뷰의 마지막 자식으로 마운트하세요. 열린 `Modal` 아래에 그려져요.
+  바깥의 탭은 앱에 전달돼요. 앱 루트 뷰의 마지막 자식으로, safe-area 안쪽에 마운트하세요. 열린 `Modal`
+  아래에 그려져요.
 - <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
 ## 콘텐츠
@@ -137,7 +138,7 @@ toast.success('Your changes have been saved.', { title: 'Saved' });
 import { View } from 'react-native';
 import { Toaster, toast } from '@ghds/react-native/toast';
 
-// 뷰포트는 앱 루트 뷰의 마지막 자식으로 한 번만 마운트합니다:
+// 뷰포트는 앱 루트 뷰의 마지막 자식으로, safe-area 안쪽에 한 번만 마운트합니다:
 <View style={{ flex: 1 }}>
   {/* …앱… */}
   <Toaster position="bottom" />

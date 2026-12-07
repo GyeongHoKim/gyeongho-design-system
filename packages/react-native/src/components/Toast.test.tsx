@@ -123,6 +123,16 @@ describe('Toaster is not modal (GHD-124)', () => {
     expect(getComputedStyle(screen.getByRole('status')).pointerEvents).not.toBe('none');
   });
 
+  // Each toast's row spans the region, wider than the card.
+  it('lets pointer events through beside each toast', () => {
+    showToast();
+    const card = screen.getByRole('status');
+    const row = card.parentElement as HTMLElement;
+    expect(screen.getByTestId('toaster')).toContainElement(row);
+    expect(getComputedStyle(row).pointerEvents).toBe('none');
+    expect(getComputedStyle(card).pointerEvents).not.toBe('none');
+  });
+
   // A react-native `Modal` sits above the app on iOS and Android and takes the
   // touches there too, so the region is a plain absolutely positioned view.
   it.each(['ios', 'android'] as const)('places the region over the app on %s', (os) => {

@@ -79,11 +79,16 @@ it was, as in React and Web Components.
 
 **Migration**
 
-- iOS and Android: mount the `Toaster` as the last child of the app's root view,
-  so its region covers the screen. Mounted inside a smaller view, the toasts now
-  show at that view's edge.
+- Mount the `Toaster` as the last child of the app's root view, inside the
+  safe-area insets.
+  - iOS and Android: mounted inside a smaller view, the toasts now show at that
+    view's edge. The region does not add the safe-area insets itself.
+  - Web: mounted inside a `ScrollView` or another view with a transform, the
+    region is fixed to that view instead of the browser viewport.
   - Before: `<Toaster />` anywhere in the tree
-  - After: `<View style={{ flex: 1 }}>{app}<Toaster /></View>`
+  - After: `<SafeAreaView style={{ flex: 1 }}>{app}<Toaster /></SafeAreaView>`
+    (the `SafeAreaView` of `react-native-safe-area-context`, or another view
+    inside the insets)
 - A toast is now drawn under an open `Modal`, where before it showed above it.
 
 #### 0.16.0 — overlay scrims on the web (GHD-117)

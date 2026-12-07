@@ -263,7 +263,9 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   }, [opacity, duration]);
 
   return (
-    <Animated.View style={{ opacity, width: '100%', alignItems: 'center' }}>
+    // The row spans the region, wider than the card on a wide screen; let
+    // touches beside the card through (GHD-124).
+    <Animated.View style={[styles.passThrough, { opacity, width: '100%', alignItems: 'center' }]}>
       <Toast
         variant={record.variant}
         title={record.title}
@@ -282,11 +284,16 @@ function ToasterItem({ record }: { record: ToastRecord }) {
  * Also exported as `ToastProvider`.
  *
  * Like the React and Web Components toasters it is not modal: the focus stays
- * where it was, and touches and clicks outside a toast reach the app. On the web
- * the region is fixed to the viewport. On iOS and Android it is positioned
- * absolutely in the view that holds the `Toaster`, so mount it as the last
- * child of the app's root view. It is drawn under an open `Modal`, which on iOS
- * and Android sits above the app (GHD-124).
+ * where it was, and touches and clicks outside a toast reach the app (GHD-124).
+ * Mount it as the last child of the app's root view, inside the safe-area
+ * insets (system bars, notch, home indicator):
+ *
+ * - On iOS and Android the region is positioned absolutely in the view that
+ *   holds the `Toaster`, and does not add the safe-area insets itself.
+ * - On the web it is fixed to the viewport, unless an ancestor has a transform,
+ *   as a `ScrollView` does: then it is fixed to that ancestor.
+ *
+ * It is drawn under an open `Modal`.
  */
 export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) {
   const theme = useTheme<Theme>();

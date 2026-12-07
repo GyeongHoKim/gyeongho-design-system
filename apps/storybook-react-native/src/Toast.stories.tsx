@@ -69,8 +69,16 @@ export const WithToaster: Story = {
     const box = save.getBoundingClientRect();
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     await expect(save.contains(hit)).toBe(true);
+    // On a wide screen the toast's row is wider than the card; it lets clicks through too.
+    const card = within(document.body).getByRole('status');
+    await expect(getComputedStyle(card.parentElement as HTMLElement).pointerEvents).toBe('none');
+    await expect(getComputedStyle(card).pointerEvents).toBe('auto');
     await userEvent.click(save);
     await expect(await canvas.findByRole('button', { name: 'Saved 2 times' })).toBeVisible();
-    toast.dismissAll();
+    // The toasts themselves still take clicks.
+    for (const dismiss of within(document.body).getAllByRole('button', { name: 'Dismiss' })) {
+      await userEvent.click(dismiss);
+    }
+    await waitFor(() => expect(within(document.body).queryByRole('status')).toBeNull());
   },
 };
