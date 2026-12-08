@@ -5,6 +5,7 @@ import {
   forwardRef,
   type ReactNode,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -91,7 +92,33 @@ function getServerSnapshot(): ToastRecord[] {
   return EMPTY;
 }
 
+// The page element that lost the focus last, read from the composed path: a
+// focus event's `relatedTarget` is retargeted to the host of a shadow root.
+// Tracked from the first toast on, so it is known before any toast renders
+// (an action with autoFocus can take the focus as the Toaster mounts).
+// Held weakly, so a page subtree removed after its last blur can be freed.
+let lastBlurred: WeakRef<HTMLElement | SVGElement> | null = null;
+let trackingFocus = false;
+
+function trackFocus(): void {
+  if (trackingFocus || typeof document === 'undefined') {
+    return;
+  }
+  trackingFocus = true;
+  document.addEventListener(
+    'focusout',
+    (event) => {
+      const node = event.composedPath()[0];
+      if (isFocusable(node) && node.isConnected) {
+        lastBlurred = new WeakRef(node);
+      }
+    },
+    true,
+  );
+}
+
 function addToast(message: ReactNode, options: ToastOptions = {}): string {
+  trackFocus();
   counter += 1;
   const id = `toast-${counter}`;
   records = [
@@ -304,6 +331,23 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
+// A layout effect on the client; on the server, where it would only warn
+// (React 18), a plain effect that never runs.
+const useClientLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
+
+/**
+ * Whether `node` is an element that can take the focus. Reads the node type
+ * rather than use `instanceof`, which fails for a node from another window.
+ */
+function isFocusable(node: unknown): node is HTMLElement | SVGElement {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    (node as Node).nodeType === Node.ELEMENT_NODE &&
+    typeof (node as Partial<HTMLElement>).focus === 'function'
+  );
+}
+
 function viewportStyle(position: ToasterPosition): CSSProperties {
   const [vertical, horizontal] = position.split('-') as [
     'top' | 'bottom',
@@ -334,19 +378,122 @@ function viewportStyle(position: ToasterPosition): CSSProperties {
  */
 export function Toaster({ position = 'bottom-right' }: ToasterProps) {
   const toasts = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const inViewport = (node: EventTarget | null) =>
+    node instanceof Node && (viewportRef.current?.contains(node) ?? false);
+  // Where the focus came from when it entered the toasts.
+  // Held weakly: the user may leave the toasts and that screen may unmount.
+  const returnTo = useRef<WeakRef<HTMLElement | SVGElement> | null>(null);
+  // A toast row whose layout effect cleanup ran while the focus was in it.
+  const rowWithFocus = useRef<HTMLElement | null>(null);
+  // Set while the whole Toaster is hidden (an Activity) or unmounted. React
+  // runs a parent's layout effect cleanup before its children's, so the rows'
+  // cleanups that follow see it, and a hidden row is not taken for a removed
+  // one when its toast later expires.
+  const hidden = useRef(false);
+  useClientLayoutEffect(() => {
+    hidden.current = false;
+    return () => {
+      hidden.current = true;
+    };
+  }, []);
+  useEffect(trackFocus, []);
+
+  // When the toast that has the focus goes away, its removed button takes the
+  // focus with it to `body`; send it back to where it came from (GHD-126).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
+  useEffect(() => {
+    const row = rowWithFocus.current;
+    rowWithFocus.current = null;
+    // The cleanup also runs when an Activity hides the row, which stays in the
+    // document: only a removed row counts.
+    if (row === null || row.isConnected) {
+      return;
+    }
+    const target = returnTo.current?.deref();
+    const active = document.activeElement;
+    // The focus moved to another toast in the same commit (an action with
+    // autoFocus): keep the place to return to for when that one goes.
+    if (active?.isConnected && inViewport(active)) {
+      return;
+    }
+    returnTo.current = null;
+    // The focus may have moved on in the same commit (an input's autoFocus).
+    const lost = active === null || active === document.body || !active.isConnected;
+    if (lost && target?.isConnected) {
+      target.focus();
+    }
+  }, [toasts]);
 
   if (typeof document === 'undefined') {
     return null;
   }
 
   return createPortal(
-    <div style={viewportStyle(position)}>
+    <div
+      ref={viewportRef}
+      style={viewportStyle(position)}
+      // Capture, so a toast action that stops its focus events cannot hide them.
+      onFocusCapture={(event) => {
+        const from = event.relatedTarget;
+        // `currentTarget`, not the ref: an action's autoFocus as the Toaster
+        // first mounts runs before React attaches the ref.
+        const fromToast = from instanceof Node && event.currentTarget.contains(from);
+        // From the page; not from another toast, and not as a focused toast
+        // goes in this commit (an action's autoFocus), whose focus comes from
+        // its removed button or from nowhere.
+        const handoff =
+          (from === null && rowWithFocus.current !== null) ||
+          (from instanceof Node && !from.isConnected);
+        if (!fromToast && !handoff) {
+          returnTo.current = from === null ? null : lastBlurred;
+        }
+      }}
+    >
       {toasts.map((record) => (
-        <div key={record.id} style={{ pointerEvents: 'auto' }}>
-          <ToasterItem record={record} />
-        </div>
+        <ToasterRow
+          key={record.id}
+          record={record}
+          onRemovedWithFocus={(row) => {
+            if (!hidden.current) {
+              rowWithFocus.current = row;
+            }
+          }}
+        />
       ))}
     </div>,
     document.body,
+  );
+}
+
+/**
+ * One toast in the viewport. React runs a removed row's layout effect cleanup
+ * before it takes the row out of the document (a React 18 legacy root too), so
+ * the cleanup can tell whether the focus is still in the row as it goes: not
+ * after the user left it, and not for an action that went away earlier. Seen
+ * from the document, a web component action counts as its host.
+ */
+function ToasterRow({
+  record,
+  onRemovedWithFocus,
+}: {
+  record: ToastRecord;
+  onRemovedWithFocus: (row: HTMLElement) => void;
+}) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const onRemoved = useRef(onRemovedWithFocus);
+  onRemoved.current = onRemovedWithFocus;
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    return () => {
+      if (row?.contains(row.ownerDocument.activeElement)) {
+        onRemoved.current(row);
+      }
+    };
+  }, []);
+  return (
+    <div ref={rowRef} style={{ pointerEvents: 'auto' }}>
+      <ToasterItem record={record} />
+    </div>
   );
 }
