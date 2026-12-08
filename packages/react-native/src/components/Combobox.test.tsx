@@ -337,3 +337,50 @@ describe('Combobox', () => {
     });
   });
 });
+
+// react-native-web's Modal focus trap returns the focus, when it unmounts, to
+// the element focused when it mounted. The search box used to take the focus
+// first (`autoFocus`), so the trap remembered the box, which closes with the
+// panel, and the focus fell to `body` (GHD-122).
+describe('Combobox focus on the web (GHD-122)', () => {
+  const openFromTrigger = () => {
+    renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+    const trigger = screen.getByTestId('cb');
+    act(() => trigger.focus());
+    fireEvent.click(trigger);
+    return trigger;
+  };
+
+  it('focuses the search box when it opens', () => {
+    openFromTrigger();
+    expect(screen.getByTestId('cb-search')).toHaveFocus();
+  });
+
+  it('returns the focus to the trigger when Escape closes it', () => {
+    const trigger = openFromTrigger();
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(screen.queryByTestId('cb-search')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  // Safari does not focus a button on click, and `element.click()` never does.
+  it('returns the focus to the trigger even when opening did not focus it', () => {
+    renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+    const trigger = screen.getByTestId('cb');
+    fireEvent.click(trigger);
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+  });
+
+  it('returns the focus to the trigger when the scrim closes it', () => {
+    const trigger = openFromTrigger();
+    fireEvent.click(screen.getByTestId('cb-scrim'));
+    expect(trigger).toHaveFocus();
+  });
+
+  it('returns the focus to the trigger when an option is chosen', () => {
+    const trigger = openFromTrigger();
+    fireEvent.click(screen.getAllByRole('option')[0] as HTMLElement);
+    expect(trigger).toHaveFocus();
+  });
+});
