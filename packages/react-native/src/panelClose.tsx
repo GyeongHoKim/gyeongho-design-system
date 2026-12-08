@@ -1,5 +1,13 @@
 import { useTheme } from '@shopify/restyle';
-import { type ComponentProps, type ComponentType, useEffect, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ComponentType,
+  type Ref,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Platform, Pressable, type View, type ViewStyle } from 'react-native';
 import { Box, Text } from './theme/primitives.js';
 import type { Theme } from './theme/theme.js';
@@ -12,6 +20,8 @@ export interface PanelCloseButtonProps {
   onPress: () => void;
   /** Test handle for queries. */
   testID?: string;
+  /** The button, for a panel that moves the focus to it; null on iOS and Android. */
+  ref?: Ref<View>;
 }
 
 /**
@@ -72,10 +82,21 @@ export function PanelCloseButton(props: PanelCloseButtonProps) {
   return <WebPanelCloseButton {...props} />;
 }
 
-function WebPanelCloseButton({ label, onPress, testID }: PanelCloseButtonProps) {
+function WebPanelCloseButton({ label, onPress, testID, ref }: PanelCloseButtonProps) {
   const theme = useTheme<Theme>();
   const [focused, setFocused] = useState(false);
   const buttonRef = useRef<View>(null);
+  const setButton = useCallback(
+    (node: View | null) => {
+      buttonRef.current = node;
+      if (typeof ref === 'function') {
+        ref(node);
+      } else if (ref) {
+        ref.current = node;
+      }
+    },
+    [ref],
+  );
 
   useEffect(() => {
     const button = buttonRef.current as unknown as PanelNode | null;
@@ -130,7 +151,7 @@ function WebPanelCloseButton({ label, onPress, testID }: PanelCloseButtonProps) 
       }
     >
       <Pressable
-        ref={buttonRef}
+        ref={setButton}
         onPress={onPress}
         accessibilityRole="button"
         accessibilityLabel={label}

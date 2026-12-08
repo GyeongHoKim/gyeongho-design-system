@@ -120,6 +120,7 @@ export function Select({
   // Whether the panel has just opened and its initial focus is still to come.
   const initialFocusPending = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
+  const closeRef = useRef<View>(null);
   // Whether the panel has just opened and the initial option is still to be
   // scrolled into view, with the layouts that scroll needs.
   const initialScrollPending = useRef(false);
@@ -191,30 +192,36 @@ export function Select({
   // Firefox also puts the scroll area in the tab order, just before the
   // options, and the trap focuses it in Firefox and Chromium when Tab wraps
   // around the panel. When the scroll area itself takes the focus after
-  // that, it goes on to an option, as the panel wrapped before it had a
-  // scroll area. Focus that came from inside it (Shift+Tab from the first
-  // option in Firefox) or from before it (the trap after Shift+Tab reached
-  // the bracket before the panel) moved backwards, to the last option;
-  // focus from after it (the bracket after the panel) moved forwards, to
-  // the first.
+  // that, it goes on, as the panel wrapped before it had a scroll area.
+  // Focus that came from inside it (Shift+Tab from the first option in
+  // Firefox) or from before it (the trap after Shift+Tab reached the bracket
+  // before the panel) moved backwards, to the panel's last control: the
+  // Close button on the web (GHD-120), or else the last option. Focus from
+  // after it (the bracket after the panel) moved forwards, to the first
+  // option.
   const handlePanelFocus = (event: {
     target: unknown;
     currentTarget: unknown;
     relatedTarget?: unknown;
   }) => {
-    let target: string | undefined;
+    let target: View | null | undefined;
     if (initialFocusPending.current) {
       initialFocusPending.current = false;
-      target = initialFocusValue;
+      target =
+        initialFocusValue === undefined ? undefined : optionRefs.current.get(initialFocusValue);
     } else if (event.target === event.currentTarget) {
       const enabled = options.filter((option) => !option.disabled);
-      target = (
-        movedBackwards(event.currentTarget, event.relatedTarget) ? enabled.at(-1) : enabled[0]
-      )?.value;
+      if (movedBackwards(event.currentTarget, event.relatedTarget)) {
+        const last = enabled.at(-1);
+        target = closeRef.current ?? (last && optionRefs.current.get(last.value));
+      } else {
+        const first = enabled[0];
+        target = first && optionRefs.current.get(first.value);
+      }
     }
-    if (target !== undefined && event.target !== optionRefs.current.get(target)) {
-      const value = target;
-      void Promise.resolve().then(() => optionRefs.current.get(value)?.focus());
+    if (target && event.target !== target) {
+      const node = target;
+      void Promise.resolve().then(() => node.focus());
     }
   };
 
@@ -430,7 +437,7 @@ export function Select({
             })}
           </FocusableScrollView>
           {/* Touch screen readers have no Escape key (GHD-120). */}
-          <PanelCloseButton label="Close" onPress={() => setOpen(false)} />
+          <PanelCloseButton ref={closeRef} label="Close" onPress={() => setOpen(false)} />
         </Box>
       </Modal>
     </Box>

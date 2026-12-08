@@ -467,7 +467,7 @@ describe('Select', () => {
     });
 
     // Firefox puts the scroll area in the tab order just before the options.
-    it('wraps Shift+Tab from the first option to the last, past the scroll area', async () => {
+    it('wraps Shift+Tab from the first option to the Close button, past the scroll area', async () => {
       focusableScrollAreas();
       await openAt(20, 'option-1');
       await screen.findByRole('dialog', { name: 'Fruit' });
@@ -475,12 +475,13 @@ describe('Select', () => {
       await waitFor(() => expect(first).toHaveFocus());
 
       act(() => scroller().focus());
-      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
+      // The Close button is the panel's last control (GHD-120).
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
     });
 
     // Chromium leaves the scroll area out of the tab order but lets the trap
     // focus it, coming from the bracket before the panel.
-    it('wraps Shift+Tab to the last option when the trap focuses the scroll area', async () => {
+    it('wraps Shift+Tab to the Close button when the trap focuses the scroll area', async () => {
       focusableScrollAreas();
       await openAt(20, 'option-1');
       await screen.findByRole('dialog', { name: 'Fruit' });
@@ -488,7 +489,7 @@ describe('Select', () => {
       await waitFor(() => expect(first).toHaveFocus());
 
       act(() => focusBrackets('Fruit').leading.focus());
-      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus());
     });
 
     it('wraps Tab from the last option to the first when the trap focuses the scroll area', async () => {
