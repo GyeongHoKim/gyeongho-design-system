@@ -42,13 +42,43 @@ export interface SelectProps {
 
 const ESTIMATED_ROW_HEIGHT = 40;
 
+/** The DOM node methods {@link movedBackwards} needs; the package builds without DOM types. */
+interface PositionedNode {
+  contains(other: unknown): boolean;
+  compareDocumentPosition(other: unknown): number;
+}
+
+/** `Node.DOCUMENT_POSITION_PRECEDING`. */
+const DOCUMENT_POSITION_PRECEDING = 2;
+
+function isPositionedNode(node: unknown): node is PositionedNode {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    typeof (node as PositionedNode).contains === 'function' &&
+    typeof (node as PositionedNode).compareDocumentPosition === 'function'
+  );
+}
+
+/** Whether focus that reached `area` from `from` came from inside it or from before it. */
+function movedBackwards(area: unknown, from: unknown): boolean {
+  if (!isPositionedNode(area) || !isPositionedNode(from)) {
+    return false;
+  }
+  return (
+    area.contains(from) || (area.compareDocumentPosition(from) & DOCUMENT_POSITION_PRECEDING) !== 0
+  );
+}
+
 /**
  * React Native's types give `ScrollView` no `onFocus` (it is on `Pressable` and
  * `TextInput`), but react-native-web passes it to the DOM for any host view,
  * as `Slider` relies on. Only the web has keyboard focus to follow.
  */
 const FocusableScrollView = ScrollView as unknown as ComponentType<
-  ComponentPropsWithRef<typeof ScrollView> & { onFocus?: (event: { target: unknown }) => void }
+  ComponentPropsWithRef<typeof ScrollView> & {
+    onFocus?: (event: { target: unknown; currentTarget: unknown; relatedTarget?: unknown }) => void;
+  }
 >;
 
 /**
@@ -156,17 +186,34 @@ export function Select({
   // checks that the element it focused kept the focus, and tries the next
   // one if not. iOS and Android have no keyboard focus to move; their screen
   // readers start in the Modal.
-  const handlePanelFocus = (event: { target: unknown }) => {
-    if (!initialFocusPending.current) {
-      return;
+  //
+  // Firefox also puts the scroll area in the tab order, just before the
+  // options, and the trap focuses it in Firefox and Chromium when Tab wraps
+  // around the panel. When the scroll area itself takes the focus after
+  // that, it goes on to an option, as the panel wrapped before it had a
+  // scroll area. Focus that came from inside it (Shift+Tab from the first
+  // option in Firefox) or from before it (the trap after Shift+Tab reached
+  // the bracket before the panel) moved backwards, to the last option;
+  // focus from after it (the bracket after the panel) moved forwards, to
+  // the first.
+  const handlePanelFocus = (event: {
+    target: unknown;
+    currentTarget: unknown;
+    relatedTarget?: unknown;
+  }) => {
+    let target: string | undefined;
+    if (initialFocusPending.current) {
+      initialFocusPending.current = false;
+      target = initialFocusValue;
+    } else if (event.target === event.currentTarget) {
+      const enabled = options.filter((option) => !option.disabled);
+      target = (
+        movedBackwards(event.currentTarget, event.relatedTarget) ? enabled.at(-1) : enabled[0]
+      )?.value;
     }
-    initialFocusPending.current = false;
-    if (initialFocusValue === undefined) {
-      return;
-    }
-    const target = initialFocusValue;
-    if (event.target !== optionRefs.current.get(target)) {
-      void Promise.resolve().then(() => optionRefs.current.get(target)?.focus());
+    if (target !== undefined && event.target !== optionRefs.current.get(target)) {
+      const value = target;
+      void Promise.resolve().then(() => optionRefs.current.get(value)?.focus());
     }
   };
 

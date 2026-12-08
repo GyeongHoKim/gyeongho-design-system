@@ -418,9 +418,9 @@ describe('Select', () => {
 
     // Firefox can focus a scroll container itself, so the Modal's focus trap
     // focused the scroll area, not an option, and Enter did nothing.
-    it('hands the focus to the selected option when the trap focuses the scroll area', async () => {
+    /** Emulate Firefox, which can focus a scroll container: react-native-web's scroll area. */
+    function focusableScrollAreas(): void {
       const focus = HTMLElement.prototype.focus;
-      // Emulate Firefox: react-native-web's scroll area takes focus without a tabindex.
       vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
         this: HTMLElement,
         options?: FocusOptions,
@@ -430,9 +430,49 @@ describe('Select', () => {
         }
         focus.call(this, options);
       });
+    }
+
+    it('hands the focus to the selected option when the trap focuses the scroll area', async () => {
+      focusableScrollAreas();
       await openAt(20, 'option-30');
       await screen.findByRole('dialog', { name: 'Fruit' });
       await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
+    });
+
+    // Firefox puts the scroll area in the tab order just before the options.
+    it('wraps Shift+Tab from the first option to the last, past the scroll area', async () => {
+      focusableScrollAreas();
+      await openAt(20, 'option-1');
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const first = screen.getByRole('option', { name: 'Option 1' });
+      await waitFor(() => expect(first).toHaveFocus());
+
+      act(() => scroller().focus());
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
+    });
+
+    // Chromium leaves the scroll area out of the tab order but lets the trap
+    // focus it, coming from the bracket before the panel.
+    it('wraps Shift+Tab to the last option when the trap focuses the scroll area', async () => {
+      focusableScrollAreas();
+      await openAt(20, 'option-1');
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const first = screen.getByRole('option', { name: 'Option 1' });
+      await waitFor(() => expect(first).toHaveFocus());
+
+      act(() => focusBrackets('Fruit').leading.focus());
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
+    });
+
+    it('wraps Tab from the last option to the first when the trap focuses the scroll area', async () => {
+      focusableScrollAreas();
+      await openAt(20, 'option-30');
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const last = screen.getByRole('option', { name: 'Option 30' });
+      await waitFor(() => expect(last).toHaveFocus());
+
+      act(() => focusBrackets('Fruit').trailing.focus());
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 1' })).toHaveFocus());
     });
 
     it('scrolls the selected option into view again when the panel reopens', async () => {
