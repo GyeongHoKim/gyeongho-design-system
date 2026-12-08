@@ -1,5 +1,5 @@
 import { useTheme } from '@shopify/restyle';
-import { useId, useRef, useState } from 'react';
+import { type ComponentPropsWithRef, type ComponentType, useId, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
   Platform,
@@ -41,6 +41,15 @@ export interface SelectProps {
 }
 
 const ESTIMATED_ROW_HEIGHT = 40;
+
+/**
+ * React Native's types give `ScrollView` no `onFocus` (it is on `Pressable` and
+ * `TextInput`), but react-native-web passes it to the DOM for any host view,
+ * as `Slider` relies on. Only the web has keyboard focus to follow.
+ */
+const FocusableScrollView = ScrollView as unknown as ComponentType<
+  ComponentPropsWithRef<typeof ScrollView> & { onFocus?: (event: { target: unknown }) => void }
+>;
 
 /**
  * Hand-drawn single-select dropdown. Unlike floating-ui-positioned React/Web
@@ -139,26 +148,32 @@ export function Select({
 
   // Once the Modal is active, react-native-web's focus trap focuses the first
   // focusable element in the panel: the first enabled option, as the scrim
-  // and disabled options take no focus on the web. The first option to get
-  // focus after opening hands it to the initial one. This follows the trap,
-  // so it also works when the trap runs late, as it does inside another Modal.
-  // The handoff waits for a microtask: the trap checks that the element it
-  // focused kept the focus, and tries the next one if not. iOS and Android
-  // have no keyboard focus to move; their screen readers start in the Modal.
-  const handleOptionFocus = (option: SelectOption) => {
+  // and disabled options take no focus on the web, or in Firefox the options'
+  // scroll area itself (GHD-121). The first focus in the scroll area after
+  // opening, which focus events bubble to, hands it to the initial option.
+  // This follows the trap, so it also works when the trap runs late, as it
+  // does inside another Modal. The handoff waits for a microtask: the trap
+  // checks that the element it focused kept the focus, and tries the next
+  // one if not. iOS and Android have no keyboard focus to move; their screen
+  // readers start in the Modal.
+  const handlePanelFocus = (event: { target: unknown }) => {
     if (!initialFocusPending.current) {
       return;
     }
     initialFocusPending.current = false;
-    if (initialFocusValue !== undefined && option.value !== initialFocusValue) {
-      const target = initialFocusValue;
+    if (initialFocusValue === undefined) {
+      return;
+    }
+    const target = initialFocusValue;
+    if (event.target !== optionRefs.current.get(target)) {
       void Promise.resolve().then(() => optionRefs.current.get(target)?.focus());
     }
   };
 
   // Scrolls the initial option just into view once both the scroll area and
   // that option have laid out, once per opening, so a later layout does not
-  // undo the user's scrolling. Its offset never passes the end of the list.
+  // undo the user's scrolling. Its offset never passes the end of the list,
+  // nor the start of the option, for a row taller than the scroll area.
   const scrollInitialOptionIntoView = () => {
     const row = initialRow.current;
     const viewport = scrollViewportHeight.current;
@@ -166,7 +181,7 @@ export function Select({
       return;
     }
     initialScrollPending.current = false;
-    const offset = row.y + row.height - viewport;
+    const offset = Math.min(row.y, row.y + row.height - viewport);
     if (offset > 0) {
       scrollRef.current?.scrollTo({ y: offset, animated: false });
     }
@@ -304,10 +319,11 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
-          <ScrollView
+          <FocusableScrollView
             ref={scrollRef}
             onLayout={handleScrollLayout}
             onContentSizeChange={(_width, height) => setContentHeight(height)}
+            onFocus={handlePanelFocus}
             // A tap on an option selects it even while the keyboard is up, as
             // in Combobox and Command, instead of only dismissing the keyboard.
             keyboardShouldPersistTaps="handled"
@@ -325,7 +341,6 @@ export function Select({
                     }
                   }}
                   onPress={() => handleSelect(option)}
-                  onFocus={() => handleOptionFocus(option)}
                   onLayout={option.value === initialFocusValue ? handleInitialRowLayout : undefined}
                   disabled={option.disabled}
                   {...optionRoleProps(option.disabled)}
@@ -356,7 +371,7 @@ export function Select({
                 </Pressable>
               );
             })}
-          </ScrollView>
+          </FocusableScrollView>
         </Box>
       </Modal>
     </Box>

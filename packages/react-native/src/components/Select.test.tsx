@@ -294,6 +294,7 @@ describe('Select', () => {
     });
 
     afterEach(() => {
+      vi.restoreAllMocks();
       restoreWindow?.();
       Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
     });
@@ -388,6 +389,14 @@ describe('Select', () => {
       );
     });
 
+    // A wrapped label can make the row taller than the scroll area.
+    it('keeps the start of a selected option taller than the scroll area in view', async () => {
+      await openAt(20, 'option-30');
+      layout(scroller(), 0, 60);
+      layout(screen.getByRole('option', { name: 'Option 30' }), 1000, 100);
+      expect(scrollSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ top: 1000 }));
+    });
+
     it('does not scroll when the selected option is already in view', async () => {
       await openAt(20, 'option-2');
       layout(scroller(), 0, 200);
@@ -403,6 +412,25 @@ describe('Select', () => {
       layout(scroller(), 0, 180);
       layout(last, 29 * 36, 36);
       expect(scrollSpy).toHaveBeenCalledOnce();
+    });
+
+    // Firefox can focus a scroll container itself, so the Modal's focus trap
+    // focused the scroll area, not an option, and Enter did nothing.
+    it('hands the focus to the selected option when the trap focuses the scroll area', async () => {
+      const focus = HTMLElement.prototype.focus;
+      // Emulate Firefox: react-native-web's scroll area takes focus without a tabindex.
+      vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+        this: HTMLElement,
+        options?: FocusOptions,
+      ) {
+        if (/\br-overflowY-/.test(this.className) && !this.hasAttribute('tabindex')) {
+          this.setAttribute('tabindex', '-1');
+        }
+        focus.call(this, options);
+      });
+      await openAt(20, 'option-30');
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Option 30' })).toHaveFocus());
     });
 
     it('scrolls the selected option into view again when the panel reopens', async () => {

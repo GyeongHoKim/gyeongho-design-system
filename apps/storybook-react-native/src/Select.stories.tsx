@@ -85,5 +85,7 @@ export const LongList: Story = {
       expect(row.top).toBeGreaterThanOrEqual(panel.top);
       expect(row.bottom).toBeLessThanOrEqual(panel.bottom);
     });
+    // Firefox can focus the scroll area itself; the focus still goes to the option.
+    await waitFor(() => expect(selected).toHaveFocus());
   },
 };
