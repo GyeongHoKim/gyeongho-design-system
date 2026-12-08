@@ -1,9 +1,29 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
+import { useSyncExternalStore } from 'react';
+import { Platform, TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { modalOverlay, renderWithTheme } from '../test-utils.js';
 import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
+
+// Renders a text input with autoFocus when `showEditor()` is called, so a test
+// can move the focus in the same commit that removes a toast.
+let editorShown = false;
+const editorListeners = new Set<() => void>();
+function showEditor(shown: boolean) {
+  editorShown = shown;
+  for (const listener of editorListeners) listener();
+}
+function MaybeEditor() {
+  const shown = useSyncExternalStore(
+    (listener) => {
+      editorListeners.add(listener);
+      return () => editorListeners.delete(listener);
+    },
+    () => editorShown,
+  );
+  return shown ? <TextInput accessibilityLabel="Editor" autoFocus /> : null;
+}
 
 describe('Toast (per-item visual)', () => {
   it('renders the title, description and variant icon', () => {
@@ -150,5 +170,171 @@ describe('Toaster is not modal (GHD-124)', () => {
   it('renders nothing while no toast is shown', () => {
     renderWithTheme(<Toaster testID="toaster" />);
     expect(screen.queryByTestId('toaster')).toBeNull();
+  });
+});
+
+// Dismissing the toast that has the focus removes the focused button; the
+// focus must go back to the page rather than to `body`, as in React and Web
+// Components (GHD-126).
+describe('Toaster focus on the web (GHD-126)', () => {
+  afterEach(() => act(() => toast.dismissAll()));
+
+  const setup = () => {
+    renderWithTheme(
+      <>
+        <Button label="Save" onPress={() => {}} />
+        <Toaster testID="toaster" />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    return { save, id };
+  };
+
+  it('returns the focus to the page when the focused toast is dismissed', () => {
+    const { save } = setup();
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    fireEvent.click(dismiss);
+    expect(screen.queryByText('Saved')).toBeNull();
+    expect(save).toHaveFocus();
+  });
+
+  it('returns the focus to the page when the focused toast goes away by itself', () => {
+    const { save, id } = setup();
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+
+  it('leaves the focus alone when it already left the toasts', () => {
+    const { save, id } = setup();
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => save.focus());
+    act(() => toast.dismiss(id));
+    expect(save).toHaveFocus();
+  });
+
+  it('does not move the focus later after the user left the toast', () => {
+    const { save } = setup();
+    const dismiss = screen.getByRole('button', { name: 'Dismiss' });
+    act(() => dismiss.focus());
+    act(() => dismiss.blur());
+    act(() => {
+      toast.info({ title: 'Another', duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
+  it('returns the focus to a control inside a shadow root', () => {
+    const host = document.createElement('div');
+    const inner = document.createElement('button');
+    host.attachShadow({ mode: 'open' }).append(inner);
+    document.body.append(host);
+    renderWithTheme(<Toaster />);
+    act(() => inner.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => toast.dismiss(id));
+    expect(host.shadowRoot?.activeElement).toBe(inner);
+    host.remove();
+  });
+
+  it('forgets the removed toast when the focus moved elsewhere in the same commit', () => {
+    renderWithTheme(
+      <>
+        <Button label="Save" onPress={() => {}} />
+        <MaybeEditor />
+        <Toaster />
+      </>,
+    );
+    const save = screen.getByRole('button', { name: 'Save' });
+    act(() => save.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => screen.getByRole('button', { name: 'Dismiss' }).focus());
+    act(() => {
+      toast.dismiss(id);
+      showEditor(true);
+    });
+    const editor = screen.getByRole('textbox', { name: 'Editor' });
+    expect(editor).toHaveFocus();
+    act(() => editor.blur());
+    act(() => {
+      toast.info({ title: 'Another', duration: 0 });
+    });
+    expect(save).not.toHaveFocus();
+    act(() => showEditor(false));
+  });
+
+  it('returns the focus to a control in the same shadow root as the toaster', () => {
+    const host = document.createElement('div');
+    const root = host.attachShadow({ mode: 'open' });
+    const trigger = document.createElement('button');
+    const container = document.createElement('div');
+    root.append(trigger, container);
+    document.body.append(host);
+    renderWithTheme(<Toaster />, undefined, { container });
+    act(() => trigger.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    const dismiss = root.querySelector<HTMLElement>('[aria-label="Dismiss"]');
+    act(() => dismiss?.focus());
+    act(() => toast.dismiss(id));
+    expect(root.activeElement).toBe(trigger);
+    host.remove();
+  });
+
+  it('returns the focus in the document the toaster renders into', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const frameDoc = frame.contentDocument as Document;
+    const trigger = frameDoc.createElement('button');
+    const container = frameDoc.createElement('div');
+    frameDoc.body.append(trigger, container);
+    renderWithTheme(<Toaster />, undefined, { container, baseElement: frameDoc.body });
+    act(() => trigger.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => frameDoc.querySelector<HTMLElement>('[aria-label="Dismiss"]')?.focus());
+    act(() => toast.dismiss(id));
+    expect(frameDoc.activeElement).toBe(trigger);
+    frame.remove();
+  });
+
+  it('returns the focus to a control in an outer shadow root', () => {
+    const outer = document.createElement('div');
+    const outerRoot = outer.attachShadow({ mode: 'open' });
+    const trigger = document.createElement('button');
+    const inner = document.createElement('div');
+    outerRoot.append(trigger, inner);
+    const innerRoot = inner.attachShadow({ mode: 'open' });
+    const container = document.createElement('div');
+    innerRoot.append(container);
+    document.body.append(outer);
+    renderWithTheme(<Toaster />, undefined, { container });
+    act(() => trigger.focus());
+    let id = '';
+    act(() => {
+      id = toast.success({ title: 'Saved', duration: 0 });
+    });
+    act(() => innerRoot.querySelector<HTMLElement>('[aria-label="Dismiss"]')?.focus());
+    act(() => toast.dismiss(id));
+    expect(outerRoot.activeElement).toBe(trigger);
+    outer.remove();
   });
 });

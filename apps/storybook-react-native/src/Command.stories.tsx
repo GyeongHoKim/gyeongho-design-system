@@ -2,7 +2,7 @@ import { Button } from '@ghds/react-native/button';
 import { Command, type CommandItem } from '@ghds/react-native/command';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useState } from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 const ITEMS: CommandItem[] = [
   { value: 'new-file', label: 'New file', group: 'File' },
@@ -45,5 +45,25 @@ export const Open: Story = {
     );
     const search = await within(document.body).findByRole('textbox', { name: 'Type a command…' });
     await expect(search).toBeVisible();
+  },
+};
+
+/**
+ * Keyboard: the palette opens with the focus in the search box, and Escape
+ * returns the focus to the button that opened it (GHD-122).
+ */
+export const KeyboardClose: Story = {
+  ...Default,
+  play: async ({ canvasElement }) => {
+    const opener = await within(canvasElement).findByRole('button', {
+      name: 'Open command palette',
+    });
+    opener.focus();
+    await userEvent.keyboard('{Enter}');
+    const search = await within(document.body).findByRole('textbox', { name: 'Type a command…' });
+    await waitFor(() => expect(search).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(document.body).queryByRole('textbox')).toBeNull());
+    await waitFor(() => expect(opener).toHaveFocus());
   },
 };

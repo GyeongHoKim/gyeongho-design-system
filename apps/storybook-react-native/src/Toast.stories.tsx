@@ -91,3 +91,31 @@ export const WithToaster: Story = {
     await waitFor(() => expect(within(document.body).queryByRole('status')).toBeNull());
   },
 };
+
+/**
+ * Keyboard: Tab from the page reaches a toast's Dismiss button; dismissing it
+ * returns the focus to where it came from, not to `body`, as in React and Web
+ * Components (GHD-126).
+ */
+export const DismissReturnsFocus: Story = {
+  render: () => {
+    useEffect(() => () => toast.dismissAll(), []);
+    return (
+      <>
+        <Button label="Save" onPress={() => toast.success({ title: 'Saved', duration: 0 })} />
+        <Toaster />
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const save = within(canvasElement).getByRole('button', { name: 'Save' });
+    await userEvent.click(save);
+    await waitFor(() => expect(save).toHaveFocus());
+    const dismiss = await within(document.body).findByRole('button', { name: 'Dismiss' });
+    await userEvent.tab();
+    await expect(dismiss).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(within(document.body).queryByRole('status')).toBeNull());
+    await expect(save).toHaveFocus();
+  },
+};

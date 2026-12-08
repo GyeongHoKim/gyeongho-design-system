@@ -1,6 +1,8 @@
 import { Button } from '@ghds/react/button';
 import { Toast, Toaster, type ToastVariant, toast } from '@ghds/react/toast';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { useEffect, useRef } from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 const meta = {
   title: 'Components/Toast',
@@ -43,6 +45,46 @@ export const WithToaster: Story = {
       <Toaster position="bottom-right" />
     </>
   ),
+};
+
+/**
+ * Keyboard: Tab from the page reaches a toast's Dismiss button; dismissing it
+ * returns the focus to where it came from, not to `body` (GHD-126).
+ */
+function SaveWithToaster() {
+  // The toasts persist in a module-level queue; clear this story's on leaving.
+  const ids = useRef<string[]>([]);
+  useEffect(
+    () => () => {
+      for (const id of ids.current) {
+        toast.dismiss(id);
+      }
+    },
+    [],
+  );
+  return (
+    <>
+      <Button onClick={() => ids.current.push(toast.success('Saved', { duration: 0 }))}>
+        Save
+      </Button>
+      <Toaster position="bottom-right" />
+    </>
+  );
+}
+
+export const DismissReturnsFocus: Story = {
+  render: () => <SaveWithToaster />,
+  play: async ({ canvasElement }) => {
+    const save = within(canvasElement).getByRole('button', { name: 'Save' });
+    await userEvent.click(save);
+    await expect(save).toHaveFocus();
+    const dismiss = await within(document.body).findByRole('button', { name: 'Dismiss' });
+    await userEvent.tab();
+    await expect(dismiss).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(within(document.body).queryByText('Saved')).toBeNull());
+    await expect(save).toHaveFocus();
+  },
 };
 
 export const OnDarkSurface: Story = {

@@ -1,7 +1,7 @@
 import { Combobox, type ComboboxProps } from '@ghds/react-native/combobox';
 import type { Meta, StoryObj } from '@storybook/react';
 import { useEffect, useState } from 'react';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -83,5 +83,23 @@ export const Open: Story = {
       'aria-selected',
       'true',
     );
+  },
+};
+
+/**
+ * Keyboard: Enter opens the panel with the focus in the search box; Escape
+ * closes it and returns the focus to the trigger (GHD-122).
+ */
+export const KeyboardClose: Story = {
+  args: { value: 'cherry' },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('combobox', { name: 'Favourite fruit' });
+    trigger.focus();
+    await userEvent.keyboard('{Enter}');
+    const search = await within(document.body).findByRole('textbox', { name: 'Search…' });
+    await waitFor(() => expect(search).toHaveFocus());
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(within(document.body).queryByRole('listbox')).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
   },
 };
