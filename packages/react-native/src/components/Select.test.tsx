@@ -166,7 +166,7 @@ describe('Select', () => {
 
     it('focuses the selected option', async () => {
       await openSelect(FRUIT_OPTIONS, 'banana');
-      expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus());
     });
 
     // The trap checks that the element it focused kept the focus; a handoff
@@ -190,12 +190,12 @@ describe('Select', () => {
         { value: 'apple', label: 'Apple' },
         { value: 'banana', label: 'Banana' },
       ]);
-      expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus());
     });
 
     it('focuses the first enabled option when the selected option is disabled', async () => {
       await openSelect(FRUIT_OPTIONS, 'cherry');
-      expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
+      await waitFor(() => expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus());
     });
 
     // While the inner Modal opens, the outer Modal's trap is still listening

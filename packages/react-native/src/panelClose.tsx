@@ -20,8 +20,12 @@ export interface PanelCloseButtonProps {
   onPress: () => void;
   /** Test handle for queries. */
   testID?: string;
-  /** The button, for a panel that moves the focus to it; null on iOS and Android. */
-  ref?: Ref<View>;
+  /**
+   * The button, for a panel that moves the focus to it; null on iOS and
+   * Android. A named prop, not `ref`, which React 18 does not pass to a
+   * function component.
+   */
+  buttonRef?: Ref<View>;
 }
 
 /**
@@ -82,7 +86,7 @@ export function PanelCloseButton(props: PanelCloseButtonProps) {
   return <WebPanelCloseButton {...props} />;
 }
 
-function WebPanelCloseButton({ label, onPress, testID, ref }: PanelCloseButtonProps) {
+function WebPanelCloseButton({ label, onPress, testID, buttonRef: ref }: PanelCloseButtonProps) {
   const theme = useTheme<Theme>();
   const [focused, setFocused] = useState(false);
   const buttonRef = useRef<View>(null);

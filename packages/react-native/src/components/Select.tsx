@@ -437,7 +437,7 @@ export function Select({
             })}
           </FocusableScrollView>
           {/* Touch screen readers have no Escape key (GHD-120). */}
-          <PanelCloseButton ref={closeRef} label="Close" onPress={() => setOpen(false)} />
+          <PanelCloseButton buttonRef={closeRef} label="Close" onPress={() => setOpen(false)} />
         </Box>
       </Modal>
     </Box>
