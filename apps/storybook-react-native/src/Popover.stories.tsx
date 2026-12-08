@@ -45,8 +45,18 @@ export const CloseButton: Story = {
     const shown = () => close.parentElement?.getBoundingClientRect().width ?? 0;
     await expect(shown()).toBeLessThanOrEqual(1);
 
+    const panel = close.parentElement?.parentElement;
+    const before = panel?.getBoundingClientRect();
+
     act(() => close.focus());
     await waitFor(() => expect(shown()).toBeGreaterThan(close.getBoundingClientRect().width / 2));
+    // It shows over the panel's corner: the panel keeps its size and place.
+    const after = panel?.getBoundingClientRect();
+    const button = close.getBoundingClientRect();
+    await expect(after?.height).toBe(before?.height);
+    await expect(after?.top).toBe(before?.top);
+    await expect(button.bottom).toBeLessThanOrEqual(after?.bottom ?? 0);
+    await expect(button.right).toBeLessThanOrEqual(after?.right ?? 0);
     await userEvent.click(close);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   },

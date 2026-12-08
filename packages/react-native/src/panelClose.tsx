@@ -36,6 +36,7 @@ const VISUALLY_HIDDEN: ViewStyle = {
 interface PanelNode {
   parentElement: PanelNode | null;
   ownerDocument: { activeElement: unknown };
+  contains(other: unknown): boolean;
   focus(): void;
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
@@ -54,7 +55,8 @@ interface PanelNode {
  * have no Escape key, so the panel needs a control of its own. The button is
  * out of sight until it takes the focus, so the panel looks the same as on
  * iOS and Android, where the scrim is the Close button and this renders
- * nothing.
+ * nothing. With the focus, it shows over the panel's bottom corner, on its own
+ * surface, so the panel keeps its size and place.
  *
  * Put it last in the panel, as a direct child of the panel's container. The
  * Modal's focus trap focuses the first element whose `focus()` works as the
@@ -82,7 +84,8 @@ function WebPanelCloseButton({ label, onPress, testID }: PanelCloseButtonProps) 
     if (!button || !panel) {
       return;
     }
-    let opening = true;
+    // A field the app focuses as the panel opens can take the focus first.
+    let opening = !panel.contains(panel.ownerDocument.activeElement);
     const onPanelFocusIn = (event: { target: unknown }) => {
       if (!opening) {
         return;
@@ -118,7 +121,13 @@ function WebPanelCloseButton({ label, onPress, testID }: PanelCloseButtonProps) 
     <FocusableBox
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={focused ? { alignSelf: 'flex-end', marginTop: theme.spacing.sm } : VISUALLY_HIDDEN}
+      // Shown over the panel's bottom corner, not in its flow, so the panel
+      // keeps its size and place and the button stays where the panel is.
+      style={
+        focused
+          ? { position: 'absolute', right: theme.spacing.xs, bottom: theme.spacing.xs }
+          : VISUALLY_HIDDEN
+      }
     >
       <Pressable
         ref={buttonRef}
@@ -132,6 +141,8 @@ function WebPanelCloseButton({ label, onPress, testID }: PanelCloseButtonProps) 
           borderRadius: theme.borderRadii.sm,
           borderWidth: theme.borderWidths.default,
           borderColor: theme.colors.borderFocus,
+          // Its own surface, paired with the label, over whatever it covers.
+          backgroundColor: theme.colors.bgSurface,
         }}
       >
         <Text variant="label" color="textPrimary">

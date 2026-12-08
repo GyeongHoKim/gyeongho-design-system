@@ -1,9 +1,9 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { Platform, Pressable, Modal as RNModal } from 'react-native';
+import { Platform, Pressable, Modal as RNModal, TextInput } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PanelCloseButton } from './panelClose.js';
-import { renderWithTheme } from './test-utils.js';
+import { lightTheme, renderWithTheme } from './test-utils.js';
 import { Box, Text } from './theme/primitives.js';
 
 const webOS = Platform.OS;
@@ -15,9 +15,11 @@ function setOS(os: string) {
 /** A panel in a Modal, as the GHDS overlays render one, with the close button last. */
 function Panel({
   focusable = false,
+  autoFocusInput = false,
   onClose = () => {},
 }: {
   focusable?: boolean;
+  autoFocusInput?: boolean;
   onClose?: () => void;
 }) {
   return (
@@ -27,6 +29,7 @@ function Panel({
         {focusable && (
           <Pressable accessibilityRole="button" accessibilityLabel="Action" onPress={() => {}} />
         )}
+        {autoFocusInput && <TextInput accessibilityLabel="Name" autoFocus />}
         <PanelCloseButton label="Close panel" onPress={onClose} />
       </Box>
     </RNModal>
@@ -100,6 +103,32 @@ describe('PanelCloseButton (GHD-120)', () => {
     await waitFor(() => expect(panel).toHaveFocus());
     expect(panel).toHaveAttribute('tabindex', '-1');
     expect(isVisuallyHidden(screen.getByRole('button', { name: 'Close panel' }))).toBe(true);
+  });
+
+  // Revealed in the panel's flow, it made the panel taller, which could push
+  // the button past the window edge, and below a calendar it sat over the
+  // page with no background of its own.
+  it('shows the focused button over the panel corner, on its own surface', async () => {
+    renderWithTheme(<Panel focusable />);
+    const close = await screen.findByRole('button', { name: 'Close panel' });
+    act(() => close.focus());
+    const wrapper = close.parentElement;
+    expect(wrapper?.style.position).toBe('absolute');
+    expect(wrapper?.style.right).not.toBe('');
+    expect(wrapper?.style.bottom).not.toBe('');
+    expect(close).toHaveStyle({ backgroundColor: lightTheme.colors.bgSurface });
+  });
+
+  // The field took the focus before the button listened for the opening focus.
+  it('lets Tab reach it from a field that an app focuses as the panel opens', async () => {
+    renderWithTheme(<Panel autoFocusInput />);
+    const input = await screen.findByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(input).toHaveFocus());
+
+    const close = screen.getByRole('button', { name: 'Close panel' });
+    act(() => close.focus());
+    await act(async () => {});
+    expect(close).toHaveFocus();
   });
 
   it('takes the panel out of focus again once the focus leaves it', async () => {
