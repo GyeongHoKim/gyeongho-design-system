@@ -55,6 +55,15 @@ describe('DatePicker overlay on the web (GHD-117)', () => {
     await waitFor(() => expect(modalOverlay()).toBeNull());
   });
 
+  // The calendar aligns itself to the start of the overlay; the box that holds
+  // it and the Close button must too, or the calendar moves to the centre.
+  it('keeps the calendar at the start of the overlay with its Close button', async () => {
+    openPicker();
+    await panelCloseButton('Close');
+    const calendar = screen.getByTestId('dp-calendar');
+    expect(calendar.parentElement).toHaveStyle({ alignSelf: 'flex-start' });
+  });
+
   it('keeps the scrim out of focus', () => {
     openPicker();
     expectScrimOutOfFocus(screen.getByTestId('dp-scrim'));

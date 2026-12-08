@@ -52,6 +52,7 @@ interface PanelNode {
   ownerDocument: { activeElement: unknown };
   contains(other: unknown): boolean;
   focus(): void;
+  style: { outlineStyle: string };
   setAttribute(name: string, value: string): void;
   removeAttribute(name: string): void;
   addEventListener(type: string, listener: (event: { target: unknown }) => void): void;
@@ -124,14 +125,17 @@ function WebPanelCloseButton({ label, onPress, testID, buttonRef: ref }: PanelCl
           return;
         }
         // Focusable only while it has the focus, so the trap does not focus
-        // it in place of the panel's controls when Tab wraps.
+        // it in place of the panel's controls when Tab wraps. The panel is not
+        // a control, so the browser draws no focus ring around it.
         panel.setAttribute('tabindex', '-1');
+        panel.style.outlineStyle = 'none';
         // The button's own focusout, as the panel takes the focus, bubbles here.
         const onPanelFocusOut = (event: { target: unknown }) => {
           if (event.target !== panel) {
             return;
           }
           panel.removeAttribute('tabindex');
+          panel.style.outlineStyle = '';
           panel.removeEventListener('focusout', onPanelFocusOut);
         };
         panel.addEventListener('focusout', onPanelFocusOut);

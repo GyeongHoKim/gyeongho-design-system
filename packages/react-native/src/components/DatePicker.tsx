@@ -139,8 +139,9 @@ export function DatePicker({
           padding="lg"
           pointerEvents="box-none"
         >
-          {/* Sized to the calendar, so the close button lines up with it. */}
-          <Box>
+          {/* Sized to the calendar, so the close button lines up with it, and
+              aligned at the start of the overlay as the calendar aligns itself. */}
+          <Box alignSelf="flex-start">
             <Calendar
               value={value}
               onChange={handleSelect}

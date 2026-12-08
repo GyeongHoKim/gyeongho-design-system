@@ -105,6 +105,18 @@ describe('PanelCloseButton (GHD-120)', () => {
     expect(isVisuallyHidden(screen.getByRole('button', { name: 'Close panel' }))).toBe(true);
   });
 
+  // The panel is not a control: the browser's focus ring around it showed as
+  // an outline on every panel with only text in it (reg-suit, GHD-120).
+  it('draws no focus ring around the panel while it holds the focus', async () => {
+    renderWithTheme(<Panel />);
+    const panel = await screen.findByTestId('panel');
+    await waitFor(() => expect(panel).toHaveFocus());
+    expect(panel.style.outlineStyle).toBe('none');
+
+    act(() => screen.getByRole('button', { name: 'Close panel' }).focus());
+    expect(panel.style.outlineStyle).toBe('');
+  });
+
   // Revealed in the panel's flow, it made the panel taller, which could push
   // the button past the window edge, and below a calendar it sat over the
   // page with no background of its own.
