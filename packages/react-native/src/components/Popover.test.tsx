@@ -83,6 +83,17 @@ describe('Popover overlay on the web (GHD-117)', () => {
     await waitFor(() => expect(modalOverlay()).toBeNull());
   });
 
+  // Children with their own close control would make two buttons with one name.
+  it('leaves the Close button out with closeButton={false}', () => {
+    renderWithTheme(
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} testID="pop" closeButton={false}>
+        <Text>Panel</Text>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByTestId('pop'));
+    expect(screen.queryByRole('button', { name: 'Close popover' })).toBeNull();
+  });
+
   it('keeps the scrim out of focus', () => {
     openPopover();
     expectScrimOutOfFocus(screen.getByTestId('pop-scrim'));

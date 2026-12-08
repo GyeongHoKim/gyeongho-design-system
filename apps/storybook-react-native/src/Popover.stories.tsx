@@ -1,7 +1,6 @@
 import { Popover } from '@ghds/react-native/popover';
 import { Text } from '@ghds/react-native/theme';
 import type { Meta, StoryObj } from '@storybook/react';
-import { act } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 const meta: Meta<typeof Popover> = {
@@ -48,7 +47,7 @@ export const CloseButton: Story = {
     const panel = close.parentElement?.parentElement;
     const before = panel?.getBoundingClientRect();
 
-    act(() => close.focus());
+    close.focus();
     await waitFor(() => expect(shown()).toBeGreaterThan(close.getBoundingClientRect().width / 2));
     // It shows over the panel's corner: the panel keeps its size and place.
     const after = panel?.getBoundingClientRect();

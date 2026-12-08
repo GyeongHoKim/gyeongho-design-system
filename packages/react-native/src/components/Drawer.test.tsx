@@ -68,6 +68,16 @@ describe('Drawer overlay on the web (GHD-117)', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  // Children with their own close control would make two buttons with one name.
+  it('leaves the Close button out with closeButton={false}', () => {
+    renderWithTheme(
+      <Drawer open onClose={() => {}} title="Filters" closeButton={false}>
+        <Text>Body</Text>
+      </Drawer>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  });
+
   it('keeps the scrim out of focus', () => {
     renderWithTheme(panel(true));
     expectScrimOutOfFocus(screen.getByTestId('drawer-scrim'));

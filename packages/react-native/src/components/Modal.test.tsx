@@ -67,6 +67,16 @@ describe('Modal overlay (GHD-117)', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  // Children with their own close control would make two buttons with one name.
+  it('leaves the Close button out with closeButton={false}', () => {
+    renderWithTheme(
+      <Modal open onClose={() => {}} title="Settings" closeButton={false}>
+        <Text>Body</Text>
+      </Modal>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
+  });
+
   it('keeps the scrim out of focus on the web', () => {
     renderWithTheme(modal(true));
     expectScrimOutOfFocus(screen.getByTestId('modal-scrim'));

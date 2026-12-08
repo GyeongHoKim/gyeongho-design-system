@@ -19,7 +19,8 @@ export const Default: Story = {
     return (
       <>
         <Button label="Open drawer" onPress={() => setOpen(true)} />
-        <Drawer open={open} onClose={() => setOpen(false)} title="Share">
+        {/* The content has its own Close button (GHD-120). */}
+        <Drawer open={open} onClose={() => setOpen(false)} title="Share" closeButton={false}>
           <Text>Send this page to a teammate.</Text>
           <Button label="Close" onPress={() => setOpen(false)} />
         </Drawer>
