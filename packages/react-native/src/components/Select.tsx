@@ -1,6 +1,14 @@
 import { useTheme } from '@shopify/restyle';
 import { useId, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  type View,
+} from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
@@ -33,7 +41,6 @@ export interface SelectProps {
 }
 
 const ESTIMATED_ROW_HEIGHT = 40;
-const MAX_ESTIMATED_PANEL_HEIGHT = 320;
 
 /**
  * Hand-drawn single-select dropdown. Unlike floating-ui-positioned React/Web
@@ -43,6 +50,9 @@ const MAX_ESTIMATED_PANEL_HEIGHT = 320;
  * above flip heuristic based on `View.measureInWindow()` and an *estimated*
  * (not measured-after-render) panel height — the same "good enough for v1,
  * don't over-engineer" scope already applied to `Textarea`'s `autoResize`.
+ * Like React and Web Components, the panel is capped at the space left on
+ * its side of the trigger and its options scroll; opening scrolls the
+ * initially focused option into view (GHD-121).
  * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. On the
  * web the panel is a `listbox` of `option`s, like React and Web Components;
  * iOS and Android keep `menu` and `menuitem`, the roles they announce. See
@@ -67,6 +77,12 @@ export function Select({
   const optionRefs = useRef(new Map<string, View>());
   // Whether the panel has just opened and its initial focus is still to come.
   const initialFocusPending = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
+  // Whether the panel has just opened and the initial option is still to be
+  // scrolled into view, with the layouts that scroll needs.
+  const initialScrollPending = useRef(false);
+  const scrollViewportHeight = useRef(0);
+  const initialRow = useRef<{ y: number; height: number } | null>(null);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -105,6 +121,9 @@ export function Select({
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ top: y, left: x, width, height });
       initialFocusPending.current = Platform.OS === 'web';
+      initialScrollPending.current = true;
+      scrollViewportHeight.current = 0;
+      initialRow.current = null;
       setOpen(true);
     });
   };
@@ -134,6 +153,33 @@ export function Select({
     }
   };
 
+  // Scrolls the initial option just into view once both the scroll area and
+  // that option have laid out, once per opening, so a later layout does not
+  // undo the user's scrolling. Its offset never passes the end of the list.
+  const scrollInitialOptionIntoView = () => {
+    const row = initialRow.current;
+    const viewport = scrollViewportHeight.current;
+    if (!initialScrollPending.current || row === null || viewport <= 0) {
+      return;
+    }
+    initialScrollPending.current = false;
+    const offset = row.y + row.height - viewport;
+    if (offset > 0) {
+      scrollRef.current?.scrollTo({ y: offset, animated: false });
+    }
+  };
+
+  const handleScrollLayout = (event: LayoutChangeEvent) => {
+    scrollViewportHeight.current = event.nativeEvent.layout.height;
+    scrollInitialOptionIntoView();
+  };
+
+  const handleInitialRowLayout = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    initialRow.current = { y, height };
+    scrollInitialOptionIntoView();
+  };
+
   const handleSelect = (option: SelectOption) => {
     if (option.disabled) {
       return;
@@ -142,17 +188,24 @@ export function Select({
     setOpen(false);
   };
 
-  // Every option renders a row, including disabled ones — the estimate must
-  // match `options.map(...)` below, not just the enabled subset.
-  const estimatedPanelHeight = Math.min(
-    options.length * ESTIMATED_ROW_HEIGHT,
-    MAX_ESTIMATED_PANEL_HEIGHT,
+  // The panel sits `xs` from the trigger and keeps `sm` from the window edge,
+  // as React and Web Components offset it and pad their size middleware. It
+  // opens below unless the list does not fit there and there is more room
+  // above, and it is capped at the space on that side (GHD-121). Every option
+  // renders a row, including disabled ones, so the estimate counts them all.
+  const gap = theme.spacing.xs;
+  const spaceBelow = windowHeight - (anchor.top + anchor.height) - gap - theme.spacing.sm;
+  const spaceAbove = anchor.top - gap - theme.spacing.sm;
+  const estimatedPanelHeight = options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs;
+  const openAbove = estimatedPanelHeight > spaceBelow && spaceAbove > spaceBelow;
+  const maxPanelHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
+  // Above the trigger, the panel ends `gap` above it: use its measured height
+  // once it has laid out, and the estimate until then.
+  const panelHeight = Math.min(
+    panelSize.height > 0 ? panelSize.height : estimatedPanelHeight,
+    maxPanelHeight,
   );
-  const spaceBelow = windowHeight - (anchor.top + anchor.height);
-  const openAbove = spaceBelow < estimatedPanelHeight && anchor.top > estimatedPanelHeight;
-  const panelTop = openAbove
-    ? anchor.top - estimatedPanelHeight - theme.spacing.xs
-    : anchor.top + anchor.height + theme.spacing.xs;
+  const panelTop = openAbove ? anchor.top - gap - panelHeight : anchor.top + anchor.height + gap;
 
   return (
     <Box>
@@ -228,7 +281,13 @@ export function Select({
         />
         <Box
           onLayout={onPanelLayout}
-          style={{ position: 'absolute', top: panelTop, left: anchor.left, width: anchor.width }}
+          style={{
+            position: 'absolute',
+            top: panelTop,
+            left: anchor.left,
+            width: anchor.width,
+            maxHeight: maxPanelHeight,
+          }}
           backgroundColor="bgSurface"
           borderRadius="md"
           padding="xs"
@@ -242,49 +301,52 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
-          {options.map((option) => {
-            const isSelected = option.value === value;
-            return (
-              <Pressable
-                key={option.value}
-                ref={(node) => {
-                  if (node) {
-                    optionRefs.current.set(option.value, node);
-                  } else {
-                    optionRefs.current.delete(option.value);
-                  }
-                }}
-                onPress={() => handleSelect(option)}
-                onFocus={() => handleOptionFocus(option)}
-                disabled={option.disabled}
-                {...optionRoleProps(option.disabled)}
-                accessibilityState={{ selected: isSelected, disabled: option.disabled }}
-                aria-selected={isSelected}
-                style={{
-                  paddingVertical: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.sm,
-                  borderRadius: theme.borderRadii.sm,
-                  backgroundColor: isSelected
-                    ? theme.colors.selectOptionBgSelected
-                    : theme.colors.transparent,
-                }}
-              >
-                <Text
+          <ScrollView ref={scrollRef} onLayout={handleScrollLayout}>
+            {options.map((option) => {
+              const isSelected = option.value === value;
+              return (
+                <Pressable
+                  key={option.value}
+                  ref={(node) => {
+                    if (node) {
+                      optionRefs.current.set(option.value, node);
+                    } else {
+                      optionRefs.current.delete(option.value);
+                    }
+                  }}
+                  onPress={() => handleSelect(option)}
+                  onFocus={() => handleOptionFocus(option)}
+                  onLayout={option.value === initialFocusValue ? handleInitialRowLayout : undefined}
+                  disabled={option.disabled}
+                  {...optionRoleProps(option.disabled)}
+                  accessibilityState={{ selected: isSelected, disabled: option.disabled }}
+                  aria-selected={isSelected}
                   style={{
-                    color: option.disabled
-                      ? theme.colors.selectOptionTextDisabled
-                      : isSelected
-                        ? theme.colors.selectOptionTextSelected
-                        : theme.colors.selectOptionTextDefault,
-                    fontFamily: theme.textVariants.body.fontFamily,
-                    fontSize: theme.textVariants.body.fontSize,
+                    paddingVertical: theme.spacing.xs,
+                    paddingHorizontal: theme.spacing.sm,
+                    borderRadius: theme.borderRadii.sm,
+                    backgroundColor: isSelected
+                      ? theme.colors.selectOptionBgSelected
+                      : theme.colors.transparent,
                   }}
                 >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={{
+                      color: option.disabled
+                        ? theme.colors.selectOptionTextDisabled
+                        : isSelected
+                          ? theme.colors.selectOptionTextSelected
+                          : theme.colors.selectOptionTextDefault,
+                      fontFamily: theme.textVariants.body.fontFamily,
+                      fontSize: theme.textVariants.body.fontSize,
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </Box>
       </Modal>
     </Box>

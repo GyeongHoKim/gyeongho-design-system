@@ -1,8 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
 import { Modal } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { lightTheme, renderWithTheme } from '../test-utils.js';
 import { Select, type SelectOption } from './Select.js';
 
 const FRUIT_OPTIONS: SelectOption[] = [
@@ -249,6 +249,150 @@ describe('Select', () => {
       act(() => screen.getByRole('option', { name: 'Apple' }).focus());
       act(() => leading.focus());
       expect(listbox).toContainElement(document.activeElement as HTMLElement);
+    });
+  });
+
+  // The panel had no scroll area: options past the window edge could not be
+  // seen or pressed. React and Web Components cap the panel at the space left
+  // and scroll the options (GHD-121).
+  describe('long lists (GHD-121)', () => {
+    const LONG_OPTIONS: SelectOption[] = Array.from({ length: 30 }, (_, i) => ({
+      value: `option-${i + 1}`,
+      label: `Option ${i + 1}`,
+    }));
+    const { xs, sm } = lightTheme.spacing;
+    const WINDOW_HEIGHT = 450;
+    const TRIGGER_HEIGHT = 40;
+    let restoreWindow: (() => void) | undefined;
+    let scrollSpy: ReturnType<typeof vi.fn<(options?: ScrollToOptions) => void>>;
+
+    /** react-native-web reads the window height from the root element's clientHeight under jsdom. */
+    function setWindowHeight(height: number): void {
+      const root = document.documentElement;
+      const previous = Object.getOwnPropertyDescriptor(root, 'clientHeight');
+      Object.defineProperty(root, 'clientHeight', { configurable: true, value: height });
+      act(() => window.dispatchEvent(new Event('resize')));
+      restoreWindow = () => {
+        if (previous) {
+          Object.defineProperty(root, 'clientHeight', previous);
+        } else {
+          Reflect.deleteProperty(root, 'clientHeight');
+        }
+        window.dispatchEvent(new Event('resize'));
+      };
+    }
+
+    beforeEach(() => {
+      setWindowHeight(WINDOW_HEIGHT);
+      // jsdom has no Element#scroll; react-native-web's ScrollView calls it to scroll.
+      scrollSpy = vi.fn<(options?: ScrollToOptions) => void>();
+      Object.defineProperty(HTMLElement.prototype, 'scroll', {
+        configurable: true,
+        writable: true,
+        value: scrollSpy,
+      });
+    });
+
+    afterEach(() => {
+      restoreWindow?.();
+      Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
+    });
+
+    /** Fire react-native-web's stored onLayout handler (jsdom never lays out). */
+    function layout(node: HTMLElement, y: number, height: number): void {
+      const target = node as HTMLElement & { __reactLayoutHandler?: (event: unknown) => void };
+      act(() => {
+        target.__reactLayoutHandler?.({
+          nativeEvent: { layout: { x: 0, y, width: 200, height } },
+        });
+      });
+    }
+
+    /** The scroll container that holds the options. */
+    function scroller(): HTMLElement {
+      const first = screen.getAllByRole('option')[0];
+      let node = first?.parentElement ?? null;
+      // react-native-web sets the property on every View, to undefined without onLayout.
+      while (
+        node &&
+        typeof (node as { __reactLayoutHandler?: unknown }).__reactLayoutHandler !== 'function'
+      ) {
+        node = node.parentElement;
+      }
+      if (!node) {
+        throw new Error('no scroll container with an onLayout handler around the options');
+      }
+      return node;
+    }
+
+    async function openAt(top: number, value?: string): Promise<HTMLElement> {
+      renderWithTheme(<Select label="Fruit" options={LONG_OPTIONS} value={value} />);
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' });
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(16, top, 200, TRIGGER_HEIGHT),
+      );
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      return screen.getByRole('listbox', { name: 'Fruit' });
+    }
+
+    it('caps the panel at the space below the trigger', async () => {
+      const listbox = await openAt(20);
+      const below = WINDOW_HEIGHT - (20 + TRIGGER_HEIGHT) - xs - sm;
+      expect(listbox.style.maxHeight).toBe(`${below}px`);
+      expect(listbox.style.top).toBe(`${20 + TRIGGER_HEIGHT + xs}px`);
+    });
+
+    it('opens above, capped at the space there, when the trigger is near the bottom', async () => {
+      const top = 380;
+      const listbox = await openAt(top);
+      const above = top - xs - sm;
+      expect(listbox.style.maxHeight).toBe(`${above}px`);
+      // The panel ends just above the trigger, at its measured height.
+      layout(listbox, 0, 300);
+      expect(listbox.style.top).toBe(`${top - xs - 300}px`);
+    });
+
+    it('scrolls the selected option into view when the panel opens', async () => {
+      await openAt(20, 'option-30');
+      layout(scroller(), 0, 200);
+      layout(screen.getByRole('option', { name: 'Option 30' }), 29 * 36, 36);
+      expect(scrollSpy).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ top: 30 * 36 - 200 }),
+      );
+    });
+
+    it('does not scroll when the selected option is already in view', async () => {
+      await openAt(20, 'option-2');
+      layout(scroller(), 0, 200);
+      layout(screen.getByRole('option', { name: 'Option 2' }), 36, 36);
+      expect(scrollSpy).not.toHaveBeenCalled();
+    });
+
+    it('scrolls only once per opening, so a later layout keeps the user’s scroll', async () => {
+      await openAt(20, 'option-30');
+      layout(scroller(), 0, 200);
+      const last = screen.getByRole('option', { name: 'Option 30' });
+      layout(last, 29 * 36, 36);
+      layout(scroller(), 0, 180);
+      layout(last, 29 * 36, 36);
+      expect(scrollSpy).toHaveBeenCalledOnce();
+    });
+
+    it('scrolls the selected option into view again when the panel reopens', async () => {
+      await openAt(20, 'option-30');
+      layout(scroller(), 0, 200);
+      const last = screen.getByRole('option', { name: 'Option 30' });
+      layout(last, 29 * 36, 36);
+      fireEvent.click(last);
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' });
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      layout(scroller(), 0, 200);
+      layout(screen.getByRole('option', { name: 'Option 30' }), 29 * 36, 36);
+      expect(scrollSpy).toHaveBeenCalledTimes(2);
     });
   });
 });

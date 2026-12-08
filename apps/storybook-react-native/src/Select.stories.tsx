@@ -56,3 +56,36 @@ export const Open: Story = {
     await waitFor(() => expect(banana).toHaveFocus());
   },
 };
+
+const LONG_OPTIONS = Array.from({ length: 40 }, (_, i) => ({
+  value: `option-${i + 1}`,
+  label: `Option ${i + 1}`,
+}));
+
+/**
+ * A list longer than the window: the panel stays inside the window and its
+ * options scroll, and opening brings the selected last option into view
+ * (GHD-121).
+ */
+export const LongList: Story = {
+  args: {
+    label: 'Option',
+    placeholder: 'Choose an option',
+    options: LONG_OPTIONS,
+    value: 'option-40',
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(await within(canvasElement).findByRole('combobox', { name: 'Option' }));
+    const listbox = await within(document.body).findByRole('listbox', { name: 'Option' });
+    const selected = within(listbox).getByRole('option', { name: 'Option 40' });
+    await waitFor(() => {
+      const panel = listbox.getBoundingClientRect();
+      const row = selected.getBoundingClientRect();
+      expect(panel.bottom).toBeLessThanOrEqual(window.innerHeight);
+      expect(row.top).toBeGreaterThanOrEqual(panel.top);
+      expect(row.bottom).toBeLessThanOrEqual(panel.bottom);
+    });
+    await userEvent.click(selected);
+    await waitFor(() => expect(listbox).not.toBeInTheDocument());
+  },
+};
