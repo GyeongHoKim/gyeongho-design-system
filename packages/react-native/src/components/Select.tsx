@@ -173,7 +173,8 @@ export function Select({
   // Scrolls the initial option just into view once both the scroll area and
   // that option have laid out, once per opening, so a later layout does not
   // undo the user's scrolling. Its offset never passes the end of the list,
-  // nor the start of the option, for a row taller than the scroll area.
+  // nor the start of the option, for a row taller than the scroll area. The
+  // padding around the row stays in view too, with room for its focus ring.
   const scrollInitialOptionIntoView = () => {
     const row = initialRow.current;
     const viewport = scrollViewportHeight.current;
@@ -181,7 +182,8 @@ export function Select({
       return;
     }
     initialScrollPending.current = false;
-    const offset = Math.min(row.y, row.y + row.height - viewport);
+    const padding = theme.spacing.xs;
+    const offset = Math.min(row.y - padding, row.y + row.height + padding - viewport);
     if (offset > 0) {
       scrollRef.current?.scrollTo({ y: offset, animated: false });
     }
@@ -210,16 +212,18 @@ export function Select({
   // as React and Web Components offset it and pad their size middleware. It
   // opens below unless the list does not fit there and there is more room
   // above, and it is capped at the space on that side (GHD-121). The list's
-  // height is the measured options plus the panel's padding; until they lay
-  // out, an estimate, in which every option renders a row, disabled or not.
+  // height is the measured scroll content, the options and the panel's
+  // padding; until it lays out, an estimate, in which every option renders a
+  // row, disabled or not.
   // The options' height does not depend on the cap, so measuring them cannot
   // flip the side back. Above the trigger, the panel ends `gap` above it.
   const gap = theme.spacing.xs;
   const spaceBelow = windowHeight - (anchor.top + anchor.height) - gap - theme.spacing.sm;
   const spaceAbove = anchor.top - gap - theme.spacing.sm;
   const listHeight =
-    (contentHeight > 0 ? contentHeight : options.length * ESTIMATED_ROW_HEIGHT) +
-    2 * theme.spacing.xs;
+    contentHeight > 0
+      ? contentHeight
+      : options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs;
   const openAbove = listHeight > spaceBelow && spaceAbove > spaceBelow;
   const maxPanelHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
   const panelHeight = Math.min(listHeight, maxPanelHeight);
@@ -308,7 +312,6 @@ export function Select({
           }}
           backgroundColor="bgSurface"
           borderRadius="md"
-          padding="xs"
           {...listboxRoleProps(listboxId)}
           accessibilityLabel={label}
         >
@@ -327,6 +330,10 @@ export function Select({
             // A tap on an option selects it even while the keyboard is up, as
             // in Combobox and Command, instead of only dismissing the keyboard.
             keyboardShouldPersistTaps="handled"
+            // The panel's padding is inside the scroll area, as in React: the
+            // area clips what overflows it, and the options' focus ring needs
+            // room.
+            contentContainerStyle={{ padding: theme.spacing.xs }}
           >
             {options.map((option) => {
               const isSelected = option.value === value;

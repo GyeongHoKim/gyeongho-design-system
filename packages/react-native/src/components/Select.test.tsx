@@ -359,7 +359,7 @@ describe('Select', () => {
       expect(listbox.style.maxHeight).toBe(`${above}px`);
       // The panel ends just above the trigger, at its measured height.
       layout(content(), 0, 280);
-      expect(listbox.style.top).toBe(`${top - xs - (280 + 2 * xs)}px`);
+      expect(listbox.style.top).toBe(`${top - xs - 280}px`);
     });
 
     // Wrapped labels or larger text make rows taller than the estimate.
@@ -377,7 +377,7 @@ describe('Select', () => {
 
       layout(content(), 0, 200);
       expect(listbox.style.maxHeight).toBe(`${top - xs - sm}px`);
-      expect(listbox.style.top).toBe(`${top - xs - (200 + 2 * xs)}px`);
+      expect(listbox.style.top).toBe(`${top - xs - 200}px`);
     });
 
     it('scrolls the selected option into view when the panel opens', async () => {
@@ -385,7 +385,7 @@ describe('Select', () => {
       layout(scroller(), 0, 200);
       layout(screen.getByRole('option', { name: 'Option 30' }), 29 * 36, 36);
       expect(scrollSpy).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ top: 30 * 36 - 200 }),
+        expect.objectContaining({ top: 30 * 36 + xs - 200 }),
       );
     });
 
@@ -394,7 +394,9 @@ describe('Select', () => {
       await openAt(20, 'option-30');
       layout(scroller(), 0, 60);
       layout(screen.getByRole('option', { name: 'Option 30' }), 1000, 100);
-      expect(scrollSpy).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ top: 1000 }));
+      expect(scrollSpy).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ top: 1000 - xs }),
+      );
     });
 
     it('does not scroll when the selected option is already in view', async () => {

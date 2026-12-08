@@ -87,5 +87,14 @@ export const LongList: Story = {
     });
     // Firefox can focus the scroll area itself; the focus still goes to the option.
     await waitFor(() => expect(selected).toHaveFocus());
+    // The scroll area clips what overflows it: leave room for the focus ring.
+    const area = selected.parentElement?.parentElement?.getBoundingClientRect();
+    const row = selected.getBoundingClientRect();
+    await expect(area).toBeDefined();
+    if (area) {
+      await expect(row.left - area.left).toBeGreaterThanOrEqual(2);
+      await expect(area.right - row.right).toBeGreaterThanOrEqual(2);
+      await expect(area.bottom - row.bottom).toBeGreaterThanOrEqual(2);
+    }
   },
 };
