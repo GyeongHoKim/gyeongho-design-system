@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -100,6 +101,8 @@ export function Sheet({ open, onClose, side = 'right', title, children, testID }
         ) : (
           children
         )}
+        {/* Touch screen readers have no Escape key (GHD-120). */}
+        <PanelCloseButton label="Close" onPress={onClose} />
       </Box>
     </RNModal>
   );

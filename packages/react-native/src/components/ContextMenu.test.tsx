@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import {
   darkTheme,
@@ -6,6 +6,7 @@ import {
   expectScrimOutOfFocus,
   longPress,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
@@ -50,6 +51,15 @@ describe('ContextMenu overlay on the web (GHD-117)', () => {
     openMenu();
     expectNamedOverlay('Row');
     expect(screen.getByRole('menu', { name: 'Row' })).toBeInTheDocument();
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    openMenu();
+    const close = await panelCloseButton('Close menu');
+    expect(screen.getByRole('menu')).not.toContainElement(close);
+    fireEvent.click(close);
+    await waitFor(() => expect(modalOverlay()).toBeNull());
   });
 
   it('keeps the scrim out of focus', () => {

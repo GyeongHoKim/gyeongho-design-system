@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -96,6 +97,8 @@ export function Drawer({ open, onClose, title, children, testID }: DrawerProps) 
           ) : (
             children
           )}
+          {/* Touch screen readers have no Escape key (GHD-120). */}
+          <PanelCloseButton label="Close" onPress={onClose} />
         </Box>
       </Box>
     </RNModal>

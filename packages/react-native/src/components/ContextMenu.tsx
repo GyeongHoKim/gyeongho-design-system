@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 import { disabledItemFocusProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -107,10 +108,10 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
           testID={testID ? `${testID}-scrim` : undefined}
         />
         {open && (
+          // The panel holds the menu and, after it, the close button: a menu
+          // contains only its items (GHD-120).
           <Box
             onLayout={onLayout}
-            role="menu"
-            accessibilityLabel={triggerLabel}
             backgroundColor="contextMenuBg"
             padding="xs"
             borderRadius="md"
@@ -128,34 +129,38 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
               strokeWidth={theme.borderWidths.default}
               shadowColor={theme.colors.borderSubtle}
             />
-            {items.map((item) => (
-              <Pressable
-                key={item.value}
-                onPress={() => select(item)}
-                disabled={item.disabled}
-                accessibilityRole="menuitem"
-                accessibilityState={{ disabled: item.disabled }}
-                {...disabledItemFocusProps(item.disabled)}
-                style={{
-                  paddingHorizontal: theme.spacing.sm,
-                  paddingVertical: theme.spacing.xs,
-                  borderRadius: theme.borderRadii.sm,
-                }}
-              >
-                <Text
-                  variant="body"
+            <Box role="menu" accessibilityLabel={triggerLabel}>
+              {items.map((item) => (
+                <Pressable
+                  key={item.value}
+                  onPress={() => select(item)}
+                  disabled={item.disabled}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ disabled: item.disabled }}
+                  {...disabledItemFocusProps(item.disabled)}
                   style={{
-                    color: item.disabled
-                      ? theme.colors.textDisabled
-                      : item.destructive
-                        ? theme.colors.contextMenuItemDanger
-                        : theme.colors.contextMenuText,
+                    paddingHorizontal: theme.spacing.sm,
+                    paddingVertical: theme.spacing.xs,
+                    borderRadius: theme.borderRadii.sm,
                   }}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Text
+                    variant="body"
+                    style={{
+                      color: item.disabled
+                        ? theme.colors.textDisabled
+                        : item.destructive
+                          ? theme.colors.contextMenuItemDanger
+                          : theme.colors.contextMenuText,
+                    }}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </Box>
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            <PanelCloseButton label="Close menu" onPress={() => setOpen(false)} />
           </Box>
         )}
       </Modal>

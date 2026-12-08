@@ -5,6 +5,7 @@ import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
@@ -52,6 +53,18 @@ describe('Modal overlay (GHD-117)', () => {
   it('names the overlay dialog after the title on the web', () => {
     renderWithTheme(modal(true));
     expectNamedOverlay('Settings');
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    const onClose = vi.fn();
+    renderWithTheme(
+      <Modal open onClose={onClose} title="Settings">
+        <Text>Body</Text>
+      </Modal>,
+    );
+    fireEvent.click(await panelCloseButton('Close dialog'));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('keeps the scrim out of focus on the web', () => {

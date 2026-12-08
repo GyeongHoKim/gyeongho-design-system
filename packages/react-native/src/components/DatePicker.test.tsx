@@ -1,10 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { DatePicker } from './DatePicker.js';
@@ -44,6 +45,14 @@ describe('DatePicker overlay on the web (GHD-117)', () => {
   it('names the overlay dialog after the label', () => {
     openPicker();
     expectNamedOverlay('Due');
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    openPicker();
+    const close = await panelCloseButton('Close');
+    fireEvent.click(close);
+    await waitFor(() => expect(modalOverlay()).toBeNull());
   });
 
   it('keeps the scrim out of focus', () => {

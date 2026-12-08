@@ -1,9 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { Menu, type MenuItem } from './Menu.js';
@@ -50,6 +51,15 @@ describe('Menu overlay on the web (GHD-117)', () => {
 
   // The scrim used to wrap the menu, so it was a focusable, labelled element
   // around the menu items. Now it sits behind the menu, as in the other panels.
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    openMenu();
+    const close = await panelCloseButton('Close menu');
+    expect(screen.getByRole('menu')).not.toContainElement(close);
+    fireEvent.click(close);
+    await waitFor(() => expect(modalOverlay()).toBeNull());
+  });
+
   it('keeps the scrim out of focus and outside the menu', () => {
     openMenu();
     const scrim = screen.getByTestId('menu-scrim');
