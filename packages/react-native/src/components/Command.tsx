@@ -1,7 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
-import { disabledItemFocusProps } from '../overlay.js';
+import { disabledItemFocusProps, useReturnFocusOnDismiss } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -64,6 +64,8 @@ export function Command({
 }: CommandProps) {
   const theme = useTheme<Theme>();
   const [query, setQuery] = useState('');
+  // On the web, closing returns the focus to where it was before (GHD-122).
+  const returnFocus = useReturnFocusOnDismiss(open);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -112,6 +114,7 @@ export function Command({
       animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
+      onDismiss={returnFocus}
       testID={testID}
     >
       <Pressable

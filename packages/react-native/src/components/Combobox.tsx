@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import { useReturnFocusOnDismiss } from '../overlay.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -56,6 +57,8 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const triggerRef = useRef<View>(null);
+  // On the web, closing returns the focus to the trigger (GHD-122).
+  const returnFocus = useReturnFocusOnDismiss(open, triggerRef);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -184,6 +187,7 @@ export function Combobox({
         animationType="none"
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
+        onDismiss={returnFocus}
       >
         <Pressable
           style={StyleSheet.absoluteFill}

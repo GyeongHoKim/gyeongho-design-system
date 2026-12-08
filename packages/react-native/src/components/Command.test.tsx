@@ -1,4 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
+import { TextInput } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
@@ -8,6 +10,7 @@ import {
   renderWithTheme,
 } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
+import { Button } from './Button.js';
 import { Command, type CommandItem } from './Command.js';
 
 const ITEMS: CommandItem[] = [
@@ -120,5 +123,91 @@ describe('Command overlay on the web (GHD-117)', () => {
     const { rerender } = renderWithTheme(palette(true));
     rerender(palette(false));
     expect(modalOverlay()).toBeNull();
+  });
+});
+
+/** Opens the palette from a GHDS Button, or from a plain HTML button. */
+function Opener({ plain = false }: { plain?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      {plain ? (
+        <button type="button" aria-label="Open palette" onClick={() => setOpen(true)} />
+      ) : (
+        <Button label="Open palette" onPress={() => setOpen(true)} />
+      )}
+      <Command open={open} onClose={() => setOpen(false)} items={ITEMS} testID="cmd" />
+    </>
+  );
+}
+
+/** A command that unmounts the palette and opens an editor that takes the focus. */
+function OpensEditor() {
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  return (
+    <>
+      <Button label="Open palette" onPress={() => setOpen(true)} />
+      {open && (
+        <Command
+          open
+          onClose={() => setOpen(false)}
+          onSelect={() => {
+            setOpen(false);
+            setEditing(true);
+          }}
+          items={ITEMS}
+          testID="cmd"
+        />
+      )}
+      {editing && <TextInput autoFocus accessibilityLabel="Editor" />}
+    </>
+  );
+}
+
+// See Combobox (GHD-122): the palette returns the focus to the element that
+// had it before it opened, such as the button that opened it.
+describe('Command focus on the web (GHD-122)', () => {
+  const openFrom = (ui = <Opener />) => {
+    renderWithTheme(ui);
+    const button = screen.getByRole('button', { name: 'Open palette' });
+    act(() => button.focus());
+    fireEvent.click(button);
+    return button;
+  };
+
+  it('focuses the search box when it opens', () => {
+    openFrom();
+    expect(screen.getByTestId('cmd-search')).toHaveFocus();
+  });
+
+  it('returns the focus to the opener when Escape closes it', () => {
+    const button = openFrom();
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(screen.queryByTestId('cmd-search')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  // react-native-web's `UIManager.focus` gives an element without a tabindex
+  // `tabindex="-1"`, which takes a plain button out of the Tab order.
+  it('leaves a plain HTML opener in the Tab order', () => {
+    const button = openFrom(<Opener plain />);
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(button).toHaveFocus();
+    expect(button).not.toHaveAttribute('tabindex');
+  });
+
+  it('returns the focus when the palette unmounts on close', () => {
+    const button = openFrom(<OpensEditor />);
+    fireEvent.keyUp(document, { key: 'Escape' });
+    expect(screen.queryByTestId('cmd-search')).toBeNull();
+    expect(button).toHaveFocus();
+  });
+
+  it('leaves the focus where a command moved it', () => {
+    openFrom(<OpensEditor />);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'New file' }));
+    expect(screen.queryByTestId('cmd-search')).toBeNull();
+    expect(screen.getByLabelText('Editor')).toHaveFocus();
   });
 });

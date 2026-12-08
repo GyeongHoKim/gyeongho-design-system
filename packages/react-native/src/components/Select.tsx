@@ -1,6 +1,14 @@
 import { useTheme } from '@shopify/restyle';
-import { useId, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, type View } from 'react-native';
+import { type ComponentPropsWithRef, type ComponentType, useId, useRef, useState } from 'react';
+import {
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  type View,
+} from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
@@ -33,7 +41,45 @@ export interface SelectProps {
 }
 
 const ESTIMATED_ROW_HEIGHT = 40;
-const MAX_ESTIMATED_PANEL_HEIGHT = 320;
+
+/** The DOM node methods {@link movedBackwards} needs; the package builds without DOM types. */
+interface PositionedNode {
+  contains(other: unknown): boolean;
+  compareDocumentPosition(other: unknown): number;
+}
+
+/** `Node.DOCUMENT_POSITION_PRECEDING`. */
+const DOCUMENT_POSITION_PRECEDING = 2;
+
+function isPositionedNode(node: unknown): node is PositionedNode {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    typeof (node as PositionedNode).contains === 'function' &&
+    typeof (node as PositionedNode).compareDocumentPosition === 'function'
+  );
+}
+
+/** Whether focus that reached `area` from `from` came from inside it or from before it. */
+function movedBackwards(area: unknown, from: unknown): boolean {
+  if (!isPositionedNode(area) || !isPositionedNode(from)) {
+    return false;
+  }
+  return (
+    area.contains(from) || (area.compareDocumentPosition(from) & DOCUMENT_POSITION_PRECEDING) !== 0
+  );
+}
+
+/**
+ * React Native's types give `ScrollView` no `onFocus` (it is on `Pressable` and
+ * `TextInput`), but react-native-web passes it to the DOM for any host view,
+ * as `Slider` relies on. Only the web has keyboard focus to follow.
+ */
+const FocusableScrollView = ScrollView as unknown as ComponentType<
+  ComponentPropsWithRef<typeof ScrollView> & {
+    onFocus?: (event: { target: unknown; currentTarget: unknown; relatedTarget?: unknown }) => void;
+  }
+>;
 
 /**
  * Hand-drawn single-select dropdown. Unlike floating-ui-positioned React/Web
@@ -43,6 +89,9 @@ const MAX_ESTIMATED_PANEL_HEIGHT = 320;
  * above flip heuristic based on `View.measureInWindow()` and an *estimated*
  * (not measured-after-render) panel height — the same "good enough for v1,
  * don't over-engineer" scope already applied to `Textarea`'s `autoResize`.
+ * Like React and Web Components, the panel is capped at the space left on
+ * its side of the trigger and its options scroll; opening scrolls the
+ * initially focused option into view (GHD-121).
  * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. On the
  * web the panel is a `listbox` of `option`s, like React and Web Components;
  * iOS and Android keep `menu` and `menuitem`, the roles they announce. See
@@ -63,10 +112,18 @@ export function Select({
   const listboxId = useId();
   const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
+  // The options' full height, measured in the scroll area; 0 until it lays out.
+  const [contentHeight, setContentHeight] = useState(0);
   const triggerRef = useRef<View>(null);
   const optionRefs = useRef(new Map<string, View>());
   // Whether the panel has just opened and its initial focus is still to come.
   const initialFocusPending = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
+  // Whether the panel has just opened and the initial option is still to be
+  // scrolled into view, with the layouts that scroll needs.
+  const initialScrollPending = useRef(false);
+  const scrollViewportHeight = useRef(0);
+  const initialRow = useRef<{ y: number; height: number } | null>(null);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -104,7 +161,11 @@ export function Select({
     }
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ top: y, left: x, width, height });
+      setContentHeight(0);
       initialFocusPending.current = Platform.OS === 'web';
+      initialScrollPending.current = true;
+      scrollViewportHeight.current = 0;
+      initialRow.current = null;
       setOpen(true);
     });
   };
@@ -117,21 +178,73 @@ export function Select({
 
   // Once the Modal is active, react-native-web's focus trap focuses the first
   // focusable element in the panel: the first enabled option, as the scrim
-  // and disabled options take no focus on the web. The first option to get
-  // focus after opening hands it to the initial one. This follows the trap,
-  // so it also works when the trap runs late, as it does inside another Modal.
-  // The handoff waits for a microtask: the trap checks that the element it
-  // focused kept the focus, and tries the next one if not. iOS and Android
-  // have no keyboard focus to move; their screen readers start in the Modal.
-  const handleOptionFocus = (option: SelectOption) => {
-    if (!initialFocusPending.current) {
+  // and disabled options take no focus on the web, or in Firefox the options'
+  // scroll area itself (GHD-121). The first focus in the scroll area after
+  // opening, which focus events bubble to, hands it to the initial option.
+  // This follows the trap, so it also works when the trap runs late, as it
+  // does inside another Modal. The handoff waits for a microtask: the trap
+  // checks that the element it focused kept the focus, and tries the next
+  // one if not. iOS and Android have no keyboard focus to move; their screen
+  // readers start in the Modal.
+  //
+  // Firefox also puts the scroll area in the tab order, just before the
+  // options, and the trap focuses it in Firefox and Chromium when Tab wraps
+  // around the panel. When the scroll area itself takes the focus after
+  // that, it goes on to an option, as the panel wrapped before it had a
+  // scroll area. Focus that came from inside it (Shift+Tab from the first
+  // option in Firefox) or from before it (the trap after Shift+Tab reached
+  // the bracket before the panel) moved backwards, to the last option;
+  // focus from after it (the bracket after the panel) moved forwards, to
+  // the first.
+  const handlePanelFocus = (event: {
+    target: unknown;
+    currentTarget: unknown;
+    relatedTarget?: unknown;
+  }) => {
+    let target: string | undefined;
+    if (initialFocusPending.current) {
+      initialFocusPending.current = false;
+      target = initialFocusValue;
+    } else if (event.target === event.currentTarget) {
+      const enabled = options.filter((option) => !option.disabled);
+      target = (
+        movedBackwards(event.currentTarget, event.relatedTarget) ? enabled.at(-1) : enabled[0]
+      )?.value;
+    }
+    if (target !== undefined && event.target !== optionRefs.current.get(target)) {
+      const value = target;
+      void Promise.resolve().then(() => optionRefs.current.get(value)?.focus());
+    }
+  };
+
+  // Scrolls the initial option just into view once both the scroll area and
+  // that option have laid out, once per opening, so a later layout does not
+  // undo the user's scrolling. Its offset never passes the end of the list,
+  // nor the start of the option, for a row taller than the scroll area. The
+  // padding around the row stays in view too, with room for its focus ring.
+  const scrollInitialOptionIntoView = () => {
+    const row = initialRow.current;
+    const viewport = scrollViewportHeight.current;
+    if (!initialScrollPending.current || row === null || viewport <= 0) {
       return;
     }
-    initialFocusPending.current = false;
-    if (initialFocusValue !== undefined && option.value !== initialFocusValue) {
-      const target = initialFocusValue;
-      void Promise.resolve().then(() => optionRefs.current.get(target)?.focus());
+    initialScrollPending.current = false;
+    const padding = theme.spacing.xs;
+    const offset = Math.min(row.y - padding, row.y + row.height + padding - viewport);
+    if (offset > 0) {
+      scrollRef.current?.scrollTo({ y: offset, animated: false });
     }
+  };
+
+  const handleScrollLayout = (event: LayoutChangeEvent) => {
+    scrollViewportHeight.current = event.nativeEvent.layout.height;
+    scrollInitialOptionIntoView();
+  };
+
+  const handleInitialRowLayout = (event: LayoutChangeEvent) => {
+    const { y, height } = event.nativeEvent.layout;
+    initialRow.current = { y, height };
+    scrollInitialOptionIntoView();
   };
 
   const handleSelect = (option: SelectOption) => {
@@ -142,17 +255,26 @@ export function Select({
     setOpen(false);
   };
 
-  // Every option renders a row, including disabled ones — the estimate must
-  // match `options.map(...)` below, not just the enabled subset.
-  const estimatedPanelHeight = Math.min(
-    options.length * ESTIMATED_ROW_HEIGHT,
-    MAX_ESTIMATED_PANEL_HEIGHT,
-  );
-  const spaceBelow = windowHeight - (anchor.top + anchor.height);
-  const openAbove = spaceBelow < estimatedPanelHeight && anchor.top > estimatedPanelHeight;
-  const panelTop = openAbove
-    ? anchor.top - estimatedPanelHeight - theme.spacing.xs
-    : anchor.top + anchor.height + theme.spacing.xs;
+  // The panel sits `xs` from the trigger and keeps `sm` from the window edge,
+  // as React and Web Components offset it and pad their size middleware. It
+  // opens below unless the list does not fit there and there is more room
+  // above, and it is capped at the space on that side (GHD-121). The list's
+  // height is the measured scroll content, the options and the panel's
+  // padding; until it lays out, an estimate, in which every option renders a
+  // row, disabled or not.
+  // The options' height does not depend on the cap, so measuring them cannot
+  // flip the side back. Above the trigger, the panel ends `gap` above it.
+  const gap = theme.spacing.xs;
+  const spaceBelow = windowHeight - (anchor.top + anchor.height) - gap - theme.spacing.sm;
+  const spaceAbove = anchor.top - gap - theme.spacing.sm;
+  const listHeight =
+    contentHeight > 0
+      ? contentHeight
+      : options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs;
+  const openAbove = listHeight > spaceBelow && spaceAbove > spaceBelow;
+  const maxPanelHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
+  const panelHeight = Math.min(listHeight, maxPanelHeight);
+  const panelTop = openAbove ? anchor.top - gap - panelHeight : anchor.top + anchor.height + gap;
 
   return (
     <Box>
@@ -228,10 +350,15 @@ export function Select({
         />
         <Box
           onLayout={onPanelLayout}
-          style={{ position: 'absolute', top: panelTop, left: anchor.left, width: anchor.width }}
+          style={{
+            position: 'absolute',
+            top: panelTop,
+            left: anchor.left,
+            width: anchor.width,
+            maxHeight: maxPanelHeight,
+          }}
           backgroundColor="bgSurface"
           borderRadius="md"
-          padding="xs"
           {...listboxRoleProps(listboxId)}
           accessibilityLabel={label}
         >
@@ -242,49 +369,63 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
-          {options.map((option) => {
-            const isSelected = option.value === value;
-            return (
-              <Pressable
-                key={option.value}
-                ref={(node) => {
-                  if (node) {
-                    optionRefs.current.set(option.value, node);
-                  } else {
-                    optionRefs.current.delete(option.value);
-                  }
-                }}
-                onPress={() => handleSelect(option)}
-                onFocus={() => handleOptionFocus(option)}
-                disabled={option.disabled}
-                {...optionRoleProps(option.disabled)}
-                accessibilityState={{ selected: isSelected, disabled: option.disabled }}
-                aria-selected={isSelected}
-                style={{
-                  paddingVertical: theme.spacing.xs,
-                  paddingHorizontal: theme.spacing.sm,
-                  borderRadius: theme.borderRadii.sm,
-                  backgroundColor: isSelected
-                    ? theme.colors.selectOptionBgSelected
-                    : theme.colors.transparent,
-                }}
-              >
-                <Text
+          <FocusableScrollView
+            ref={scrollRef}
+            onLayout={handleScrollLayout}
+            onContentSizeChange={(_width, height) => setContentHeight(height)}
+            onFocus={handlePanelFocus}
+            // A tap on an option selects it even while the keyboard is up, as
+            // in Combobox and Command, instead of only dismissing the keyboard.
+            keyboardShouldPersistTaps="handled"
+            // The panel's padding is inside the scroll area, as in React: the
+            // area clips what overflows it, and the options' focus ring needs
+            // room.
+            contentContainerStyle={{ padding: theme.spacing.xs }}
+          >
+            {options.map((option) => {
+              const isSelected = option.value === value;
+              return (
+                <Pressable
+                  key={option.value}
+                  ref={(node) => {
+                    if (node) {
+                      optionRefs.current.set(option.value, node);
+                    } else {
+                      optionRefs.current.delete(option.value);
+                    }
+                  }}
+                  onPress={() => handleSelect(option)}
+                  onLayout={option.value === initialFocusValue ? handleInitialRowLayout : undefined}
+                  disabled={option.disabled}
+                  {...optionRoleProps(option.disabled)}
+                  accessibilityState={{ selected: isSelected, disabled: option.disabled }}
+                  aria-selected={isSelected}
                   style={{
-                    color: option.disabled
-                      ? theme.colors.selectOptionTextDisabled
-                      : isSelected
-                        ? theme.colors.selectOptionTextSelected
-                        : theme.colors.selectOptionTextDefault,
-                    fontFamily: theme.textVariants.body.fontFamily,
-                    fontSize: theme.textVariants.body.fontSize,
+                    paddingVertical: theme.spacing.xs,
+                    paddingHorizontal: theme.spacing.sm,
+                    borderRadius: theme.borderRadii.sm,
+                    backgroundColor: isSelected
+                      ? theme.colors.selectOptionBgSelected
+                      : theme.colors.transparent,
                   }}
                 >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+                  <Text
+                    style={{
+                      color: option.disabled
+                        ? theme.colors.selectOptionTextDisabled
+                        : isSelected
+                          ? theme.colors.selectOptionTextSelected
+                          : theme.colors.selectOptionTextDefault,
+                      fontFamily: theme.textVariants.body.fontFamily,
+                      fontSize: theme.textVariants.body.fontSize,
+                    }}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </FocusableScrollView>
         </Box>
       </Modal>
     </Box>
