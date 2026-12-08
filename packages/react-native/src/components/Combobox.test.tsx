@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
 import { lightTheme, type Theme } from '../theme/theme.js';
 import { Combobox } from './Combobox.js';
 import type { SelectOption } from './Select.js';
@@ -307,10 +307,12 @@ describe('Combobox', () => {
         throw new Error('focus trap bracket not found');
       }
       // Shift+Tab from the search field focuses the trap's leading bracket, and
-      // the trap moves focus to the last element in the panel it can focus.
+      // the trap moves focus to the last element in the panel it can focus: the
+      // panel's Close button, after the options (GHD-120), never a disabled one.
+      expect(screen.getByRole('option', { name: 'Durian' })).not.toHaveAttribute('tabindex');
       expect(screen.getByRole('textbox')).toHaveFocus();
       act(() => leading.focus());
-      expect(screen.getByRole('option', { name: 'Cherry' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     });
 
     it('moves focus to the search field when Tab wraps around the panel', async () => {
@@ -350,6 +352,17 @@ describe('Combobox focus on the web (GHD-122)', () => {
     fireEvent.click(trigger);
     return trigger;
   };
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes
+  // no focus. A listbox holds only options, so the button is outside it.
+  it('has a Close button in the panel that returns the focus to the trigger (GHD-120)', async () => {
+    const trigger = openFromTrigger();
+    const close = await panelCloseButton('Close');
+    expect(screen.getByRole('listbox')).not.toContainElement(close);
+    fireEvent.click(close);
+    expect(screen.queryByTestId('cb-search')).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
 
   it('focuses the search box when it opens', () => {
     openFromTrigger();

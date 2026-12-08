@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -6,6 +6,7 @@ import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
@@ -62,6 +63,16 @@ describe('NavigationMenu overlay on the web (GHD-117)', () => {
   it('names the overlay dialog after the open entry', () => {
     openPanel();
     expectNamedOverlay('Products');
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes
+  // no focus. A menu holds only its items, so the button is outside it.
+  it('has a Close button in the panel, outside the menu (GHD-120)', async () => {
+    openPanel();
+    const close = await panelCloseButton('Close');
+    expect(screen.getByRole('menu')).not.toContainElement(close);
+    fireEvent.click(close);
+    await waitFor(() => expect(modalOverlay()).toBeNull());
   });
 
   it('keeps the scrim out of focus', () => {

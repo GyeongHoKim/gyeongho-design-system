@@ -71,6 +71,24 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — a Close button in Modal panels on the web (GHD-120)
+
+On the web, Modal, Sheet, Drawer, DatePicker, Popover, HoverCard, ContextMenu,
+Menu, NavigationMenu, Select, Combobox and Command panels end with a Close
+button for touch screen readers, which have no Escape key. It is out of sight
+until it takes the focus. iOS and Android are unchanged.
+
+**Migration**
+
+- A query for a button by name that also matches the new button finds two.
+  Pass `closeButton={false}` to a Modal, Sheet, Drawer or Popover whose content
+  has its own close control, or narrow the query.
+  - Before: `<Sheet open onClose={close}>…<Button label="Close" onPress={close} /></Sheet>`
+  - After: `<Sheet open onClose={close} closeButton={false}>…<Button label="Close" onPress={close} /></Sheet>`
+- Select's `listbox` is now the scroll area inside the panel, and the `menu` of
+  NavigationMenu, Menu and ContextMenu is inside the panel. Read the panel's
+  position and size from the listbox's or menu's parent.
+
 #### 0.16.0 — NavigationMenu roles (GHD-125)
 
 The NavigationMenu bar is a `navigation` landmark with a list of entries, like

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
 import { Modal } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lightTheme, renderWithTheme } from '../test-utils.js';
+import { lightTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
 import { Select, type SelectOption } from './Select.js';
 
 const FRUIT_OPTIONS: SelectOption[] = [
@@ -109,6 +109,20 @@ describe('Select', () => {
         'aria-disabled',
         'true',
       );
+    });
+
+    // Touch screen readers have no Escape key, and on the web the scrim takes
+    // no focus. A listbox holds only options, so the button is outside it.
+    it('has a Close button in the panel, outside the listbox (GHD-120)', async () => {
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} value="banana" />);
+      const trigger = screen.getByRole('combobox');
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const close = await panelCloseButton('Close');
+      expect(screen.getByRole('listbox', { name: 'Fruit' })).not.toContainElement(close);
+      fireEvent.click(close);
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('names the panel dialog with the label', async () => {
@@ -231,13 +245,15 @@ describe('Select', () => {
       act(() => trailing.focus());
       expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
 
+      // Shift+Tab wraps to the panel's Close button, after the options (GHD-120).
+      expect(screen.getByRole('option', { name: 'Durian' })).not.toHaveAttribute('tabindex');
       act(() => leading.focus());
-      expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     });
 
-    it('keeps focus in the listbox when Tab wraps around the panel', async () => {
+    it('keeps focus in the panel when Tab wraps around it', async () => {
       await openSelect(FRUIT_OPTIONS, 'banana');
-      const listbox = screen.getByRole('listbox', { name: 'Fruit' });
+      const dialog = screen.getByRole('dialog', { name: 'Fruit' });
       const { leading, trailing } = focusBrackets('Fruit');
 
       // Tab past the last enabled option: the trap moves focus to the first.
@@ -245,10 +261,12 @@ describe('Select', () => {
       act(() => trailing.focus());
       expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();
 
-      // Shift+Tab past the first option: the trap moves focus to the last.
+      // Shift+Tab past the first option: the trap moves focus to the last
+      // control, the panel's Close button (GHD-120).
       act(() => screen.getByRole('option', { name: 'Apple' }).focus());
       act(() => leading.focus());
-      expect(listbox).toContainElement(document.activeElement as HTMLElement);
+      expect(dialog).toContainElement(document.activeElement as HTMLElement);
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     });
   });
 
@@ -342,24 +360,33 @@ describe('Select', () => {
       );
       fireEvent.click(trigger);
       await waitForOpen(trigger);
-      return screen.getByRole('listbox', { name: 'Fruit' });
+      return panel();
+    }
+
+    /** The panel around the listbox, which is its scroll area (GHD-120). */
+    function panel(): HTMLElement {
+      const node = screen.getByRole('listbox', { name: 'Fruit' }).parentElement;
+      if (!node) {
+        throw new Error('no panel around the listbox');
+      }
+      return node;
     }
 
     it('caps the panel at the space below the trigger', async () => {
-      const listbox = await openAt(20);
+      const box = await openAt(20);
       const below = WINDOW_HEIGHT - (20 + TRIGGER_HEIGHT) - xs - sm;
-      expect(listbox.style.maxHeight).toBe(`${below}px`);
-      expect(listbox.style.top).toBe(`${20 + TRIGGER_HEIGHT + xs}px`);
+      expect(box.style.maxHeight).toBe(`${below}px`);
+      expect(box.style.top).toBe(`${20 + TRIGGER_HEIGHT + xs}px`);
     });
 
     it('opens above, capped at the space there, when the trigger is near the bottom', async () => {
       const top = 380;
-      const listbox = await openAt(top);
+      const box = await openAt(top);
       const above = top - xs - sm;
-      expect(listbox.style.maxHeight).toBe(`${above}px`);
+      expect(box.style.maxHeight).toBe(`${above}px`);
       // The panel ends just above the trigger, at its measured height.
       layout(content(), 0, 280);
-      expect(listbox.style.top).toBe(`${top - xs - 280}px`);
+      expect(box.style.top).toBe(`${top - xs - 280}px`);
     });
 
     // Wrapped labels or larger text make rows taller than the estimate.
@@ -372,12 +399,12 @@ describe('Select', () => {
       );
       fireEvent.click(trigger);
       await waitForOpen(trigger);
-      const listbox = screen.getByRole('listbox', { name: 'Fruit' });
-      expect(listbox.style.top).toBe(`${top + TRIGGER_HEIGHT + xs}px`);
+      const box = panel();
+      expect(box.style.top).toBe(`${top + TRIGGER_HEIGHT + xs}px`);
 
       layout(content(), 0, 200);
-      expect(listbox.style.maxHeight).toBe(`${top - xs - sm}px`);
-      expect(listbox.style.top).toBe(`${top - xs - 200}px`);
+      expect(box.style.maxHeight).toBe(`${top - xs - sm}px`);
+      expect(box.style.top).toBe(`${top - xs - 200}px`);
     });
 
     it('scrolls the selected option into view when the panel opens', async () => {

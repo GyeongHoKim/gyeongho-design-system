@@ -10,6 +10,7 @@ import {
   type View,
 } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -359,8 +360,6 @@ export function Select({
           }}
           backgroundColor="bgSurface"
           borderRadius="md"
-          {...listboxRoleProps(listboxId)}
-          accessibilityLabel={label}
         >
           <SketchBackground
             drawable={panelDrawable}
@@ -369,7 +368,11 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
+          {/* The listbox is the scroll area, which holds only options: the
+              panel's Close button comes after it (GHD-120). */}
           <FocusableScrollView
+            {...listboxRoleProps(listboxId)}
+            accessibilityLabel={label}
             ref={scrollRef}
             onLayout={handleScrollLayout}
             onContentSizeChange={(_width, height) => setContentHeight(height)}
@@ -426,6 +429,8 @@ export function Select({
               );
             })}
           </FocusableScrollView>
+          {/* Touch screen readers have no Escape key (GHD-120). */}
+          <PanelCloseButton label="Close" onPress={() => setOpen(false)} />
         </Box>
       </Modal>
     </Box>
