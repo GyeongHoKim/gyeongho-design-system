@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
-import { Modal } from 'react-native';
+import { Modal, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
 import { Select, type SelectOption } from './Select.js';
@@ -123,6 +123,25 @@ describe('Select', () => {
       expect(screen.getByRole('listbox', { name: 'Fruit' })).not.toContainElement(close);
       fireEvent.click(close);
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    // On Android a role on a ScrollView changes the class that accessibility
+    // services use to tell a scroll container. Native has no Close button in
+    // the panel, so the menu role stays on the panel there (GHD-120).
+    it('keeps the native menu role on the panel, not its scroll area', async () => {
+      const os = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      try {
+        renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
+        const trigger = screen.getByRole('combobox');
+        fireEvent.click(trigger);
+        await waitForOpen(trigger);
+        const menu = screen.getByRole('menu', { name: 'Fruit' });
+        // The panel is the positioned element.
+        expect(menu.style.position).toBe('absolute');
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      }
     });
 
     it('names the panel dialog with the label', async () => {

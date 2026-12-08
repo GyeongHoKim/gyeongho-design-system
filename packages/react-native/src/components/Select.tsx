@@ -120,6 +120,13 @@ export function Select({
   // Whether the panel has just opened and its initial focus is still to come.
   const initialFocusPending = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
+  // On the web the listbox is the scroll area, which holds only options: the
+  // panel's Close button comes after it (GHD-120). iOS and Android have no
+  // such button, and on Android a role on a ScrollView would change the class
+  // accessibility services tell a scroll container by, so there the panel
+  // keeps the role.
+  const listboxOnScrollArea = Platform.OS === 'web';
+  const listboxProps = { ...listboxRoleProps(listboxId), accessibilityLabel: label };
   const closeRef = useRef<View>(null);
   // Whether the panel has just opened and the initial option is still to be
   // scrolled into view, with the layouts that scroll needs.
@@ -367,6 +374,7 @@ export function Select({
           }}
           backgroundColor="bgSurface"
           borderRadius="md"
+          {...(listboxOnScrollArea ? {} : listboxProps)}
         >
           <SketchBackground
             drawable={panelDrawable}
@@ -375,11 +383,8 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
-          {/* The listbox is the scroll area, which holds only options: the
-              panel's Close button comes after it (GHD-120). */}
           <FocusableScrollView
-            {...listboxRoleProps(listboxId)}
-            accessibilityLabel={label}
+            {...(listboxOnScrollArea ? listboxProps : {})}
             ref={scrollRef}
             onLayout={handleScrollLayout}
             onContentSizeChange={(_width, height) => setContentHeight(height)}
