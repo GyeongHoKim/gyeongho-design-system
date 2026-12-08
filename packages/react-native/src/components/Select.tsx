@@ -73,6 +73,8 @@ export function Select({
   const listboxId = useId();
   const [focused, setFocused] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0, width: 0, height: 0 });
+  // The options' full height, measured in the scroll area; 0 until it lays out.
+  const [contentHeight, setContentHeight] = useState(0);
   const triggerRef = useRef<View>(null);
   const optionRefs = useRef(new Map<string, View>());
   // Whether the panel has just opened and its initial focus is still to come.
@@ -120,6 +122,7 @@ export function Select({
     }
     triggerRef.current?.measureInWindow((x, y, width, height) => {
       setAnchor({ top: y, left: x, width, height });
+      setContentHeight(0);
       initialFocusPending.current = Platform.OS === 'web';
       initialScrollPending.current = true;
       scrollViewportHeight.current = 0;
@@ -191,20 +194,20 @@ export function Select({
   // The panel sits `xs` from the trigger and keeps `sm` from the window edge,
   // as React and Web Components offset it and pad their size middleware. It
   // opens below unless the list does not fit there and there is more room
-  // above, and it is capped at the space on that side (GHD-121). Every option
-  // renders a row, including disabled ones, so the estimate counts them all.
+  // above, and it is capped at the space on that side (GHD-121). The list's
+  // height is the measured options plus the panel's padding; until they lay
+  // out, an estimate, in which every option renders a row, disabled or not.
+  // The options' height does not depend on the cap, so measuring them cannot
+  // flip the side back. Above the trigger, the panel ends `gap` above it.
   const gap = theme.spacing.xs;
   const spaceBelow = windowHeight - (anchor.top + anchor.height) - gap - theme.spacing.sm;
   const spaceAbove = anchor.top - gap - theme.spacing.sm;
-  const estimatedPanelHeight = options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs;
-  const openAbove = estimatedPanelHeight > spaceBelow && spaceAbove > spaceBelow;
+  const listHeight =
+    (contentHeight > 0 ? contentHeight : options.length * ESTIMATED_ROW_HEIGHT) +
+    2 * theme.spacing.xs;
+  const openAbove = listHeight > spaceBelow && spaceAbove > spaceBelow;
   const maxPanelHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
-  // Above the trigger, the panel ends `gap` above it: use its measured height
-  // once it has laid out, and the estimate until then.
-  const panelHeight = Math.min(
-    panelSize.height > 0 ? panelSize.height : estimatedPanelHeight,
-    maxPanelHeight,
-  );
+  const panelHeight = Math.min(listHeight, maxPanelHeight);
   const panelTop = openAbove ? anchor.top - gap - panelHeight : anchor.top + anchor.height + gap;
 
   return (
@@ -301,7 +304,14 @@ export function Select({
             strokeWidth={theme.borderWidths.default}
             shadowColor={theme.colors.borderSubtle}
           />
-          <ScrollView ref={scrollRef} onLayout={handleScrollLayout}>
+          <ScrollView
+            ref={scrollRef}
+            onLayout={handleScrollLayout}
+            onContentSizeChange={(_width, height) => setContentHeight(height)}
+            // A tap on an option selects it even while the keyboard is up, as
+            // in Combobox and Command, instead of only dismissing the keyboard.
+            keyboardShouldPersistTaps="handled"
+          >
             {options.map((option) => {
               const isSelected = option.value === value;
               return (

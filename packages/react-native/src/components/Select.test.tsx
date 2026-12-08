@@ -310,8 +310,7 @@ describe('Select', () => {
 
     /** The scroll container that holds the options. */
     function scroller(): HTMLElement {
-      const first = screen.getAllByRole('option')[0];
-      let node = first?.parentElement ?? null;
+      let node = content().parentElement;
       // react-native-web sets the property on every View, to undefined without onLayout.
       while (
         node &&
@@ -321,6 +320,15 @@ describe('Select', () => {
       }
       if (!node) {
         throw new Error('no scroll container with an onLayout handler around the options');
+      }
+      return node;
+    }
+
+    /** The scroll area's content, whose layout gives the options' full height. */
+    function content(): HTMLElement {
+      const node = screen.getAllByRole('option')[0]?.parentElement;
+      if (!node) {
+        throw new Error('no content container around the options');
       }
       return node;
     }
@@ -349,8 +357,26 @@ describe('Select', () => {
       const above = top - xs - sm;
       expect(listbox.style.maxHeight).toBe(`${above}px`);
       // The panel ends just above the trigger, at its measured height.
-      layout(listbox, 0, 300);
-      expect(listbox.style.top).toBe(`${top - xs - 300}px`);
+      layout(content(), 0, 280);
+      expect(listbox.style.top).toBe(`${top - xs - (280 + 2 * xs)}px`);
+    });
+
+    // Wrapped labels or larger text make rows taller than the estimate.
+    it('opens above when the measured options do not fit below, though the estimate did', async () => {
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
+      const trigger = screen.getByRole('combobox', { name: 'Fruit' });
+      const top = 250;
+      vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(16, top, 200, TRIGGER_HEIGHT),
+      );
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      const listbox = screen.getByRole('listbox', { name: 'Fruit' });
+      expect(listbox.style.top).toBe(`${top + TRIGGER_HEIGHT + xs}px`);
+
+      layout(content(), 0, 200);
+      expect(listbox.style.maxHeight).toBe(`${top - xs - sm}px`);
+      expect(listbox.style.top).toBe(`${top - xs - (200 + 2 * xs)}px`);
     });
 
     it('scrolls the selected option into view when the panel opens', async () => {

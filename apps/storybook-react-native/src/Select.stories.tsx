@@ -65,7 +65,7 @@ const LONG_OPTIONS = Array.from({ length: 40 }, (_, i) => ({
 /**
  * A list longer than the window: the panel stays inside the window and its
  * options scroll, and opening brings the selected last option into view
- * (GHD-121).
+ * (GHD-121). The panel stays open for the visual check.
  */
 export const LongList: Story = {
   args: {
@@ -85,7 +85,5 @@ export const LongList: Story = {
       expect(row.top).toBeGreaterThanOrEqual(panel.top);
       expect(row.bottom).toBeLessThanOrEqual(panel.bottom);
     });
-    await userEvent.click(selected);
-    await waitFor(() => expect(listbox).not.toBeInTheDocument());
   },
 };
