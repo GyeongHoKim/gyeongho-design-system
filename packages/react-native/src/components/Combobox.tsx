@@ -3,6 +3,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
 import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
 import { useReturnFocusOnDismiss } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -287,6 +288,8 @@ export function Combobox({
                 })
               )}
             </ScrollView>
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            <PanelCloseButton label="Close" onPress={() => setOpen(false)} />
           </Box>
         </Box>
       </Modal>

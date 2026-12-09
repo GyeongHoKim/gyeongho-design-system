@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -22,6 +23,13 @@ export interface PopoverProps {
   onOpenChange?: (open: boolean) => void;
   /** Disables the trigger. */
   disabled?: boolean;
+  /**
+   * On the web, end the panel with a Close button for touch screen readers,
+   * which have no Escape key; it is out of sight until it takes the focus.
+   * Defaults to `true`. Set `false` when the content has its own control that
+   * closes the panel. iOS and Android have none: the scrim is the Close button.
+   */
+  closeButton?: boolean;
   /** Test handle for queries. */
   testID?: string;
 }
@@ -47,6 +55,7 @@ export function Popover({
   open: controlledOpen,
   onOpenChange,
   disabled = false,
+  closeButton = true,
   testID,
 }: PopoverProps) {
   const theme = useTheme<Theme>();
@@ -135,6 +144,10 @@ export function Popover({
               shadowColor={theme.colors.borderSubtle}
             />
             {children}
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            {closeButton && (
+              <PanelCloseButton label="Close popover" onPress={() => setOpen(false)} />
+            )}
           </Box>
         )}
       </Modal>

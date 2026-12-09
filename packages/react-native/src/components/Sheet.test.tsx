@@ -5,6 +5,7 @@ import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
@@ -53,6 +54,28 @@ describe('Sheet overlay on the web (GHD-117)', () => {
   it('names the overlay dialog after the title', () => {
     renderWithTheme(panel(true));
     expectNamedOverlay('Filters');
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    const onClose = vi.fn();
+    renderWithTheme(
+      <Sheet open onClose={onClose} title="Filters">
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    fireEvent.click(await panelCloseButton('Close'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  // Children with their own close control would make two buttons with one name.
+  it('leaves the Close button out with closeButton={false}', () => {
+    renderWithTheme(
+      <Sheet open onClose={() => {}} title="Filters" closeButton={false}>
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   });
 
   it('keeps the scrim out of focus', () => {

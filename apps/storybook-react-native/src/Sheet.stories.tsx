@@ -18,7 +18,14 @@ function Demo({ side }: { side: SheetSide }) {
   return (
     <>
       <Button label={`Open ${side} sheet`} onPress={() => setOpen(true)} />
-      <Sheet open={open} onClose={() => setOpen(false)} side={side} title="Filters">
+      {/* The content has its own Close button (GHD-120). */}
+      <Sheet
+        open={open}
+        onClose={() => setOpen(false)}
+        side={side}
+        title="Filters"
+        closeButton={false}
+      >
         <Text>Refine the results using the controls here.</Text>
         <Button label="Close" onPress={() => setOpen(false)} />
       </Sheet>

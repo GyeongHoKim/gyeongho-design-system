@@ -6,6 +6,7 @@ import {
   type RenderResult,
   render,
   screen,
+  within,
 } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 import { expect, vi } from 'vitest';
@@ -66,6 +67,26 @@ export function expectScrimOutOfFocus(scrim: HTMLElement): void {
   expect(scrim).not.toHaveAttribute('tabindex');
   expect(scrim).not.toHaveAttribute('aria-label');
   expect(scrim).not.toHaveAttribute('role', 'button');
+}
+
+/**
+ * The open panel's Close button for touch screen readers on the web (GHD-120):
+ * a button named `name` in the overlay dialog, which does not take the focus
+ * as the panel opens, while the focus goes into the dialog.
+ */
+export async function panelCloseButton(name: string): Promise<HTMLElement> {
+  const overlay = modalOverlay();
+  if (!overlay) {
+    throw new Error('no Modal overlay is shown');
+  }
+  const close = within(overlay).getByRole('button', { name });
+  // Let the focus trap and the close button's opening handoff run.
+  await act(async () => {});
+  expect(close).not.toHaveFocus();
+  // A panel with nothing else to focus takes the focus itself, inside the
+  // dialog, not the trap's container around it.
+  expect(overlay).toContainElement(document.activeElement as HTMLElement | null);
+  return close;
 }
 
 /**

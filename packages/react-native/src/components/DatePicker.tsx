@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -138,14 +139,20 @@ export function DatePicker({
           padding="lg"
           pointerEvents="box-none"
         >
-          <Calendar
-            value={value}
-            onChange={handleSelect}
-            defaultMonth={value}
-            minDate={minDate}
-            maxDate={maxDate}
-            testID={testID ? `${testID}-calendar` : undefined}
-          />
+          {/* Sized to the calendar, so the close button lines up with it, and
+              aligned at the start of the overlay as the calendar aligns itself. */}
+          <Box alignSelf="flex-start">
+            <Calendar
+              value={value}
+              onChange={handleSelect}
+              defaultMonth={value}
+              minDate={minDate}
+              maxDate={maxDate}
+              testID={testID ? `${testID}-calendar` : undefined}
+            />
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            <PanelCloseButton label="Close" onPress={() => setOpen(false)} />
+          </Box>
         </Box>
       </Modal>
     </Box>

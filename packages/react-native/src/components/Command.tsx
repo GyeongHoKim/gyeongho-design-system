@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { disabledItemFocusProps, useReturnFocusOnDismiss } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -218,6 +219,8 @@ export function Command({
               ))
             )}
           </ScrollView>
+          {/* Touch screen readers have no Escape key (GHD-120). */}
+          <PanelCloseButton label="Close" onPress={onClose} />
         </Box>
       </Box>
     </Modal>

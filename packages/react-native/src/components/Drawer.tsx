@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -18,6 +19,13 @@ export interface DrawerProps {
   title?: string;
   /** Drawer content. */
   children?: ReactNode;
+  /**
+   * On the web, end the panel with a Close button for touch screen readers,
+   * which have no Escape key; it is out of sight until it takes the focus.
+   * Defaults to `true`. Set `false` when the content has its own control that
+   * closes the panel. iOS and Android have none: the scrim is the Close button.
+   */
+  closeButton?: boolean;
   /** Test handle for queries. */
   testID?: string;
 }
@@ -29,7 +37,14 @@ export interface DrawerProps {
  * an animation. Colours and sketch parameters come from `@ghds/tokens`
  * (`comp.drawer.*`) via the Restyle theme.
  */
-export function Drawer({ open, onClose, title, children, testID }: DrawerProps) {
+export function Drawer({
+  open,
+  onClose,
+  title,
+  children,
+  closeButton = true,
+  testID,
+}: DrawerProps) {
   const theme = useTheme<Theme>();
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -96,6 +111,8 @@ export function Drawer({ open, onClose, title, children, testID }: DrawerProps) 
           ) : (
             children
           )}
+          {/* Touch screen readers have no Escape key (GHD-120). */}
+          {closeButton && <PanelCloseButton label="Close" onPress={onClose} />}
         </Box>
       </Box>
     </RNModal>

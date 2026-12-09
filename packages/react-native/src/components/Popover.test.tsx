@@ -1,10 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
@@ -72,6 +73,25 @@ describe('Popover overlay on the web (GHD-117)', () => {
   it('names the overlay dialog after the trigger', () => {
     openPopover();
     expectNamedOverlay('More');
+  });
+
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    openPopover();
+    const close = await panelCloseButton('Close popover');
+    fireEvent.click(close);
+    await waitFor(() => expect(modalOverlay()).toBeNull());
+  });
+
+  // Children with their own close control would make two buttons with one name.
+  it('leaves the Close button out with closeButton={false}', () => {
+    renderWithTheme(
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} testID="pop" closeButton={false}>
+        <Text>Panel</Text>
+      </Popover>,
+    );
+    fireEvent.click(screen.getByTestId('pop'));
+    expect(screen.queryByRole('button', { name: 'Close popover' })).toBeNull();
   });
 
   it('keeps the scrim out of focus', () => {

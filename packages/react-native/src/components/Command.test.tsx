@@ -7,6 +7,7 @@ import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
+  panelCloseButton,
   renderWithTheme,
 } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
@@ -89,6 +90,16 @@ describe('Command overlay on the web (GHD-117)', () => {
     expectNamedOverlay('Search commands');
   });
 
+  // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
+  it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
+    const onClose = vi.fn();
+    renderWithTheme(<Command open onClose={onClose} items={ITEMS} placeholder="Search commands" />);
+    const close = await panelCloseButton('Close');
+    expect(screen.getByRole('menu')).not.toContainElement(close);
+    fireEvent.click(close);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('keeps the scrim out of focus', () => {
     renderWithTheme(palette(true));
     expectScrimOutOfFocus(screen.getByTestId('cmd-scrim'));
@@ -113,10 +124,11 @@ describe('Command overlay on the web (GHD-117)', () => {
       throw new Error('focus trap bracket not found');
     }
     // Shift+Tab from the search field focuses the trap's leading bracket, and
-    // the trap moves focus to the last element in the panel it can focus.
+    // the trap moves focus to the last element in the panel it can focus: the
+    // panel's Close button, after the items (GHD-120), never a disabled item.
     expect(screen.getByTestId('cmd-search')).toHaveFocus();
     act(() => leading.focus());
-    expect(screen.getByRole('menuitem', { name: 'Toggle theme' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
   it('removes the overlay as soon as it closes', () => {

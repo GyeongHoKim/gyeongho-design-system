@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -187,10 +188,10 @@ export function NavigationMenu({
           testID={testID ? `${testID}-scrim` : undefined}
         />
         {openItem !== null && (
+          // The panel holds the menu and, after it, the close button: a menu
+          // contains only its items (GHD-120).
           <Box
             onLayout={onLayout}
-            role="menu"
-            accessibilityLabel={openItem.label}
             backgroundColor="navigationMenuBg"
             padding="sm"
             borderRadius="md"
@@ -209,28 +210,32 @@ export function NavigationMenu({
               strokeWidth={theme.borderWidths.default}
               shadowColor={theme.colors.borderSubtle}
             />
-            {openItem.links?.map((link) => (
-              <Pressable
-                key={link.value}
-                onPress={() => selectLink(link)}
-                accessibilityRole="menuitem"
-                {...currentProps(link.value === value)}
-                style={{
-                  paddingHorizontal: theme.spacing.sm,
-                  paddingVertical: theme.spacing.xs,
-                  borderRadius: theme.borderRadii.sm,
-                }}
-              >
-                <Text variant="label" color="navigationMenuTextDefault">
-                  {link.label}
-                </Text>
-                {link.description !== undefined && (
-                  <Text variant="caption" color="textSecondary">
-                    {link.description}
+            <Box role="menu" accessibilityLabel={openItem.label}>
+              {openItem.links?.map((link) => (
+                <Pressable
+                  key={link.value}
+                  onPress={() => selectLink(link)}
+                  accessibilityRole="menuitem"
+                  {...currentProps(link.value === value)}
+                  style={{
+                    paddingHorizontal: theme.spacing.sm,
+                    paddingVertical: theme.spacing.xs,
+                    borderRadius: theme.borderRadii.sm,
+                  }}
+                >
+                  <Text variant="label" color="navigationMenuTextDefault">
+                    {link.label}
                   </Text>
-                )}
-              </Pressable>
-            ))}
+                  {link.description !== undefined && (
+                    <Text variant="caption" color="textSecondary">
+                      {link.description}
+                    </Text>
+                  )}
+                </Pressable>
+              ))}
+            </Box>
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            <PanelCloseButton label="Close" onPress={() => setOpenValue(null)} />
           </Box>
         )}
       </Modal>

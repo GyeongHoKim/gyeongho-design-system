@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, type View } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
+import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -110,6 +111,8 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
               shadowColor={theme.colors.borderSubtle}
             />
             {children}
+            {/* Touch screen readers have no Escape key (GHD-120). */}
+            <PanelCloseButton label="Close preview" onPress={() => setOpen(false)} />
           </Box>
         )}
       </Modal>
