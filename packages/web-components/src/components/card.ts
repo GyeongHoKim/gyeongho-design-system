@@ -54,6 +54,16 @@ gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
   content: '';
   position: absolute;
   inset: 0;
+  /* A page rule on link ::after (an external-link icon) must not size it. */
+  display: block !important;
+  inline-size: auto !important;
+  block-size: auto !important;
+  min-inline-size: 0 !important;
+  min-block-size: 0 !important;
+  max-inline-size: none !important;
+  max-block-size: none !important;
+  margin: 0 !important;
+  transform: none !important;
 }
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}][${TITLE_LINK_RING_ATTRIBUTE}]:focus-visible {
   outline: none;
@@ -672,8 +682,12 @@ export class GhCard extends SketchyBase {
       this.internals.role = null;
       this.internals.ariaLabel = null;
     }
-    this.syncLinkLabel();
-    this.syncTitleLink();
+    // An update can land after the card disconnected (a property changed in
+    // the same tick): leave the link alone, the reconnect update syncs it.
+    if (this.isConnected) {
+      this.syncLinkLabel();
+      this.syncTitleLink();
+    }
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

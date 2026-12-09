@@ -631,6 +631,18 @@ describe('gh-card', () => {
       expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
     });
 
+    it('leaves the link unlabelled and unmarked when an update lands after it disconnects', async () => {
+      const el = withTitleLink();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.tone = 'info';
+      el.remove();
+      await el.updateComplete;
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
+    });
+
     it('reflects title-link', async () => {
       const el = await mount(withTitleLink());
       expect(el.hasAttribute('title-link')).toBe(true);

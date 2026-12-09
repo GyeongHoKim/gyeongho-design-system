@@ -172,6 +172,23 @@ describe('gh-card title link in Chromium (GHD-83)', () => {
     expect(clicks()).toBe(2);
   });
 
+  // A page's external-link icon rule must not shrink the overlay.
+  it('keeps the overlay full size under a page rule that sizes link ::after', async () => {
+    const el = await render();
+    const style = document.createElement('style');
+    style.textContent =
+      'a::after { display: inline-block; inline-size: 1em; block-size: 1em; max-width: 1em; margin: 2px; }';
+    document.head.append(style);
+    try {
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const clicks = countClicks(anchor);
+      await clickCorner(el, 16);
+      expect(clicks()).toBe(1);
+    } finally {
+      style.remove();
+    }
+  });
+
   it('works in a card rendered in another shadow root', async () => {
     document.body.innerHTML = '<div id="outer"></div>';
     const outer = document.getElementById('outer') as HTMLElement;
