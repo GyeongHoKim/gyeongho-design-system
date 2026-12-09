@@ -131,6 +131,7 @@ Button이나 Input과 달리 Card는 주로 **정적 컨테이너**예요 — �
         { name: 'href', type: 'string', description: '비어 있지 않으면 표면이 카드 전체를 덮는 <a class="content" part="content">로 렌더돼요.' },
         { name: 'target', type: 'string', description: '앵커 target. href가 있을 때만 쓰여요.' },
         { name: 'rel', type: 'string', description: '앵커 rel. href가 있을 때만 쓰여요. target="_blank"에는 rel="noopener"를 함께 쓰세요.' },
+        { name: 'title-link', type: 'boolean', default: 'false', description: 'slot="title" 제목 안의 유일한 <a href>를 카드 전체로 넓혀서, 링크 이름이 제목만 되게 해요. 제목 링크를 참고하세요.' },
       ],
     },
   ]}
@@ -170,7 +171,7 @@ Button이나 Input과 달리 Card는 주로 **정적 컨테이너**예요 — �
 
 ### 제목 링크
 
-카드 전체를 감싸는 링크는 카드의 모든 글자가 이름이 되어서, 스크린 리더의 링크 목록에서 길게 읽혀요. 제목만으로 링크 이름을 붙이려면 링크를 제목 안에 넣으세요. React에서는 `CardLink`를, Web Components에서는 `slot="title"` 제목 안의 `<a href>`를 써요. 링크의 영역은 여전히 카드 전체를 덮으므로, 카드 어디를 눌러도 링크로 이동하고 새 탭으로 열기도 돼요. 제목은 카드의 제목 스타일을 그대로 받고, 링크는 제목 색을 따르며, 카드는 링크 카드처럼 마우스를 올리면 떠오르고 포커스 링을 보여요. Web Components의 링크는 JavaScript가 실행되기 전부터 정적 HTML에 있어요.
+카드 전체를 감싸는 링크는 카드의 모든 글자가 이름이 되어서, 스크린 리더의 링크 목록에서 길게 읽혀요. 제목만으로 링크 이름을 붙이려면 링크를 제목 안에 넣으세요. React에서는 `CardLink`를, Web Components에서는 `title-link` 카드의 `slot="title"` 제목 안에 `<a href>`를 넣어요. 링크의 영역은 여전히 카드 전체를 덮으므로, 카드 어디를 눌러도 링크로 이동하고 새 탭으로 열기도 돼요. 제목은 카드의 제목 스타일을 그대로 받고, 링크는 제목 색을 따르며, 카드는 링크 카드처럼 마우스를 올리면 떠오르고 포커스 링을 보여요. Web Components의 링크는 JavaScript가 실행되기 전부터 정적 HTML에 있어요.
 
 ```tsx
 // React
@@ -184,13 +185,13 @@ Button이나 Input과 달리 Card는 주로 **정적 컨테이너**예요 — �
 
 ```html
 <!-- Web Components -->
-<gh-card variant="sticky" tone="info">
+<gh-card title-link variant="sticky" tone="info">
   <h3 slot="title"><a href="/docs/tokens">토큰</a></h3>
   <p>모든 플랫폼의 디자인 값.</p>
 </gh-card>
 ```
 
-링크가 카드를 덮으므로 카드의 다른 글자는 드래그해서 선택할 수 없어요. 카드 안에 다른 컨트롤을 두려면 `position: relative`와 `z-index`(예: `1`)를 주어야 링크 위로 올라와 자신의 클릭을 받아요. 제목이나 카드와 링크 사이의 다른 요소에는 `position: relative`를 주지 마세요. 링크 영역이 카드 대신 그 요소만 덮게 돼요. Web Components에서는 제목 안에 `<a href>`가 정확히 하나 있어야 해요. 카드는 그 링크에 `data-ghds-card-link`를 붙이고, 이를 위한 작은 스타일시트를 문서(또는 카드가 렌더된 shadow root)에 추가해요. 전역 `h3` 규칙처럼 페이지가 제목 요소 자체에 준 스타일은 카드의 제목 스타일보다 우선해요. 그런 규칙은 카드 제목에 닿지 않게 범위를 좁히거나, 카드 제목에 맞게 다시 지정하세요.
+링크가 카드를 덮으므로 카드의 다른 글자는 드래그해서 선택할 수 없어요. 카드 안에 다른 컨트롤을 두려면 `position: relative`와 `z-index`(예: `1`)를 주어야 링크 위로 올라와 자신의 클릭을 받아요. 제목이나 카드와 링크 사이의 다른 요소에는 `position: relative`를 주지 마세요. 링크 영역이 카드 대신 그 요소만 덮게 돼요. Web Components에서는 카드에 `title-link`를 주어야 해요. 그래서 기존 카드 제목에 있던 링크가 갑자기 카드 안의 컨트롤을 덮는 일은 없어요. 또 제목 안에 `<a href>`가 정확히 하나 있어야 해요. 카드는 그 링크에 `data-ghds-card-link`를 붙이고, 이를 위한 작은 스타일시트를 문서(또는 카드가 렌더된 shadow root)에 추가해요. 전역 `h3` 규칙처럼 페이지가 제목 요소 자체에 준 스타일은 카드의 제목 스타일보다 우선해요. 그런 규칙은 카드 제목에 닿지 않게 범위를 좁히거나, 카드 제목에 맞게 다시 지정하세요.
 
 ## 사용법
 

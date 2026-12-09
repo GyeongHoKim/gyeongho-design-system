@@ -20,12 +20,12 @@ const page = (locale: 'en' | 'ko'): string => {
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
 /**
- * A gh-card whose `slot="title"` heading holds a light-DOM `<a href>` ending in
+ * A `title-link` gh-card whose `slot="title"` heading holds a light-DOM `<a href>` ending in
  * `path` (GHD-83): the link is named by the title alone.
  */
 const titleLinkInside = (path: string): RegExp =>
   new RegExp(
-    `<gh-card\\b[^>]*>\\s*<h3\\b[^>]*\\sslot="title"[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`,
+    `<gh-card\\b[^>]*\\stitle-link\\b[^>]*>\\s*<h3\\b[^>]*\\sslot="title"[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`,
   );
 
 /** A custom element whose first child is a light-DOM `<a href>` ending in `path`. */
