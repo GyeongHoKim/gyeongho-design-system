@@ -147,6 +147,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     () => ({
       register: (link) => {
         setTitleLink(link);
+        // Focus can arrive before the link registers, with no focus event left
+        // to tell the card (a link focused as it mounts).
+        if (link.ownerDocument.activeElement === link) {
+          setFocused(true);
+          setFocusVisible(isFocusVisible(link));
+        }
         return () => setTitleLink((current) => (current === link ? null : current));
       },
     }),
@@ -377,21 +383,27 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
 ) {
   const context = useContext(CardLinkContext);
   const [node, setNode] = useState<HTMLAnchorElement | null>(null);
-  useEffect(() => (node && context ? context.register(node) : undefined), [node, context]);
+  // Without an href it is no link: it covers nothing and the card stays still,
+  // as a gh-card stretches only an `<a href>`.
+  const linked = rest.href !== undefined;
+  const card = linked ? context : null;
+  useEffect(() => (node && card ? card.register(node) : undefined), [node, card]);
+  // Stable, so a rerender does not call the consumer's callback ref again.
+  const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
   return (
     <a
-      ref={mergeRefs(setNode, forwardedRef)}
+      ref={ref}
       style={{
         color: 'inherit',
         textDecoration: 'none',
         // The card draws the ring, following its corners and tilt.
-        ...(context ? { outline: 'none' } : {}),
+        ...(card ? { outline: 'none' } : {}),
         ...style,
       }}
       {...rest}
     >
       {children}
-      <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />
+      {linked && <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />}
     </a>
   );
 });

@@ -679,6 +679,60 @@ describe('Card', () => {
       expect(card.style.transform).toBe('');
     });
 
+    it('calls a callback ref once, not again on every render', () => {
+      const ref = vi.fn();
+      const { rerender } = render(
+        <Card>
+          <CardLink href="/x" ref={ref}>
+            x
+          </CardLink>
+        </Card>,
+      );
+      rerender(
+        <Card>
+          <CardLink href="/x" ref={ref}>
+            x
+          </CardLink>
+        </Card>,
+      );
+      expect(ref).toHaveBeenCalledTimes(1);
+    });
+
+    // Focus can arrive before the link registers with its card, and the link
+    // draws no outline of its own inside a card.
+    it('draws the ring for a link focused as it mounts', () => {
+      const matches = vi
+        .spyOn(HTMLAnchorElement.prototype, 'matches')
+        .mockImplementation(() => true);
+      try {
+        render(
+          <Card data-testid="card">
+            <CardLink href="/x" ref={(el) => el?.focus()}>
+              x
+            </CardLink>
+          </Card>,
+        );
+        expect(screen.getByTestId('card').style.outline).toContain('var(--comp-card-focus-ring');
+      } finally {
+        matches.mockRestore();
+      }
+    });
+
+    // As the web component, which stretches only an `<a href>`.
+    it('covers nothing and leaves the card still without an href', () => {
+      render(
+        <Card data-testid="card">
+          <h3>
+            <CardLink>Soon</CardLink>
+          </h3>
+        </Card>,
+      );
+      const card = screen.getByTestId('card');
+      expect(card.querySelector('[data-card-link-overlay]')).toBeNull();
+      fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+      expect(card.style.transform).toBe('');
+    });
+
     it('forwards the ref and props to the anchor', () => {
       let node: HTMLAnchorElement | null = null;
       render(
