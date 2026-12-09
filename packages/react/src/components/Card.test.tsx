@@ -780,7 +780,10 @@ describe('Card', () => {
         </Card>,
       );
       expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
-      const [first] = screen.getAllByRole('link');
+      const [first, second] = screen.getAllByRole('link');
+      // Plain links, as gh-card leaves two title links: each looks clickable.
+      expect((first as HTMLElement).style.textDecoration).toBe('');
+      expect((second as HTMLElement).style.color).toBe('');
       vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
       act(() => (first as HTMLElement).focus());
       expect(screen.getByTestId('card').style.outline).toBe('');

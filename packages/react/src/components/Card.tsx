@@ -362,8 +362,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     ) : null;
 
   const stretch = useMemo<CardStretchValue>(
-    () => ({ link: titleLink, ring: titleLink !== null && focusVisible }),
-    [titleLink, focusVisible],
+    () => ({ link: titleLink, ring: titleLink !== null && focusVisible, count: links.length }),
+    [titleLink, focusVisible, links.length],
   );
   const provideLink = (tree: ReactNode) => (
     <CardLinkContext.Provider value={linkContext}>
@@ -409,9 +409,11 @@ interface CardStretchValue {
   link: HTMLAnchorElement | null;
   /** Whether the card is drawing the focus ring for that link. */
   ring: boolean;
+  /** How many CardLinks have registered with the card. */
+  count: number;
 }
 
-const CardStretchContext = createContext<CardStretchValue>({ link: null, ring: false });
+const CardStretchContext = createContext<CardStretchValue>({ link: null, ring: false, count: 0 });
 
 /** Covers the card: its containing block is the card root (`position: relative`). */
 const overlayStyle: CSSProperties = { position: 'absolute', inset: 0 };
@@ -440,7 +442,7 @@ export type CardLinkProps = Omit<
  * A screen reader's link list reads the heading alone, where an `asChild`
  * link is named by every word on the card. Every point of the card follows
  * the link, new-tab clicks included: an `aria-hidden` span inside the link
- * covers the card. Inside a Card the link takes the text colour around it, and the card
+ * covers the card. As the card's sole link it takes the text colour around it, and the card
  * hovers, lifts and draws its focus ring as an `asChild` card does. As the
  * link covers the card, its other text cannot be selected, and another
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
@@ -464,18 +466,20 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   useEffect(() => (node && card ? card.register(node) : undefined), [node, card]);
   // Stretched only as the card's sole link, inside the card.
   const stretched = card !== null && node !== null && stretch.link === node;
-  // In the card's DOM, as far as known: before it mounts the link is assumed
-  // in, so the server-rendered title already looks like one.
-  const inCard = card !== null && (node === null || card.contains(node));
+  // Styled as the card's title: the stretched link, or, before any link has
+  // registered (the server-rendered title), one assumed to be. A portaled
+  // link, or one of several, stays a plain link, as gh-card leaves them.
+  const titled =
+    card !== null && (stretched || (stretch.count === 0 && (node === null || card.contains(node))));
   // Stable, so a rerender does not call the consumer's callback ref again.
   const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
   return (
     <a
       ref={ref}
       style={{
-        // Inside a Card the link takes the title's colour; outside one it is
-        // a plain link and keeps the browser's colour and underline.
-        ...(inCard ? { color: 'inherit', textDecoration: 'none' } : {}),
+        // The card's link takes the title's colour; any other keeps the
+        // browser's colour and underline.
+        ...(titled ? { color: 'inherit', textDecoration: 'none' } : {}),
         // While the card draws the ring, following its corners and tilt, the
         // link draws none; otherwise it keeps its own.
         ...(stretched && stretch.ring ? { outline: 'none' } : {}),
