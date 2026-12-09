@@ -64,6 +64,8 @@ gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
   max-block-size: none !important;
   margin: 0 !important;
   transform: none !important;
+  pointer-events: auto !important;
+  visibility: visible !important;
 }
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}][${TITLE_LINK_RING_ATTRIBUTE}]:focus-visible {
   outline: none;

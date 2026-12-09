@@ -177,7 +177,7 @@ describe('gh-card title link in Chromium (GHD-83)', () => {
     const el = await render();
     const style = document.createElement('style');
     style.textContent =
-      'a::after { display: inline-block; inline-size: 1em; block-size: 1em; max-width: 1em; margin: 2px; }';
+      'a::after { display: inline-block; inline-size: 1em; block-size: 1em; max-width: 1em; margin: 2px; pointer-events: none; }';
     document.head.append(style);
     try {
       const anchor = el.querySelector('a') as HTMLAnchorElement;
