@@ -374,7 +374,14 @@ const CardRingContext = createContext(false);
 /** Covers the card: its containing block is the card root (`position: relative`). */
 const overlayStyle: CSSProperties = { position: 'absolute', inset: 0 };
 
-export type CardLinkProps = AnchorHTMLAttributes<HTMLAnchorElement>;
+/**
+ * Anchor props, without `dangerouslySetInnerHTML`: the overlay is a child of
+ * the anchor, which React forbids next to it.
+ */
+export type CardLinkProps = Omit<
+  AnchorHTMLAttributes<HTMLAnchorElement>,
+  'dangerouslySetInnerHTML'
+>;
 
 /**
  * The link of a {@link Card}, named by its own text, whose area covers the

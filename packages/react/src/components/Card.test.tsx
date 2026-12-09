@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
-import { Card, CardLink, type CardVariant } from './Card.js';
+import { Card, CardLink, type CardLinkProps, type CardVariant } from './Card.js';
 
 // jsdom has no PointerEvent; a minimal one carries `pointerType` through.
 class TestPointerEvent extends MouseEvent {
@@ -722,6 +722,17 @@ describe('Card', () => {
       expect(card.style.outline).toContain('var(--comp-card-focus-ring');
       rerender(view(false));
       expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+    });
+
+    // The overlay is a child of the anchor, which React forbids next to
+    // dangerouslySetInnerHTML, so the type leaves the prop out.
+    it('does not take dangerouslySetInnerHTML', () => {
+      const props: CardLinkProps = {
+        href: '/x',
+        // @ts-expect-error CardLink renders the overlay as a child.
+        dangerouslySetInnerHTML: { __html: 'x' },
+      };
+      expect(props.href).toBe('/x');
     });
 
     it('keeps the outline of a link outside a Card', () => {
