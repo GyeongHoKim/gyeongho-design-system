@@ -165,7 +165,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           const root = rootRef.current;
           const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
           if (!(root && active && root.contains(active))) setFocused(false);
-          setFocusVisible(false);
+          // The ring stays while the card itself has the focus.
+          if (active !== root) setFocusVisible(false);
         };
       },
     }),
@@ -394,7 +395,9 @@ export type CardLinkProps = AnchorHTMLAttributes<HTMLAnchorElement>;
  * hovers, lifts and draws its focus ring as an `asChild` card does. As the
  * link covers the card, its other text cannot be selected, and another
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
- * above the link and take its own clicks. Outside a Card the span covers the
+ * above the link and take its own clicks. Don't position the heading or
+ * anything else between the card and the link (`position: relative`): the
+ * link's area would cover that box instead of the card. Outside a Card the span covers the
  * nearest positioned ancestor, and the link keeps its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(

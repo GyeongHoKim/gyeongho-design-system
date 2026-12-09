@@ -709,6 +709,21 @@ describe('Card', () => {
       expect(card.style.transform).toBe('');
     });
 
+    it("keeps a focused card's own ring when its link is removed", () => {
+      const view = (withLink: boolean) => (
+        <Card tabIndex={0} data-testid="card">
+          {withLink && <CardLink href="/x">x</CardLink>}
+        </Card>
+      );
+      const { rerender } = render(view(true));
+      const card = screen.getByTestId('card');
+      vi.spyOn(card, 'matches').mockImplementation(() => true);
+      act(() => card.focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      rerender(view(false));
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+    });
+
     it('keeps the outline of a link outside a Card', () => {
       render(<CardLink href="/x">Alone</CardLink>);
       expect(screen.getByRole('link').style.outline).toBe('');
