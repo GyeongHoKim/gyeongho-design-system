@@ -17,6 +17,9 @@ const TITLE_LINK_ATTRIBUTE = 'data-ghds-card-link';
 /** Set on the title link while the paper draws the focus ring for it. */
 const TITLE_LINK_RING_ATTRIBUTE = 'data-ghds-card-link-ring';
 
+/** The label a card forwarded to each light-DOM link, told apart from an author's. */
+const forwardedLabels = new WeakMap<HTMLAnchorElement, string>();
+
 /** The card that marked each title link, so only it unmarks the link. */
 const titleLinkOwners = new WeakMap<HTMLAnchorElement, GhCard>();
 
@@ -630,6 +633,11 @@ export class GhCard extends SketchyBase {
     if (anchor && anchor !== this.markedTitleLink && isFocused(anchor)) {
       this.focusVisibleLink = matchesFocusVisible(anchor) ? anchor : null;
     }
+    // Firefox can remove a focused link without a focusout reaching the card;
+    // a link put back without the focus must not keep the ring.
+    if (this.focusVisibleLink && !isFocused(this.focusVisibleLink)) {
+      this.focusVisibleLink = null;
+    }
   }
 
   /** Mark the title link for the light-DOM styles, and unmark one that stopped being it. */
@@ -674,8 +682,18 @@ export class GhCard extends SketchyBase {
     if (previous && (previous.anchor !== anchor || !this.label)) {
       if (previous.anchor.getAttribute('aria-label') === previous.label) {
         previous.anchor.removeAttribute('aria-label');
+        forwardedLabels.delete(previous.anchor);
       }
       this.labelledLink = null;
+    }
+    // A label another card forwarded stays on a link that moved here while
+    // that card was disconnected: it is no author's, so drop it.
+    if (anchor && this.labelledLink?.anchor !== anchor) {
+      const stale = forwardedLabels.get(anchor);
+      if (stale !== undefined && anchor.getAttribute('aria-label') === stale) {
+        anchor.removeAttribute('aria-label');
+      }
+      forwardedLabels.delete(anchor);
     }
     if (!anchor || !this.label) return;
     if (this.labelledLink) {
@@ -688,6 +706,7 @@ export class GhCard extends SketchyBase {
       return;
     }
     anchor.setAttribute('aria-label', this.label);
+    forwardedLabels.set(anchor, this.label);
     this.labelledLink = { anchor, label: this.label };
   }
 

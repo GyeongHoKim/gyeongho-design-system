@@ -34,8 +34,8 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
 }
 
 /**
- * The link in the host's `slot="title"` element: the only `<a href>` inside
- * the first child assigned to the title slot, or `null` (GHD-83).
+ * The link in the host's title: the only `<a href>` inside the children
+ * assigned to the title slot, or `null` (GHD-83).
  *
  * A title that holds the card's link keeps the title styling and names the
  * link with the title text alone, where a wrapping {@link slottedLink} is
@@ -43,16 +43,16 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
  * to stretch over the card.
  */
 export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
+  const links: HTMLAnchorElement[] = [];
   for (const child of host.children) {
     if (child.getAttribute('slot') !== 'title') continue;
     // HTML links only: an `<a href>` in an inline SVG is an SVGAElement,
     // which has no `click()` and no box for the overlay.
-    const links = [...child.querySelectorAll('a[href]')].filter(
-      (link): link is HTMLAnchorElement => link.namespaceURI === HTML_NAMESPACE,
-    );
-    return links.length === 1 ? (links[0] ?? null) : null;
+    for (const link of child.querySelectorAll('a[href]')) {
+      if (link.namespaceURI === HTML_NAMESPACE) links.push(link as HTMLAnchorElement);
+    }
   }
-  return null;
+  return links.length === 1 ? (links[0] ?? null) : null;
 }
 
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';

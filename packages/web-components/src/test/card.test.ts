@@ -668,6 +668,56 @@ describe('gh-card', () => {
       expect(css).not.toMatch(/a\[data-ghds-card-link\]:focus-visible/);
     });
 
+    it('counts the links in every child of the title slot', async () => {
+      const el = new GhCard();
+      el.innerHTML =
+        '<span slot="title"><a href="/a">A</a></span><span slot="title"><a href="/b">B</a></span><p>Body</p>';
+      await mount(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      const sole = new GhCard();
+      sole.innerHTML =
+        '<span slot="title">Kicker</span><h3 slot="title"><a href="/b">B</a></h3><p>Body</p>';
+      await mount(sole);
+      expect(content(sole)?.classList.contains('stretched')).toBe(true);
+    });
+
+    // Firefox can remove a focused link without a focusout reaching the card.
+    it('drops a stale ring when the link comes back without the focus', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const heading = el.querySelector('h3') as HTMLHeadingElement;
+      anchor.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      // Detach without a focusout, then put it back unfocused.
+      const stop = (event: Event) => event.stopImmediatePropagation();
+      el.addEventListener('focusout', stop, { capture: true });
+      anchor.remove();
+      el.removeEventListener('focusout', stop, { capture: true });
+      await settle(el);
+      heading.append(anchor);
+      await settle(el);
+      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+    });
+
+    it("drops a card's forwarded label from a link moved into another card", async () => {
+      const first = withTitleLink();
+      first.label = 'Old card';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Old card');
+      first.remove();
+      const second = new GhCard();
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+      second.label = 'New card';
+      await settle(second);
+      expect(anchor.getAttribute('aria-label')).toBe('New card');
+    });
+
     it('ignores a link inside an SVG in the title', async () => {
       const el = new GhCard();
       el.innerHTML =
