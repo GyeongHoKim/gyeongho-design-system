@@ -446,8 +446,9 @@ export type CardLinkProps = Omit<
  * hovers, lifts and draws its focus ring as an `asChild` card does. As the
  * link covers the card, its other text cannot be selected, and another
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
- * above the link and take its own clicks. Don't position the heading or
- * anything else between the card and the link (`position: relative`): the
+ * above the link and take its own clicks. Don't position the link, the
+ * heading or anything else between the card and the link (`position:
+ * relative`): the
  * link's area would cover that box instead of the card. A card stretches only a
  * sole CardLink: with two, neither covers it. Outside a Card (or portaled out
  * of one) it is a plain link, with no overlay and its own focus outline.

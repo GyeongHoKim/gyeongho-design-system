@@ -631,6 +631,24 @@ describe('gh-card', () => {
       expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
     });
 
+    it("keeps an author's label changed just before the card disconnects", async () => {
+      const first = withTitleLink();
+      first.label = 'Tokens docs';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      // The author takes the label over, and the card leaves before it updates.
+      anchor.setAttribute('aria-label', 'Mine');
+      first.remove();
+      anchor.setAttribute('aria-label', 'Tokens docs');
+      const second = titled();
+      second.label = 'Other';
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
+    });
+
     it('leaves the link unlabelled and unmarked when an update lands after it disconnects', async () => {
       const el = withTitleLink();
       el.label = 'Card label';
