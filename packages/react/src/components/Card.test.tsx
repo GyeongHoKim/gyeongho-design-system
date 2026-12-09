@@ -2,6 +2,7 @@ import { roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
 import { Card, CardLink, type CardLinkProps, type CardVariant } from './Card.js';
@@ -762,6 +763,39 @@ describe('Card', () => {
       const { container } = render(<CardLink href="/x">Alone</CardLink>);
       expect(screen.getByRole('link').style.outline).toBe('');
       expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
+    });
+
+    // As for gh-card, a card with two links has no single link to stretch.
+    it('stretches neither of two CardLinks in one card', () => {
+      const { container } = render(
+        <Card data-testid="card">
+          <h3>
+            <CardLink href="/a">A</CardLink>
+          </h3>
+          <CardLink href="/b">B</CardLink>
+        </Card>,
+      );
+      expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
+      const [first] = screen.getAllByRole('link');
+      vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
+      act(() => (first as HTMLElement).focus());
+      expect(screen.getByTestId('card').style.outline).toBe('');
+      expect((first as HTMLElement).style.outline).toBe('');
+    });
+
+    it('does not stretch a CardLink portaled outside its card', () => {
+      const elsewhere = document.createElement('div');
+      document.body.append(elsewhere);
+      render(
+        <Card data-testid="card">{createPortal(<CardLink href="/x">x</CardLink>, elsewhere)}</Card>,
+      );
+      expect(elsewhere.querySelector('[data-card-link-overlay]')).toBeNull();
+      const link = screen.getByRole('link');
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(screen.getByTestId('card').style.outline).toBe('');
+      expect(link.style.outline).toBe('');
+      elsewhere.remove();
     });
 
     it('registers with an asChild card whose root is not a link', () => {

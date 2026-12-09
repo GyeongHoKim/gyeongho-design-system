@@ -148,18 +148,17 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const [focusVisible, setFocusVisible] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
-  // The CardLink inside this card, if any (GHD-83).
-  const [titleLink, setTitleLink] = useState<HTMLAnchorElement | null>(null);
+  // The CardLinks inside this card (GHD-83); only a sole one is stretched, as
+  // gh-card stretches a title with exactly one link.
+  const [links, setLinks] = useState<readonly HTMLAnchorElement[]>([]);
+  const titleLink = links.length === 1 ? (links[0] ?? null) : null;
   const linkContext = useMemo<CardLinkContextValue>(
     () => ({
       register: (link) => {
-        setTitleLink(link);
-        // Focus can arrive before the link registers, with no focus event left
-        // to tell the card (a link focused as it mounts).
-        if ((link.getRootNode() as Document | ShadowRoot).activeElement === link) {
-          setFocused(true);
-          setFocusVisible(isFocusVisible(link));
-        }
+        // A CardLink portaled out of the card gets its context but is not in
+        // it: stretched, it would cover some other box.
+        if (!rootRef.current?.contains(link)) return () => {};
+        setLinks((current) => [...current, link]);
         // The card clears the ring on its own blur, which a CardLink onBlur
         // that stops propagation keeps from it: listen on the link itself.
         const handleLinkBlur = (event: globalThis.FocusEvent) => {
@@ -171,7 +170,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         link.addEventListener('blur', handleLinkBlur);
         return () => {
           link.removeEventListener('blur', handleLinkBlur);
-          setTitleLink((current) => (current === link ? null : current));
+          setLinks((current) => current.filter((item) => item !== link));
           // A focused link removed from the page gets no blur event.
           const root = rootRef.current;
           const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
@@ -183,6 +182,17 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     }),
     [],
   );
+  // Focus can arrive before a link becomes the card's link, with no focus
+  // event left to tell the card (a link focused as it mounts).
+  useEffect(() => {
+    if (
+      titleLink &&
+      (titleLink.getRootNode() as Document | ShadowRoot).activeElement === titleLink
+    ) {
+      setFocused(true);
+      setFocusVisible(isFocusVisible(titleLink));
+    }
+  }, [titleLink]);
 
   // A link card, whether the card is the link (`asChild`) or holds a CardLink.
   const linkCard = asChild || titleLink !== null;
@@ -345,11 +355,13 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <span aria-hidden="true" data-card-margin-line="" style={linedMarginStyle} />
     ) : null;
 
+  const stretch = useMemo<CardStretchValue>(
+    () => ({ link: titleLink, ring: titleLink !== null && focusVisible }),
+    [titleLink, focusVisible],
+  );
   const provideLink = (tree: ReactNode) => (
     <CardLinkContext.Provider value={linkContext}>
-      <CardRingContext.Provider value={titleLink !== null && focusVisible}>
-        {tree}
-      </CardRingContext.Provider>
+      <CardStretchContext.Provider value={stretch}>{tree}</CardStretchContext.Provider>
     </CardLinkContext.Provider>
   );
 
@@ -384,8 +396,14 @@ interface CardLinkContextValue {
 
 const CardLinkContext = createContext<CardLinkContextValue | null>(null);
 
-/** Whether the card is drawing the focus ring for its CardLink. */
-const CardRingContext = createContext(false);
+interface CardStretchValue {
+  /** The card's sole CardLink, stretched over it; null with none or several. */
+  link: HTMLAnchorElement | null;
+  /** Whether the card is drawing the focus ring for that link. */
+  ring: boolean;
+}
+
+const CardStretchContext = createContext<CardStretchValue>({ link: null, ring: false });
 
 /** Covers the card: its containing block is the card root (`position: relative`). */
 const overlayStyle: CSSProperties = { position: 'absolute', inset: 0 };
@@ -420,21 +438,24 @@ export type CardLinkProps = Omit<
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
  * above the link and take its own clicks. Don't position the heading or
  * anything else between the card and the link (`position: relative`): the
- * link's area would cover that box instead of the card. Outside a Card it is a
- * plain link, with no overlay and its own focus outline.
+ * link's area would cover that box instead of the card. A card stretches only a
+ * sole CardLink: with two, neither covers it. Outside a Card (or portaled out
+ * of one) it is a plain link, with no overlay and its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
   { children, style, ...rest },
   forwardedRef,
 ) {
   const context = useContext(CardLinkContext);
-  const ringOnCard = useContext(CardRingContext);
+  const stretch = useContext(CardStretchContext);
   const [node, setNode] = useState<HTMLAnchorElement | null>(null);
   // Without an href it is no link: it covers nothing and the card stays still,
   // as a gh-card stretches only an `<a href>`.
   const linked = rest.href !== undefined;
   const card = linked ? context : null;
   useEffect(() => (node && card ? card.register(node) : undefined), [node, card]);
+  // Stretched only as the card's sole link, inside the card.
+  const stretched = card !== null && node !== null && stretch.link === node;
   // Stable, so a rerender does not call the consumer's callback ref again.
   const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
   return (
@@ -445,13 +466,13 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
         textDecoration: 'none',
         // While the card draws the ring, following its corners and tilt, the
         // link draws none; otherwise it keeps its own.
-        ...(card && ringOnCard ? { outline: 'none' } : {}),
+        ...(stretched && stretch.ring ? { outline: 'none' } : {}),
         ...style,
       }}
       {...rest}
     >
       {children}
-      {card && <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />}
+      {stretched && <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />}
     </a>
   );
 });
