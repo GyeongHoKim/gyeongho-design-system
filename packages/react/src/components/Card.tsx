@@ -9,6 +9,7 @@ import {
   type HTMLAttributes,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
   useContext,
   useEffect,
   useMemo,
@@ -344,14 +345,23 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <span aria-hidden="true" data-card-margin-line="" style={linedMarginStyle} />
     ) : null;
 
+  const provideLink = (tree: ReactNode) => (
+    <CardLinkContext.Provider value={linkContext}>
+      <CardRingContext.Provider value={titleLink !== null && focusVisible}>
+        {tree}
+      </CardRingContext.Provider>
+    </CardLinkContext.Provider>
+  );
+
   if (asChild) {
-    return (
+    // A non-link root (`<article>`) can hold a CardLink too.
+    return provideLink(
       <Slot ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
         {mark}
         {surface}
         <Slottable>{children}</Slottable>
         {marginLine}
-      </Slot>
+      </Slot>,
     );
   }
 
@@ -361,11 +371,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
       {mark}
       {surface}
-      <CardLinkContext.Provider value={linkContext}>
-        <CardRingContext.Provider value={titleLink !== null && focusVisible}>
-          {children}
-        </CardRingContext.Provider>
-      </CardLinkContext.Provider>
+      {provideLink(children)}
       {marginLine}
     </div>
   );
@@ -414,8 +420,8 @@ export type CardLinkProps = Omit<
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
  * above the link and take its own clicks. Don't position the heading or
  * anything else between the card and the link (`position: relative`): the
- * link's area would cover that box instead of the card. Outside a Card the span covers the
- * nearest positioned ancestor, and the link keeps its own focus outline.
+ * link's area would cover that box instead of the card. Outside a Card it is a
+ * plain link, with no overlay and its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
   { children, style, ...rest },
@@ -445,7 +451,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       {...rest}
     >
       {children}
-      {linked && <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />}
+      {card && <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />}
     </a>
   );
 });

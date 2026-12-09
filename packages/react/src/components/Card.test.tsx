@@ -756,9 +756,31 @@ describe('Card', () => {
       expect(props.href).toBe('/x');
     });
 
-    it('keeps the outline of a link outside a Card', () => {
-      render(<CardLink href="/x">Alone</CardLink>);
+    // Without a card to cover, the overlay would cover the nearest positioned
+    // box and take the clicks of whatever else is in it.
+    it('is a plain link outside a Card', () => {
+      const { container } = render(<CardLink href="/x">Alone</CardLink>);
       expect(screen.getByRole('link').style.outline).toBe('');
+      expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
+    });
+
+    it('registers with an asChild card whose root is not a link', () => {
+      render(
+        <Card asChild data-testid="card">
+          <article>
+            <h3>
+              <CardLink href="/x">x</CardLink>
+            </h3>
+          </article>
+        </Card>,
+      );
+      const card = screen.getByTestId('card');
+      const link = screen.getByRole('link');
+      expect(link.querySelector('[data-card-link-overlay]')).not.toBeNull();
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(link.style.outline).toBe('none');
     });
 
     it('stops lifting the card once the link is gone', () => {
