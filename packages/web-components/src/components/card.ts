@@ -607,6 +607,16 @@ export class GhCard extends SketchyBase {
       }
       this.labelledLink = null;
     }
+    // Likewise the title link's mark: a link reused elsewhere must not keep
+    // the overlay. The reconnect update marks it again.
+    const marked = this.markedTitleLink;
+    if (marked) {
+      if (titleLinkOwners.get(marked) === this) {
+        unmarkTitleLink(marked);
+        titleLinkOwners.delete(marked);
+      }
+      this.markedTitleLink = null;
+    }
   }
 
   /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
@@ -747,7 +757,9 @@ export class GhCard extends SketchyBase {
     if (!anchor || !this.label) return;
     if (this.labelledLink) {
       if (anchor.getAttribute('aria-label') !== this.labelledLink.label) {
-        // The consumer replaced the forwarded label: it is theirs now.
+        // The consumer replaced the forwarded label: it is theirs now, even
+        // if they later set the forwarded text again.
+        forwardedLabels.delete(anchor);
         this.labelledLink = null;
         return;
       }

@@ -601,6 +601,36 @@ describe('gh-card', () => {
       expect(anchor.getAttribute('aria-label')).toBe('Card label');
     });
 
+    it('releases its title link mark when it disconnects, and marks it again on return', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.remove();
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
+      document.body.append(el);
+      await settle(el);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+    });
+
+    it("keeps an author's label that repeats the text once forwarded", async () => {
+      const first = withTitleLink();
+      first.label = 'Tokens docs';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      // The author takes the label over, then sets the same text again.
+      anchor.setAttribute('aria-label', 'Mine');
+      first.requestUpdate();
+      await settle(first);
+      anchor.setAttribute('aria-label', 'Tokens docs');
+      first.remove();
+      const second = titled();
+      second.label = 'Other';
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
+    });
+
     it('reflects title-link', async () => {
       const el = await mount(withTitleLink());
       expect(el.hasAttribute('title-link')).toBe(true);
