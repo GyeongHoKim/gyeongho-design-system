@@ -1,12 +1,17 @@
 import { tokens } from '@ghds/tokens';
 import { Slot, Slottable } from '@radix-ui/react-slot';
 import {
+  type AnchorHTMLAttributes,
   type CSSProperties,
+  createContext,
   type FocusEvent,
   forwardRef,
   type HTMLAttributes,
   type KeyboardEvent,
   type PointerEvent,
+  useContext,
+  useEffect,
+  useMemo,
   useState,
 } from 'react';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
@@ -136,8 +141,22 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const [focusVisible, setFocusVisible] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
 
+  // The CardLink inside this card, if any (GHD-83).
+  const [titleLink, setTitleLink] = useState<HTMLAnchorElement | null>(null);
+  const linkContext = useMemo<CardLinkContextValue>(
+    () => ({
+      register: (link) => {
+        setTitleLink(link);
+        return () => setTitleLink((current) => (current === link ? null : current));
+      },
+    }),
+    [],
+  );
+
+  // A link card, whether the card is the link (`asChild`) or holds a CardLink.
+  const linkCard = asChild || titleLink !== null;
   // A slotted child (typically a link) is interactive by nature.
-  const interactive = interactiveProp || asChild;
+  const interactive = interactiveProp || linkCard;
   // The card itself takes focus: an `asChild` link or a `tabIndex` card. Like
   // gh-card's `:host(:focus-visible)`, its ring replaces the browser default
   // whether or not it is interactive.
@@ -160,10 +179,13 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <CardFastenerMark kind={fastener} tone={tone} cardAngle={cardAngle} />
     );
 
-  // An `asChild` link lifts only on keyboard focus, like the web component's
+  // A link card lifts only on keyboard focus, like the web component's
   // `a.content:focus-visible`; a mouse-focused link stays flat. A plain
   // interactive card keeps lifting on any focus within (`:focus-within`).
-  const lifted = interactive && (hovered || (asChild ? focusVisible : focused));
+  const lifted = interactive && (hovered || (linkCard ? focusVisible : focused));
+  // The element whose keyboard focus the card shows: the card itself (an
+  // `asChild` link or a `tabIndex` card) or its CardLink.
+  const showsFocusOf = (target: EventTarget) => (target === titleLink ? titleLink : null);
   const interactiveStyle: CSSProperties = interactive
     ? {
         transition: reducedMotion
@@ -183,11 +205,13 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       ? {
           onFocus: (event: FocusEvent<HTMLDivElement>) => {
             if (interactive) setFocused(true);
-            // The ring marks the card itself (an `asChild` link or a `tabIndex` card),
-            // not a focused descendant.
-            setFocusVisible(
-              event.target === event.currentTarget && isFocusVisible(event.currentTarget),
-            );
+            // The ring marks the card itself (an `asChild` link or a `tabIndex` card)
+            // or its CardLink, not any other focused descendant.
+            const shown =
+              event.target === event.currentTarget
+                ? event.currentTarget
+                : showsFocusOf(event.target);
+            setFocusVisible(shown !== null && isFocusVisible(shown));
             onFocus?.(event);
           },
           onBlur: (event: FocusEvent<HTMLDivElement>) => {
@@ -201,15 +225,19 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           // focus event fires, so re-check on key events while the card itself
           // has focus.
           onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
-            if (!focusVisible && event.target === event.currentTarget) {
-              setFocusVisible(isFocusVisible(event.currentTarget));
-            }
+            const shown =
+              event.target === event.currentTarget
+                ? event.currentTarget
+                : showsFocusOf(event.target);
+            if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
             onKeyDown?.(event);
           },
           onKeyUp: (event: KeyboardEvent<HTMLDivElement>) => {
-            if (!focusVisible && event.target === event.currentTarget) {
-              setFocusVisible(isFocusVisible(event.currentTarget));
-            }
+            const shown =
+              event.target === event.currentTarget
+                ? event.currentTarget
+                : showsFocusOf(event.target);
+            if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
             onKeyUp?.(event);
           },
         }
@@ -274,7 +302,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       drawable={drawable}
       width={size.width}
       height={size.height}
-      strokeColor={asChild && hovered ? c.stroke.hover : c.stroke.default}
+      strokeColor={linkCard && hovered ? c.stroke.hover : c.stroke.default}
       strokeWidth={STROKE_WIDTH}
       fillColor={fill === 'solid' ? c.bg.default : c.bg.muted}
       fillRendering={fill === 'solid' ? 'fill' : 'stroke'}
@@ -303,8 +331,67 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     <div ref={paper ? forwardedRef : ref} style={rootStyle} {...rest} {...handlers}>
       {mark}
       {surface}
-      {children}
+      <CardLinkContext.Provider value={linkContext}>{children}</CardLinkContext.Provider>
       {marginLine}
     </div>
+  );
+});
+
+interface CardLinkContextValue {
+  /** Make `link` the card's link; returns the function that lets it go. */
+  register: (link: HTMLAnchorElement) => () => void;
+}
+
+const CardLinkContext = createContext<CardLinkContextValue | null>(null);
+
+/** Covers the card: its containing block is the card root (`position: relative`). */
+const overlayStyle: CSSProperties = { position: 'absolute', inset: 0 };
+
+export type CardLinkProps = AnchorHTMLAttributes<HTMLAnchorElement>;
+
+/**
+ * The link of a {@link Card}, named by its own text, whose area covers the
+ * whole card (GHD-83), like a `gh-card` whose title holds its link. Put it in
+ * the card's heading:
+ *
+ * ```tsx
+ * <Card>
+ *   <h3><CardLink href="/docs">Docs</CardLink></h3>
+ *   <p>…</p>
+ * </Card>
+ * ```
+ *
+ * A screen reader's link list reads the heading alone, where an `asChild`
+ * link is named by every word on the card. Every point of the card follows
+ * the link, new-tab clicks included: an `aria-hidden` span inside the link
+ * covers the card. The link takes the text colour around it, and the card
+ * hovers, lifts and draws its focus ring as an `asChild` card does. As the
+ * link covers the card, its other text cannot be selected, and another
+ * control in it needs `position: relative` to sit above the link and take its
+ * own clicks. Outside a Card the span covers the nearest positioned ancestor,
+ * and the link keeps its own focus outline.
+ */
+export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
+  { children, style, ...rest },
+  forwardedRef,
+) {
+  const context = useContext(CardLinkContext);
+  const [node, setNode] = useState<HTMLAnchorElement | null>(null);
+  useEffect(() => (node && context ? context.register(node) : undefined), [node, context]);
+  return (
+    <a
+      ref={mergeRefs(setNode, forwardedRef)}
+      style={{
+        color: 'inherit',
+        textDecoration: 'none',
+        // The card draws the ring, following its corners and tilt.
+        ...(context ? { outline: 'none' } : {}),
+        ...style,
+      }}
+      {...rest}
+    >
+      {children}
+      <span aria-hidden="true" data-card-link-overlay="" style={overlayStyle} />
+    </a>
   );
 });

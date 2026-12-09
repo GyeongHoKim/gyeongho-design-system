@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
-import { Card, type CardVariant } from './Card.js';
+import { Card, CardLink, type CardVariant } from './Card.js';
 
 // jsdom has no PointerEvent; a minimal one carries `pointerType` through.
 class TestPointerEvent extends MouseEvent {
@@ -588,6 +588,114 @@ describe('Card', () => {
       expect(link.querySelector('svg')).not.toBeNull();
       fireEvent.pointerEnter(link, { pointerType: 'mouse' });
       expect(link.style.boxShadow).toContain('var(--comp-card-hover-shadow');
+    });
+  });
+
+  // The link is the title alone, stretched over the card (GHD-83), like a
+  // gh-card whose title holds its link.
+  describe('CardLink', () => {
+    beforeEach(() => {
+      vi.stubGlobal('PointerEvent', TestPointerEvent);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    function renderTitleLinkCard(variant: CardVariant = 'plain') {
+      const result = render(
+        <Card variant={variant} data-testid="card">
+          <h3>
+            <CardLink href="/docs/card">Card docs</CardLink>
+          </h3>
+          <p>The whole card follows the link.</p>
+        </Card>,
+      );
+      return { ...result, card: screen.getByTestId('card'), link: screen.getByRole('link') };
+    }
+
+    it('is the one link, named by its own text, covering the card', () => {
+      const { card, link } = renderTitleLinkCard();
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+      expect(link).toHaveAccessibleName('Card docs');
+      expect(link).toHaveAttribute('href', '/docs/card');
+      expect(link).toHaveStyle({ color: 'inherit', textDecoration: 'none' });
+      const overlay = link.querySelector('[data-card-link-overlay]');
+      expect(overlay).toHaveAttribute('aria-hidden', 'true');
+      expect(overlay).toHaveStyle({ position: 'absolute', inset: '0' });
+      // The overlay's containing block is the card itself.
+      expect(card).toHaveStyle({ position: 'relative' });
+    });
+
+    it('lifts the card and darkens its stroke on mouse hover', () => {
+      const { card } = renderTitleLinkCard();
+      const stroke = () => card.querySelector('svg path:last-of-type')?.getAttribute('stroke');
+      fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+      expect(card.style.transform).toContain('translateY');
+      expect(stroke()).toContain('var(--comp-card-stroke-hover');
+      fireEvent.pointerLeave(card, { pointerType: 'mouse' });
+      expect(card.style.transform).toBe('');
+    });
+
+    it('draws the ring on the card while the link has keyboard focus', () => {
+      const { card, link } = renderTitleLinkCard('sticky');
+      const matches = vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(card.style.transform).toContain('translateY');
+      // The card draws the ring, so the link draws none of its own.
+      expect(link.style.outline).toBe('none');
+      act(() => link.blur());
+      expect(card.style.outline).toBe('');
+      matches.mockImplementation(() => false);
+      act(() => link.focus());
+      expect(card.style.outline).toBe('');
+      expect(card.style.transform).toBe('');
+    });
+
+    it('shows the ring once a key is pressed on the mouse-focused link', () => {
+      const { card, link } = renderTitleLinkCard();
+      let focusVisible = false;
+      vi.spyOn(link, 'matches').mockImplementation(() => focusVisible);
+      act(() => link.focus());
+      expect(card.style.outline).toBe('');
+      focusVisible = true;
+      fireEvent.keyDown(link, { key: 'Tab' });
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+    });
+
+    it('keeps the outline of a link outside a Card', () => {
+      render(<CardLink href="/x">Alone</CardLink>);
+      expect(screen.getByRole('link').style.outline).toBe('');
+    });
+
+    it('stops lifting the card once the link is gone', () => {
+      const { card, rerender } = renderTitleLinkCard();
+      rerender(
+        <Card data-testid="card">
+          <h3>Card docs</h3>
+        </Card>,
+      );
+      fireEvent.pointerEnter(card, { pointerType: 'mouse' });
+      expect(card.style.transform).toBe('');
+    });
+
+    it('forwards the ref and props to the anchor', () => {
+      let node: HTMLAnchorElement | null = null;
+      render(
+        <Card>
+          <CardLink
+            href="/x"
+            target="_blank"
+            ref={(el) => {
+              node = el;
+            }}
+          >
+            x
+          </CardLink>
+        </Card>,
+      );
+      expect(node).toBe(screen.getByRole('link'));
+      expect(node).toHaveAttribute('target', '_blank');
     });
   });
 
