@@ -1,7 +1,7 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, type TemplateResult } from 'lit';
+import { css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
@@ -82,7 +82,8 @@ export type CardTilt = 'none' | 'left' | 'right';
  * stylesheet for this to the document (or to the shadow root it is rendered
  * in) and marks the link with `data-ghds-card-link`. As the link covers the
  * card, the body text cannot be selected, and another control in the body
- * needs `position: relative` to sit above the link and take its own clicks.
+ * needs `position: relative` and a `z-index` (such as 1) to sit above the
+ * link and take its own clicks.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -606,11 +607,25 @@ export class GhCard extends SketchyBase {
     this.syncTitleLink();
   }
 
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    super.willUpdate(changed);
+    // A link that already has the focus as it becomes the title link (tabbed
+    // to in static HTML before the card upgraded) gets no focusin, and the
+    // light-DOM styles drop its own outline: read its focus now.
+    const anchor = this.titleAnchor;
+    if (anchor && anchor !== this.markedTitleLink && isFocused(anchor)) {
+      this.focusVisibleLink = matchesFocusVisible(anchor) ? anchor : null;
+    }
+  }
+
   /** Mark the title link for the light-DOM styles, and unmark one that stopped being it. */
   private syncTitleLink(): void {
     const anchor = this.titleAnchor;
-    if (this.markedTitleLink && this.markedTitleLink !== anchor) {
-      this.markedTitleLink.removeAttribute(TITLE_LINK_ATTRIBUTE);
+    const marked = this.markedTitleLink;
+    if (marked && marked !== anchor) {
+      // A link moved into another card is that card's to mark.
+      const owner = marked.closest('gh-card');
+      if (owner === null || owner === this) marked.removeAttribute(TITLE_LINK_ATTRIBUTE);
       this.markedTitleLink = null;
     }
     if (!anchor) return;
@@ -736,6 +751,12 @@ export class GhCard extends SketchyBase {
       ${surface}
     </div>`;
   }
+}
+
+/** Whether `element` has the focus in its document or shadow root. */
+function isFocused(element: Element): boolean {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  return root.activeElement === element;
 }
 
 /**

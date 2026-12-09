@@ -603,6 +603,46 @@ describe('gh-card', () => {
       expect(content(el)?.classList.contains('focus-visible')).toBe(true);
     });
 
+    // Static HTML: a keyboard user can tab to the link before the card
+    // upgrades, and no focusin reaches the card. A focused link whose heading
+    // moves into the title slot is the same case.
+    it('shows the ring for a link that had the focus before it became the title link', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
+      await mount(el);
+      (el.querySelector('a') as HTMLAnchorElement).focus();
+      await el.updateComplete;
+      el.querySelector('h3')?.setAttribute('slot', 'title');
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('leaves the mark on a link moved into another card', async () => {
+      const first = await mount(withTitleLink());
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      first.remove();
+      const second = new GhCard();
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+      // The first card comes back without its link.
+      document.body.append(first);
+      await settle(first);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+    });
+
+    it('ignores a link inside an SVG in the title', async () => {
+      const el = new GhCard();
+      el.innerHTML =
+        '<h3 slot="title"><svg><a href="/x"><text>Icon</text></a></svg> Tokens</h3><p>Body</p>';
+      await mount(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(() => el.click()).not.toThrow();
+    });
+
     it('picks up a heading moved into the title slot', async () => {
       const el = new GhCard();
       el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';

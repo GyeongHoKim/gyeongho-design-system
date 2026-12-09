@@ -45,11 +45,17 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
 export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
   for (const child of host.children) {
     if (child.getAttribute('slot') !== 'title') continue;
-    const links = child.querySelectorAll<HTMLAnchorElement>('a[href]');
+    // HTML links only: an `<a href>` in an inline SVG is an SVGAElement,
+    // which has no `click()` and no box for the overlay.
+    const links = [...child.querySelectorAll('a[href]')].filter(
+      (link): link is HTMLAnchorElement => link.namespaceURI === HTML_NAMESPACE,
+    );
     return links.length === 1 ? (links[0] ?? null) : null;
   }
   return null;
 }
+
+const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 
 /** Options for {@link SlottedLinkController}. */
 export interface SlottedLinkControllerOptions {

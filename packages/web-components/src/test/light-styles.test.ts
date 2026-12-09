@@ -52,6 +52,17 @@ describe('addLightStyles', () => {
     }
   });
 
+  // A same-origin iframe has its own Document and CSSStyleSheet classes.
+  it('adds the styles to the document of another window', () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const inner = frame.contentDocument as Document;
+    const host = inner.createElement('div');
+    inner.body.append(host);
+    addLightStyles(host, 'test', CSS);
+    expect(styleElements(inner)).toHaveLength(1);
+  });
+
   it('does nothing for a host that is not in a document', () => {
     const host = document.createElement('div');
     addLightStyles(host, 'test', CSS);

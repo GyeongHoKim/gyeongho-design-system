@@ -19,24 +19,40 @@
 export function addLightStyles(host: Element, key: string, cssText: string): void {
   if (!host.isConnected) return;
   const root = host.getRootNode();
-  if (!(root instanceof Document || root instanceof ShadowRoot)) return;
+  // Node types, not `instanceof`: a host in a same-origin iframe belongs to
+  // that window, whose Document and ShadowRoot classes are its own.
+  const isDocument = root.nodeType === DOCUMENT_NODE;
+  if (!isDocument && !(root.nodeType === DOCUMENT_FRAGMENT_NODE && 'host' in root)) return;
+  const scope = root as Document | ShadowRoot;
+  const doc = isDocument ? (root as Document) : root.ownerDocument;
+  const view = doc?.defaultView;
+  if (!doc || !view) return;
 
-  if (canAdopt(root)) {
-    // One sheet per key, shared by every root, as Lit shares its styles.
-    let sheet = sheets.get(key);
-    if (!sheet) {
-      sheet = new CSSStyleSheet();
-      sheet.replaceSync(cssText);
-      sheets.set(key, sheet);
+  if (
+    'adoptedStyleSheets' in scope &&
+    typeof view.CSSStyleSheet.prototype.replaceSync === 'function'
+  ) {
+    // One sheet per key and document, shared by every root in it, as Lit
+    // shares its styles; a sheet cannot be adopted in another document.
+    let byKey = sheets.get(doc);
+    if (!byKey) {
+      byKey = new Map();
+      sheets.set(doc, byKey);
     }
-    if (!root.adoptedStyleSheets.includes(sheet)) {
-      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    let sheet = byKey.get(key);
+    if (!sheet) {
+      sheet = new view.CSSStyleSheet();
+      sheet.replaceSync(cssText);
+      byKey.set(key, sheet);
+    }
+    if (!scope.adoptedStyleSheets.includes(sheet)) {
+      scope.adoptedStyleSheets = [...scope.adoptedStyleSheets, sheet];
     }
     return;
   }
-  const container = root instanceof Document ? root.head : root;
+  const container = isDocument ? doc.head : (root as ShadowRoot);
   if (container.querySelector(`style[data-ghds-light-styles="${key}"]`)) return;
-  const style = (root instanceof Document ? root : root.ownerDocument).createElement('style');
+  const style = doc.createElement('style');
   style.dataset.ghdsLightStyles = key;
   // Lit's nonce for its own fallback styles, for a Content Security Policy
   // that allows only inline styles carrying it.
@@ -46,12 +62,8 @@ export function addLightStyles(host: Element, key: string, cssText: string): voi
   container.append(style);
 }
 
-/** The constructable sheet for each key. */
-const sheets = new Map<string, CSSStyleSheet>();
+const DOCUMENT_NODE = 9;
+const DOCUMENT_FRAGMENT_NODE = 11;
 
-function canAdopt(root: Document | ShadowRoot): boolean {
-  return (
-    'adoptedStyleSheets' in root &&
-    typeof (CSSStyleSheet.prototype as Partial<CSSStyleSheet>).replaceSync === 'function'
-  );
-}
+/** The constructable sheet for each key, per document. */
+const sheets = new WeakMap<Document, Map<string, CSSStyleSheet>>();
