@@ -54,10 +54,12 @@ export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
 /** Options for {@link SlottedLinkController}. */
 export interface SlottedLinkControllerOptions {
   /**
-   * Re-render on a change anywhere in the host's content, not only among its
-   * children: for a link nested in a child, such as a {@link titleLink}.
+   * Also re-render on a change anywhere inside a child matching this
+   * selector, for a link nested in it, such as a {@link titleLink} in
+   * `[slot="title"]`. Changes deep in other children (a live list in the
+   * body) never re-render the host.
    */
-  subtree?: boolean;
+  deepIn?: string;
 }
 
 /**
@@ -75,15 +77,23 @@ export class SlottedLinkController implements ReactiveController {
 
   constructor(
     private readonly host: ReactiveControllerHost & HTMLElement,
-    { subtree = false }: SlottedLinkControllerOptions = {},
+    { deepIn }: SlottedLinkControllerOptions = {},
   ) {
     host.addController(this);
+    /** Whether `node` is inside (or is) a child of the host matching `deepIn`. */
+    const inWatchedChild = (node: Node): boolean => {
+      if (!deepIn) return false;
+      let child: Node | null = node;
+      while (child && child.parentNode !== host) child = child.parentNode;
+      return child instanceof Element && child.matches(deepIn);
+    };
     this.observer = new MutationObserver((records) => {
-      const relevant =
-        subtree ||
-        records.some((record) =>
-          record.type === 'childList' ? record.target === host : record.target.parentNode === host,
-        );
+      const relevant = records.some(
+        (record) =>
+          (record.type === 'childList'
+            ? record.target === host
+            : record.target.parentNode === host) || inWatchedChild(record.target),
+      );
       if (relevant) host.requestUpdate();
     });
   }

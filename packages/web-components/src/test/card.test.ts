@@ -1,5 +1,5 @@
 import type { CSSResultGroup, CSSResultOrNative } from 'lit';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCard } from '../components/card.js';
 import { cleanup, mount, setSize, settle } from './fixture.js';
 
@@ -585,6 +585,43 @@ describe('gh-card', () => {
       heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
       await settle(el);
       expect(content(el)?.classList.contains('stretched')).toBe(true);
+    });
+
+    // The link became the title link without a new focusin; its own outline
+    // is suppressed, so the paper must show the ring at once.
+    it('shows the ring when a focused link becomes the title link', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title"><a href="/a">A</a> <a href="/b">B</a></h3><p>Body</p>';
+      await mount(el);
+      const second = el.querySelectorAll('a')[1] as HTMLAnchorElement;
+      second.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      el.querySelector('a')?.remove();
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+    });
+
+    it('picks up a heading moved into the title slot', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
+      await mount(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      el.querySelector('h3')?.setAttribute('slot', 'title');
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+    });
+
+    // A live list or table in the body must not re-render the card.
+    it('ignores changes deep in the body, outside the title', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title">Tokens</h3><ul><li>One</li></ul>';
+      await mount(el);
+      const update = vi.spyOn(el, 'requestUpdate');
+      el.querySelector('ul')?.append(document.createElement('li'));
+      await settle(el);
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('lifts, changes stroke and draws the ring like a wrapping link card', () => {

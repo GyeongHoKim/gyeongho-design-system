@@ -539,7 +539,7 @@ export class GhCard extends SketchyBase {
     // `href`, and when a title heading is added or removed (only the title slot
     // changes then, so the default slot's `slotchange` never fires), or a link
     // inside it changes.
-    new SlottedLinkController(this, { subtree: true });
+    new SlottedLinkController(this, { deepIn: '[slot="title"]' });
     this.addEventListener('focusin', this.refreshLinkFocusVisible);
     this.addEventListener('focusout', this.handleFocusOut);
     // Keyboard input after a mouse focus makes :focus-visible match without a
@@ -559,9 +559,11 @@ export class GhCard extends SketchyBase {
   /** Re-read `:focus-visible` on a focused child anchor (focusin, keydown, keyup). */
   private readonly refreshLinkFocusVisible = (event: Event): void => {
     const target = event.target;
+    // Any link in the title too, not only the title link: one of two links
+    // becomes the title link when the other is removed, with no new focusin.
     if (
       target instanceof HTMLAnchorElement &&
-      (target.parentElement === this || target === this.titleAnchor)
+      (target.parentElement === this || target.closest('[slot="title"]')?.parentElement === this)
     ) {
       this.focusVisibleLink = matchesFocusVisible(target) ? target : null;
     }
@@ -705,7 +707,7 @@ export class GhCard extends SketchyBase {
           : nothing
       }
       <div class="body">
-        <slot name="title"></slot>
+        <slot name="title" @slotchange=${this.handleSlotChange}></slot>
         <slot @slotchange=${this.handleSlotChange}></slot>
       </div>
     `;

@@ -38,6 +38,10 @@ export function addLightStyles(host: Element, key: string, cssText: string): voi
   if (container.querySelector(`style[data-ghds-light-styles="${key}"]`)) return;
   const style = (root instanceof Document ? root : root.ownerDocument).createElement('style');
   style.dataset.ghdsLightStyles = key;
+  // Lit's nonce for its own fallback styles, for a Content Security Policy
+  // that allows only inline styles carrying it.
+  const nonce = (globalThis as { litNonce?: string }).litNonce;
+  if (nonce !== undefined) style.setAttribute('nonce', nonce);
   style.textContent = cssText;
   container.append(style);
 }

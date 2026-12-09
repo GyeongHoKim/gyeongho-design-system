@@ -37,6 +37,21 @@ describe('addLightStyles', () => {
     expect(styleElements(document)).toHaveLength(0);
   });
 
+  // Lit puts `window.litNonce` on its own fallback styles, for a page whose
+  // Content Security Policy allows only inline styles with that nonce.
+  it("puts Lit's style nonce on the fallback style element", () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const global = globalThis as { litNonce?: string };
+    global.litNonce = 'n0nce';
+    try {
+      addLightStyles(host, 'test', CSS);
+      expect(styleElements(document)[0]?.getAttribute('nonce')).toBe('n0nce');
+    } finally {
+      delete global.litNonce;
+    }
+  });
+
   it('does nothing for a host that is not in a document', () => {
     const host = document.createElement('div');
     addLightStyles(host, 'test', CSS);
