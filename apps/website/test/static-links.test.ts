@@ -70,6 +70,14 @@ describe('home page card links', () => {
   // gh-card hovers (lifts) on its host, while the light-DOM anchor only covers
   // the paper: a host stretched to the grid row would leave a strip below a
   // shorter card that lifts on hover but does not follow the link.
+  // The site's own `h3` rule is document CSS, which wins over gh-card's
+  // `::slotted()` title style, so the card titles need a rule of their own.
+  it('gives the card titles the title typography over the global h3 rule', () => {
+    const match = /(?:^|\n)\.card-link h3\s*{([^}]*)}/.exec(globalCss);
+    expect(match?.[1]).toMatch(/font-size:\s*var\(--sys-typography-title-fontSize\)/);
+    expect(match?.[1]).toMatch(/font-family:\s*var\(--sys-typography-title-fontFamily\)/);
+  });
+
   it('keeps each gh-card host as tall as its paper and anchor, not stretched to the row', () => {
     const rule = cardLinkRule();
     expect(rule).not.toMatch(/height:\s*100%/);
