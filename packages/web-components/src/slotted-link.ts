@@ -34,6 +34,33 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
 }
 
 /**
+ * The link in the host's `slot="title"` element: the only `<a href>` inside
+ * the first child assigned to the title slot, or `null` (GHD-83).
+ *
+ * A title that holds the card's link keeps the title styling and names the
+ * link with the title text alone, where a wrapping {@link slottedLink} is
+ * named by the whole card. A title with more than one link has no single link
+ * to stretch over the card.
+ */
+export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
+  for (const child of host.children) {
+    if (child.getAttribute('slot') !== 'title') continue;
+    const links = child.querySelectorAll<HTMLAnchorElement>('a[href]');
+    return links.length === 1 ? (links[0] ?? null) : null;
+  }
+  return null;
+}
+
+/** Options for {@link SlottedLinkController}. */
+export interface SlottedLinkControllerOptions {
+  /**
+   * Re-render on a change anywhere in the host's content, not only among its
+   * children: for a link nested in a child, such as a {@link titleLink}.
+   */
+  subtree?: boolean;
+}
+
+/**
  * Re-renders its host whenever the result of {@link slottedLink} may change.
  *
  * `slotchange` alone misses two cases: a child anchor gaining or losing `href`
@@ -46,12 +73,17 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
 export class SlottedLinkController implements ReactiveController {
   private readonly observer: MutationObserver;
 
-  constructor(private readonly host: ReactiveControllerHost & HTMLElement) {
+  constructor(
+    private readonly host: ReactiveControllerHost & HTMLElement,
+    { subtree = false }: SlottedLinkControllerOptions = {},
+  ) {
     host.addController(this);
     this.observer = new MutationObserver((records) => {
-      const relevant = records.some((record) =>
-        record.type === 'childList' ? record.target === host : record.target.parentNode === host,
-      );
+      const relevant =
+        subtree ||
+        records.some((record) =>
+          record.type === 'childList' ? record.target === host : record.target.parentNode === host,
+        );
       if (relevant) host.requestUpdate();
     });
   }

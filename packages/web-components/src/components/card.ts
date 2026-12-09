@@ -5,10 +5,41 @@ import { css, html, nothing, type TemplateResult } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { childLink, SlottedLinkController, slottedLink } from '../slotted-link.js';
+import { childLink, SlottedLinkController, slottedLink, titleLink } from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
+
+/** Set on the consumer's title link while the card stretches it (GHD-83). */
+const TITLE_LINK_ATTRIBUTE = 'data-ghds-card-link';
+
+/**
+ * Styles for a title link, which sits inside the slotted title heading where
+ * the shadow styles cannot reach (GHD-83). The link takes the title's colour,
+ * and its `::after` covers the whole paper: the nearest positioned box is
+ * `.body`, inside the surface padding, so the overlay reaches out by that
+ * padding (the `--_pad-*` values inherit through the slot). The ring is drawn
+ * on the paper, as for a wrapping link.
+ */
+const TITLE_LINK_STYLES = `
+gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}] {
+  /* !important: page styles otherwise win for global "a" rules. */
+  color: inherit !important;
+  text-decoration: none !important;
+}
+gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(var(--_pad-block-start, 0px) * -1);
+  inset-inline-end: calc(var(--_pad-inline-end, 0px) * -1);
+  inset-block-end: calc(var(--_pad-block-end, 0px) * -1);
+  inset-inline-start: calc(var(--_pad-inline-start, 0px) * -1);
+}
+gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]:focus-visible {
+  outline: none;
+}
+`;
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
 export type CardFastener = 'none' | 'tape' | 'pin';
 export type CardTilt = 'none' | 'left' | 'right';
@@ -39,6 +70,19 @@ export type CardTilt = 'none' | 'left' | 'right';
  * anchor. Whenever any child is an `<a href>`, the card never renders its own
  * shadow anchor, so anchors never nest, even with `href` set. `label` becomes
  * the anchor's `aria-label` unless it has its own.
+ *
+ * To name the link by its title alone, put the anchor inside the title
+ * heading instead (GHD-83):
+ * `<gh-card><h3 slot="title"><a href="/docs/">Docs</a></h3><p>…</p></gh-card>`.
+ * When the title holds exactly one `<a href>`, the heading keeps the title
+ * styling, the link takes the title colour, and the link's area covers the
+ * whole card, so every point of it follows the link, new-tab clicks
+ * included. The card hovers, lifts and draws its focus ring as for a wrapping
+ * link, and never renders its own shadow anchor. The card adds a small
+ * stylesheet for this to the document (or to the shadow root it is rendered
+ * in) and marks the link with `data-ghds-card-link`. As the link covers the
+ * card, the body text cannot be selected, and another control in the body
+ * needs `position: relative` to sit above the link and take its own clicks.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -115,7 +159,8 @@ export class GhCard extends SketchyBase {
         outline: none;
       }
 
-      .content.link.focus-visible {
+      .content.link.focus-visible,
+      .content.stretched.focus-visible {
         outline: var(--sys-border-width-thick) solid var(--comp-card-focus-ring);
         outline-offset: var(--sys-spacing-xs);
       }
@@ -142,7 +187,8 @@ export class GhCard extends SketchyBase {
 
         /* A light-DOM link card is interactive by nature, like an href card and
            React's Card asChild: hover stroke without the interactive attribute. */
-        :host(:hover) .content.link > .sketch {
+        :host(:hover) .content.link > .sketch,
+        :host(:hover) .content.stretched > .sketch {
           color: var(--comp-card-stroke-hover);
         }
       }
@@ -311,6 +357,7 @@ export class GhCard extends SketchyBase {
 
       :host([interactive]) .content,
       .content.link,
+      .content.stretched,
       a.content {
         transition:
           transform var(--comp-card-hover-duration) var(--comp-card-hover-easing),
@@ -321,6 +368,7 @@ export class GhCard extends SketchyBase {
         /* :host([tilt]) out-ranks the resting tilt rules (see the focus rule below). */
         :host([interactive]) .content:hover,
         :host(:hover) .content.link,
+        :host(:hover) .content.stretched,
         :host([tilt]) a.content:hover,
         a.content:hover {
           transform: translateY(calc(var(--comp-card-hover-lift) * -1))
@@ -331,6 +379,8 @@ export class GhCard extends SketchyBase {
         :host([interactive][variant='lined']) .content:hover,
         :host([variant='sticky']:hover) .content.link,
         :host([variant='lined']:hover) .content.link,
+        :host([variant='sticky']:hover) .content.stretched,
+        :host([variant='lined']:hover) .content.stretched,
         :host([variant='sticky']) a.content:hover,
         :host([variant='lined']) a.content:hover {
           box-shadow: var(--comp-card-hover-shadow);
@@ -343,33 +393,38 @@ export class GhCard extends SketchyBase {
          The :host([tilt]) forms out-rank the resting tilt rules
          (:host([variant][tilt]) .content), so a tilted link card lifts on
          keyboard focus as it does on hover. */
-      :host([interactive]) div.content:not(.link):focus-within,
-      :host([interactive]:focus-within) div.content:not(.link),
+      :host([interactive]) div.content:not(.link):not(.stretched):focus-within,
+      :host([interactive]:focus-within) div.content:not(.link):not(.stretched),
       :host([tilt]) .content.link.focus-visible,
+      :host([tilt]) .content.stretched.focus-visible,
       :host([tilt]) a.content:focus-visible,
       .content.link.focus-visible,
+      .content.stretched.focus-visible,
       a.content:focus-visible {
         transform: translateY(calc(var(--comp-card-hover-lift) * -1))
           rotate(calc(var(--_angle) - var(--comp-card-hover-rotate) * 1deg));
       }
 
-      :host([interactive][variant='sticky']) div.content:not(.link):focus-within,
-      :host([interactive][variant='lined']) div.content:not(.link):focus-within,
+      :host([interactive][variant='sticky']) div.content:not(.link):not(.stretched):focus-within,
+      :host([interactive][variant='lined']) div.content:not(.link):not(.stretched):focus-within,
       :host([variant='sticky']) .content.link.focus-visible,
       :host([variant='lined']) .content.link.focus-visible,
+      :host([variant='sticky']) .content.stretched.focus-visible,
+      :host([variant='lined']) .content.stretched.focus-visible,
       :host([variant='sticky']) a.content:focus-visible,
       :host([variant='lined']) a.content:focus-visible {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
-      :host([interactive][variant='sticky']:focus-within) div.content:not(.link),
-      :host([interactive][variant='lined']:focus-within) div.content:not(.link) {
+      :host([interactive][variant='sticky']:focus-within) div.content:not(.link):not(.stretched),
+      :host([interactive][variant='lined']:focus-within) div.content:not(.link):not(.stretched) {
         box-shadow: var(--comp-card-hover-shadow);
       }
 
       @media (prefers-reduced-motion: reduce) {
         :host([interactive]) .content,
         .content.link,
+        .content.stretched,
         a.content {
           transition: none;
         }
@@ -377,6 +432,14 @@ export class GhCard extends SketchyBase {
 
       .body {
         position: relative;
+      }
+
+      /* A title link's overlay is sized from .body (GHD-83): keep its content's
+         margins inside it, or the last child's bottom margin collapses out and
+         leaves a strip of the paper outside the link. The surface padding
+         already keeps them inside the paper, so the card looks the same. */
+      .content.stretched > .body {
+        display: flow-root;
       }
 
       ::slotted(h1),
@@ -439,13 +502,31 @@ export class GhCard extends SketchyBase {
 
   /** True when the surface renders as a (shadow) link. */
   private get isLink(): boolean {
-    return this.href !== undefined && this.href !== '' && childLink(this) === null;
+    return (
+      this.href !== undefined &&
+      this.href !== '' &&
+      childLink(this) === null &&
+      titleLink(this) === null
+    );
   }
 
   /** The consumer's light-DOM `<a href>` when it is the card's only child (GHD-71). */
   private get slottedAnchor(): HTMLAnchorElement | null {
     return slottedLink(this);
   }
+
+  /** The only link in the card's title, stretched over the card (GHD-83). */
+  private get titleAnchor(): HTMLAnchorElement | null {
+    return this.slottedAnchor ? null : titleLink(this);
+  }
+
+  /** The consumer's light-DOM link, wrapping the content or in the title. */
+  private get lightAnchor(): HTMLAnchorElement | null {
+    return this.slottedAnchor ?? this.titleAnchor;
+  }
+
+  /** The title link the card marked with {@link TITLE_LINK_ATTRIBUTE}. */
+  private markedTitleLink: HTMLAnchorElement | null = null;
 
   private readonly internals: ElementInternals = this.attachInternals();
 
@@ -456,8 +537,9 @@ export class GhCard extends SketchyBase {
     super();
     // Re-render when the child anchor appears, disappears, or gains/loses
     // `href`, and when a title heading is added or removed (only the title slot
-    // changes then, so the default slot's `slotchange` never fires).
-    new SlottedLinkController(this);
+    // changes then, so the default slot's `slotchange` never fires), or a link
+    // inside it changes.
+    new SlottedLinkController(this, { subtree: true });
     this.addEventListener('focusin', this.refreshLinkFocusVisible);
     this.addEventListener('focusout', this.handleFocusOut);
     // Keyboard input after a mouse focus makes :focus-visible match without a
@@ -469,14 +551,18 @@ export class GhCard extends SketchyBase {
 
   /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
   private get anchor(): HTMLAnchorElement | null {
-    if (this.slottedAnchor) return this.slottedAnchor;
+    const light = this.lightAnchor;
+    if (light) return light;
     return this.isLink ? this.renderRoot.querySelector<HTMLAnchorElement>('a.content') : null;
   }
 
   /** Re-read `:focus-visible` on a focused child anchor (focusin, keydown, keyup). */
   private readonly refreshLinkFocusVisible = (event: Event): void => {
     const target = event.target;
-    if (target instanceof HTMLAnchorElement && target.parentElement === this) {
+    if (
+      target instanceof HTMLAnchorElement &&
+      (target.parentElement === this || target === this.titleAnchor)
+    ) {
       this.focusVisibleLink = matchesFocusVisible(target) ? target : null;
     }
   };
@@ -507,7 +593,7 @@ export class GhCard extends SketchyBase {
 
   protected override updated(): void {
     // A link card's semantics come from its anchor, so the host stays role-less.
-    if (this.label && !this.isLink && !this.slottedAnchor) {
+    if (this.label && !this.isLink && !this.lightAnchor) {
       this.internals.role = 'group';
       this.internals.ariaLabel = this.label;
     } else {
@@ -515,6 +601,20 @@ export class GhCard extends SketchyBase {
       this.internals.ariaLabel = null;
     }
     this.syncLinkLabel();
+    this.syncTitleLink();
+  }
+
+  /** Mark the title link for the light-DOM styles, and unmark one that stopped being it. */
+  private syncTitleLink(): void {
+    const anchor = this.titleAnchor;
+    if (this.markedTitleLink && this.markedTitleLink !== anchor) {
+      this.markedTitleLink.removeAttribute(TITLE_LINK_ATTRIBUTE);
+      this.markedTitleLink = null;
+    }
+    if (!anchor) return;
+    addLightStyles(this, 'gh-card', TITLE_LINK_STYLES);
+    anchor.setAttribute(TITLE_LINK_ATTRIBUTE, '');
+    this.markedTitleLink = anchor;
   }
 
   /**
@@ -524,7 +624,7 @@ export class GhCard extends SketchyBase {
    * stops being the card's link.
    */
   private syncLinkLabel(): void {
-    const anchor = this.slottedAnchor;
+    const anchor = this.lightAnchor;
     const previous = this.labelledLink;
     if (previous && (previous.anchor !== anchor || !this.label)) {
       if (previous.anchor.getAttribute('aria-label') === previous.label) {
@@ -620,13 +720,14 @@ export class GhCard extends SketchyBase {
         >${surface}</a
       >`;
     }
-    const anchor = this.slottedAnchor;
-    const linked = anchor !== null;
+    const wrapping = this.slottedAnchor;
+    const anchor = wrapping ?? this.titleAnchor;
     return html`<div
       class=${classMap({
         content: true,
-        link: linked,
-        'focus-visible': linked && this.focusVisibleLink === anchor,
+        link: wrapping !== null,
+        stretched: wrapping === null && anchor !== null,
+        'focus-visible': anchor !== null && this.focusVisibleLink === anchor,
       })}
       part="content"
     >

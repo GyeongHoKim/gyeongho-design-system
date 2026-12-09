@@ -315,6 +315,27 @@ export const LinkCardFocused: Story = {
   },
 };
 
+/**
+ * The link is the title alone (GHD-83): a screen reader's link list reads
+ * "Card docs", while every point of the card follows it.
+ */
+export const TitleLink: Story = {
+  render: () =>
+    html`<div style="padding-top: var(--sys-spacing-3xl);">
+      <gh-card elevated style="max-width: 320px; display: block;">
+        <h3 slot="title"><a href="#card-docs">Card docs</a></h3>
+        <p>The title is the link; the whole card follows it.</p>
+      </gh-card>
+    </div>`,
+  play: async ({ canvasElement }) => {
+    const host = canvasElement.querySelector('gh-card');
+    const anchor = host?.querySelector<HTMLAnchorElement>('a');
+    await expect(host?.shadowRoot?.querySelector('a')).toBeNull();
+    await waitFor(() => expect(anchor?.hasAttribute('data-ghds-card-link')).toBe(true));
+    await expect(anchor ? getComputedStyle(anchor).textDecorationLine : '').toBe('none');
+  },
+};
+
 export const LinkCardSticky: Story = linkCard('sticky');
 export const LinkCardLined: Story = linkCard('lined');
 

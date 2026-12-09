@@ -300,10 +300,16 @@ describe('gh-card', () => {
       expect(css).toMatch(
         /:host\(\[variant='lined'\]\) \.content\.link\.focus-visible[^{]*{[^}]*--comp-card-hover-shadow/,
       );
-      expect(css).toMatch(/\.content\.link,\s*a\.content\s*{[^}]*transition:/);
+      expect(css).toMatch(
+        /\.content\.link,\s*\.content\.stretched,\s*a\.content\s*{[^}]*transition:/,
+      );
       // Mouse focus must not lift it, even with `interactive` (React lifts asChild on focusVisible only).
-      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
-      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
+      expect(css).toContain(
+        ':host([interactive]) div.content:not(.link):not(.stretched):focus-within',
+      );
+      expect(css).toContain(
+        ':host([interactive]:focus-within) div.content:not(.link):not(.stretched)',
+      );
       expect(css).not.toMatch(/:host\(\[interactive\]\) div\.content:focus-within/);
     });
 
@@ -445,6 +451,173 @@ describe('gh-card', () => {
     });
   });
 
+  describe('stretched title link (GHD-83)', () => {
+    const withTitleLink = (): GhCard => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
+      return el;
+    };
+    const lightStyles = (root: ParentNode = document): HTMLStyleElement[] => [
+      ...root.querySelectorAll<HTMLStyleElement>('style[data-ghds-light-styles="gh-card"]'),
+    ];
+    const content = (el: GhCard): Element | null | undefined =>
+      el.shadowRoot?.querySelector('div.content');
+
+    afterEach(() => {
+      for (const style of lightStyles()) style.remove();
+    });
+
+    it('marks the anchor in the title as the card link, with no shadow anchor', async () => {
+      const el = withTitleLink();
+      el.href = '/elsewhere/';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(true);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(content(el)?.classList.contains('link')).toBe(false);
+    });
+
+    it('adds its light-DOM styles to the document once for every card', async () => {
+      await mount(withTitleLink());
+      await mount(withTitleLink());
+      const styles = lightStyles();
+      expect(styles).toHaveLength(1);
+      const css = styles[0]?.textContent ?? '';
+      // The link takes the title colour, not the browser's link colour.
+      expect(css).toMatch(
+        /gh-card > \[slot='title'\] a\[data-ghds-card-link\]\s*{[^}]*color: inherit !important[^}]*text-decoration: none !important/,
+      );
+      // The overlay covers the whole paper, padding included.
+      expect(css).toMatch(
+        /a\[data-ghds-card-link\]::after\s*{[^}]*content: ''[^}]*position: absolute/,
+      );
+      expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-block-start, 0px\) \* -1\)/);
+      expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-inline-start, 0px\) \* -1\)/);
+      // The ring is drawn on the paper, as for a wrapping link.
+      expect(css).toMatch(/a\[data-ghds-card-link\]:focus-visible\s*{[^}]*outline: none/);
+    });
+
+    it('adds them to the shadow root a card is rendered in', async () => {
+      const outer = document.createElement('div');
+      document.body.append(outer);
+      const shadow = outer.attachShadow({ mode: 'open' });
+      const el = withTitleLink();
+      shadow.append(el);
+      await el.updateComplete;
+      expect(lightStyles(shadow)).toHaveLength(1);
+    });
+
+    it('adds no styles for a card without a title link', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title">Tokens</h3><p>Body with <a href="/x">a link</a></p>';
+      await mount(el);
+      expect(lightStyles()).toHaveLength(0);
+      expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
+    });
+
+    it('forwards focus() and click() to the title link', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      el.focus();
+      expect(document.activeElement).toBe(anchor);
+      let clicked: EventTarget | null = null;
+      anchor.addEventListener('click', (event) => {
+        clicked = event.target;
+        event.preventDefault();
+      });
+      el.click();
+      expect(clicked).toBe(anchor);
+    });
+
+    it('shows the focus ring on the paper while the link has keyboard focus', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      let focusVisible = false;
+      const matches = anchor.matches.bind(anchor);
+      Object.defineProperty(anchor, 'matches', {
+        value: (selector: string): boolean =>
+          selector === ':focus-visible' ? focusVisible : matches(selector),
+      });
+      anchor.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      focusVisible = true;
+      anchor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      anchor.blur();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+    });
+
+    it('forwards label to the title link', async () => {
+      const el = withTitleLink();
+      el.label = 'Read the token documentation';
+      await mount(el);
+      expect(el.querySelector('a')?.getAttribute('aria-label')).toBe(
+        'Read the token documentation',
+      );
+    });
+
+    it('lets the link go when it loses href or its heading is removed', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.removeAttribute('href');
+      await settle(el);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+
+      anchor.setAttribute('href', '/docs/tokens/');
+      await settle(el);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+
+      el.querySelector('h3')?.remove();
+      await settle(el);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+    });
+
+    it('picks up a link added to the title heading after render', async () => {
+      const el = new GhCard();
+      el.innerHTML = '<h3 slot="title">Tokens</h3><p>Body</p>';
+      await mount(el);
+      const heading = el.querySelector('h3') as HTMLHeadingElement;
+      heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+    });
+
+    it('lifts, changes stroke and draws the ring like a wrapping link card', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(
+        /:host\(:hover\) \.content\.stretched > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
+      );
+      expect(css).toMatch(/:host\(:hover\) \.content\.stretched[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /:host\(\[variant='sticky'\]:hover\) \.content\.stretched[^{]*{[^}]*--comp-card-hover-shadow/,
+      );
+      expect(css).toMatch(/\.content\.stretched\.focus-visible[^{]*{[^}]*translateY/);
+      expect(css).toMatch(
+        /\.content\.stretched\.focus-visible[^{]*{[^}]*outline: var\(--sys-border-width-thick\) solid var\(--comp-card-focus-ring\)/,
+      );
+      expect(css).toMatch(/\.content\.stretched,[^{]*{[^}]*transition:/);
+      expect(css).toContain('div.content:not(.link):not(.stretched):focus-within');
+    });
+
+    // The overlay is sized from .body; a last child's bottom margin collapsed
+    // through it, leaving a strip of the paper outside the link.
+    it('keeps the content margins inside the box the overlay is sized from', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*display: flow-root/);
+    });
+  });
+
   describe('paper variants', () => {
     const cssText = (): string =>
       flattenStyles(GhCard.styles)
@@ -562,9 +735,11 @@ describe('gh-card', () => {
 
     it('lifts when the host itself is focused', async () => {
       const css = cssText();
-      expect(css).toContain(':host([interactive]:focus-within) div.content:not(.link)');
+      expect(css).toContain(
+        ':host([interactive]:focus-within) div.content:not(.link):not(.stretched)',
+      );
       expect(css).toMatch(
-        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content:not\(\.link\),\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content:not\(\.link\)\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
+        /:host\(\[interactive\]\[variant='sticky'\]:focus-within\) div\.content:not\(\.link\):not\(\.stretched\),\s*:host\(\[interactive\]\[variant='lined'\]:focus-within\) div\.content:not\(\.link\):not\(\.stretched\)\s*{[^}]*box-shadow: var\(--comp-card-hover-shadow\)/,
       );
       const el = await mount(new GhCard());
       el.interactive = true;
@@ -597,7 +772,9 @@ describe('gh-card', () => {
       const css = cssText();
       expect(css).toContain('@media (hover: hover)');
       expect(css).toContain(':host([interactive]) .content:hover');
-      expect(css).toContain(':host([interactive]) div.content:not(.link):focus-within');
+      expect(css).toContain(
+        ':host([interactive]) div.content:not(.link):not(.stretched):focus-within',
+      );
       expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*{[^}]*transition: none/);
     });
   });
