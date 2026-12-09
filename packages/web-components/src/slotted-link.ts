@@ -43,16 +43,41 @@ export function childLink(host: HTMLElement): HTMLAnchorElement | null {
  * to stretch over the card.
  */
 export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
+  const links = titleLinks(host);
+  return links.length === 1 ? (links[0] ?? null) : null;
+}
+
+/**
+ * Every link in the host's title: the `<a href>` inside the children assigned
+ * to the title slot, leaving out those of a card nested in the title, which
+ * are that card's.
+ */
+export function titleLinks(host: HTMLElement): HTMLAnchorElement[] {
   const links: HTMLAnchorElement[] = [];
   for (const child of host.children) {
     if (child.getAttribute('slot') !== 'title') continue;
-    // HTML links only: an `<a href>` in an inline SVG is an SVGAElement,
-    // which has no `click()` and no box for the overlay.
     for (const link of child.querySelectorAll('a[href]')) {
-      if (link.namespaceURI === HTML_NAMESPACE) links.push(link as HTMLAnchorElement);
+      if (isHtmlLink(link) && link.parentElement?.closest(host.localName) === host) {
+        links.push(link);
+      }
     }
   }
-  return links.length === 1 ? (links[0] ?? null) : null;
+  return links;
+}
+
+/**
+ * Whether `node` is an HTML `<a>`, by namespace and name rather than
+ * `instanceof`, which fails for one made in a same-origin iframe. An `<a>` in
+ * an inline SVG is an SVGAElement, with no `click()` and no box for the overlay.
+ */
+export function isHtmlLink(node: unknown): node is HTMLAnchorElement {
+  return (
+    typeof node === 'object' &&
+    node !== null &&
+    (node as Node).nodeType === ELEMENT_NODE &&
+    (node as Element).namespaceURI === HTML_NAMESPACE &&
+    (node as Element).localName === 'a'
+  );
 }
 
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';

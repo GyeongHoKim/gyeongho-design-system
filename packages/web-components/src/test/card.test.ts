@@ -528,15 +528,49 @@ describe('gh-card', () => {
       expect(content(el)?.classList.contains('stretched')).toBe(false);
     });
 
-    // A consumer's min-height on the paper (cards aligned in a grid) leaves
-    // .body at its natural height; the overlay is sized from .body.
-    it('stretches the body over the whole paper', () => {
-      const css = ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
-      expect(css).toMatch(/\.content\.stretched\s*{[^}]*display: flex[^}]*flex-direction: column/);
-      expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*flex: 1/);
+    it('renders no shadow anchor around two title links of a title-link card', async () => {
+      const el = titled();
+      el.href = '/fallback';
+      el.innerHTML = '<h3 slot="title"><a href="/a">A</a> <a href="/b">B</a></h3><p>Body</p>';
+      await mount(el);
+      expect(el.shadowRoot?.querySelector('a')).toBeNull();
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+    });
+
+    it("leaves a nested card's title link to that card", async () => {
+      const outer = new GhCard();
+      outer.innerHTML =
+        '<div slot="title"><gh-card title-link><h3 slot="title"><a href="/inner">Inner</a></h3></gh-card></div>';
+      await mount(outer);
+      const inner = outer.querySelector('gh-card') as GhCard;
+      await settle(inner);
+      const anchor = inner.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+      outer.titleLink = true;
+      await settle(outer);
+      expect(content(outer)?.classList.contains('stretched')).toBe(false);
+      outer.titleLink = false;
+      await settle(outer);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+    });
+
+    it('shows the ring for a title link made in another window', async () => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const inner = frame.contentDocument as Document;
+      const el = titled();
+      el.innerHTML = '<p>Body</p>';
+      document.body.append(el);
+      await settle(el);
+      const heading = inner.createElement('h3');
+      heading.slot = 'title';
+      heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
+      el.prepend(heading);
+      await settle(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
     });
 
     it('reflects title-link', async () => {
@@ -568,8 +602,6 @@ describe('gh-card', () => {
       expect(css).toMatch(
         /a\[data-ghds-card-link\]::after\s*{[^}]*content: ''[^}]*position: absolute/,
       );
-      expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-block-start, 0px\) \* -1\)/);
-      expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-inline-start, 0px\) \* -1\)/);
       // The ring is drawn on the paper, as for a wrapping link.
       expect(css).toMatch(
         /a\[data-ghds-card-link\]\[data-ghds-card-link-ring\]:focus-visible\s*{[^}]*outline: none/,
@@ -845,14 +877,21 @@ describe('gh-card', () => {
       expect(css).toContain('div.content:not(.link):not(.stretched):focus-within');
     });
 
-    // The overlay is sized from .body; a last child's bottom margin collapsed
-    // through it, leaving a strip of the paper outside the link.
-    it('keeps the content margins inside the box the overlay is sized from', () => {
+    // The overlay covers the paper itself (.content, its containing block),
+    // whatever the paper's padding, height or the title's direction; .body
+    // stays unpositioned and the decorations go below the content instead.
+    it('sizes the overlay from the paper, keeping the content above the decorations', async () => {
       const css = ([GhCard.styles] as unknown[])
         .flat(Infinity)
         .map((r) => (r as { cssText: string }).cssText)
         .join('\n');
-      expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*display: flow-root/);
+      expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*position: static/);
+      expect(css).toMatch(/\.content\.stretched\s*{[^}]*isolation: isolate/);
+      expect(css).toMatch(/\.content\.stretched > :not\(\.body\)\s*{[^}]*z-index: -1/);
+      await mount(withTitleLink());
+      const light = lightStyles()[0]?.textContent ?? '';
+      expect(light).toMatch(/a\[data-ghds-card-link\]::after\s*{[^}]*inset: 0/);
+      expect(light).not.toContain('--_pad');
     });
   });
 

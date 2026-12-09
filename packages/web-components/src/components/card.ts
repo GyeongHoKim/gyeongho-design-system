@@ -10,8 +10,10 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import {
   childLink,
   titleLink as findTitleLink,
+  isHtmlLink,
   SlottedLinkController,
   slottedLink,
+  titleLinks,
 } from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
@@ -36,9 +38,9 @@ function unmarkTitleLink(link: Element): void {
 /**
  * Styles for a title link, which sits inside the slotted title heading where
  * the shadow styles cannot reach (GHD-83). The link takes the title's colour,
- * and its `::after` covers the whole paper: the nearest positioned box is
- * `.body`, inside the surface padding, so the overlay reaches out by that
- * padding (the `--_pad-*` values inherit through the slot). While the paper
+ * and its `::after` covers the whole paper: `.body` stays unpositioned, so the
+ * nearest positioned box is the paper itself (`.content`), whatever its
+ * padding, height or the title's direction. While the paper
  * draws the ring, the link draws no outline of its own; a focus the card never
  * sees (a `focusin` stopped on the way) keeps it.
  */
@@ -51,10 +53,7 @@ gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}] {
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
   content: '';
   position: absolute;
-  inset-block-start: calc(var(--_pad-block-start, 0px) * -1);
-  inset-inline-end: calc(var(--_pad-inline-end, 0px) * -1);
-  inset-block-end: calc(var(--_pad-block-end, 0px) * -1);
-  inset-inline-start: calc(var(--_pad-inline-start, 0px) * -1);
+  inset: 0;
 }
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}][${TITLE_LINK_RING_ATTRIBUTE}]:focus-visible {
   outline: none;
@@ -457,21 +456,20 @@ export class GhCard extends SketchyBase {
         position: relative;
       }
 
-      /* A title link's overlay is sized from .body (GHD-83): keep its content's
-         margins inside it, or the last child's bottom margin collapses out and
-         leaves a strip of the paper outside the link. The surface padding
-         already keeps them inside the paper, so the card looks the same. */
-      .content.stretched > .body {
-        display: flow-root;
-        flex: 1;
+      /* A title link's overlay (GHD-83) is sized from its nearest positioned
+         box. .body stays unpositioned so that box is the paper (.content)
+         itself; the paper isolates its painting so the decorations, sent
+         below the content, still paint over its background. */
+      .content.stretched {
+        isolation: isolate;
       }
 
-      /* A consumer's min-height on the paper (cards aligned in a grid) must
-         not leave a strip below .body outside the link: .body grows to fill
-         the paper. Its siblings (sketch, fastener, margin line) are absolute. */
-      .content.stretched {
-        display: flex;
-        flex-direction: column;
+      .content.stretched > .body {
+        position: static;
+      }
+
+      .content.stretched > :not(.body) {
+        z-index: -1;
       }
 
       ::slotted(h1),
@@ -547,7 +545,9 @@ export class GhCard extends SketchyBase {
       this.href !== undefined &&
       this.href !== '' &&
       childLink(this) === null &&
-      !(this.titleLink && findTitleLink(this) !== null)
+      // Any title link, not only a single one: the shadow anchor must never
+      // wrap the links of a title-link card's title.
+      !(this.titleLink && titleLinks(this).length > 0)
     );
   }
 
@@ -603,7 +603,7 @@ export class GhCard extends SketchyBase {
     // Any link in the title too, not only the title link: one of two links
     // becomes the title link when the other is removed, with no new focusin.
     if (
-      target instanceof HTMLAnchorElement &&
+      isHtmlLink(target) &&
       (target.parentElement === this || target.closest('[slot="title"]')?.parentElement === this)
     ) {
       this.focusVisibleLink = matchesFocusVisible(target) ? target : null;
@@ -680,7 +680,8 @@ export class GhCard extends SketchyBase {
     for (const child of this.children) {
       if (child.getAttribute('slot') !== 'title') continue;
       for (const link of child.querySelectorAll<HTMLAnchorElement>(`a[${TITLE_LINK_ATTRIBUTE}]`)) {
-        if (link === anchor) continue;
+        // A nested card's title link is that card's.
+        if (link === anchor || link.parentElement?.closest('gh-card') !== this) continue;
         unmarkTitleLink(link);
         titleLinkOwners.delete(link);
       }

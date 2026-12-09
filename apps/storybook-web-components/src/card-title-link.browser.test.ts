@@ -137,6 +137,41 @@ describe('gh-card title link in Chromium (GHD-83)', () => {
     }
   });
 
+  // The overlay covers the paper itself, whatever its padding.
+  it('does not follow the link outside a paper whose padding is overridden', async () => {
+    const el = await render();
+    const style = document.createElement('style');
+    style.textContent = 'gh-card::part(content) { padding: 0; }';
+    document.head.append(style);
+    try {
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const clicks = countClicks(anchor);
+      const box = el.getBoundingClientRect();
+      // 8px outside the bottom-right corner, on the page.
+      const target = document.elementFromPoint(box.right + 8, box.bottom + 8);
+      expect(target === el || el.contains(target)).toBe(false);
+      await userEvent.click(document.body, {
+        force: true,
+        position: { x: box.right + 8, y: box.bottom + 8 },
+      });
+      expect(clicks()).toBe(0);
+    } finally {
+      style.remove();
+    }
+  });
+
+  it('covers both sides of a lined card whose title runs right to left', async () => {
+    const el = await render('variant="lined"');
+    el.querySelector('h3')?.setAttribute('dir', 'rtl');
+    await el.updateComplete;
+    const anchor = el.querySelector('a') as HTMLAnchorElement;
+    const clicks = countClicks(anchor);
+    const box = el.getBoundingClientRect();
+    await userEvent.click(el, { force: true, position: { x: 16, y: box.height - 16 } });
+    await userEvent.click(el, { force: true, position: { x: box.width - 16, y: box.height - 16 } });
+    expect(clicks()).toBe(2);
+  });
+
   it('works in a card rendered in another shadow root', async () => {
     document.body.innerHTML = '<div id="outer"></div>';
     const outer = document.getElementById('outer') as HTMLElement;
