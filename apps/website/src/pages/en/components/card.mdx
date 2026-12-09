@@ -182,7 +182,7 @@ focus ring on the paper while the anchor has keyboard focus, and renders no shad
 never nest, even with `href`). Like an `href` card and React `Card asChild`, it is interactive by
 nature: it lifts and its stroke darkens on hover, and it lifts on keyboard focus. Any other element child, including a `slot="title"` heading, turns link
 mode off, so put the heading inside the anchor. Headings inside the anchor are not slotted
-headings, so style them yourself. A `label` on the card becomes the anchor's `aria-label`, unless
+headings, so style them yourself, or use a title link (below). A `label` on the card becomes the anchor's `aria-label`, unless
 the anchor already has its own.
 
 ```html
@@ -197,6 +197,39 @@ the anchor already has its own.
 
 Don't put buttons, inputs or other links inside a link card: interactive elements can't be nested
 inside a link. The card's text content becomes the link's accessible name, so keep it short.
+
+### Title link
+
+A link that wraps the card is named by every word on it, which reads long in a screen reader's
+list of links. To name the link by the title alone, put the link inside the heading: `CardLink` on
+React, or an `<a href>` in the `slot="title"` heading on Web Components. The link's area still
+covers the whole card, so every point of it follows the link, new-tab clicks included. The heading
+keeps the card's title style, the link takes the title colour, and the card hovers, lifts and
+shows its focus ring as a link card does. The Web Components link is in the static HTML before
+JavaScript runs.
+
+```tsx
+// React
+<Card variant="sticky" tone="info">
+  <h3>
+    <CardLink href="/docs/tokens">Tokens</CardLink>
+  </h3>
+  <p>Design values for every platform.</p>
+</Card>
+```
+
+```html
+<!-- Web Components -->
+<gh-card variant="sticky" tone="info">
+  <h3 slot="title"><a href="/docs/tokens">Tokens</a></h3>
+  <p>Design values for every platform.</p>
+</gh-card>
+```
+
+The link covers the card, so the card's other text can't be selected. Another control in the card
+needs `position: relative` to sit above the link and take its own clicks. On Web Components the
+title must hold exactly one `<a href>`; the card marks it with `data-ghds-card-link` and adds a
+small stylesheet for it to the document (or to the shadow root the card is rendered in).
 
 ## Usage
 

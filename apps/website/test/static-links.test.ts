@@ -19,6 +19,15 @@ const page = (locale: 'en' | 'ko'): string => {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
+/**
+ * A gh-card whose `slot="title"` heading holds a light-DOM `<a href>` ending in
+ * `path` (GHD-83): the link is named by the title alone.
+ */
+const titleLinkInside = (path: string): RegExp =>
+  new RegExp(
+    `<gh-card\\b[^>]*>\\s*<h3\\b[^>]*\\sslot="title"[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`,
+  );
+
 /** A custom element whose first child is a light-DOM `<a href>` ending in `path`. */
 const anchorInside = (tag: string, path: string): RegExp =>
   new RegExp(`<${tag}\\b[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`);
@@ -30,10 +39,10 @@ describe.each(['en', 'ko'] as const)('built /%s/ home page static links', (local
     expect(html).toMatch(anchorInside('gh-button', `/${locale}/components/`));
   });
 
-  it('renders every explore card as a light-DOM anchor inside gh-card', () => {
+  it('renders every explore card link as a light-DOM anchor in the gh-card title', () => {
     const html = page(locale);
     for (const item of NAV) {
-      expect(html).toMatch(anchorInside('gh-card', `/${locale}${item.href}`));
+      expect(html).toMatch(titleLinkInside(`/${locale}${item.href}`));
     }
   });
 

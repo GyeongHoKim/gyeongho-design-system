@@ -287,9 +287,7 @@ export const TitleLink: Story = {
     await expect(
       document.elementFromPoint(text.left + 4, text.top + text.height / 2)?.closest('a'),
     ).toBe(link);
-    await expect(document.elementFromPoint(box.right - 4, box.bottom - 4)?.closest('a')).toBe(
-      link,
-    );
+    await expect(document.elementFromPoint(box.right - 4, box.bottom - 4)?.closest('a')).toBe(link);
     await userEvent.tab();
     await expect(link).toHaveFocus();
     await expect(card.style.outline).toContain('--comp-card-focus-ring');
