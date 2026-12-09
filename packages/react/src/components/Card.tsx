@@ -461,7 +461,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   const [node, setNode] = useState<HTMLAnchorElement | null>(null);
   // Without an href it is no link: it covers nothing and the card stays still,
   // as a gh-card stretches only an `<a href>`.
-  const linked = rest.href !== undefined;
+  const linked = rest.href != null;
   const card = linked ? context : null;
   useEffect(() => (node && card ? card.register(node) : undefined), [node, card]);
   // Stretched only as the card's sole link, inside the card.

@@ -759,6 +759,16 @@ describe('Card', () => {
 
     // Without a card to cover, the overlay would cover the nearest positioned
     // box and take the clicks of whatever else is in it.
+    it('does not stretch a CardLink whose href is null', () => {
+      const props = { href: null } as unknown as CardLinkProps;
+      const { container } = render(
+        <Card>
+          <CardLink {...props}>x</CardLink>
+        </Card>,
+      );
+      expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
+    });
+
     it('is a plain link outside a Card', () => {
       const { container } = render(<CardLink href="/x">Alone</CardLink>);
       const link = screen.getByRole('link');

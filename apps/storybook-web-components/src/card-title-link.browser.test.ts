@@ -177,16 +177,28 @@ describe('gh-card title link in Chromium (GHD-83)', () => {
     const el = await render();
     const style = document.createElement('style');
     style.textContent =
-      'a::after { display: inline-block; inline-size: 1em; block-size: 1em; max-width: 1em; margin: 2px; pointer-events: none; }';
+      'a::after { display: inline-block; inline-size: 1em; block-size: 1em; max-width: 1em; margin: 2px; pointer-events: none; background: red url(data:,x); }';
     document.head.append(style);
     try {
       const anchor = el.querySelector('a') as HTMLAnchorElement;
       const clicks = countClicks(anchor);
       await clickCorner(el, 16);
       expect(clicks()).toBe(1);
+      // An icon's background stays off the card-sized overlay.
+      expect(getComputedStyle(anchor, '::after').backgroundImage).toBe('none');
+      expect(getComputedStyle(anchor, '::after').backgroundColor).toBe('rgba(0, 0, 0, 0)');
     } finally {
       style.remove();
     }
+  });
+
+  it('does not follow a title link the page made unclickable', async () => {
+    const el = await render();
+    const anchor = el.querySelector('a') as HTMLAnchorElement;
+    anchor.style.pointerEvents = 'none';
+    const clicks = countClicks(anchor);
+    await clickCorner(el, 16);
+    expect(clicks()).toBe(0);
   });
 
   it('works in a card rendered in another shadow root', async () => {

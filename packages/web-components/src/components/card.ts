@@ -64,8 +64,12 @@ gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
   max-block-size: none !important;
   margin: 0 !important;
   transform: none !important;
-  pointer-events: auto !important;
-  visibility: visible !important;
+  /* Follow the link itself, so a link the page hid or disabled stays inert. */
+  pointer-events: inherit !important;
+  visibility: inherit !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}][${TITLE_LINK_RING_ATTRIBUTE}]:focus-visible {
   outline: none;
