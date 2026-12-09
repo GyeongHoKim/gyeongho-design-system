@@ -756,12 +756,13 @@ export class GhCard extends SketchyBase {
     if (previous && (previous.anchor !== anchor || !this.label)) {
       // Only a label this card still owns: another card may have forwarded
       // the same text to the link since it moved.
+      // Drop this card's ownership even when the author replaced the label,
+      // so a label they later set to the same text is not read as forwarded.
       const owner = forwardedLabels.get(previous.anchor)?.card;
-      if (
-        (owner === undefined || owner === this) &&
-        previous.anchor.getAttribute('aria-label') === previous.label
-      ) {
-        previous.anchor.removeAttribute('aria-label');
+      if (owner === undefined || owner === this) {
+        if (previous.anchor.getAttribute('aria-label') === previous.label) {
+          previous.anchor.removeAttribute('aria-label');
+        }
         forwardedLabels.delete(previous.anchor);
       }
       this.labelledLink = null;

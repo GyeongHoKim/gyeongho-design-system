@@ -1,4 +1,4 @@
-import { expect, waitFor } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import '@ghds/web-components/card';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
@@ -319,20 +319,43 @@ export const LinkCardFocused: Story = {
  * The link is the title alone (GHD-83): a screen reader's link list reads
  * "Card docs", while every point of the card follows it.
  */
+const titleLinkCard = () =>
+  html`<div style="padding-top: var(--sys-spacing-3xl);">
+    <gh-card title-link elevated style="max-width: 320px; display: block;">
+      <h3 slot="title"><a href="#card-docs">Card docs</a></h3>
+      <p>The title is the link; the whole card follows it.</p>
+    </gh-card>
+  </div>`;
+
 export const TitleLink: Story = {
-  render: () =>
-    html`<div style="padding-top: var(--sys-spacing-3xl);">
-      <gh-card title-link elevated style="max-width: 320px; display: block;">
-        <h3 slot="title"><a href="#card-docs">Card docs</a></h3>
-        <p>The title is the link; the whole card follows it.</p>
-      </gh-card>
-    </div>`,
+  render: titleLinkCard,
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('gh-card');
     const anchor = host?.querySelector<HTMLAnchorElement>('a');
     await expect(host?.shadowRoot?.querySelector('a')).toBeNull();
     await waitFor(() => expect(anchor?.hasAttribute('data-ghds-card-link')).toBe(true));
     await expect(anchor ? getComputedStyle(anchor).textDecorationLine : '').toBe('none');
+  },
+};
+
+/** A dark-theme title-link card, keyboard-focused: title colour and focus ring. */
+export const TitleLinkDark: Story = {
+  render: () =>
+    html`<div
+      data-theme="dark"
+      style="background: var(--sys-color-bg-canvas); padding: var(--sys-spacing-lg);"
+    >
+      ${titleLinkCard()}
+    </div>`,
+  play: async (context) => {
+    await TitleLink.play?.(context);
+    const anchor = context.canvasElement.querySelector<HTMLAnchorElement>('gh-card a');
+    await userEvent.tab();
+    await expect(anchor).toHaveFocus();
+    const paper = context.canvasElement
+      .querySelector('gh-card')
+      ?.shadowRoot?.querySelector('.content');
+    await waitFor(() => expect(paper?.classList.contains('focus-visible')).toBe(true));
   },
 };
 

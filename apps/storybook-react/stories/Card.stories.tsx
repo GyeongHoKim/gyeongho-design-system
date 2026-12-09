@@ -309,6 +309,25 @@ export const TitleLinkHovered: Story = {
   },
 };
 
+/** A dark-theme `CardLink` card, keyboard-focused: title colour and focus ring. */
+export const TitleLinkDark: Story = {
+  ...TitleLink,
+  render: (args) => (
+    <div
+      data-theme="dark"
+      style={{ background: 'var(--sys-color-bg-canvas)', padding: 'var(--sys-spacing-lg)' }}
+    >
+      {withOverhang(<Card {...args} />)}
+    </div>
+  ),
+};
+
+/** A dark-theme `CardLink` card hovered: lift and hover stroke. */
+export const TitleLinkHoveredDark: Story = {
+  ...TitleLinkHovered,
+  render: TitleLinkDark.render,
+};
+
 export const LinkCardSticky: Story = {
   args: {
     asChild: true,
