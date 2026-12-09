@@ -185,13 +185,18 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   // Focus can arrive before a link becomes the card's link, with no focus
   // event left to tell the card (a link focused as it mounts).
   useEffect(() => {
-    if (
-      titleLink &&
-      (titleLink.getRootNode() as Document | ShadowRoot).activeElement === titleLink
-    ) {
+    if (!titleLink) return;
+    if ((titleLink.getRootNode() as Document | ShadowRoot).activeElement === titleLink) {
       setFocused(true);
       setFocusVisible(isFocusVisible(titleLink));
     }
+    // A focused link that stops being the card's link (a second CardLink
+    // came) takes its ring back; a ring on the card itself stays.
+    return () => {
+      const root = rootRef.current;
+      const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
+      if (active !== root) setFocusVisible(false);
+    };
   }, [titleLink]);
 
   // A link card, whether the card is the link (`asChild`) or holds a CardLink.
@@ -432,7 +437,7 @@ export type CardLinkProps = Omit<
  * A screen reader's link list reads the heading alone, where an `asChild`
  * link is named by every word on the card. Every point of the card follows
  * the link, new-tab clicks included: an `aria-hidden` span inside the link
- * covers the card. The link takes the text colour around it, and the card
+ * covers the card. Inside a Card the link takes the text colour around it, and the card
  * hovers, lifts and draws its focus ring as an `asChild` card does. As the
  * link covers the card, its other text cannot be selected, and another
  * control in it needs `position: relative` and a `z-index` (such as 1) to sit
@@ -462,8 +467,9 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
     <a
       ref={ref}
       style={{
-        color: 'inherit',
-        textDecoration: 'none',
+        // Inside a Card the link takes the title's colour; outside one it is
+        // a plain link and keeps the browser's colour and underline.
+        ...(card ? { color: 'inherit', textDecoration: 'none' } : {}),
         // While the card draws the ring, following its corners and tilt, the
         // link draws none; otherwise it keeps its own.
         ...(stretched && stretch.ring ? { outline: 'none' } : {}),

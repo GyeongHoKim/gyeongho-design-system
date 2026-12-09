@@ -761,8 +761,12 @@ describe('Card', () => {
     // box and take the clicks of whatever else is in it.
     it('is a plain link outside a Card', () => {
       const { container } = render(<CardLink href="/x">Alone</CardLink>);
-      expect(screen.getByRole('link').style.outline).toBe('');
+      const link = screen.getByRole('link');
+      expect(link.style.outline).toBe('');
       expect(container.querySelector('[data-card-link-overlay]')).toBeNull();
+      // It keeps the browser's link colour and underline.
+      expect(link.style.color).toBe('');
+      expect(link.style.textDecoration).toBe('');
     });
 
     // As for gh-card, a card with two links has no single link to stretch.
@@ -780,6 +784,26 @@ describe('Card', () => {
       vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
       act(() => (first as HTMLElement).focus());
       expect(screen.getByTestId('card').style.outline).toBe('');
+      expect((first as HTMLElement).style.outline).toBe('');
+    });
+
+    it('drops the ring when a focused link stops being the sole link', () => {
+      const view = (second: boolean) => (
+        <Card tabIndex={-1} data-testid="card">
+          <h3>
+            <CardLink href="/a">A</CardLink>
+          </h3>
+          {second && <CardLink href="/b">B</CardLink>}
+        </Card>
+      );
+      const { rerender } = render(view(false));
+      const card = screen.getByTestId('card');
+      const [first] = screen.getAllByRole('link');
+      vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
+      act(() => (first as HTMLElement).focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      rerender(view(true));
+      expect(card.style.outline).toBe('');
       expect((first as HTMLElement).style.outline).toBe('');
     });
 

@@ -295,6 +295,20 @@ export const TitleLink: Story = {
   },
 };
 
+/** A `CardLink` card hovered, for visual regression: lift and hover stroke. */
+export const TitleLinkHovered: Story = {
+  ...TitleLink,
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Card docs' });
+    const card = link.closest('h3')?.parentElement as HTMLElement;
+    await waitFor(() => expect(card.querySelector('svg')).not.toBeNull());
+    await userEvent.hover(card.querySelector('p') as HTMLElement);
+    await expect(card.style.transform).toContain('translateY');
+    const stroke = card.querySelector('svg path:last-of-type')?.getAttribute('stroke');
+    await expect(stroke).toContain('--comp-card-stroke-hover');
+  },
+};
+
 export const LinkCardSticky: Story = {
   args: {
     asChild: true,
