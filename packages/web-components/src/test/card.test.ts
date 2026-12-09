@@ -452,8 +452,14 @@ describe('gh-card', () => {
   });
 
   describe('stretched title link (GHD-83)', () => {
-    const withTitleLink = (): GhCard => {
+    /** A card that stretches its title link (`title-link`). */
+    const titled = (): GhCard => {
       const el = new GhCard();
+      el.titleLink = true;
+      return el;
+    };
+    const withTitleLink = (): GhCard => {
+      const el = titled();
       el.innerHTML = '<h3 slot="title"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
       return el;
     };
@@ -465,6 +471,77 @@ describe('gh-card', () => {
 
     afterEach(() => {
       for (const style of lightStyles()) style.remove();
+    });
+
+    // A link in the title of an existing card, next to controls in its body,
+    // must not start covering them: the stretch is opt-in, as CardLink is.
+    it('leaves a title link alone without title-link', async () => {
+      const el = new GhCard();
+      el.innerHTML =
+        '<h3 slot="title"><a href="/docs/tokens/">Tokens</a></h3><p>Body <button>Act</button></p>';
+      await mount(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
+      expect(lightStyles()).toHaveLength(0);
+      el.titleLink = true;
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      el.titleLink = false;
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
+    });
+
+    it('keeps the label another card with the same label forwarded', async () => {
+      const first = withTitleLink();
+      first.label = 'Tokens docs';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      first.remove();
+      const second = titled();
+      second.label = 'Tokens docs';
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
+      document.body.append(first);
+      await settle(first);
+      expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
+    });
+
+    // A same-origin iframe has its own Element class.
+    it('follows a title made in another window', async () => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      const inner = frame.contentDocument as Document;
+      const el = titled();
+      inner.body.append(el);
+      const heading = inner.createElement('h3');
+      heading.slot = 'title';
+      heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
+      el.append(heading);
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      heading.querySelector('a')?.removeAttribute('href');
+      await settle(el);
+      expect(content(el)?.classList.contains('stretched')).toBe(false);
+    });
+
+    // A consumer's min-height on the paper (cards aligned in a grid) leaves
+    // .body at its natural height; the overlay is sized from .body.
+    it('stretches the body over the whole paper', () => {
+      const css = ([GhCard.styles] as unknown[])
+        .flat(Infinity)
+        .map((r) => (r as { cssText: string }).cssText)
+        .join('\n');
+      expect(css).toMatch(/\.content\.stretched\s*{[^}]*display: flex[^}]*flex-direction: column/);
+      expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*flex: 1/);
+    });
+
+    it('reflects title-link', async () => {
+      const el = await mount(withTitleLink());
+      expect(el.hasAttribute('title-link')).toBe(true);
     });
 
     it('marks the anchor in the title as the card link, with no shadow anchor', async () => {
@@ -510,7 +587,7 @@ describe('gh-card', () => {
     });
 
     it('adds no styles for a card without a title link', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="title">Tokens</h3><p>Body with <a href="/x">a link</a></p>';
       await mount(el);
       expect(lightStyles()).toHaveLength(0);
@@ -580,7 +657,7 @@ describe('gh-card', () => {
     });
 
     it('picks up a link added to the title heading after render', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="title">Tokens</h3><p>Body</p>';
       await mount(el);
       const heading = el.querySelector('h3') as HTMLHeadingElement;
@@ -592,7 +669,7 @@ describe('gh-card', () => {
     // The link became the title link without a new focusin; its own outline
     // is suppressed, so the paper must show the ring at once.
     it('shows the ring when a focused link becomes the title link', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="title"><a href="/a">A</a> <a href="/b">B</a></h3><p>Body</p>';
       await mount(el);
       const second = el.querySelectorAll('a')[1] as HTMLAnchorElement;
@@ -609,7 +686,7 @@ describe('gh-card', () => {
     // upgrades, and no focusin reaches the card. A focused link whose heading
     // moves into the title slot is the same case.
     it('shows the ring for a link that had the focus before it became the title link', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
       await mount(el);
       (el.querySelector('a') as HTMLAnchorElement).focus();
@@ -624,7 +701,7 @@ describe('gh-card', () => {
       const first = await mount(withTitleLink());
       const anchor = first.querySelector('a') as HTMLAnchorElement;
       first.remove();
-      const second = new GhCard();
+      const second = titled();
       second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
       await mount(second);
       second.querySelector('h3')?.append(anchor);
@@ -639,7 +716,7 @@ describe('gh-card', () => {
     it('unmarks a link moved into a card whose title already has a link', async () => {
       const first = await mount(withTitleLink());
       const anchor = first.querySelector('a') as HTMLAnchorElement;
-      const second = new GhCard();
+      const second = titled();
       second.innerHTML = '<h3 slot="title"><a href="/b">B</a></h3><p>Body</p>';
       await mount(second);
       second.querySelector('h3')?.append(anchor);
@@ -669,12 +746,12 @@ describe('gh-card', () => {
     });
 
     it('counts the links in every child of the title slot', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML =
         '<span slot="title"><a href="/a">A</a></span><span slot="title"><a href="/b">B</a></span><p>Body</p>';
       await mount(el);
       expect(content(el)?.classList.contains('stretched')).toBe(false);
-      const sole = new GhCard();
+      const sole = titled();
       sole.innerHTML =
         '<span slot="title">Kicker</span><h3 slot="title"><a href="/b">B</a></h3><p>Body</p>';
       await mount(sole);
@@ -707,7 +784,7 @@ describe('gh-card', () => {
       const anchor = first.querySelector('a') as HTMLAnchorElement;
       expect(anchor.getAttribute('aria-label')).toBe('Old card');
       first.remove();
-      const second = new GhCard();
+      const second = titled();
       second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
       await mount(second);
       second.querySelector('h3')?.append(anchor);
@@ -719,7 +796,7 @@ describe('gh-card', () => {
     });
 
     it('ignores a link inside an SVG in the title', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML =
         '<h3 slot="title"><svg><a href="/x"><text>Icon</text></a></svg> Tokens</h3><p>Body</p>';
       await mount(el);
@@ -728,7 +805,7 @@ describe('gh-card', () => {
     });
 
     it('picks up a heading moved into the title slot', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
       await mount(el);
       expect(content(el)?.classList.contains('stretched')).toBe(false);
@@ -739,7 +816,7 @@ describe('gh-card', () => {
 
     // A live list or table in the body must not re-render the card.
     it('ignores changes deep in the body, outside the title', async () => {
-      const el = new GhCard();
+      const el = titled();
       el.innerHTML = '<h3 slot="title">Tokens</h3><ul><li>One</li></ul>';
       await mount(el);
       const update = vi.spyOn(el, 'requestUpdate');

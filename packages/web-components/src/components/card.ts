@@ -7,7 +7,12 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { childLink, SlottedLinkController, slottedLink, titleLink } from '../slotted-link.js';
+import {
+  childLink,
+  titleLink as findTitleLink,
+  SlottedLinkController,
+  slottedLink,
+} from '../slotted-link.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 
@@ -18,7 +23,7 @@ const TITLE_LINK_ATTRIBUTE = 'data-ghds-card-link';
 const TITLE_LINK_RING_ATTRIBUTE = 'data-ghds-card-link-ring';
 
 /** The label a card forwarded to each light-DOM link, told apart from an author's. */
-const forwardedLabels = new WeakMap<HTMLAnchorElement, string>();
+const forwardedLabels = new WeakMap<HTMLAnchorElement, { card: GhCard; label: string }>();
 
 /** The card that marked each title link, so only it unmarks the link. */
 const titleLinkOwners = new WeakMap<HTMLAnchorElement, GhCard>();
@@ -87,8 +92,8 @@ export type CardTilt = 'none' | 'left' | 'right';
  * the anchor's `aria-label` unless it has its own.
  *
  * To name the link by its title alone, put the anchor inside the title
- * heading instead (GHD-83):
- * `<gh-card><h3 slot="title"><a href="/docs/">Docs</a></h3><p>…</p></gh-card>`.
+ * heading instead and set `title-link` (GHD-83):
+ * `<gh-card title-link><h3 slot="title"><a href="/docs/">Docs</a></h3><p>…</p></gh-card>`.
  * When the title holds exactly one `<a href>`, the heading keeps the title
  * styling, the link takes the title colour, and the link's area covers the
  * whole card, so every point of it follows the link, new-tab clicks
@@ -458,6 +463,15 @@ export class GhCard extends SketchyBase {
          already keeps them inside the paper, so the card looks the same. */
       .content.stretched > .body {
         display: flow-root;
+        flex: 1;
+      }
+
+      /* A consumer's min-height on the paper (cards aligned in a grid) must
+         not leave a strip below .body outside the link: .body grows to fill
+         the paper. Its siblings (sketch, fastener, margin line) are absolute. */
+      .content.stretched {
+        display: flex;
+        flex-direction: column;
       }
 
       ::slotted(h1),
@@ -501,6 +515,15 @@ export class GhCard extends SketchyBase {
    */
   @property({ type: String }) label = '';
 
+  /**
+   * Stretch the link in the title over the whole card (GHD-83): with exactly
+   * one `<a href>` in the `slot="title"` heading, every point of the card
+   * follows it, and the link is named by the title alone. Opt-in, as React's
+   * `CardLink` is, so a link in the title of an existing card never starts
+   * covering the controls in its body.
+   */
+  @property({ type: Boolean, attribute: 'title-link', reflect: true }) titleLink = false;
+
   /** When set (non-empty), the whole card renders as a link (`<a href>`). */
   @property({ type: String }) href?: string;
 
@@ -524,7 +547,7 @@ export class GhCard extends SketchyBase {
       this.href !== undefined &&
       this.href !== '' &&
       childLink(this) === null &&
-      titleLink(this) === null
+      !(this.titleLink && findTitleLink(this) !== null)
     );
   }
 
@@ -533,9 +556,9 @@ export class GhCard extends SketchyBase {
     return slottedLink(this);
   }
 
-  /** The only link in the card's title, stretched over the card (GHD-83). */
+  /** The only link in the card's title, stretched over the card with `title-link` (GHD-83). */
   private get titleAnchor(): HTMLAnchorElement | null {
-    return this.slottedAnchor ? null : titleLink(this);
+    return this.titleLink && !this.slottedAnchor ? findTitleLink(this) : null;
   }
 
   /** The consumer's light-DOM link, wrapping the content or in the title. */
@@ -680,7 +703,13 @@ export class GhCard extends SketchyBase {
     const anchor = this.lightAnchor;
     const previous = this.labelledLink;
     if (previous && (previous.anchor !== anchor || !this.label)) {
-      if (previous.anchor.getAttribute('aria-label') === previous.label) {
+      // Only a label this card still owns: another card may have forwarded
+      // the same text to the link since it moved.
+      const owner = forwardedLabels.get(previous.anchor)?.card;
+      if (
+        (owner === undefined || owner === this) &&
+        previous.anchor.getAttribute('aria-label') === previous.label
+      ) {
         previous.anchor.removeAttribute('aria-label');
         forwardedLabels.delete(previous.anchor);
       }
@@ -690,10 +719,10 @@ export class GhCard extends SketchyBase {
     // that card was disconnected: it is no author's, so drop it.
     if (anchor && this.labelledLink?.anchor !== anchor) {
       const stale = forwardedLabels.get(anchor);
-      if (stale !== undefined && anchor.getAttribute('aria-label') === stale) {
+      if (stale && stale.card !== this && anchor.getAttribute('aria-label') === stale.label) {
         anchor.removeAttribute('aria-label');
+        forwardedLabels.delete(anchor);
       }
-      forwardedLabels.delete(anchor);
     }
     if (!anchor || !this.label) return;
     if (this.labelledLink) {
@@ -706,7 +735,7 @@ export class GhCard extends SketchyBase {
       return;
     }
     anchor.setAttribute('aria-label', this.label);
-    forwardedLabels.set(anchor, this.label);
+    forwardedLabels.set(anchor, { card: this, label: this.label });
     this.labelledLink = { anchor, label: this.label };
   }
 

@@ -322,7 +322,7 @@ export const LinkCardFocused: Story = {
 export const TitleLink: Story = {
   render: () =>
     html`<div style="padding-top: var(--sys-spacing-3xl);">
-      <gh-card elevated style="max-width: 320px; display: block;">
+      <gh-card title-link elevated style="max-width: 320px; display: block;">
         <h3 slot="title"><a href="#card-docs">Card docs</a></h3>
         <p>The title is the link; the whole card follows it.</p>
       </gh-card>

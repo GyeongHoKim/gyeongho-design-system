@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 type Upgraded = HTMLElement & { updateComplete: Promise<boolean> };
 
-const CARD = `<gh-card style="display: block; width: 320px;" VARIANT>
+const CARD = `<gh-card title-link style="display: block; width: 320px;" VARIANT>
   <h3 slot="title"><a href="#tokens">Tokens</a></h3>
   <p>Colours, spacing and type, from one source.</p>
 </gh-card>`;
@@ -118,6 +118,23 @@ describe('gh-card title link in Chromium (GHD-83)', () => {
     expect(getComputedStyle(anchor).outlineStyle).toBe('none');
     expect(getComputedStyle(content).outlineStyle).toBe('solid');
     expect(liftOf(content)).toBeLessThan(0);
+  });
+
+  // Cards aligned in a grid: the paper is taller than its content.
+  it('follows the link below the content of a paper with a min-height', async () => {
+    const el = await render();
+    const style = document.createElement('style');
+    style.textContent = 'gh-card::part(content) { min-height: 320px; }';
+    document.head.append(style);
+    try {
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      const clicks = countClicks(anchor);
+      expect(el.getBoundingClientRect().height).toBeGreaterThanOrEqual(320);
+      await clickCorner(el, 16);
+      expect(clicks()).toBe(1);
+    } finally {
+      style.remove();
+    }
   });
 
   it('works in a card rendered in another shadow root', async () => {

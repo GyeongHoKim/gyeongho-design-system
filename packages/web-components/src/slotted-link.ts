@@ -56,6 +56,7 @@ export function titleLink(host: HTMLElement): HTMLAnchorElement | null {
 }
 
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
+const ELEMENT_NODE = 1;
 
 /** Options for {@link SlottedLinkController}. */
 export interface SlottedLinkControllerOptions {
@@ -91,7 +92,9 @@ export class SlottedLinkController implements ReactiveController {
       if (!deepIn) return false;
       let child: Node | null = node;
       while (child && child.parentNode !== host) child = child.parentNode;
-      return child instanceof Element && child.matches(deepIn);
+      // Node type, not `instanceof`: a title made in a same-origin iframe
+      // has that window's Element class.
+      return child?.nodeType === ELEMENT_NODE && (child as Element).matches(deepIn);
     };
     this.observer = new MutationObserver((records) => {
       const relevant = records.some(
