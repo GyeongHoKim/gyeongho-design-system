@@ -14,13 +14,25 @@ export type CardVariant = 'plain' | 'sticky' | 'lined';
 /** Set on the consumer's title link while the card stretches it (GHD-83). */
 const TITLE_LINK_ATTRIBUTE = 'data-ghds-card-link';
 
+/** Set on the title link while the paper draws the focus ring for it. */
+const TITLE_LINK_RING_ATTRIBUTE = 'data-ghds-card-link-ring';
+
+/** The card that marked each title link, so only it unmarks the link. */
+const titleLinkOwners = new WeakMap<HTMLAnchorElement, GhCard>();
+
+function unmarkTitleLink(link: Element): void {
+  link.removeAttribute(TITLE_LINK_ATTRIBUTE);
+  link.removeAttribute(TITLE_LINK_RING_ATTRIBUTE);
+}
+
 /**
  * Styles for a title link, which sits inside the slotted title heading where
  * the shadow styles cannot reach (GHD-83). The link takes the title's colour,
  * and its `::after` covers the whole paper: the nearest positioned box is
  * `.body`, inside the surface padding, so the overlay reaches out by that
- * padding (the `--_pad-*` values inherit through the slot). The ring is drawn
- * on the paper, as for a wrapping link.
+ * padding (the `--_pad-*` values inherit through the slot). While the paper
+ * draws the ring, the link draws no outline of its own; a focus the card never
+ * sees (a `focusin` stopped on the way) keeps it.
  */
 const TITLE_LINK_STYLES = `
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}] {
@@ -36,7 +48,7 @@ gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]::after {
   inset-block-end: calc(var(--_pad-block-end, 0px) * -1);
   inset-inline-start: calc(var(--_pad-inline-start, 0px) * -1);
 }
-gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}]:focus-visible {
+gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}][${TITLE_LINK_RING_ATTRIBUTE}]:focus-visible {
   outline: none;
 }
 `;
@@ -83,7 +95,9 @@ export type CardTilt = 'none' | 'left' | 'right';
  * in) and marks the link with `data-ghds-card-link`. As the link covers the
  * card, the body text cannot be selected, and another control in the body
  * needs `position: relative` and a `z-index` (such as 1) to sit above the
- * link and take its own clicks.
+ * link and take its own clicks. Don't position the heading or anything around
+ * the link (`position: relative`): the link's area would cover that box
+ * instead of the card.
  *
  * @slot title - Optional heading, rendered before the body with title styling.
  * @slot - Card body. A slotted `h1`–`h3` also gets title styling.
@@ -623,14 +637,28 @@ export class GhCard extends SketchyBase {
     const anchor = this.titleAnchor;
     const marked = this.markedTitleLink;
     if (marked && marked !== anchor) {
-      // A link moved into another card is that card's to mark.
-      const owner = marked.closest('gh-card');
-      if (owner === null || owner === this) marked.removeAttribute(TITLE_LINK_ATTRIBUTE);
+      // A link another card has marked since is that card's.
+      if (titleLinkOwners.get(marked) === this) {
+        unmarkTitleLink(marked);
+        titleLinkOwners.delete(marked);
+      }
       this.markedTitleLink = null;
+    }
+    // A marked link moved into this title that this card does not stretch
+    // (its title now holds two links) must not keep the overlay.
+    for (const child of this.children) {
+      if (child.getAttribute('slot') !== 'title') continue;
+      for (const link of child.querySelectorAll<HTMLAnchorElement>(`a[${TITLE_LINK_ATTRIBUTE}]`)) {
+        if (link === anchor) continue;
+        unmarkTitleLink(link);
+        titleLinkOwners.delete(link);
+      }
     }
     if (!anchor) return;
     addLightStyles(this, 'gh-card', TITLE_LINK_STYLES);
     anchor.setAttribute(TITLE_LINK_ATTRIBUTE, '');
+    anchor.toggleAttribute(TITLE_LINK_RING_ATTRIBUTE, this.focusVisibleLink === anchor);
+    titleLinkOwners.set(anchor, this);
     this.markedTitleLink = anchor;
   }
 

@@ -494,7 +494,9 @@ describe('gh-card', () => {
       expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-block-start, 0px\) \* -1\)/);
       expect(css).toMatch(/::after\s*{[^}]*calc\(var\(--_pad-inline-start, 0px\) \* -1\)/);
       // The ring is drawn on the paper, as for a wrapping link.
-      expect(css).toMatch(/a\[data-ghds-card-link\]:focus-visible\s*{[^}]*outline: none/);
+      expect(css).toMatch(
+        /a\[data-ghds-card-link\]\[data-ghds-card-link-ring\]:focus-visible\s*{[^}]*outline: none/,
+      );
     });
 
     it('adds them to the shadow root a card is rendered in', async () => {
@@ -632,6 +634,38 @@ describe('gh-card', () => {
       document.body.append(first);
       await settle(first);
       expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+    });
+
+    it('unmarks a link moved into a card whose title already has a link', async () => {
+      const first = await mount(withTitleLink());
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      const second = new GhCard();
+      second.innerHTML = '<h3 slot="title"><a href="/b">B</a></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      await settle(first);
+      expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
+      expect(second.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
+    });
+
+    // The light-DOM styles drop the link's own outline only while the paper
+    // draws the ring, so a focus the card never sees keeps the outline.
+    it('marks the link for the ring only while the paper draws it', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.hasAttribute('data-ghds-card-link-ring')).toBe(false);
+      anchor.focus();
+      await el.updateComplete;
+      expect(anchor.hasAttribute('data-ghds-card-link-ring')).toBe(true);
+      anchor.blur();
+      await el.updateComplete;
+      expect(anchor.hasAttribute('data-ghds-card-link-ring')).toBe(false);
+      const css = lightStyles()[0]?.textContent ?? '';
+      expect(css).toMatch(
+        /a\[data-ghds-card-link\]\[data-ghds-card-link-ring\]:focus-visible\s*{[^}]*outline: none/,
+      );
+      expect(css).not.toMatch(/a\[data-ghds-card-link\]:focus-visible/);
     });
 
     it('ignores a link inside an SVG in the title', async () => {
