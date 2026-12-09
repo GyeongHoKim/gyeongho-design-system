@@ -573,6 +573,34 @@ describe('gh-card', () => {
       expect(content(el)?.classList.contains('focus-visible')).toBe(true);
     });
 
+    it('drops the ring when the link stops its focusout', async () => {
+      const el = await mount(withTitleLink());
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.addEventListener('focusout', (event) => event.stopPropagation());
+      const after = document.createElement('button');
+      document.body.append(after);
+      anchor.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      after.focus();
+      await el.updateComplete;
+      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      after.remove();
+    });
+
+    it('releases its forwarded label when it disconnects, and restores it on return', async () => {
+      const el = withTitleLink();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+      el.remove();
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+      document.body.append(el);
+      await settle(el);
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+    });
+
     it('reflects title-link', async () => {
       const el = await mount(withTitleLink());
       expect(el.hasAttribute('title-link')).toBe(true);

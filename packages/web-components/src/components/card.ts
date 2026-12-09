@@ -582,12 +582,31 @@ export class GhCard extends SketchyBase {
     // inside it changes.
     new SlottedLinkController(this, { deepIn: '[slot="title"]' });
     this.addEventListener('focusin', this.refreshLinkFocusVisible);
-    this.addEventListener('focusout', this.handleFocusOut);
+    // Capture: a link that stops its bubbling focusout must not leave the ring.
+    this.addEventListener('focusout', this.handleFocusOut, { capture: true });
     // Keyboard input after a mouse focus makes :focus-visible match without a
     // new focusin; re-read it so the paper ring follows (the anchor's own
     // outline is suppressed in favour of the paper's).
     this.addEventListener('keydown', this.refreshLinkFocusVisible);
     this.addEventListener('keyup', this.refreshLinkFocusVisible);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    // A detached card no longer sees its link move into another card, which
+    // would read the forwarded label as the author's: release it now. The
+    // reconnect update forwards it again.
+    const labelled = this.labelledLink;
+    if (labelled) {
+      if (
+        forwardedLabels.get(labelled.anchor)?.card === this &&
+        labelled.anchor.getAttribute('aria-label') === labelled.label
+      ) {
+        labelled.anchor.removeAttribute('aria-label');
+        forwardedLabels.delete(labelled.anchor);
+      }
+      this.labelledLink = null;
+    }
   }
 
   /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
