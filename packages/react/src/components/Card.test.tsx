@@ -815,6 +815,9 @@ describe('Card', () => {
       );
       expect(elsewhere.querySelector('[data-card-link-overlay]')).toBeNull();
       const link = screen.getByRole('link');
+      // A plain link out there, with the browser's colour and underline.
+      expect(link.style.color).toBe('');
+      expect(link.style.textDecoration).toBe('');
       vi.spyOn(link, 'matches').mockImplementation(() => true);
       act(() => link.focus());
       expect(screen.getByTestId('card').style.outline).toBe('');

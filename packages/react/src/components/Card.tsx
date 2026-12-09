@@ -154,6 +154,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   const titleLink = links.length === 1 ? (links[0] ?? null) : null;
   const linkContext = useMemo<CardLinkContextValue>(
     () => ({
+      contains: (node) => rootRef.current?.contains(node) ?? false,
       register: (link) => {
         // A CardLink portaled out of the card gets its context but is not in
         // it: stretched, it would cover some other box.
@@ -397,6 +398,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 interface CardLinkContextValue {
   /** Make `link` the card's link; returns the function that lets it go. */
   register: (link: HTMLAnchorElement) => () => void;
+  /** Whether `node` is inside the card's DOM (a portaled CardLink is not). */
+  contains: (node: Node) => boolean;
 }
 
 const CardLinkContext = createContext<CardLinkContextValue | null>(null);
@@ -461,6 +464,9 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   useEffect(() => (node && card ? card.register(node) : undefined), [node, card]);
   // Stretched only as the card's sole link, inside the card.
   const stretched = card !== null && node !== null && stretch.link === node;
+  // In the card's DOM, as far as known: before it mounts the link is assumed
+  // in, so the server-rendered title already looks like one.
+  const inCard = card !== null && (node === null || card.contains(node));
   // Stable, so a rerender does not call the consumer's callback ref again.
   const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
   return (
@@ -469,7 +475,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       style={{
         // Inside a Card the link takes the title's colour; outside one it is
         // a plain link and keeps the browser's colour and underline.
-        ...(card ? { color: 'inherit', textDecoration: 'none' } : {}),
+        ...(inCard ? { color: 'inherit', textDecoration: 'none' } : {}),
         // While the card draws the ring, following its corners and tilt, the
         // link draws none; otherwise it keeps its own.
         ...(stretched && stretch.ring ? { outline: 'none' } : {}),
