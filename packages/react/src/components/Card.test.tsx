@@ -690,6 +690,27 @@ describe('Card', () => {
       expect(link.style.outline).toBe('');
     });
 
+    it('drops the ring when its blur event does not reach the card', () => {
+      render(
+        <>
+          <Card data-testid="card">
+            <CardLink href="/x" onBlur={(event) => event.stopPropagation()}>
+              x
+            </CardLink>
+          </Card>
+          <button type="button">Next</button>
+        </>,
+      );
+      const card = screen.getByTestId('card');
+      const link = screen.getByRole('link');
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      act(() => screen.getByRole('button').focus());
+      expect(card.style.outline).toBe('');
+      expect(card.style.transform).toBe('');
+    });
+
     // A focused element removed from the page gets no blur event.
     it('drops the lift and ring when the focused link is removed', () => {
       const view = (withLink: boolean) => (

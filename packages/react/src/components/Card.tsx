@@ -159,7 +159,17 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           setFocused(true);
           setFocusVisible(isFocusVisible(link));
         }
+        // The card clears the ring on its own blur, which a CardLink onBlur
+        // that stops propagation keeps from it: listen on the link itself.
+        const handleLinkBlur = (event: globalThis.FocusEvent) => {
+          const next = event.relatedTarget;
+          const root = rootRef.current;
+          if (!(next instanceof Node && root?.contains(next))) setFocused(false);
+          setFocusVisible(false);
+        };
+        link.addEventListener('blur', handleLinkBlur);
         return () => {
+          link.removeEventListener('blur', handleLinkBlur);
           setTitleLink((current) => (current === link ? null : current));
           // A focused link removed from the page gets no blur event.
           const root = rootRef.current;
