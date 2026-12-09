@@ -663,6 +663,52 @@ describe('Card', () => {
       expect(card.style.outline).toContain('var(--comp-card-focus-ring');
     });
 
+    // The card may never see the focus (an onFocus that stops propagation):
+    // the link drops its own outline only while the card draws the ring.
+    it('keeps its own outline until the card draws the ring', () => {
+      const { link } = renderTitleLinkCard();
+      expect(link.style.outline).toBe('');
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(link.style.outline).toBe('none');
+      act(() => link.blur());
+      expect(link.style.outline).toBe('');
+    });
+
+    it('keeps its own outline when its focus event does not reach the card', () => {
+      render(
+        <Card data-testid="card">
+          <CardLink href="/x" onFocus={(event) => event.stopPropagation()}>
+            x
+          </CardLink>
+        </Card>,
+      );
+      const link = screen.getByRole('link');
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(screen.getByTestId('card').style.outline).toBe('');
+      expect(link.style.outline).toBe('');
+    });
+
+    // A focused element removed from the page gets no blur event.
+    it('drops the lift and ring when the focused link is removed', () => {
+      const view = (withLink: boolean) => (
+        <Card interactive data-testid="card">
+          {withLink && <CardLink href="/x">x</CardLink>}
+          <p>Body</p>
+        </Card>
+      );
+      const { rerender } = render(view(true));
+      const card = screen.getByTestId('card');
+      const link = screen.getByRole('link');
+      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      act(() => link.focus());
+      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      rerender(view(false));
+      expect(card.style.outline).toBe('');
+      expect(card.style.transform).toBe('');
+    });
+
     it('keeps the outline of a link outside a Card', () => {
       render(<CardLink href="/x">Alone</CardLink>);
       expect(screen.getByRole('link').style.outline).toBe('');
@@ -677,6 +723,13 @@ describe('Card', () => {
       );
       fireEvent.pointerEnter(card, { pointerType: 'mouse' });
       expect(card.style.transform).toBe('');
+    });
+
+    it("calls a paper card's callback ref once, not again on every render", () => {
+      const ref = vi.fn();
+      const { rerender } = render(<Card variant="sticky" ref={ref} />);
+      rerender(<Card variant="sticky" ref={ref} />);
+      expect(ref).toHaveBeenCalledTimes(1);
     });
 
     it('calls a callback ref once, not again on every render', () => {

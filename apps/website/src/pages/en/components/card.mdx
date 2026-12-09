@@ -227,7 +227,8 @@ JavaScript runs.
 ```
 
 The link covers the card, so the card's other text can't be selected. Another control in the card
-needs `position: relative` to sit above the link and take its own clicks. On Web Components the
+needs `position: relative` and a `z-index` (such as `1`) to sit above the link and take its own
+clicks. On Web Components the
 title must hold exactly one `<a href>`; the card marks it with `data-ghds-card-link` and adds a
 small stylesheet for it to the document (or to the shadow root the card is rendered in). Page
 styles on the heading element itself, such as a global `h3` rule, win over the card's title style:

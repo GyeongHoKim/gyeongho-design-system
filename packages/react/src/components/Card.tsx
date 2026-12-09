@@ -12,6 +12,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
@@ -134,7 +135,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     radius: outlineRadius(style?.borderRadius, card.radius),
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  // The root element, to tell whether the focus is still inside the card.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const ref = mergeRefs(sketchRef, forwardedRef, rootRef);
+  // Stable, as the paper root took `forwardedRef` itself before, so a
+  // rerender does not call the consumer's callback ref again.
+  const paperRef = useMemo(() => mergeRefs(forwardedRef, rootRef), [forwardedRef]);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -149,11 +155,18 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         setTitleLink(link);
         // Focus can arrive before the link registers, with no focus event left
         // to tell the card (a link focused as it mounts).
-        if (link.ownerDocument.activeElement === link) {
+        if ((link.getRootNode() as Document | ShadowRoot).activeElement === link) {
           setFocused(true);
           setFocusVisible(isFocusVisible(link));
         }
-        return () => setTitleLink((current) => (current === link ? null : current));
+        return () => {
+          setTitleLink((current) => (current === link ? null : current));
+          // A focused link removed from the page gets no blur event.
+          const root = rootRef.current;
+          const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
+          if (!(root && active && root.contains(active))) setFocused(false);
+          setFocusVisible(false);
+        };
       },
     }),
     [],
@@ -322,7 +335,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 
   if (asChild) {
     return (
-      <Slot ref={paper ? forwardedRef : ref} style={rootStyle} {...rest} {...handlers}>
+      <Slot ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
         {mark}
         {surface}
         <Slottable>{children}</Slottable>
@@ -334,10 +347,14 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   // One element tree for every variant: decorative layers sit in fixed slots, so
   // switching `variant` never remounts the children (their state and focus survive).
   return (
-    <div ref={paper ? forwardedRef : ref} style={rootStyle} {...rest} {...handlers}>
+    <div ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
       {mark}
       {surface}
-      <CardLinkContext.Provider value={linkContext}>{children}</CardLinkContext.Provider>
+      <CardLinkContext.Provider value={linkContext}>
+        <CardRingContext.Provider value={titleLink !== null && focusVisible}>
+          {children}
+        </CardRingContext.Provider>
+      </CardLinkContext.Provider>
       {marginLine}
     </div>
   );
@@ -349,6 +366,9 @@ interface CardLinkContextValue {
 }
 
 const CardLinkContext = createContext<CardLinkContextValue | null>(null);
+
+/** Whether the card is drawing the focus ring for its CardLink. */
+const CardRingContext = createContext(false);
 
 /** Covers the card: its containing block is the card root (`position: relative`). */
 const overlayStyle: CSSProperties = { position: 'absolute', inset: 0 };
@@ -373,15 +393,16 @@ export type CardLinkProps = AnchorHTMLAttributes<HTMLAnchorElement>;
  * covers the card. The link takes the text colour around it, and the card
  * hovers, lifts and draws its focus ring as an `asChild` card does. As the
  * link covers the card, its other text cannot be selected, and another
- * control in it needs `position: relative` to sit above the link and take its
- * own clicks. Outside a Card the span covers the nearest positioned ancestor,
- * and the link keeps its own focus outline.
+ * control in it needs `position: relative` and a `z-index` (such as 1) to sit
+ * above the link and take its own clicks. Outside a Card the span covers the
+ * nearest positioned ancestor, and the link keeps its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
   { children, style, ...rest },
   forwardedRef,
 ) {
   const context = useContext(CardLinkContext);
+  const ringOnCard = useContext(CardRingContext);
   const [node, setNode] = useState<HTMLAnchorElement | null>(null);
   // Without an href it is no link: it covers nothing and the card stays still,
   // as a gh-card stretches only an `<a href>`.
@@ -396,8 +417,9 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
       style={{
         color: 'inherit',
         textDecoration: 'none',
-        // The card draws the ring, following its corners and tilt.
-        ...(card ? { outline: 'none' } : {}),
+        // While the card draws the ring, following its corners and tilt, the
+        // link draws none; otherwise it keeps its own.
+        ...(card && ringOnCard ? { outline: 'none' } : {}),
         ...style,
       }}
       {...rest}
