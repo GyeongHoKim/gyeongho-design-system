@@ -113,7 +113,8 @@ export class GhBadge extends SketchyBase {
    * not stretch it, and traces its rendered radius (the default radius surface).
    */
   protected override get frame(): HTMLElement {
-    return this.renderRoot.querySelector<HTMLElement>('.badge') ?? this;
+    // `renderRoot` is unset until the badge first connects.
+    return this.renderRoot?.querySelector<HTMLElement>('.badge') ?? this;
   }
 
   protected override cornerRadiusFallback(): number {

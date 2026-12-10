@@ -152,6 +152,8 @@ export abstract class SketchyBase extends LitElement {
    */
   private readonly autoSeed: number = forcedSeed() ?? Math.floor(Math.random() * 0x1_0000_0000);
   private resizeObserver?: ResizeObserver;
+  /** A shadow {@link frame} also watched, since it can resize while the host does not. */
+  private observedFrame?: HTMLElement;
   /** Last corner radius read from the surface (unclamped), to detect theme changes. */
   private lastCornerRadius?: number;
 
@@ -182,6 +184,7 @@ export abstract class SketchyBase extends LitElement {
   override disconnectedCallback(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
+    this.observedFrame = undefined;
     unwatchRoot(this);
     super.disconnectedCallback();
   }
@@ -235,7 +238,13 @@ export abstract class SketchyBase extends LitElement {
    * altered it (outside of any size or property change).
    */
   measure(): void {
-    const rect = this.frame.getBoundingClientRect();
+    const frame = this.frame;
+    if (this.resizeObserver && frame !== this && frame !== this.observedFrame) {
+      if (this.observedFrame) this.resizeObserver.unobserve(this.observedFrame);
+      this.resizeObserver.observe(frame);
+      this.observedFrame = frame;
+    }
+    const rect = frame.getBoundingClientRect();
     const width = Math.round(rect.width);
     const height = Math.round(rect.height);
     if (width !== this.sketchWidth) {
