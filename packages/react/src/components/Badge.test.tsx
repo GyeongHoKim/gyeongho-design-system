@@ -30,6 +30,27 @@ describe('Badge', () => {
     expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
   });
 
+  it.each([
+    [12, 12],
+    ['12px', 12],
+    [0, 0],
+  ])(
+    'traces a caller style.borderRadius (%s) instead of the token, like Card (GHD-89)',
+    (borderRadius, radius) => {
+      setForcedSeed(0x5eed);
+      const { container } = render(<Badge style={{ borderRadius }}>New</Badge>);
+      const inset = toPx(tokens.sys.border.width.default);
+      const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, radius, {
+        roughness: tokens.comp.badge.sketch.roughness,
+        bowing: tokens.comp.badge.sketch.bowing,
+        seed: 0x5eed,
+        fillStyle: 'solid',
+      });
+      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
+      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+    },
+  );
+
   it('renders its children', () => {
     render(<Badge>New</Badge>);
     expect(screen.getByText('New')).toBeInTheDocument();

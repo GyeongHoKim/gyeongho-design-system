@@ -11,8 +11,8 @@ export type GhBadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'da
 /**
  * `<gh-badge>` — a small hand-drawn status/label pill.
  *
- * Draws a sketchy pill outline (`@ghds/sketch-core` `roundedRectangle`, radius
- * from `comp.badge.radius`) over a token-driven solid background of the same
+ * Draws a sketchy pill outline (`@ghds/sketch-core` `roundedRectangle`, tracing
+ * the rendered `comp.badge.radius`, so a CSS override reshapes it too) over a token-driven solid background of the same
  * shape. The outline stroke uses `currentColor`, set per `variant`
  * to the badge's stroke token; the label text and background come from the
  * matching `comp.badge.*` tokens. Presentational by default — pass `label` to
@@ -105,14 +105,20 @@ export class GhBadge extends SketchyBase {
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(
-      0,
-      0,
-      width,
-      height,
-      Number.parseFloat(tokens.comp.badge.radius),
-      options,
-    );
+    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
+  }
+
+  /**
+   * The pill is `.badge`: the outline is sized to it, so a host made wider does
+   * not stretch it, and traces its rendered radius (the default radius surface).
+   */
+  protected override get frame(): HTMLElement {
+    // `renderRoot` is unset until the badge first connects.
+    return this.renderRoot?.querySelector<HTMLElement>('.badge') ?? this;
+  }
+
+  protected override cornerRadiusFallback(): number {
+    return Number.parseFloat(tokens.comp.badge.radius);
   }
 
   protected override sketchParams(): SketchParams {

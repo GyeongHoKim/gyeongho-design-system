@@ -1,6 +1,6 @@
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhBadge } from '../components/badge.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
@@ -35,6 +35,36 @@ describe('gh-badge', () => {
     const el = await mount(new GhBadge());
     await setSize(el, 60, 24);
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
+  });
+
+  // GHD-89: a host sized wider than its content must not stretch the outline.
+  it('sizes the outline to the painted pill, not a wider host', async () => {
+    const el = await mount(new GhBadge());
+    el.seed = 7;
+    el.getBoundingClientRect = () => ({ width: 240, height: 24 }) as DOMRect;
+    const pill = el.shadowRoot?.querySelector('.badge') as HTMLElement;
+    pill.getBoundingClientRect = () => ({ width: 60, height: 24 }) as DOMRect;
+    el.measure();
+    await el.updateComplete;
+    const viewBox = el.shadowRoot?.querySelector('svg.sketch')?.getAttribute('viewBox');
+    expect(viewBox).toBe('0 0 60 24');
+  });
+
+  it('watches the pill for size changes the host does not see', async () => {
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+    try {
+      const el = await mount(new GhBadge());
+      const pill = el.shadowRoot?.querySelector('.badge');
+      // Its border box, which measure() reads: a padding change alone resizes it.
+      expect(observe).toHaveBeenCalledWith(pill, { box: 'border-box' });
+    } finally {
+      observe.mockRestore();
+    }
+  });
+
+  it('measures the host before it is connected', () => {
+    const el = new GhBadge();
+    expect(() => el.measure()).not.toThrow();
   });
 
   it('draws a pill outline that follows comp.badge.radius', async () => {

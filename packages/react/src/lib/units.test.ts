@@ -6,6 +6,11 @@ describe('outlineRadius', () => {
     expect(outlineRadius(undefined, '8px')).toBe(8);
   });
 
+  // A JavaScript caller may clear a style with null, which React DOM treats as unset.
+  it('uses the token radius for a null override', () => {
+    expect(outlineRadius(null, '8px')).toBe(8);
+  });
+
   it.each([
     [24, 24],
     [0, 0],
