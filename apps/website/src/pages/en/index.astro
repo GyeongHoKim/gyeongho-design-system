@@ -28,11 +28,11 @@ import { withBase } from '../../lib/withBase';
     <div class="card-grid">
       {
         NAV.map((item) => (
-          <gh-card class="card-link" elevated>
-            <a href={withBase(item.href)}>
-              <h3>{item.label.en}</h3>
-              <p>{item.summary.en}</p>
-            </a>
+          <gh-card class="card-link" title-link elevated>
+            <h3 slot="title">
+              <a href={withBase(item.href)}>{item.label.en}</a>
+            </h3>
+            <p>{item.summary.en}</p>
           </gh-card>
         ))
       }

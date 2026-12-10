@@ -232,12 +232,13 @@ code {
   gap: var(--sys-spacing-md);
 }
 
-/* Home page cards are <gh-card class="card-link" elevated> wrapping a light-DOM
- * <a href> (GHD-71), so the link is in the static HTML. gh-card styles the
- * anchor (padding, hover, focus ring); the heading inside the anchor is not a
- * slotted heading, so it takes the title typography here.
+/* Home page cards are <gh-card class="card-link" elevated> whose title heading
+ * holds a light-DOM <a href> (GHD-71, GHD-83), so the link is in the static
+ * HTML and is named by the title alone. gh-card styles the link and stretches
+ * it over the paper. Its title style on the heading is a ::slotted() rule,
+ * which the global h3 rule above outranks, so .card-link h3 restores it.
  * The host is not stretched to the grid row: gh-card lifts on host hover, and
- * the anchor covers only the paper, so a taller host would leave a strip below
+ * the link covers only the paper, so a taller host would leave a strip below
  * a shorter card that lifts but does not follow the link. */
 .card-link {
   display: block;

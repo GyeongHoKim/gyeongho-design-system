@@ -19,6 +19,15 @@ const page = (locale: 'en' | 'ko'): string => {
 
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
 
+/**
+ * A `title-link` gh-card whose `slot="title"` heading holds a light-DOM `<a href>` ending in
+ * `path` (GHD-83): the link is named by the title alone.
+ */
+const titleLinkInside = (path: string): RegExp =>
+  new RegExp(
+    `<gh-card\\b[^>]*\\stitle-link\\b[^>]*>\\s*<h3\\b[^>]*\\sslot="title"[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`,
+  );
+
 /** A custom element whose first child is a light-DOM `<a href>` ending in `path`. */
 const anchorInside = (tag: string, path: string): RegExp =>
   new RegExp(`<${tag}\\b[^>]*>\\s*<a\\b[^>]*\\shref="[^"]*${escapeRegExp(path)}"`);
@@ -30,10 +39,10 @@ describe.each(['en', 'ko'] as const)('built /%s/ home page static links', (local
     expect(html).toMatch(anchorInside('gh-button', `/${locale}/components/`));
   });
 
-  it('renders every explore card as a light-DOM anchor inside gh-card', () => {
+  it('renders every explore card link as a light-DOM anchor in the gh-card title', () => {
     const html = page(locale);
     for (const item of NAV) {
-      expect(html).toMatch(anchorInside('gh-card', `/${locale}${item.href}`));
+      expect(html).toMatch(titleLinkInside(`/${locale}${item.href}`));
     }
   });
 
@@ -61,6 +70,14 @@ describe('home page card links', () => {
   // gh-card hovers (lifts) on its host, while the light-DOM anchor only covers
   // the paper: a host stretched to the grid row would leave a strip below a
   // shorter card that lifts on hover but does not follow the link.
+  // The site's own `h3` rule is document CSS, which wins over gh-card's
+  // `::slotted()` title style, so the card titles need a rule of their own.
+  it('gives the card titles the title typography over the global h3 rule', () => {
+    const match = /(?:^|\n)\.card-link h3\s*{([^}]*)}/.exec(globalCss);
+    expect(match?.[1]).toMatch(/font-size:\s*var\(--sys-typography-title-fontSize\)/);
+    expect(match?.[1]).toMatch(/font-family:\s*var\(--sys-typography-title-fontFamily\)/);
+  });
+
   it('keeps each gh-card host as tall as its paper and anchor, not stretched to the row', () => {
     const rule = cardLinkRule();
     expect(rule).not.toMatch(/height:\s*100%/);

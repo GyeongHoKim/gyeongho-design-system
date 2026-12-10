@@ -1,4 +1,4 @@
-import { Card } from '@ghds/react/card';
+import { Card, CardLink } from '@ghds/react/card';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
@@ -258,6 +258,74 @@ export const LinkCardFocused: Story = {
     await expect(link.style.outline).toContain('--comp-card-focus-ring');
     await expect(link.style.transform).toContain('translateY');
   },
+};
+
+/**
+ * `CardLink` in the heading: the link is the title alone (GHD-83), so a screen
+ * reader's link list reads "Card docs", while every point of the card follows it.
+ */
+export const TitleLink: Story = {
+  args: {
+    style: { maxWidth: 320 },
+    children: (
+      <>
+        <h3 style={{ margin: 0 }}>
+          <CardLink href="#card-docs">Card docs</CardLink>
+        </h3>
+        <p style={{ marginBottom: 0 }}>The title is the link; the whole card follows it.</p>
+      </>
+    ),
+  },
+  render: (args) => withOverhang(<Card {...args} />),
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Card docs' });
+    const card = link.closest('h3')?.parentElement as HTMLElement;
+    await waitFor(() => expect(card.querySelector('svg')).not.toBeNull());
+    // The description and the card's padding corner are both inside the link.
+    const text = (card.querySelector('p') as HTMLElement).getBoundingClientRect();
+    const box = card.getBoundingClientRect();
+    await expect(
+      document.elementFromPoint(text.left + 4, text.top + text.height / 2)?.closest('a'),
+    ).toBe(link);
+    await expect(document.elementFromPoint(box.right - 4, box.bottom - 4)?.closest('a')).toBe(link);
+    await userEvent.tab();
+    await expect(link).toHaveFocus();
+    await expect(card.style.outline).toContain('--comp-card-focus-ring');
+    await expect(card.style.transform).toContain('translateY');
+  },
+};
+
+/** A `CardLink` card hovered, for visual regression: lift and hover stroke. */
+export const TitleLinkHovered: Story = {
+  ...TitleLink,
+  play: async ({ canvasElement }) => {
+    const link = within(canvasElement).getByRole('link', { name: 'Card docs' });
+    const card = link.closest('h3')?.parentElement as HTMLElement;
+    await waitFor(() => expect(card.querySelector('svg')).not.toBeNull());
+    await userEvent.hover(card.querySelector('p') as HTMLElement);
+    await expect(card.style.transform).toContain('translateY');
+    const stroke = card.querySelector('svg path:last-of-type')?.getAttribute('stroke');
+    await expect(stroke).toContain('--comp-card-stroke-hover');
+  },
+};
+
+/** A dark-theme `CardLink` card, keyboard-focused: title colour and focus ring. */
+export const TitleLinkDark: Story = {
+  ...TitleLink,
+  render: (args) => (
+    <div
+      data-theme="dark"
+      style={{ background: 'var(--sys-color-bg-canvas)', padding: 'var(--sys-spacing-lg)' }}
+    >
+      {withOverhang(<Card {...args} />)}
+    </div>
+  ),
+};
+
+/** A dark-theme `CardLink` card hovered: lift and hover stroke. */
+export const TitleLinkHoveredDark: Story = {
+  ...TitleLinkHovered,
+  render: TitleLinkDark.render,
 };
 
 export const LinkCardSticky: Story = {
