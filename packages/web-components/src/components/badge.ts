@@ -108,9 +108,12 @@ export class GhBadge extends SketchyBase {
     return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
   }
 
-  /** The pill background is painted by `.badge`; trace its rendered radius. */
-  protected override get radiusSurface(): Element | null {
-    return this.renderRoot.querySelector('.badge');
+  /**
+   * The pill is `.badge`: the outline is sized to it, so a host made wider does
+   * not stretch it, and traces its rendered radius (the default radius surface).
+   */
+  protected override get frame(): HTMLElement {
+    return this.renderRoot.querySelector<HTMLElement>('.badge') ?? this;
   }
 
   protected override cornerRadiusFallback(): number {

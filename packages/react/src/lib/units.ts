@@ -33,6 +33,10 @@ function pxLength(value: string | number): number | undefined {
  * string is honoured; anything that cannot be resolved without layout (`%`,
  * `rem`, `var(…)`, multi-value shorthands) falls back to the token radius.
  */
-export function outlineRadius(override: string | number | undefined, fallback: string): number {
-  return (override === undefined ? undefined : pxLength(override)) ?? toPx(fallback);
+export function outlineRadius(
+  override: string | number | null | undefined,
+  fallback: string,
+): number {
+  // `null` is how a JavaScript caller clears a style; React DOM treats it as unset.
+  return (override == null ? undefined : pxLength(override)) ?? toPx(fallback);
 }

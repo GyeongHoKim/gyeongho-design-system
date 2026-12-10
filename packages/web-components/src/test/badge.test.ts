@@ -37,6 +37,19 @@ describe('gh-badge', () => {
     expect(el.shadowRoot?.querySelectorAll('path.sketch-stroke').length).toBeGreaterThan(0);
   });
 
+  // GHD-89: a host sized wider than its content must not stretch the outline.
+  it('sizes the outline to the painted pill, not a wider host', async () => {
+    const el = await mount(new GhBadge());
+    el.seed = 7;
+    el.getBoundingClientRect = () => ({ width: 240, height: 24 }) as DOMRect;
+    const pill = el.shadowRoot?.querySelector('.badge') as HTMLElement;
+    pill.getBoundingClientRect = () => ({ width: 60, height: 24 }) as DOMRect;
+    el.measure();
+    await el.updateComplete;
+    const viewBox = el.shadowRoot?.querySelector('svg.sketch')?.getAttribute('viewBox');
+    expect(viewBox).toBe('0 0 60 24');
+  });
+
   it('draws a pill outline that follows comp.badge.radius', async () => {
     const el = await mount(new GhBadge());
     el.seed = 7;
