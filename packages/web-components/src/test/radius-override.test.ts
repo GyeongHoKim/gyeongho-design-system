@@ -2,6 +2,7 @@ import { rectangle, roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhAttachment } from '../components/attachment.js';
+import { GhBadge } from '../components/badge.js';
 import { GhBubble } from '../components/bubble.js';
 import { GhCard } from '../components/card.js';
 import { GhInputGroup } from '../components/input-group.js';
@@ -55,6 +56,7 @@ interface Case {
 }
 
 const cases: Case[] = [
+  { name: 'gh-badge', create: () => new GhBadge(), surface: '.badge' },
   { name: 'gh-bubble', create: () => new GhBubble(), surface: '.bubble' },
   {
     name: 'gh-item (outline)',
@@ -122,6 +124,35 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
     await setSize(el, WIDTH, HEIGHT);
     expect(strokes(el)).toEqual(
       rectangle(0, 0, WIDTH, HEIGHT, { ...params(el), seed: SEED }).strokePaths,
+    );
+  });
+
+  it('gh-badge with `--comp-badge-radius: 0px` draws square corners', async () => {
+    const el = await mount(new GhBadge());
+    el.seed = SEED;
+    stubRadius(
+      (node) => node === surfaceOf(el, '.badge'),
+      () => '0px',
+    );
+    await setSize(el, WIDTH, HEIGHT);
+    expect(strokes(el)).toEqual(
+      rectangle(0, 0, WIDTH, HEIGHT, { ...params(el), seed: SEED }).strokePaths,
+    );
+  });
+
+  it('gh-badge falls back to its radius token when no computed radius is available', async () => {
+    const el = await mount(new GhBadge());
+    el.seed = SEED;
+    stubRadius(
+      (node) => node === surfaceOf(el, '.badge'),
+      () => '',
+    );
+    await setSize(el, WIDTH, HEIGHT);
+    expect(strokes(el)).toEqual(
+      roundedRectangle(0, 0, WIDTH, HEIGHT, Number.parseFloat(tokens.comp.badge.radius), {
+        ...params(el),
+        seed: SEED,
+      }).strokePaths,
     );
   });
 
