@@ -241,7 +241,7 @@ export abstract class SketchyBase extends LitElement {
     const frame = this.frame;
     if (this.resizeObserver && frame !== this && frame !== this.observedFrame) {
       if (this.observedFrame) this.resizeObserver.unobserve(this.observedFrame);
-      this.resizeObserver.observe(frame);
+      this.resizeObserver.observe(frame, { box: 'border-box' });
       this.observedFrame = frame;
     }
     const rect = frame.getBoundingClientRect();

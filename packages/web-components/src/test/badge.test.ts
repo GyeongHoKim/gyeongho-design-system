@@ -55,7 +55,8 @@ describe('gh-badge', () => {
     try {
       const el = await mount(new GhBadge());
       const pill = el.shadowRoot?.querySelector('.badge');
-      expect(observe.mock.calls.some(([target]) => target === pill)).toBe(true);
+      // Its border box, which measure() reads: a padding change alone resizes it.
+      expect(observe).toHaveBeenCalledWith(pill, { box: 'border-box' });
     } finally {
       observe.mockRestore();
     }
