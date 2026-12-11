@@ -111,18 +111,28 @@ describe('Button', () => {
     });
 
     it.each([
-      ['primary', 'buttonBgPrimaryActive'],
-      ['danger', 'buttonBgDangerActive'],
-    ] as const)('fills a pressed %s button with comp.button.bg active', (variant, fillKey) => {
-      const { container } = renderWithTheme(
-        <Button label="Go" variant={variant} testID="btn" />,
-        theme,
-      );
-      layout('btn');
-      // react-native-web starts a press from Space on a focused button.
-      fireEvent.keyDown(screen.getByTestId('btn'), { key: ' ' });
-      expect(new Set(filledRegions(container))).toEqual(new Set([theme.colors[fillKey]]));
-    });
+      ['primary', 'buttonBgPrimaryActive', 'buttonBgPrimary'],
+      ['danger', 'buttonBgDangerActive', 'buttonBgDanger'],
+    ] as const)(
+      'fills a pressed %s button with comp.button.bg active',
+      (variant, fillKey, restKey) => {
+        const { container } = renderWithTheme(
+          <Button label="Go" variant={variant} testID="btn" />,
+          theme,
+        );
+        layout('btn');
+        const button = screen.getByTestId('btn');
+        // react-native-web starts a press from Space on a focused button, and
+        // ends it on the matching keyup, which it listens for on the document.
+        fireEvent.keyDown(button, { key: ' ' });
+        try {
+          expect(new Set(filledRegions(container))).toEqual(new Set([theme.colors[fillKey]]));
+        } finally {
+          fireEvent.keyUp(button, { key: ' ' });
+        }
+        expect(new Set(filledRegions(container))).toEqual(new Set([theme.colors[restKey]]));
+      },
+    );
   });
 
   it('paints the disabled background solid as well', () => {

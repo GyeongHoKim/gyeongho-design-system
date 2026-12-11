@@ -13,6 +13,18 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.colors.buttonBgPrimary).toBe(lightTokens.comp.button.bg.primary.default);
   });
 
+  // GHD-104: the RN Button reads these keys for its outline and pressed danger
+  // fill; check them against the tokens, not against the theme itself.
+  it.each([
+    ['light', lightTheme, lightTokens],
+    ['dark', darkTheme, darkTokens],
+  ] as const)('maps the Button stroke and active danger colours (%s)', (_name, theme, t) => {
+    expect(theme.colors.buttonStrokePrimary).toBe(t.comp.button.stroke.primary);
+    expect(theme.colors.buttonStrokeDanger).toBe(t.comp.button.stroke.danger);
+    expect(theme.colors.buttonStrokeNeutral).toBe(t.comp.button.stroke.neutral);
+    expect(theme.colors.buttonBgDangerActive).toBe(t.comp.button.bg.danger.active);
+  });
+
   it('maps spacing, radii and border widths from tokens', () => {
     expect(lightTheme.spacing.md).toBe(lightTokens.sys.spacing.md);
     expect(lightTheme.spacing.buttonHorizontal).toBe(lightTokens.comp.button.padding.horizontal);
