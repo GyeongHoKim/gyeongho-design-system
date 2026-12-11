@@ -75,6 +75,56 @@ describe('Button', () => {
     expect(new Set(filledRegions(container))).toEqual(new Set([lightTheme.colors.buttonBgDanger]));
   });
 
+  /** Colours of the stroked outline paths (unfilled). */
+  function outlineStrokes(container: HTMLElement): (string | null)[] {
+    return Array.from(container.querySelectorAll('svg path'))
+      .filter((p) => p.getAttribute('fill') === 'none')
+      .map((p) => p.getAttribute('stroke'));
+  }
+
+  // GHD-104: the outline was drawn in the fill colour, and a pressed danger
+  // button used the hover fill. Both now use the tokens the React Button uses.
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('tokens shared with the React Button (%s)', (_name, theme: Theme) => {
+    it.each([
+      ['primary', 'buttonStrokePrimary'],
+      ['danger', 'buttonStrokeDanger'],
+    ] as const)('draws the %s outline with comp.button.stroke', (variant, strokeKey) => {
+      const { container } = renderWithTheme(
+        <Button label="Go" variant={variant} testID="btn" />,
+        theme,
+      );
+      layout('btn');
+      const strokes = outlineStrokes(container);
+      expect(strokes.length).toBeGreaterThan(0);
+      expect(new Set(strokes)).toEqual(new Set([theme.colors[strokeKey]]));
+    });
+
+    it('draws the disabled outline with comp.button.stroke.neutral', () => {
+      const { container } = renderWithTheme(<Button label="Go" disabled testID="btn" />, theme);
+      layout('btn');
+      expect(new Set(outlineStrokes(container))).toEqual(
+        new Set([theme.colors.buttonStrokeNeutral]),
+      );
+    });
+
+    it.each([
+      ['primary', 'buttonBgPrimaryActive'],
+      ['danger', 'buttonBgDangerActive'],
+    ] as const)('fills a pressed %s button with comp.button.bg active', (variant, fillKey) => {
+      const { container } = renderWithTheme(
+        <Button label="Go" variant={variant} testID="btn" />,
+        theme,
+      );
+      layout('btn');
+      // react-native-web starts a press from Space on a focused button.
+      fireEvent.keyDown(screen.getByTestId('btn'), { key: ' ' });
+      expect(new Set(filledRegions(container))).toEqual(new Set([theme.colors[fillKey]]));
+    });
+  });
+
   it('paints the disabled background solid as well', () => {
     const { container } = renderWithTheme(<Button label="Save" disabled testID="btn" />);
     layout('btn');
