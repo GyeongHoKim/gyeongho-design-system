@@ -7,6 +7,20 @@
  *
  * 참고: AGENTS.md > Code Quality Gate > Conventional commits
  */
+import { readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = dirname(fileURLToPath(import.meta.url));
+
+// 워크스페이스 패키지·앱 폴더 이름을 그대로 스코프로 쓴다 (예: website,
+// sketch-core). 패키지나 앱이 늘어도 목록을 손으로 고칠 필요가 없다.
+const workspaceScopes = ['packages', 'apps'].flatMap((dir) =>
+  readdirSync(join(root, dir), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name),
+);
+
 export default {
   extends: ['@commitlint/config-conventional'],
   rules: {
@@ -33,11 +47,9 @@ export default {
       1,
       'always',
       [
-        'tokens',
-        'react',
-        'web-components',
-        'react-native',
-        'tsconfig',
+        ...workspaceScopes,
+        'storybook', // Storybook 앱 3개에 함께 걸친 변경
+        'skills', // 루트 skills/ (에이전트 스킬)
         'deps',
         'release',
         'repo',

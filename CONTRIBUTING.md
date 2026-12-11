@@ -49,9 +49,11 @@ Per-package specifics live in each package's `AGENTS.md`
 - **Conventional Commits** are enforced by commitlint (`.husky/commit-msg`).
   Format: `<type>(<scope>): <subject>`. Allowed types: `feat`, `fix`, `docs`,
   `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-  Suggested scopes: package names (`tokens`, `react`, `web-components`,
-  `react-native`), plus `repo`, `deps`, `release`, `ci`. Korean subjects are
-  allowed.
+  Suggested scopes: the folder name of any package or app under `packages/`
+  and `apps/` (`tokens`, `react`, `web-components`, `react-native`, `website`,
+  …), plus `storybook`, `skills`, `repo`, `deps`, `release`, `ci`. The list is
+  read from the workspace folders, so a new package needs no config change.
+  Korean subjects are allowed.
 - Example: `feat(react): add DatePicker`, `docs(repo): add contributing guide`.
 
 ## The Code Quality Gate
