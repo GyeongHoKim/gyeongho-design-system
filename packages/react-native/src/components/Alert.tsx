@@ -22,7 +22,7 @@ export interface AlertProps {
   onDismiss?: () => void;
   /**
    * Accessible name of the dismiss button. Defaults to `'Dismiss'`; pass a
-   * translated string (for example `'닫기'`) to localize it. An empty string
+   * translated string (for example `'닫기'`) to localize it. An empty or blank string
    * falls back to the default, since the button must keep a name.
    */
   dismissLabel?: string;
@@ -129,7 +129,7 @@ export function Alert({
         <Pressable
           onPress={onDismiss}
           accessibilityRole="button"
-          accessibilityLabel={dismissLabel || DEFAULT_DISMISS_LABEL}
+          accessibilityLabel={dismissLabel?.trim() || DEFAULT_DISMISS_LABEL}
         >
           <Icon name="close" size="sm" color={theme.colors.alertTextBody} />
         </Pressable>

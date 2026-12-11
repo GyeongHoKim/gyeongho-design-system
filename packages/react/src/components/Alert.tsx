@@ -22,7 +22,7 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   onDismiss?: () => void;
   /**
    * Accessible name of the dismiss button. Defaults to `'Dismiss'`; pass a
-   * translated string (for example `'닫기'`) to localize it. An empty string
+   * translated string (for example `'닫기'`) to localize it. An empty or blank string
    * falls back to the default, since the button must keep a name.
    */
   dismissLabel?: string;
@@ -127,7 +127,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       {onDismiss && (
         <button
           type="button"
-          aria-label={dismissLabel || DEFAULT_DISMISS_LABEL}
+          aria-label={dismissLabel?.trim() || DEFAULT_DISMISS_LABEL}
           onClick={onDismiss}
           style={{
             position: 'relative',

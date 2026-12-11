@@ -46,7 +46,7 @@ import { withBase } from '../../../lib/withBase';
 
 - **모든 플랫폼**: `danger` 얼럿은 `role="alert"`(assertive)을, 나머지는 `role="status"`(polite)를 사용해서 스크린 리더가 적절히 알려주게 해요. 심각도 아이콘은 텍스트와 짝을 이뤄 색상이 유일한 신호가 되지 않아요.
 - 심각도 아이콘에는 접근 가능한 이름(기본값 `Info`, `Success`, `Warning`, `Error`)이 있어서 제목이 있든 없든 스크린 리더가 심각도를 알려요. React와 React Native는 `variantLabel`, 웹 컴포넌트는 `variant-label` 속성에 번역한 단어(예: `오류`)를 지정해서 현지화할 수 있어요. 제목이 이미 심각도를 밝히고 있다면 빈 문자열을 지정해서 아이콘을 장식용으로 둘 수 있어요.
-- 닫기 버튼은 라벨이 있는 버튼이고, 기본 이름은 "Dismiss"예요. React와 React Native는 `dismissLabel`, 웹 컴포넌트는 `dismiss-label` 속성에 번역한 단어(예: `닫기`)를 지정해서 현지화할 수 있어요. 버튼에는 이름이 있어야 해서, 빈 문자열을 지정하면 "Dismiss"를 그대로 써요.
+- 닫기 버튼은 라벨이 있는 버튼이고, 기본 이름은 "Dismiss"예요. React와 React Native는 `dismissLabel`, 웹 컴포넌트는 `dismiss-label` 속성에 번역한 단어(예: `닫기`)를 지정해서 현지화할 수 있어요. 버튼에는 이름이 있어야 해서, 빈 문자열이나 공백만 지정하면 "Dismiss"를 그대로 써요.
 - <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
 ## 콘텐츠

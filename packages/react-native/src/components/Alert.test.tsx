@@ -46,9 +46,9 @@ describe('Alert', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the Dismiss name when dismissLabel is empty', () => {
+  it.each(['', ' \n '])('keeps the Dismiss name when dismissLabel is %j', (label) => {
     renderWithTheme(
-      <Alert variant="info" onDismiss={() => {}} dismissLabel="">
+      <Alert variant="info" onDismiss={() => {}} dismissLabel={label}>
         Note
       </Alert>,
     );

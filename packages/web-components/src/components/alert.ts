@@ -105,7 +105,7 @@ export class GhAlert extends SketchyBase {
   @property({ type: Boolean }) dismissible = false;
   /**
    * Accessible name of the close button. Unset, it is `'Dismiss'`; set a
-   * translated string (for example `'닫기'`) to localize it. An empty string
+   * translated string (for example `'닫기'`) to localize it. An empty or blank string
    * falls back to the default, since the button must keep a name.
    */
   @property({ type: String, attribute: 'dismiss-label' }) dismissLabel?: string | null;
@@ -149,7 +149,7 @@ export class GhAlert extends SketchyBase {
         this.dismissible
           ? html`<button
               class="close"
-              aria-label=${this.dismissLabel || DEFAULT_DISMISS_LABEL}
+              aria-label=${this.dismissLabel?.trim() || DEFAULT_DISMISS_LABEL}
               @click=${() =>
                 this.dispatchEvent(new CustomEvent('dismiss', { bubbles: true, composed: true }))}
             >

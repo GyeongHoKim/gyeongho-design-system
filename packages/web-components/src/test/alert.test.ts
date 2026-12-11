@@ -54,10 +54,10 @@ describe('gh-alert', () => {
     expect(el.shadowRoot?.querySelector('.close')?.getAttribute('aria-label')).toBe('닫기');
   });
 
-  it('keeps the Dismiss name when dismiss-label is empty', async () => {
+  it.each(['', ' \n '])('keeps the Dismiss name when dismiss-label is %j', async (label) => {
     const el = new GhAlert();
     el.setAttribute('dismissible', '');
-    el.setAttribute('dismiss-label', '');
+    el.setAttribute('dismiss-label', label);
     await mount(el);
     expect(el.shadowRoot?.querySelector('.close')?.getAttribute('aria-label')).toBe('Dismiss');
   });

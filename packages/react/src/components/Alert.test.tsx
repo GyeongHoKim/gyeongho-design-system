@@ -53,9 +53,9 @@ describe('Alert', () => {
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
   });
 
-  it('keeps the Dismiss name when dismissLabel is empty', () => {
+  it.each(['', ' \n '])('keeps the Dismiss name when dismissLabel is %j', (label) => {
     render(
-      <Alert variant="info" onDismiss={() => {}} dismissLabel="">
+      <Alert variant="info" onDismiss={() => {}} dismissLabel={label}>
         Note
       </Alert>,
     );
