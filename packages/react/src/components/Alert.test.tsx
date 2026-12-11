@@ -43,6 +43,25 @@ describe('Alert', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('names the dismiss button with dismissLabel', () => {
+    render(
+      <Alert variant="info" onDismiss={() => {}} dismissLabel="닫기">
+        Note
+      </Alert>,
+    );
+    expect(screen.getByRole('button', { name: '닫기' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+  });
+
+  it('keeps the Dismiss name when dismissLabel is empty', () => {
+    render(
+      <Alert variant="info" onDismiss={() => {}} dismissLabel="">
+        Note
+      </Alert>,
+    );
+    expect(screen.getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+  });
+
   it.each<[AlertVariant, 'status' | 'alert', string]>([
     ['info', 'status', 'Info'],
     ['success', 'status', 'Success'],

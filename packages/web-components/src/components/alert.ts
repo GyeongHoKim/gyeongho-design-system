@@ -25,6 +25,8 @@ const DEFAULT_VARIANT_LABEL: Record<GhAlertVariant, string> = {
   danger: 'Error',
 };
 
+const DEFAULT_DISMISS_LABEL = 'Dismiss';
+
 /**
  * `<gh-alert>` — a hand-drawn inline alert/banner. A sketchy box
  * (`@ghds/sketch-core`) with a severity-coloured outline + icon and a slotted
@@ -102,6 +104,12 @@ export class GhAlert extends SketchyBase {
   @property({ type: String }) heading = '';
   @property({ type: Boolean }) dismissible = false;
   /**
+   * Accessible name of the close button. Unset, it is `'Dismiss'`; set a
+   * translated string (for example `'닫기'`) to localize it. An empty string
+   * falls back to the default, since the button must keep a name.
+   */
+  @property({ type: String, attribute: 'dismiss-label' }) dismissLabel?: string | null;
+  /**
    * Accessible name of the severity icon, so assistive technology announces the
    * severity (WCAG 1.3.1). Unset, it defaults to an English word per variant
    * (`Info`, `Success`, `Warning`, `Error`); set a translated string to localize
@@ -141,7 +149,7 @@ export class GhAlert extends SketchyBase {
         this.dismissible
           ? html`<button
               class="close"
-              aria-label="Dismiss"
+              aria-label=${this.dismissLabel || DEFAULT_DISMISS_LABEL}
               @click=${() =>
                 this.dispatchEvent(new CustomEvent('dismiss', { bubbles: true, composed: true }))}
             >
