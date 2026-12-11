@@ -30,9 +30,9 @@ const regionLabel = label ?? UI[locale].stateTableLabel;
   <table class="token-table">
     <thead>
       <tr>
-        <th scope="col">State</th>
-        <th scope="col">Status</th>
-        <th scope="col">Notes</th>
+        <th scope="col">{UI[locale].stateHeaderState}</th>
+        <th scope="col">{UI[locale].stateHeaderStatus}</th>
+        <th scope="col">{UI[locale].stateHeaderNotes}</th>
       </tr>
     </thead>
     <tbody>
@@ -40,7 +40,7 @@ const regionLabel = label ?? UI[locale].stateTableLabel;
         states.map((state) => (
           <tr>
             <td>{state.name}</td>
-            <td>{state.present ? 'Implemented' : 'Not implemented'}</td>
+            <td>{state.present ? UI[locale].stateImplemented : UI[locale].stateNotImplemented}</td>
             <td>{state.note ?? '—'}</td>
           </tr>
         ))

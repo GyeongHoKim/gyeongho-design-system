@@ -1,10 +1,14 @@
 ---
+import type { Locale } from '../i18n/ui';
+import { UI } from '../i18n/ui';
+
 interface Props {
   do: string[];
   dont: string[];
 }
 
 const { do: doItems, dont: dontItems } = Astro.props;
+const locale: Locale = (Astro.currentLocale as Locale) ?? 'en';
 
 // Unique per render so multiple <DoDont> instances on one page don't collide.
 const uid = crypto.randomUUID();
@@ -14,13 +18,13 @@ const dontLabelId = `do-dont-dont-${uid}`;
 
 <div class="do-dont">
   <div>
-    <p class="demo-label" id={doLabelId}>Do</p>
+    <p class="demo-label" id={doLabelId}>{UI[locale].doLabel}</p>
     <ul aria-labelledby={doLabelId}>
       {doItems.map((item) => <li>{item}</li>)}
     </ul>
   </div>
   <div>
-    <p class="demo-label" id={dontLabelId}>Don't</p>
+    <p class="demo-label" id={dontLabelId}>{UI[locale].dontLabel}</p>
     <ul aria-labelledby={dontLabelId}>
       {dontItems.map((item) => <li>{item}</li>)}
     </ul>
