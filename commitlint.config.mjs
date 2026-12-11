@@ -7,19 +7,32 @@
  *
  * 참고: AGENTS.md > Code Quality Gate > Conventional commits
  */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = dirname(fileURLToPath(import.meta.url));
-
-// 워크스페이스 패키지·앱 폴더 이름을 그대로 스코프로 쓴다 (예: website,
-// sketch-core). 패키지나 앱이 늘어도 목록을 손으로 고칠 필요가 없다.
-const workspaceScopes = ['packages', 'apps'].flatMap((dir) =>
-  readdirSync(join(root, dir), { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name),
-);
+/**
+ * 워크스페이스 패키지·앱 폴더 이름을 스코프로 쓴다 (예: website, sketch-core).
+ * 패키지나 앱이 늘어도 목록을 손으로 고칠 필요가 없다.
+ * - package.json이 없는 폴더(브랜치를 바꾼 뒤 남은 dist/ 등)는 빼서,
+ *   어느 체크아웃에서든 같은 결과를 낸다.
+ * - sparse checkout처럼 packages/나 apps/가 없으면 빈 목록으로 본다.
+ */
+export function workspaceScopes(root) {
+  return ['packages', 'apps'].flatMap((dir) => {
+    let entries;
+    try {
+      entries = readdirSync(join(root, dir), { withFileTypes: true });
+    } catch (error) {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    }
+    return entries
+      .filter((entry) => entry.isDirectory())
+      .filter((entry) => existsSync(join(root, dir, entry.name, 'package.json')))
+      .map((entry) => entry.name);
+  });
+}
 
 export default {
   extends: ['@commitlint/config-conventional'],
@@ -47,7 +60,7 @@ export default {
       1,
       'always',
       [
-        ...workspaceScopes,
+        ...workspaceScopes(dirname(fileURLToPath(import.meta.url))),
         'storybook', // Storybook 앱 3개에 함께 걸친 변경
         'skills', // 루트 skills/ (에이전트 스킬)
         'deps',
