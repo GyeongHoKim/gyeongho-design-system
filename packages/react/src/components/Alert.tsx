@@ -21,6 +21,12 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
   /** When provided, renders a dismiss button that calls this. */
   onDismiss?: () => void;
   /**
+   * Accessible name of the dismiss button. Defaults to `'Dismiss'`; pass a
+   * translated string (for example `'닫기'`) to localize it. An empty or blank string
+   * falls back to the default, since the button must keep a name.
+   */
+  dismissLabel?: string;
+  /**
    * Accessible name of the severity icon, so assistive technology announces the
    * severity (WCAG 1.3.1). Defaults to an English word per variant (`Info`,
    * `Success`, `Warning`, `Error`); pass a translated string to localize it.
@@ -30,6 +36,8 @@ export interface AlertProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
 }
 
 const alert = tokens.comp.alert;
+
+const DEFAULT_DISMISS_LABEL = 'Dismiss';
 const c = cssVars.comp.alert;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
@@ -58,7 +66,7 @@ const DEFAULT_VARIANT_LABEL: Record<AlertVariant, string> = {
  * padding, and sketch parameters come from `@ghds/tokens` (`comp.alert.*`).
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  { variant = 'info', title, children, onDismiss, variantLabel, style, ...rest },
+  { variant = 'info', title, children, onDismiss, dismissLabel, variantLabel, style, ...rest },
   forwardedRef,
 ) {
   const {
@@ -119,7 +127,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
       {onDismiss && (
         <button
           type="button"
-          aria-label="Dismiss"
+          aria-label={dismissLabel?.trim() || DEFAULT_DISMISS_LABEL}
           onClick={onDismiss}
           style={{
             position: 'relative',

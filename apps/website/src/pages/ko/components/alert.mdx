@@ -46,7 +46,7 @@ import { withBase } from '../../../lib/withBase';
 
 - **모든 플랫폼**: `danger` 얼럿은 `role="alert"`(assertive)을, 나머지는 `role="status"`(polite)를 사용해서 스크린 리더가 적절히 알려주게 해요. 심각도 아이콘은 텍스트와 짝을 이뤄 색상이 유일한 신호가 되지 않아요.
 - 심각도 아이콘에는 접근 가능한 이름(기본값 `Info`, `Success`, `Warning`, `Error`)이 있어서 제목이 있든 없든 스크린 리더가 심각도를 알려요. React와 React Native는 `variantLabel`, 웹 컴포넌트는 `variant-label` 속성에 번역한 단어(예: `오류`)를 지정해서 현지화할 수 있어요. 제목이 이미 심각도를 밝히고 있다면 빈 문자열을 지정해서 아이콘을 장식용으로 둘 수 있어요.
-- 닫기 버튼은 라벨이 있는 버튼("Dismiss")이에요.
+- 닫기 버튼은 라벨이 있는 버튼이고, 기본 이름은 "Dismiss"예요. React와 React Native는 `dismissLabel`, 웹 컴포넌트는 `dismiss-label` 속성에 번역한 단어(예: `닫기`)를 지정해서 현지화할 수 있어요. 버튼에는 이름이 있어야 해서, 빈 문자열이나 공백만 지정하면 "Dismiss"를 그대로 써요.
 - <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
 ## 콘텐츠
@@ -65,6 +65,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'title', type: 'ReactNode', description: '선택적 굵은 제목.' },
         { name: 'children', type: 'ReactNode', description: '메시지 본문.' },
         { name: 'onDismiss', type: '() => void', description: '닫기 버튼을 렌더하고 이 함수를 호출해요.' },
+        { name: 'dismissLabel', type: 'string', default: "'Dismiss'", description: '닫기 버튼의 접근 가능한 이름. 번역을 전달해서 현지화해요.' },
         { name: 'variantLabel', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "심각도 아이콘의 접근 가능한 이름. 번역을 전달해서 현지화하거나 ''로 아이콘을 장식용으로 둬요." },
       ],
     },
@@ -75,6 +76,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'variant', type: "'info' | 'success' | 'warning' | 'danger'", default: "'info'", description: '심각도(reflected).' },
         { name: 'heading', type: 'string', description: '선택적 굵은 제목.' },
         { name: 'dismissible', type: 'boolean', default: 'false', description: '닫기 버튼 표시.' },
+        { name: 'dismiss-label', type: 'string', default: "'Dismiss'", description: '닫기 버튼의 접근 가능한 이름(프로퍼티 dismissLabel). 번역을 지정해서 현지화해요.' },
         { name: 'variant-label', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "심각도 아이콘의 접근 가능한 이름(프로퍼티 variantLabel). 번역을 지정해서 현지화하거나 ''로 아이콘을 장식용으로 둬요." },
         { name: 'dismiss event', type: 'CustomEvent', description: '닫기 버튼에서 발생해요.' },
       ],
@@ -87,6 +89,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'title', type: 'string', description: '선택적 굵은 제목.' },
         { name: 'children', type: 'ReactNode', description: '메시지 본문.' },
         { name: 'onDismiss', type: '() => void', description: '닫기 버튼을 렌더하고 이 함수를 호출해요.' },
+        { name: 'dismissLabel', type: 'string', default: "'Dismiss'", description: '닫기 버튼의 접근 가능한 이름. 번역을 전달해서 현지화해요.' },
         { name: 'variantLabel', type: 'string', default: "'Info' | 'Success' | 'Warning' | 'Error'", description: "심각도 아이콘의 접근 가능한 이름. 번역을 전달해서 현지화하거나 ''로 아이콘을 장식용으로 둬요." },
         { name: 'testID', type: 'string', description: '쿼리용 테스트 핸들.' },
       ],
@@ -100,8 +103,9 @@ import { withBase } from '../../../lib/withBase';
 // React — @ghds/react
 import { Alert } from '@ghds/react/alert';
 
-<Alert variant="danger" title="Error" onDismiss={() => dismiss()}>
-  Something went wrong.
+// 제목이 심각도를 밝히므로 variantLabel=""로 아이콘을 장식용으로 둬요
+<Alert variant="danger" title="오류" variantLabel="" dismissLabel="닫기" onDismiss={() => dismiss()}>
+  문제가 생겼어요.
 </Alert>;
 ```
 
@@ -110,7 +114,9 @@ import { Alert } from '@ghds/react/alert';
 <script type="module">
   import '@ghds/web-components/alert';
 </script>
-<gh-alert variant="danger" heading="Error" dismissible>Something went wrong.</gh-alert>
+<gh-alert variant="danger" heading="오류" variant-label="" dismiss-label="닫기" dismissible>
+  문제가 생겼어요.
+</gh-alert>
 <script>
   // gh-alert는 `dismiss` 이벤트만 보내요. 알림을 없애는 건 직접 처리해야 해요
   document.querySelector('gh-alert').addEventListener('dismiss', (e) => e.currentTarget.remove());
@@ -121,8 +127,9 @@ import { Alert } from '@ghds/react/alert';
 // React Native — @ghds/react-native
 import { Alert } from '@ghds/react-native/alert';
 
-<Alert variant="danger" title="Error" onDismiss={() => dismiss()}>
-  Something went wrong.
+// 제목이 심각도를 밝히므로 variantLabel=""로 아이콘을 장식용으로 둬요
+<Alert variant="danger" title="오류" variantLabel="" dismissLabel="닫기" onDismiss={() => dismiss()}>
+  문제가 생겼어요.
 </Alert>;
 ```
 

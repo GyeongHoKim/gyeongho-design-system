@@ -38,6 +38,30 @@ describe('gh-alert', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('names the close button "Dismiss" by default', async () => {
+    const el = await mount(new GhAlert());
+    el.dismissible = true;
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('.close')?.getAttribute('aria-label')).toBe('Dismiss');
+  });
+
+  it('localizes the close button through the dismiss-label attribute', async () => {
+    const el = new GhAlert();
+    el.setAttribute('dismissible', '');
+    el.setAttribute('dismiss-label', '닫기');
+    await mount(el);
+    expect(el.dismissLabel).toBe('닫기');
+    expect(el.shadowRoot?.querySelector('.close')?.getAttribute('aria-label')).toBe('닫기');
+  });
+
+  it.each(['', ' \n '])('keeps the Dismiss name when dismiss-label is %j', async (label) => {
+    const el = new GhAlert();
+    el.setAttribute('dismissible', '');
+    el.setAttribute('dismiss-label', label);
+    await mount(el);
+    expect(el.shadowRoot?.querySelector('.close')?.getAttribute('aria-label')).toBe('Dismiss');
+  });
+
   it.each<[GhAlertVariant, string]>([
     ['info', 'Info'],
     ['success', 'Success'],

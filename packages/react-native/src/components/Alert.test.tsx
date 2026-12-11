@@ -34,6 +34,27 @@ describe('Alert', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('names the dismiss button with dismissLabel', () => {
+    const onDismiss = vi.fn();
+    renderWithTheme(
+      <Alert variant="info" onDismiss={onDismiss} dismissLabel="닫기">
+        Note
+      </Alert>,
+    );
+    expect(screen.queryByLabelText('Dismiss')).toBeNull();
+    fireEvent.click(screen.getByLabelText('닫기'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['', ' \n '])('keeps the Dismiss name when dismissLabel is %j', (label) => {
+    renderWithTheme(
+      <Alert variant="info" onDismiss={() => {}} dismissLabel={label}>
+        Note
+      </Alert>,
+    );
+    expect(screen.getByLabelText('Dismiss')).toBeInTheDocument();
+  });
+
   it.each<[AlertVariant, string]>([
     ['info', 'Info'],
     ['success', 'Success'],

@@ -21,6 +21,12 @@ export interface AlertProps {
   /** When provided, renders a dismiss button that calls this. */
   onDismiss?: () => void;
   /**
+   * Accessible name of the dismiss button. Defaults to `'Dismiss'`; pass a
+   * translated string (for example `'닫기'`) to localize it. An empty or blank string
+   * falls back to the default, since the button must keep a name.
+   */
+  dismissLabel?: string;
+  /**
    * Accessible name of the severity icon, so assistive technology announces the
    * severity (WCAG 1.3.1). Defaults to an English word per variant (`Info`,
    * `Success`, `Warning`, `Error`); pass a translated string to localize it.
@@ -48,6 +54,8 @@ const DEFAULT_VARIANT_LABEL: Record<AlertVariant, string> = {
   danger: 'Error',
 };
 
+const DEFAULT_DISMISS_LABEL = 'Dismiss';
+
 const STROKE: Record<AlertVariant, ColorKey> = {
   info: 'alertStrokeInfo',
   success: 'alertStrokeSuccess',
@@ -67,6 +75,7 @@ export function Alert({
   title,
   children,
   onDismiss,
+  dismissLabel,
   variantLabel,
   testID,
 }: AlertProps) {
@@ -117,7 +126,11 @@ export function Alert({
         )}
       </Box>
       {onDismiss && (
-        <Pressable onPress={onDismiss} accessibilityRole="button" accessibilityLabel="Dismiss">
+        <Pressable
+          onPress={onDismiss}
+          accessibilityRole="button"
+          accessibilityLabel={dismissLabel?.trim() || DEFAULT_DISMISS_LABEL}
+        >
           <Icon name="close" size="sm" color={theme.colors.alertTextBody} />
         </Pressable>
       )}
