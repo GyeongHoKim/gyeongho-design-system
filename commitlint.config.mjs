@@ -7,6 +7,33 @@
  *
  * 참고: AGENTS.md > Code Quality Gate > Conventional commits
  */
+import { existsSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+/**
+ * 워크스페이스 패키지·앱 폴더 이름을 스코프로 쓴다 (예: website, sketch-core).
+ * 패키지나 앱이 늘어도 목록을 손으로 고칠 필요가 없다.
+ * - package.json이 없는 폴더(브랜치를 바꾼 뒤 남은 dist/ 등)는 빼서,
+ *   어느 체크아웃에서든 같은 결과를 낸다.
+ * - sparse checkout처럼 packages/나 apps/가 없으면 빈 목록으로 본다.
+ */
+export function workspaceScopes(root) {
+  return ['packages', 'apps'].flatMap((dir) => {
+    let names;
+    try {
+      names = readdirSync(join(root, dir));
+    } catch (error) {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    }
+    // pnpm처럼 숨김 폴더는 빼고, 심볼릭 링크로 연결한 패키지는 센다.
+    return names
+      .filter((name) => !name.startsWith('.'))
+      .filter((name) => existsSync(join(root, dir, name, 'package.json')));
+  });
+}
+
 export default {
   extends: ['@commitlint/config-conventional'],
   rules: {
@@ -33,11 +60,9 @@ export default {
       1,
       'always',
       [
-        'tokens',
-        'react',
-        'web-components',
-        'react-native',
-        'tsconfig',
+        ...workspaceScopes(dirname(fileURLToPath(import.meta.url))),
+        'storybook', // Storybook 앱 3개에 함께 걸친 변경
+        'skills', // 루트 skills/ (에이전트 스킬)
         'deps',
         'release',
         'repo',

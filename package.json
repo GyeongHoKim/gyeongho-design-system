@@ -6,6 +6,7 @@
     "build": "turbo run build",
     "build-storybook": "turbo run build-storybook",
     "test": "turbo run test",
+    "test:repo": "node --test scripts/commitlint-scopes.test.mjs",
     "test:storybook": "turbo run test-storybook",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
