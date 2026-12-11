@@ -20,17 +20,17 @@ import { fileURLToPath } from 'node:url';
  */
 export function workspaceScopes(root) {
   return ['packages', 'apps'].flatMap((dir) => {
-    let entries;
+    let names;
     try {
-      entries = readdirSync(join(root, dir), { withFileTypes: true });
+      names = readdirSync(join(root, dir));
     } catch (error) {
       if (error.code === 'ENOENT') return [];
       throw error;
     }
-    return entries
-      .filter((entry) => entry.isDirectory())
-      .filter((entry) => existsSync(join(root, dir, entry.name, 'package.json')))
-      .map((entry) => entry.name);
+    // pnpm처럼 숨김 폴더는 빼고, 심볼릭 링크로 연결한 패키지는 센다.
+    return names
+      .filter((name) => !name.startsWith('.'))
+      .filter((name) => existsSync(join(root, dir, name, 'package.json')));
   });
 }
 

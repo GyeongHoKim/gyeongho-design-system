@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
@@ -24,13 +24,27 @@ function commitlint(message) {
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
 }
 
-const packageFolders = ['packages', 'apps'].flatMap((dir) =>
-  readdirSync(join(root, dir), { withFileTypes: true })
-    .filter((entry) => existsSync(join(root, dir, entry.name, 'package.json')))
-    .map((entry) => entry.name),
-);
+// The scopes the history uses; the config must keep accepting them.
+test('the workspace scopes include every package and app', () => {
+  assert.deepEqual(
+    new Set(workspaceScopes(root)),
+    new Set([
+      'icons',
+      'react',
+      'react-native',
+      'sketch-core',
+      'tokens',
+      'tsconfig',
+      'web-components',
+      'storybook-react',
+      'storybook-react-native',
+      'storybook-web-components',
+      'website',
+    ]),
+  );
+});
 
-for (const scope of [...packageFolders, 'storybook', 'skills']) {
+for (const scope of [...workspaceScopes(root), 'storybook', 'skills']) {
   test(`fix(${scope}) passes commitlint with no warning`, () => {
     const { status, output } = commitlint(`fix(${scope}): correct a thing`);
     assert.equal(status, 0, output);
@@ -63,5 +77,16 @@ test('a folder left without a package.json is not a scope', () => {
 
 test('a checkout without apps/ still reads the package scopes', () => {
   const dir = fixture('sparse', { 'packages/react': true });
+  assert.deepEqual(workspaceScopes(dir), ['react']);
+});
+
+test('a symlinked package is a scope, as pnpm counts it', () => {
+  const dir = fixture('linked', { 'packages/react': true, 'outside/linked': true });
+  symlinkSync(join(dir, 'outside', 'linked'), join(dir, 'packages', 'linked'), 'dir');
+  assert.deepEqual(workspaceScopes(dir).sort(), ['linked', 'react']);
+});
+
+test('a hidden folder is not a scope, as pnpm skips it', () => {
+  const dir = fixture('hidden', { 'packages/react': true, 'packages/.fixture': true });
   assert.deepEqual(workspaceScopes(dir), ['react']);
 });
