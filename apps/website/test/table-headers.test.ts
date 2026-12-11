@@ -25,8 +25,30 @@ function page(locale: string, slug: string): string {
   return readFileSync(path, 'utf8');
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  apos: "'",
+  gt: '>',
+  lt: '<',
+  quot: '"',
+};
+
+// Astro escapes text in the built HTML (`Don't` becomes `Don&#39;t`), so
+// decode entities before comparing a rendered label with its source text.
+const decode = (text: string): string =>
+  text.replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (entity, dec, hex, name) => {
+    if (dec) return String.fromCodePoint(Number(dec));
+    if (hex) return String.fromCodePoint(Number.parseInt(hex, 16));
+    return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+  });
+
 const columnHeaders = (html: string): string[] =>
-  [...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(([, text]) => text ?? '');
+  [...html.matchAll(/<th scope="col"[^>]*>([^<]*)<\/th>/g)].map(([, text]) => decode(text ?? ''));
+
+const demoLabels = (html: string): string[] =>
+  [...html.matchAll(/<p class="demo-label"[^>]*>([^<]*)<\/p>/g)].map(([, text]) =>
+    decode(text ?? ''),
+  );
 
 const ENGLISH_TABLE_TEXT = [
   'Prop',
@@ -51,8 +73,8 @@ describe('component table headers follow the page locale', () => {
       for (const [text] of html.matchAll(/<td>(Implemented|Not implemented)<\/td>/g)) {
         english.push(`${relative(dist, file)}: ${text}`);
       }
-      for (const [, text] of html.matchAll(/<p class="demo-label"[^>]*>(Do|Don't)<\/p>/g)) {
-        english.push(`${relative(dist, file)}: ${text}`);
+      for (const label of demoLabels(html)) {
+        if (label === 'Do' || label === "Don't") english.push(`${relative(dist, file)}: ${label}`);
       }
     }
     expect(english).toEqual([]);
@@ -72,5 +94,9 @@ describe('component table headers follow the page locale', () => {
     expect(columnHeaders(page('en', 'accordion'))).toEqual(
       expect.arrayContaining(['Key', 'Action']),
     );
+  });
+
+  it("reads the English Do and Don't labels on English pages", () => {
+    expect(demoLabels(page('en', 'button'))).toEqual(expect.arrayContaining(['Do', "Don't"]));
   });
 });
