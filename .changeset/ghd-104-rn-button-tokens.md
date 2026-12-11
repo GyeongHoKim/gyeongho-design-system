@@ -6,4 +6,4 @@
 
 **Migration**
 
-New theme colors: `buttonBgDangerActive`, `buttonStrokePrimary`, `buttonStrokeDanger` and `buttonStrokeNeutral`. Themes built from `lightTheme` or `darkTheme` get them and need no change. A custom theme that defines every color itself must add them, or it fails the `Theme` type and its buttons lose their outline and pressed danger fill. See `MIGRATIONS.md` (GHD-104).
+New theme colors: `buttonBgDangerActive`, `buttonStrokePrimary`, `buttonStrokeDanger` and `buttonStrokeNeutral`. Themes built from `lightTheme` or `darkTheme` get them and need no change, unless they override the Button colors: move a `buttonBgDangerHover` override that a pressed danger button relied on to `buttonBgDangerActive`, and set the stroke colors if you recolor the fills. A custom theme that defines every color itself must add them, or it fails the `Theme` type and its buttons lose their outline and pressed danger fill. See `MIGRATIONS.md` (GHD-104).

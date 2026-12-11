@@ -80,7 +80,14 @@ pressed danger button with `comp.button.bg.danger.active`, like the React
 **Migration**
 
 - Themes built from `lightTheme` or `darkTheme` (`@ghds/react-native/theme`),
-  for example by spreading them, get the new colors and need no change.
+  for example by spreading them, get the new colors and need no change, unless
+  they override the Button colors:
+  - A pressed danger button no longer reads `buttonBgDangerHover`. If you
+    override it to keep the pressed fill readable against your
+    `buttonTextDanger`, set the same color on `buttonBgDangerActive`.
+  - The outline no longer follows `buttonBgPrimary` / `buttonBgDanger`. If you
+    recolor the fills, set `buttonStrokePrimary` / `buttonStrokeDanger` (and
+    `buttonStrokeNeutral` for a disabled button) to keep a matching outline.
 - A custom theme that defines every color itself must add the four colors, or it
   fails the `Theme` type, and at run time its buttons lose their outline and the
   pressed danger fill:
