@@ -10,7 +10,7 @@ import '@ghds/web-components/command';
 import '@ghds/web-components/input';
 import '@ghds/web-components/input-group';
 import '@ghds/web-components/textarea';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 type Upgraded = HTMLElement & { updateComplete: Promise<boolean> };
 
@@ -126,5 +126,58 @@ describe('placeholder colour in Chromium (GHD-108)', () => {
     expect(tokenColor('--comp-input-text-placeholder')).not.toBe(
       tokenColor('--comp-input-text-disabled'),
     );
+  });
+});
+
+/**
+ * GHD-112: Safari builds from before February 2026 ignore
+ * `::slotted(input)::placeholder`. Chromium supports it, so these tests report it
+ * as unsupported and take the group's own shadow styles away: only the fallback
+ * rules are left to paint the placeholder.
+ */
+describe('gh-input-group placeholder fallback (GHD-112)', () => {
+  const initialSheets = [...document.adoptedStyleSheets];
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.body.replaceChildren();
+    document.adoptedStyleSheets = initialSheets;
+  });
+
+  async function renderInput(markup: string): Promise<Element> {
+    const group = await render(markup, 'gh-input-group');
+    if (group.shadowRoot) {
+      group.shadowRoot.adoptedStyleSheets = [];
+    }
+    return group.querySelector('input') as Element;
+  }
+
+  function reportUnsupported(): void {
+    vi.spyOn(CSS, 'supports').mockReturnValue(false);
+  }
+
+  it.each([
+    ['an enabled', '<gh-input-group><input placeholder="x"></gh-input-group>', 'placeholder'],
+    ['a disabled', '<gh-input-group disabled><input placeholder="x"></gh-input-group>', 'disabled'],
+  ])('paints the input of %s group with its token', async (_name, markup, token) => {
+    reportUnsupported();
+    const input = await renderInput(markup);
+    expect(placeholderOf(input)).toEqual({
+      color: tokenColor(`--comp-inputGroup-text-${token}`),
+      opacity: '1',
+    });
+  });
+
+  it("lets the page's own input::placeholder rule win", async () => {
+    reportUnsupported();
+    const input = await renderInput(
+      '<style>input::placeholder { color: rgb(1, 2, 3); }</style><gh-input-group><input placeholder="x"></gh-input-group>',
+    );
+    expect(placeholderOf(input).color).toBe('rgb(1, 2, 3)');
+  });
+
+  it('adds no document styles in a browser that supports the slotted rule', async () => {
+    await renderInput('<gh-input-group><input placeholder="x"></gh-input-group>');
+    expect(document.adoptedStyleSheets).toEqual(initialSheets);
   });
 });
