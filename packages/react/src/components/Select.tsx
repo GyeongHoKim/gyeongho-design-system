@@ -21,6 +21,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -143,7 +144,7 @@ export function Select({
   const isControlled = value !== undefined;
   const currentValue = isControlled ? value : internalValue;
 
-  const { refs, floatingStyles, isPositioned } = useFloating({
+  const { refs, floatingStyles } = useFloating({
     open,
     placement: 'bottom-start',
     strategy: 'fixed',
@@ -245,19 +246,6 @@ export function Select({
     useCallback(() => setOpen(false), []),
   );
 
-  const openWithInitialHighlight = () => {
-    setOpen(true);
-    const enabled = getEnabledOptions();
-    if (enabled.length === 0) {
-      return;
-    }
-    const selected =
-      currentValue !== undefined && enabled.some((option) => option.value === currentValue)
-        ? currentValue
-        : enabled[0]?.value;
-    setHighlightedValue(selected);
-  };
-
   /** Moves the highlight from the keyboard, and scrolls the list to it. */
   const highlight = (optionValue: string | undefined) => {
     setHighlightedValue(optionValue);
@@ -266,14 +254,30 @@ export function Select({
     }
   };
 
-  // Once the panel is positioned its height is known, and so what it hides.
   const startValue = highlightedValue ?? currentValue;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only opening scrolls here; a highlight moved by the pointer must not (GHD-131)
-  useEffect(() => {
-    if (open && isPositioned && startValue !== undefined) {
-      scrollToOption(panelRef.current, getOptionId(startValue));
-    }
-  }, [open, isPositioned]);
+  useActiveOptionInView(
+    panelRef,
+    open,
+    startValue !== undefined ? getOptionId(startValue) : undefined,
+  );
+
+  /** Highlights the selected option, or the first one when there is none. */
+  const highlightStart = () => {
+    const enabled = getEnabledOptions();
+    const selected = enabled.find((option) => option.value === currentValue);
+    highlight((selected ?? enabled[0])?.value);
+  };
+
+  const openWithInitialHighlight = () => {
+    setOpen(true);
+    highlightStart();
+  };
+
+  /** Opens the list with no highlight, not the one left from the last time. */
+  const openWithoutHighlight = () => {
+    setOpen(true);
+    setHighlightedValue(undefined);
+  };
 
   const highlightAt = (position: 'first' | 'last') => {
     const enabled = getEnabledOptions();
@@ -289,6 +293,10 @@ export function Select({
       return;
     }
     const currentIndex = enabled.findIndex((option) => option.value === highlightedValue);
+    if (currentIndex === -1) {
+      highlightStart();
+      return;
+    }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
     highlight(enabled[nextIndex]?.value);
   };
@@ -349,7 +357,7 @@ export function Select({
       default:
         if (event.key.length === 1 && /\S/.test(event.key)) {
           if (!open) {
-            setOpen(true);
+            openWithoutHighlight();
           }
           const typeahead = typeaheadRef.current;
           typeahead.buffer += event.key.toLowerCase();
@@ -452,7 +460,7 @@ export function Select({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        onClick={() => setOpen((next) => !next)}
+        onClick={() => (open ? setOpen(false) : openWithoutHighlight())}
         onKeyDown={handleKeyDown}
       >
         <SketchSurface

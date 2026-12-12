@@ -125,7 +125,10 @@ export const LongList: Story = {
     await expectActiveOptionInView(trigger, 'Option 60');
     await userEvent.keyboard('{Home}');
     await expectActiveOptionInView(trigger, 'Option 1');
-    await userEvent.keyboard('{ArrowDown>29/}');
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(trigger);
+    await waitFor(() => expectInList(canvas.getByRole('option', { name: 'Option 40' })));
+    await userEvent.keyboard('{Home}{ArrowDown>29/}');
     await expectActiveOptionInView(trigger, 'Option 30');
   },
 };

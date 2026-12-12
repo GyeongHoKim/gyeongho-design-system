@@ -183,3 +183,84 @@ describe.each(['gh-select', 'gh-combobox'])('opening a long %s list (GHD-131)', 
     });
   });
 });
+
+describe.each(['gh-select', 'gh-combobox'])('an open long %s list (GHD-131)', (tag) => {
+  let host: Host;
+  const query = (selector: string): HTMLElement =>
+    host.shadowRoot?.querySelector(selector) as HTMLElement;
+
+  const expectInView = (selector: string) =>
+    vi.waitFor(() => {
+      const option = query(selector).getBoundingClientRect();
+      const box = query('[role="listbox"]').getBoundingClientRect();
+      expect(option.height).toBeGreaterThan(0);
+      expect(option.top).toBeGreaterThanOrEqual(box.top - 0.5);
+      expect(option.bottom).toBeLessThanOrEqual(box.bottom + 0.5);
+    });
+
+  async function render(style = ''): Promise<void> {
+    await page.viewport(414, 600);
+    document.body.innerHTML = `<div style="${style}"><${tag} aria-label="Options"></${tag}></div>`;
+    host = document.querySelector(tag) as Host;
+    host.options = OPTIONS;
+    await host.updateComplete;
+    query('[role="combobox"]').focus();
+  }
+
+  afterEach(async () => {
+    document.body.replaceChildren();
+    await page.viewport(414, 600);
+  });
+
+  it('keeps the highlighted option in view when the window gets shorter', async () => {
+    await render();
+    await userEvent.keyboard('{ArrowDown>15/}');
+    await expectInView('[data-highlighted]');
+    await page.viewport(414, 300);
+    await vi.waitFor(() =>
+      expect(query('[role="listbox"]').getBoundingClientRect().height).toBeLessThan(300),
+    );
+    await expectInView('[data-highlighted]');
+  });
+
+  it.each(['zoom: 0.8', 'transform: scale(0.8); transform-origin: 0 0'])(
+    'keeps the highlighted option in view with %s around it',
+    async (style) => {
+      await render(style);
+      await userEvent.keyboard('{ArrowDown>50/}');
+      await expectInView('[data-highlighted]');
+    },
+  );
+});
+
+describe('opening gh-select again after leaving it without choosing (GHD-131)', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('starts from the selected option, not from the last highlight', async () => {
+    await page.viewport(414, 600);
+    document.body.innerHTML = '<gh-select aria-label="Options"></gh-select>';
+    const host = document.querySelector('gh-select') as unknown as Host;
+    host.options = OPTIONS;
+    host.value = 'o2';
+    await host.updateComplete;
+    const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+    const trigger = query('[role="combobox"]');
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{End}{Escape}');
+    await userEvent.click(trigger);
+    await vi.waitFor(() => {
+      const box = query('[role="listbox"]').getBoundingClientRect();
+      const selected = query('[aria-selected="true"]').getBoundingClientRect();
+      expect(selected.height).toBeGreaterThan(0);
+      expect(selected.top).toBeGreaterThanOrEqual(box.top);
+      expect(selected.bottom).toBeLessThanOrEqual(box.bottom);
+    });
+    expect(trigger.hasAttribute('aria-activedescendant')).toBe(false);
+    await userEvent.keyboard('{ArrowDown}');
+    await vi.waitFor(() =>
+      expect(query('[data-highlighted]')?.textContent?.trim()).toBe('Option 2'),
+    );
+  });
+});

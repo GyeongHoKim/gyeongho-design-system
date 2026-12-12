@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -125,7 +126,7 @@ export function Combobox({
     [options, query, dirty],
   );
 
-  const { refs, floatingStyles, isPositioned } = useFloating({
+  const { refs, floatingStyles } = useFloating({
     open,
     placement: 'bottom-start',
     strategy: 'fixed',
@@ -251,14 +252,16 @@ export function Combobox({
 
   const highlightedValue = highlightedOption?.value;
 
-  // Once the panel is positioned its height is known, and so what it hides. Typing
-  // changes the rows, so the highlighted one can then be anywhere in the list.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only opening and typing scroll here; a highlight moved by the pointer must not (GHD-131)
+  const activeOptionId = highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined;
+  useActiveOptionInView(panelRef, open, activeOptionId);
+
+  // Typing changes the rows, so the highlighted one can be anywhere in the list.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only typing scrolls here; a highlight moved by the pointer must not (GHD-131)
   useEffect(() => {
-    if (open && isPositioned && highlightedValue !== undefined) {
-      scrollToOption(panelRef.current, getOptionId(highlightedValue));
+    if (open && activeOptionId !== undefined) {
+      scrollToOption(panelRef.current, activeOptionId);
     }
-  }, [open, isPositioned, query]);
+  }, [query]);
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -328,9 +331,7 @@ export function Combobox({
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={listboxId}
-          aria-activedescendant={
-            open && highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined
-          }
+          aria-activedescendant={open ? activeOptionId : undefined}
           disabled={disabled}
           placeholder={placeholder}
           value={query}

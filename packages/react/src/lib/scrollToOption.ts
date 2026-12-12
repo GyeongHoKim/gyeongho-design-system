@@ -14,11 +14,15 @@ export function scrollToOption(list: HTMLElement | null, optionId: string): void
   if (!option) {
     return;
   }
+  // The browser measures boxes after `zoom` and `transform`, but scrolls before them.
+  const box = list.getBoundingClientRect();
+  const scale = box.height / list.offsetHeight;
+  const row = option.getBoundingClientRect();
+  const top = (row.top - box.top) / scale - list.clientTop;
+  const bottom = top + row.height / scale;
   const { paddingTop, paddingBottom } = getComputedStyle(list);
-  const top = list.getBoundingClientRect().top + list.clientTop;
-  const { top: optionTop, bottom: optionBottom } = option.getBoundingClientRect();
-  const above = top + (Number.parseFloat(paddingTop) || 0) - optionTop;
-  const below = optionBottom - (top + list.clientHeight - (Number.parseFloat(paddingBottom) || 0));
+  const above = (Number.parseFloat(paddingTop) || 0) - top;
+  const below = bottom - (list.clientHeight - (Number.parseFloat(paddingBottom) || 0));
   if (above > 0) {
     list.scrollTop -= above;
   } else if (below > 0) {

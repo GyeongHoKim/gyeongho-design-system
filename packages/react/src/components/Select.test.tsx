@@ -220,6 +220,21 @@ describe('Select', () => {
       expect(fireEvent.mouseDown(list)).toBe(false);
     });
 
+    it('starts from the selected option when opened again after leaving without choosing', async () => {
+      render(<Fruits defaultValue="banana" />);
+      const trigger = screen.getByRole('combobox');
+      await userEvent.click(trigger);
+      await userEvent.keyboard('{End}{Escape}');
+      await userEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).not.toHaveAttribute('aria-activedescendant');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(trigger).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Banana' }).id,
+      );
+    });
+
     it('moves the highlight only when the pointer moves, not when a row comes under it', async () => {
       render(<Fruits />);
       const trigger = screen.getByRole('combobox');

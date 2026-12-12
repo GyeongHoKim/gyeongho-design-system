@@ -6,7 +6,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
-import { scrollToOption } from '../scroll-to-option.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
@@ -151,6 +151,7 @@ export class GhCombobox extends SketchyBase {
   private readonly internals: ElementInternals = this.attachInternals();
   private readonly comboId = `gh-combobox-${++comboboxUid}`;
   private cleanupAutoUpdate?: () => void;
+  private stopWatchingHeight?: () => void;
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
@@ -218,10 +219,14 @@ export class GhCombobox extends SketchyBase {
     this.showOption(value);
   }
 
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('[role="listbox"]');
+  }
+
   /** Scrolls the open list to the option with this value. */
   private showOption(value: string): void {
     scrollToOption(
-      this.renderRoot.querySelector<HTMLElement>('[role="listbox"]'),
+      this.listElement,
       this.shadowRoot?.getElementById(getSelectOptionId(this.comboId, value)) ?? null,
     );
   }
@@ -333,7 +338,9 @@ export class GhCombobox extends SketchyBase {
     if (!this.fieldEl || !this.listboxEl) {
       return;
     }
-    let isFirst = true;
+    this.stopWatchingHeight = watchListHeight(this.listElement, () =>
+      this.showOption(this.highlightedValue || this.value),
+    );
     this.cleanupAutoUpdate = autoUpdate(this.fieldEl, this.listboxEl, () => {
       computePosition(this.fieldEl, this.listboxEl, {
         placement: 'bottom-start',
@@ -354,11 +361,6 @@ export class GhCombobox extends SketchyBase {
         ],
       }).then(({ x, y }) => {
         Object.assign(this.listboxEl.style, { position: 'fixed', left: `${x}px`, top: `${y}px` });
-        // Only now is the height of the list known, and so what it hides.
-        if (isFirst) {
-          isFirst = false;
-          this.showOption(this.highlightedValue || this.value);
-        }
       });
     });
   }
@@ -366,6 +368,8 @@ export class GhCombobox extends SketchyBase {
   private stopPositioning(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
   }
 
   override disconnectedCallback(): void {
