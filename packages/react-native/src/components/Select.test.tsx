@@ -3,6 +3,7 @@ import { type ReactElement, StrictMode } from 'react';
 import { Modal, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
+import { darkTheme, type Theme } from '../theme/theme.js';
 import { Select, type SelectOption } from './Select.js';
 
 const FRUIT_OPTIONS: SelectOption[] = [
@@ -37,25 +38,30 @@ describe('Select', () => {
       return probe.style.color;
     };
 
-    it.each([
-      ['placeholder', false, undefined, lightTheme.colors.selectTriggerTextPlaceholder],
-      ['placeholder', true, undefined, lightTheme.colors.selectTriggerTextDisabled],
-      ['selected value', false, 'banana', lightTheme.colors.selectTriggerTextDefault],
-      ['selected value', true, 'banana', lightTheme.colors.selectTriggerTextDisabled],
-    ])('paints the %s with its token (disabled: %s)', (_name, disabled, value, color) => {
-      renderWithTheme(
-        <Select
-          label="Fruit"
-          options={FRUIT_OPTIONS}
-          placeholder="Choose a fruit"
-          value={value}
-          disabled={disabled}
-        />,
-      );
-      const text = within(screen.getByRole('combobox')).getByText(
-        value ? 'Banana' : 'Choose a fruit',
-      );
-      expect(getComputedStyle(text).color).toBe(computed(color));
+    describe.each([
+      ['light', lightTheme],
+      ['dark', darkTheme],
+    ] as const)('%s theme', (_themeName, theme: Theme) => {
+      it.each([
+        ['placeholder', false, undefined, theme.colors.selectTriggerTextPlaceholder],
+        ['placeholder', true, undefined, theme.colors.selectTriggerTextDisabled],
+        ['selected value', false, 'banana', theme.colors.selectTriggerTextDefault],
+        ['selected value', true, 'banana', theme.colors.selectTriggerTextDisabled],
+      ])('paints the %s with its token (disabled: %s)', (_name, disabled, value, color) => {
+        renderWithTheme(
+          <Select
+            label="Fruit"
+            options={FRUIT_OPTIONS}
+            placeholder="Choose a fruit"
+            value={value}
+            disabled={disabled}
+          />,
+          theme,
+        );
+        const trigger = within(screen.getByRole('combobox'));
+        const text = trigger.getByText(value ? 'Banana' : 'Choose a fruit');
+        expect(getComputedStyle(text).color).toBe(computed(color));
+      });
     });
   });
 
