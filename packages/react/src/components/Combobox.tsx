@@ -69,6 +69,19 @@ function resolveStroke(focused: boolean, disabled: boolean): string {
   return focused ? c.stroke.focus : c.stroke.default;
 }
 
+function filterOptions(options: ComboboxOption[], query: string): ComboboxOption[] {
+  const q = query.toLowerCase();
+  return options.filter((o) => o.label.toLowerCase().includes(q));
+}
+
+/** Falls back to 0, where Enter does nothing because `commit` ignores a disabled option. */
+function firstEnabledIndex(options: ComboboxOption[]): number {
+  return Math.max(
+    options.findIndex((o) => !o.disabled),
+    0,
+  );
+}
+
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
@@ -113,13 +126,10 @@ export function Combobox({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const filtered = useMemo(() => {
-    if (!dirty || query === '') {
-      return options;
-    }
-    const q = query.toLowerCase();
-    return options.filter((o) => o.label.toLowerCase().includes(q));
-  }, [options, query, dirty]);
+  const filtered = useMemo(
+    () => (dirty ? filterOptions(options, query) : options),
+    [options, query, dirty],
+  );
 
   const { refs, floatingStyles } = useFloating({
     open,
@@ -173,6 +183,16 @@ export function Combobox({
 
   const enabledFiltered = filtered.filter((o) => !o.disabled);
 
+  // Start at the selected option, so Enter keeps it (GHD-128).
+  const openList = () => {
+    if (open) {
+      return;
+    }
+    const selectedIndex = options.findIndex((o) => o.value === currentValue && !o.disabled);
+    setHighlightIndex(selectedIndex === -1 ? firstEnabledIndex(options) : selectedIndex);
+    setOpen(true);
+  };
+
   const commit = (option: ComboboxOption) => {
     if (disabled || option.disabled) {
       return;
@@ -209,7 +229,7 @@ export function Combobox({
       case 'ArrowDown':
         event.preventDefault();
         if (!open) {
-          setOpen(true);
+          openList();
         } else {
           moveHighlight(1);
         }
@@ -233,7 +253,13 @@ export function Combobox({
       case 'Escape':
         if (open) {
           event.preventDefault();
-          setOpen(false);
+          dismiss();
+        }
+        break;
+      case 'Tab':
+        // Focus moves on as usual; the list must not stay open behind it.
+        if (open) {
+          dismiss();
         }
         break;
     }
@@ -321,11 +347,11 @@ export function Combobox({
             setQuery(e.target.value);
             setDirty(true);
             setOpen(true);
-            setHighlightIndex(0);
+            setHighlightIndex(firstEnabledIndex(filterOptions(options, e.target.value)));
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          onClick={() => setOpen(true)}
+          onClick={openList}
           onKeyDown={handleKeyDown}
         />
       </div>

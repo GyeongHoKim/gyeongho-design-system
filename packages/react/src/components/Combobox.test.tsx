@@ -161,6 +161,90 @@ describe('Combobox', () => {
     });
   });
 
+  describe('reopening and closing with the keyboard (GHD-128)', () => {
+    const highlighted = (input: HTMLElement) =>
+      document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent;
+
+    /** Types to find `Banana` and picks it with Enter. */
+    async function pickBanana(onValueChange?: (value: string) => void): Promise<HTMLElement> {
+      render(<Combobox options={OPTIONS} label="Fruit" onValueChange={onValueChange} />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('Banana');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      return input;
+    }
+
+    it('starts from the selected option, so Enter keeps it', async () => {
+      const onValueChange = vi.fn();
+      const input = await pickBanana(onValueChange);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(highlighted(input)).toBe('Banana');
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange).toHaveBeenLastCalledWith('banana');
+      expect(input).toHaveValue('Banana');
+    });
+
+    it('starts from the selected option when a click opens the list', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" defaultValue="cherry" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Cherry');
+    });
+
+    it('keeps the highlight when the open field is clicked again', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Banana');
+    });
+
+    it('starts from the first enabled option when the selected one is disabled', async () => {
+      const options = OPTIONS.map((o) => ({ ...o, disabled: o.value !== 'cherry' }));
+      render(<Combobox options={options} label="Fruit" defaultValue="banana" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Cherry');
+    });
+
+    it('highlights the first enabled match while typing', async () => {
+      const options = [{ value: 'avocado', label: 'Avocado', disabled: true }, ...OPTIONS];
+      render(<Combobox options={options} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'a');
+      expect(highlighted(input)).toBe('Apple');
+    });
+
+    it.each(['{Escape}', '{Tab}'])(
+      'drops an unfinished search when closed with %s',
+      async (key) => {
+        const input = await pickBanana();
+        await userEvent.keyboard('{Backspace}');
+        expect(input).toHaveValue('Banan');
+        await userEvent.keyboard(key);
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+        expect(input).toHaveValue('Banana');
+        await userEvent.click(input);
+        expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+      },
+    );
+
+    it('moves focus on when Tab closes the list', async () => {
+      render(
+        <>
+          <Combobox options={OPTIONS} label="Fruit" />
+          <button type="button">Next</button>
+        </>,
+      );
+      await userEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      await userEvent.keyboard('{Tab}');
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
+    });
+  });
+
   describe('listbox text', () => {
     it('paints the no-results message with comp.combobox.text.empty, without opacity', async () => {
       render(<Combobox options={OPTIONS} label="Fruit" emptyMessage="Nothing found" />);
