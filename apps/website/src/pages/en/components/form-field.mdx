@@ -66,13 +66,13 @@ platform:
   Slider don't consume this context yet — they have no error concept of their own, so wrapping them
   renders the label/helper/error text but wires nothing into them (a separate, larger future
   undertaking once those components gain their own error concept).
-- **Web Components**: `<gh-form-field>` auto-wires `id`/`aria-describedby`/`aria-invalid` directly
-  onto its slotted control — a string-form `aria-describedby` can't reference elements inside
-  `gh-form-field`'s own shadow root from a light-DOM sibling (ID references never cross a shadow
-  boundary), so it reaches into its own light-DOM child and sets the attributes on it imperatively
-  instead (ordinary, unrestricted DOM access from the host's own script — only style encapsulation
-  and slot *projection* are shadow-scoped). Re-syncs on `slotchange` too, if the wrapped control is
-  swapped out after mount.
+- **Web Components**: `<gh-form-field>` auto-wires `id`/`aria-label`/`aria-description`/`aria-invalid`
+  directly onto its slotted control. An `aria-describedby` can't reference elements inside
+  `gh-form-field`'s own shadow root (ID references never cross a shadow boundary), so the helper and
+  error text is set on the control as its `aria-description` instead. If you set your own
+  `aria-describedby` on the control, it is kept: `gh-form-field` adds a hidden `<span>` with the
+  helper and error text as its last child and appends that id to your list, so both are announced.
+  Re-syncs on `slotchange` too, if the wrapped control is swapped out after mount.
 - **React Native**: no id/`aria-describedby` equivalent exists on this platform at all. `FormField`
   is a visual composition only — there is no automatic accessibility linkage between the
   helper/error text and the wrapped control. A screen-reader user focusing the control will not

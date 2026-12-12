@@ -198,22 +198,132 @@ describe('gh-form-field', () => {
   });
 
   // A consumer aria-describedby takes precedence over aria-description in the
-  // accessible-description computation, so the helper/error text is then not
-  // announced; the consumer's own description wins (documented on the class).
-  it('leaves a consumer aria-describedby untouched', async () => {
-    const el = new GhFormField();
-    el.for = 'email';
-    el.error = 'Required';
-    el.innerHTML = '<input aria-describedby="external-hint" />';
-    await mount(el);
-    const input = el.querySelector('input');
-    expect(input?.getAttribute('aria-describedby')).toBe('external-hint');
-    expect(input?.getAttribute('aria-description')).toBe('Required');
+  // accessible-description computation, so the helper/error text has to be in
+  // that list too, from a light-DOM element the reference can reach (GHD-109).
+  describe('with a consumer aria-describedby', () => {
+    const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-    el.error = '';
-    await el.updateComplete;
-    expect(el.querySelector('input')?.getAttribute('aria-describedby')).toBe('external-hint');
-    expect(el.querySelector('input')?.hasAttribute('aria-description')).toBe(false);
+    /** The text each id in the control's aria-describedby points at, in order. */
+    function describedByText(control: Element): (string | null | undefined)[] {
+      const ids = control.getAttribute('aria-describedby')?.split(' ') ?? [];
+      return ids.map((id) => document.getElementById(id)?.textContent);
+    }
+
+    async function mountDescribed(props: Partial<GhFormField>): Promise<{
+      el: GhFormField;
+      input: HTMLInputElement;
+    }> {
+      const hint = document.createElement('p');
+      hint.id = 'external-hint';
+      hint.textContent = 'Consumer hint';
+      document.body.append(hint);
+      const el = new GhFormField();
+      Object.assign(el, props);
+      el.innerHTML = '<input aria-describedby="external-hint" />';
+      await mount(el);
+      return { el, input: el.querySelector('input') as HTMLInputElement };
+    }
+
+    it('adds the helper and error text after the consumer description', async () => {
+      const { el, input } = await mountDescribed({ helperText: 'Work address', error: 'Required' });
+      expect(describedByText(input)).toEqual(['Consumer hint', 'Work address Required']);
+      expect(input.getAttribute('aria-describedby')?.startsWith('external-hint ')).toBe(true);
+      const added = el.lastElementChild as HTMLElement;
+      expect(added).not.toBe(input);
+      expect(added.hidden).toBe(true);
+      // A page rule such as `gh-form-field > * { display: block }` must not show it.
+      expect(added.style.display).toBe('none');
+    });
+
+    it('follows text changes and leaves only the consumer ids once the text is gone', async () => {
+      const { el, input } = await mountDescribed({ error: 'Required' });
+      el.error = 'Too short';
+      await el.updateComplete;
+      expect(describedByText(input)).toEqual(['Consumer hint', 'Too short']);
+      expect(el.children).toHaveLength(2);
+
+      el.error = '';
+      await el.updateComplete;
+      expect(input.getAttribute('aria-describedby')).toBe('external-hint');
+      expect(Array.from(el.children)).toEqual([input]);
+    });
+
+    it('adds nothing when there is no helper or error text', async () => {
+      const { el, input } = await mountDescribed({ label: 'Email' });
+      expect(input.getAttribute('aria-describedby')).toBe('external-hint');
+      expect(Array.from(el.children)).toEqual([input]);
+    });
+
+    it('adds nothing when the consumer set no aria-describedby', async () => {
+      const el = new GhFormField();
+      el.error = 'Required';
+      el.innerHTML = '<input />';
+      await mount(el);
+      expect(el.querySelector('input')?.hasAttribute('aria-describedby')).toBe(false);
+      expect(el.children).toHaveLength(1);
+    });
+
+    it('adds its text again when the consumer rewrites the attribute', async () => {
+      const { input } = await mountDescribed({ error: 'Required' });
+      input.setAttribute('aria-describedby', 'external-hint missing');
+      await settle();
+      expect(describedByText(input)).toEqual(['Consumer hint', undefined, 'Required']);
+    });
+
+    it('follows an aria-describedby added or removed after mount', async () => {
+      const { el, input } = await mountDescribed({ error: 'Required' });
+      input.removeAttribute('aria-describedby');
+      await settle();
+      expect(input.hasAttribute('aria-describedby')).toBe(false);
+      expect(Array.from(el.children)).toEqual([input]);
+
+      input.setAttribute('aria-describedby', 'external-hint');
+      await settle();
+      expect(describedByText(input)).toEqual(['Consumer hint', 'Required']);
+    });
+
+    it('removes the attribute when the consumer drops its own ids but keeps the added one', async () => {
+      const { el, input } = await mountDescribed({ error: 'Required' });
+      const added = (el.lastElementChild as HTMLElement).id;
+      input.setAttribute('aria-describedby', added);
+      await settle();
+      expect(input.hasAttribute('aria-describedby')).toBe(false);
+      expect(Array.from(el.children)).toEqual([input]);
+    });
+
+    it('takes its id and element back when the control leaves', async () => {
+      const { el, input } = await mountDescribed({ error: 'Required' });
+      input.remove();
+      await settle();
+      expect(input.getAttribute('aria-describedby')).toBe('external-hint');
+      expect(el.children).toHaveLength(0);
+      // It no longer watches the control either.
+      input.setAttribute('aria-describedby', 'other');
+      await settle();
+      expect(input.getAttribute('aria-describedby')).toBe('other');
+    });
+
+    it('hands the description over when the control moves to another field', async () => {
+      const { el, input } = await mountDescribed({ error: 'Required' });
+      const other = new GhFormField();
+      other.helperText = 'Billing address';
+      await mount(other);
+      other.append(input);
+      await settle();
+      expect(describedByText(input)).toEqual(['Consumer hint', 'Billing address']);
+      expect(el.children).toHaveLength(0);
+    });
+
+    it('describes a control that replaces the first one', async () => {
+      const { el } = await mountDescribed({ error: 'Required' });
+      el.querySelector('input')?.remove();
+      const next = document.createElement('input');
+      next.setAttribute('aria-describedby', 'external-hint');
+      el.append(next);
+      await settle();
+      expect(describedByText(next)).toEqual(['Consumer hint', 'Required']);
+      expect(next.getAttribute('aria-invalid')).toBe('true');
+    });
   });
 
   it('keeps the aria-label of a replacement control the consumer named', async () => {
