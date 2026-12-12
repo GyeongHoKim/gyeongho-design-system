@@ -105,18 +105,21 @@ describe('gh-input-group', () => {
       await mount(new GhInputGroup());
       const styles = fallbackStyles();
       expect(styles).toHaveLength(1);
-      const css = styles[0]?.textContent ?? '';
+      const layered = styles[0]?.textContent ?? '';
+      // In a cascade layer, so any unlayered rule of the page wins.
+      expect(layered.trim()).toMatch(/^@layer gh-input-group \{/);
+      const css = layered.slice(layered.indexOf('{') + 1);
       expect(
         paintsWithFullOpacity(
           css,
-          ':where(gh-input-group > input)::placeholder',
+          'gh-input-group > input::placeholder',
           '--comp-inputGroup-text-placeholder',
         ),
       ).toBe(true);
       expect(
         paintsWithFullOpacity(
           css,
-          ':where(gh-input-group > input:disabled)::placeholder',
+          'gh-input-group > input:disabled::placeholder',
           '--comp-inputGroup-text-disabled',
         ),
       ).toBe(true);

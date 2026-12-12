@@ -26,18 +26,21 @@ function syncDisabled(input: Element, disabled: boolean): void {
 
 /**
  * The slotted placeholder rules of {@link GhInputGroup} as light-DOM rules, for
- * browsers that ignore `::slotted(input)::placeholder` (GHD-112). `:where()`
- * keeps their specificity below a page's own `input::placeholder`, which also
- * wins over the slotted rules.
+ * browsers that ignore `::slotted(input)::placeholder` (GHD-112). A page's own
+ * placeholder rules win over slotted ones whatever their specificity, so these
+ * sit in a cascade layer, which any unlayered rule beats. Safari ignores layers
+ * before 15.4, and so these rules too.
  */
 const PLACEHOLDER_FALLBACK_STYLES = `
-:where(gh-input-group > input)::placeholder {
-  color: var(--comp-inputGroup-text-placeholder);
-  opacity: 1;
-}
-:where(gh-input-group > input:disabled)::placeholder {
-  color: var(--comp-inputGroup-text-disabled);
-  opacity: 1;
+@layer gh-input-group {
+  gh-input-group > input::placeholder {
+    color: var(--comp-inputGroup-text-placeholder);
+    opacity: 1;
+  }
+  gh-input-group > input:disabled::placeholder {
+    color: var(--comp-inputGroup-text-disabled);
+    opacity: 1;
+  }
 }
 `;
 

@@ -142,6 +142,7 @@ describe('gh-input-group placeholder fallback (GHD-112)', () => {
     vi.restoreAllMocks();
     document.body.replaceChildren();
     document.adoptedStyleSheets = initialSheets;
+    document.documentElement.removeAttribute('data-theme');
   });
 
   async function renderInput(markup: string): Promise<Element> {
@@ -157,24 +158,32 @@ describe('gh-input-group placeholder fallback (GHD-112)', () => {
   }
 
   it.each([
-    ['an enabled', '<gh-input-group><input placeholder="x"></gh-input-group>', 'placeholder'],
-    ['a disabled', '<gh-input-group disabled><input placeholder="x"></gh-input-group>', 'disabled'],
-  ])('paints the input of %s group with its token', async (_name, markup, token) => {
+    ['an enabled', 'light', '', 'placeholder'],
+    ['a disabled', 'light', 'disabled', 'disabled'],
+    ['an enabled', 'dark', '', 'placeholder'],
+    ['a disabled', 'dark', 'disabled', 'disabled'],
+  ])('paints the input of %s group with its %s token', async (_name, theme, attribute, token) => {
+    document.documentElement.setAttribute('data-theme', theme);
     reportUnsupported();
-    const input = await renderInput(markup);
+    const input = await renderInput(
+      `<gh-input-group ${attribute}><input placeholder="x"></gh-input-group>`,
+    );
     expect(placeholderOf(input)).toEqual({
       color: tokenColor(`--comp-inputGroup-text-${token}`),
       opacity: '1',
     });
   });
 
-  it("lets the page's own input::placeholder rule win", async () => {
-    reportUnsupported();
-    const input = await renderInput(
-      '<style>input::placeholder { color: rgb(1, 2, 3); }</style><gh-input-group><input placeholder="x"></gh-input-group>',
-    );
-    expect(placeholderOf(input).color).toBe('rgb(1, 2, 3)');
-  });
+  it.each(['input::placeholder', '::placeholder'])(
+    "lets the page's own %s rule win",
+    async (selector) => {
+      reportUnsupported();
+      const input = await renderInput(
+        `<style>${selector} { color: rgb(1, 2, 3); opacity: 0.5; }</style><gh-input-group><input placeholder="x"></gh-input-group>`,
+      );
+      expect(placeholderOf(input)).toEqual({ color: 'rgb(1, 2, 3)', opacity: '0.5' });
+    },
+  );
 
   it('adds no document styles in a browser that supports the slotted rule', async () => {
     await renderInput('<gh-input-group><input placeholder="x"></gh-input-group>');
