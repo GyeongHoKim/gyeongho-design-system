@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
@@ -158,6 +158,176 @@ describe('Combobox', () => {
       rerender(<Combobox options={OPTIONS} label="Fruit" disabled />);
       rerender(<Combobox options={OPTIONS} label="Fruit" />);
       expect(input).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
+  describe('reopening and closing with the keyboard (GHD-128)', () => {
+    const highlighted = (input: HTMLElement) =>
+      document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent;
+
+    /** Types to find `Banana` and picks it with Enter. */
+    async function pickBanana(onValueChange?: (value: string) => void): Promise<HTMLElement> {
+      render(<Combobox options={OPTIONS} label="Fruit" onValueChange={onValueChange} />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      await userEvent.keyboard('{Enter}');
+      expect(input).toHaveValue('Banana');
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      return input;
+    }
+
+    it('starts from the selected option, so Enter keeps it', async () => {
+      const onValueChange = vi.fn();
+      const input = await pickBanana(onValueChange);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(highlighted(input)).toBe('Banana');
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange).toHaveBeenLastCalledWith('banana');
+      expect(input).toHaveValue('Banana');
+    });
+
+    it('starts from the selected option when a click opens the list', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" defaultValue="cherry" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Cherry');
+    });
+
+    it('keeps the highlight when the open field is clicked again', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Banana');
+    });
+
+    it('starts from the first enabled option when the selected one is disabled', async () => {
+      const options = OPTIONS.map((o) => ({ ...o, disabled: o.value !== 'cherry' }));
+      render(<Combobox options={options} label="Fruit" defaultValue="banana" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      expect(highlighted(input)).toBe('Cherry');
+    });
+
+    it('highlights the first enabled match while typing', async () => {
+      const options = [{ value: 'avocado', label: 'Avocado', disabled: true }, ...OPTIONS];
+      render(<Combobox options={options} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'a');
+      expect(highlighted(input)).toBe('Apple');
+    });
+
+    it.each(['{Escape}', '{Tab}'])(
+      'drops an unfinished search when closed with %s',
+      async (key) => {
+        const input = await pickBanana();
+        await userEvent.keyboard('{Backspace}');
+        expect(input).toHaveValue('Banan');
+        await userEvent.keyboard(key);
+        expect(input).toHaveAttribute('aria-expanded', 'false');
+        expect(input).toHaveValue('Banana');
+        await userEvent.click(input);
+        expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+      },
+    );
+
+    it('highlights the first enabled match again when the options change', async () => {
+      const avocado = { value: 'avocado', label: 'Avocado', disabled: true };
+      const onValueChange = vi.fn();
+      const { rerender } = render(
+        <Combobox options={[avocado, ...OPTIONS]} label="Fruit" onValueChange={onValueChange} />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'a');
+      rerender(
+        <Combobox
+          options={[{ value: 'apricot', label: 'Apricot' }]}
+          label="Fruit"
+          onValueChange={onValueChange}
+        />,
+      );
+      expect(highlighted(input)).toBe('Apricot');
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange).toHaveBeenCalledWith('apricot');
+    });
+
+    it('keeps the highlight when the pointer crosses a disabled option', async () => {
+      const options = OPTIONS.map((o) => ({ ...o, disabled: o.value === 'cherry' }));
+      render(<Combobox options={options} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.hover(screen.getByRole('option', { name: 'Banana' }));
+      await userEvent.hover(screen.getByRole('option', { name: 'Cherry' }));
+      expect(highlighted(input)).toBe('Banana');
+    });
+
+    it('leaves Escape to the IME while text is being composed', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('keeps the search when a Tab keydown does not move focus, as in an IME', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      fireEvent.keyDown(input, { key: 'Tab', isComposing: true });
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('keeps the list out of the Tab order, where a browser puts a scrollable box', () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      expect(screen.getByRole('listbox', { hidden: true })).toHaveAttribute('tabindex', '-1');
+    });
+
+    it('keeps the search when the window loses focus', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      // The input is still `document.activeElement` while another window has focus.
+      fireEvent.blur(input);
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('closes when the page moves focus elsewhere', async () => {
+      render(
+        <>
+          <Combobox options={OPTIONS} label="Fruit" />
+          <button type="button">Next</button>
+        </>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      act(() => screen.getByRole('button', { name: 'Next' }).focus());
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).toHaveValue('');
+    });
+
+    it('stays open when the pointer presses the panel between options', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('listbox', { name: 'Fruit' }));
+      expect(input).toHaveFocus();
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('moves focus on when Tab closes the list', async () => {
+      render(
+        <>
+          <Combobox options={OPTIONS} label="Fruit" />
+          <button type="button">Next</button>
+        </>,
+      );
+      await userEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
+      await userEvent.keyboard('{Tab}');
+      expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
     });
   });
 

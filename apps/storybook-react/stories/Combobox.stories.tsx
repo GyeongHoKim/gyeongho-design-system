@@ -1,5 +1,6 @@
 import { Combobox, type ComboboxOption } from '@ghds/react/combobox';
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, userEvent } from 'storybook/test';
 
 const OPTIONS: ComboboxOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -64,4 +65,19 @@ export const DisabledOnDarkSurface: Story = {
       </div>
     </div>
   ),
+};
+
+/** Opening the list again after a selection starts at the selected option (GHD-128). */
+export const ReopenAfterSelection: Story = {
+  args: { options: OPTIONS, label: 'Favourite fruit', placeholder: 'Search fruit…' },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('combobox', { name: 'Favourite fruit' });
+    await userEvent.type(input, 'che');
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('Cherry');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(canvas.getAllByRole('option')).toHaveLength(OPTIONS.length);
+    const cherry = canvas.getByRole('option', { name: 'Cherry' });
+    await expect(input).toHaveAttribute('aria-activedescendant', cherry.id);
+  },
 };
