@@ -19,6 +19,8 @@ let comboboxUid = 0;
  *
  * A real `<input role="combobox">` filters the supplied `options` as the user
  * types and reveals a floating `<gh-select-listbox>` (reused from `gh-select`).
+ * Only typed text filters: opening the list again after a selection shows every
+ * option, and closing without choosing drops the typed text (GHD-116).
  * Arrow keys move the highlight, Enter selects, Escape closes. Form-associated
  * (submits `value` under `name`). Colours, padding and sketch parameters come
  * from `@ghds/tokens` (`comp.combobox.*`).
@@ -127,6 +129,11 @@ export class GhCombobox extends SketchyBase {
 
   @state() private open = false;
   @state() private query = '';
+  /**
+   * Whether `query` is text the user typed, and so filters the list. After a
+   * selection it is the selected label, which is not a filter (GHD-116).
+   */
+  @state() private searching = false;
   @state() private highlightedValue = '';
 
   @query('.field') private fieldEl!: HTMLElement;
@@ -147,7 +154,7 @@ export class GhCombobox extends SketchyBase {
 
   private get filtered(): GhSelectOption[] {
     const q = this.query.trim().toLowerCase();
-    if (!q) {
+    if (!this.searching || !q) {
       return this.options;
     }
     return this.options.filter((option) => option.label.toLowerCase().includes(q));
@@ -176,8 +183,25 @@ export class GhCombobox extends SketchyBase {
     this.open = true;
   }
 
+  /** Closes without choosing, and drops an unfinished search. */
   private closeList(): void {
     this.open = false;
+    this.highlightedValue = '';
+    if (this.searching) {
+      this.showSelectedLabel();
+    }
+  }
+
+  private showSelectedLabel(): void {
+    this.query = this.options.find((o) => o.value === this.value)?.label ?? '';
+    this.searching = false;
+  }
+
+  /** Highlights the selected option, so Enter keeps it, or the first one when there is none. */
+  private highlightStart(): void {
+    const enabled = this.enabled();
+    const selected = enabled.find((option) => option.value === this.value);
+    this.highlightedValue = (selected ?? enabled[0])?.value ?? '';
   }
 
   private moveHighlight(direction: 1 | -1): void {
@@ -186,6 +210,10 @@ export class GhCombobox extends SketchyBase {
       return;
     }
     const currentIndex = enabled.findIndex((option) => option.value === this.highlightedValue);
+    if (currentIndex === -1) {
+      this.highlightStart();
+      return;
+    }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
     this.highlightedValue = enabled[nextIndex]?.value ?? '';
   }
@@ -199,7 +227,8 @@ export class GhCombobox extends SketchyBase {
       return;
     }
     this.value = nextValue;
-    this.query = option.label;
+    this.showSelectedLabel();
+    this.highlightedValue = '';
     this.open = false;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     this.inputEl?.focus();
@@ -207,6 +236,7 @@ export class GhCombobox extends SketchyBase {
 
   private readonly onInput = (): void => {
     this.query = this.inputEl.value;
+    this.searching = true;
     this.openList();
     this.highlightedValue = this.enabled()[0]?.value ?? '';
   };
@@ -220,7 +250,7 @@ export class GhCombobox extends SketchyBase {
         event.preventDefault();
         if (!this.open) {
           this.openList();
-          this.highlightedValue = this.enabled()[0]?.value ?? '';
+          this.highlightStart();
         } else {
           this.moveHighlight(1);
         }
@@ -328,7 +358,7 @@ export class GhCombobox extends SketchyBase {
     // and drops an uncommitted query so the field shows the selected label.
     if (changed.has('disabled') && this.disabled) {
       this.open = false;
-      this.query = this.options.find((o) => o.value === this.value)?.label ?? '';
+      this.showSelectedLabel();
       this.highlightedValue = '';
     }
   }
@@ -340,7 +370,7 @@ export class GhCombobox extends SketchyBase {
     if (changed.has('value')) {
       const option = this.options.find((o) => o.value === this.value);
       if (option && this.query !== option.label && !this.open) {
-        this.query = option.label;
+        this.showSelectedLabel();
       }
     }
     if (changed.has('open')) {
@@ -358,7 +388,7 @@ export class GhCombobox extends SketchyBase {
 
   formResetCallback(): void {
     this.value = '';
-    this.query = '';
+    this.showSelectedLabel();
   }
 
   formDisabledCallback(disabled: boolean): void {
