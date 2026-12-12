@@ -205,6 +205,8 @@ export class GhCombobox extends SketchyBase {
   // root also end here, and one on an option must not open the list again (GHD-135).
   private readonly onHostClick = (event: Event): void => {
     if (event.composedPath()[0] === this) {
+      // A click from a script moves no focus, and the list closes when the focus leaves.
+      this.inputEl?.focus();
       this.openList();
     }
   };

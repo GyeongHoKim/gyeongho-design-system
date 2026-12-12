@@ -5,6 +5,7 @@
 /// <reference types="@vitest/browser/providers/playwright" />
 import '@ghds/tokens/css';
 import '@ghds/web-components/combobox';
+import '@ghds/web-components/form-field';
 import type { GhCombobox } from '@ghds/web-components/combobox';
 import { page, userEvent } from '@vitest/browser/context';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -73,6 +74,16 @@ describe('opening a gh-combobox (GHD-135)', () => {
     await userEvent.keyboard('{Escape}');
     await expectExpanded(false);
     await userEvent.click(document.querySelector('#outside') as HTMLElement);
+    await expectExpanded(true);
+    expect(host.shadowRoot?.activeElement).toBe(input());
+  });
+
+  it('opens from the label of a gh-form-field around it', async () => {
+    document.body.innerHTML = `<gh-form-field label="Fruit"><gh-combobox></gh-combobox></gh-form-field>`;
+    host = document.querySelector('gh-combobox') as GhCombobox;
+    await host.updateComplete;
+    const label = document.querySelector('gh-form-field')?.shadowRoot?.querySelector('label');
+    await userEvent.click(label as HTMLElement);
     await expectExpanded(true);
     expect(host.shadowRoot?.activeElement).toBe(input());
   });

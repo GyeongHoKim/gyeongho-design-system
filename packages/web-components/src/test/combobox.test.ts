@@ -321,6 +321,8 @@ describe('gh-combobox', () => {
       const el = await mountCombobox();
       el.click();
       expect(await expanded(el)).toBe('true');
+      // Without the focus, the keys would go elsewhere and leaving could not close the list.
+      expect(el.shadowRoot?.activeElement).toBe(input(el));
     });
 
     it('stays closed when an option is clicked', async () => {
