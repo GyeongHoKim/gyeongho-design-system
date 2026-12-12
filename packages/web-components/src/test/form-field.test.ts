@@ -291,6 +291,36 @@ describe('gh-form-field', () => {
       expect(Array.from(el.children)).toEqual([input]);
     });
 
+    it('keeps a consumer id derived from the auto-assigned control id', async () => {
+      const el = new GhFormField();
+      el.innerHTML = '<input />';
+      await mount(el);
+      const input = el.querySelector('input') as HTMLInputElement;
+      const hintId = `${input.id}-description`;
+      input.setAttribute('aria-describedby', hintId);
+      await settle();
+      expect(input.getAttribute('aria-describedby')).toBe(hintId);
+
+      el.error = 'Required';
+      await el.updateComplete;
+      expect(input.getAttribute('aria-describedby')?.split(' ')).toEqual([
+        hintId,
+        el.lastElementChild?.id,
+      ]);
+      expect(el.lastElementChild?.id).not.toBe(hintId);
+    });
+
+    it('splits the id list on ASCII whitespace only, as HTML does', async () => {
+      const { el, input } = await mountDescribed({});
+      const id = 'a\u00a0b';
+      input.setAttribute('aria-describedby', `${id} external-hint`);
+      el.error = 'Required';
+      await el.updateComplete;
+      el.error = '';
+      await el.updateComplete;
+      expect(input.getAttribute('aria-describedby')).toBe(`${id} external-hint`);
+    });
+
     it('takes its id and element back when the control leaves', async () => {
       const { el, input } = await mountDescribed({ error: 'Required' });
       input.remove();

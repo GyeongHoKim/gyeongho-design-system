@@ -27,6 +27,9 @@ let formFieldIdCounter = 0;
  * also puts the helper/error text in a hidden `<span>` it appends to its own
  * light DOM, where an ID reference can reach it, and adds the span's id after
  * the consumer's (GHD-109). Both are taken away when they are no longer needed.
+ * This reaches native controls and `gh-button`; the other GHDS controls do not
+ * forward a host `aria-describedby` to their inner control, and announce the
+ * forwarded `aria-description`.
  *
  * Everything re-syncs whenever `for`/`label`/`helperText`/`error`, the slotted
  * content or the control's `aria-describedby` changes:
@@ -202,9 +205,10 @@ export class GhFormField extends LitElement {
    * away when there is no text or no consumer description to add it to.
    */
   private syncDescribedBy(control: Element, description: string): void {
-    const ownId = `${this.internalId}-description`;
+    const ownId = `${this.internalId}-helper-error-copy`;
     const current = control.getAttribute('aria-describedby');
-    const ids = (current ?? '').split(/\s+/).filter(Boolean);
+    // HTML splits ID lists on ASCII whitespace only, so `\s` would break an id with a NBSP.
+    const ids = (current ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
     const consumerIds = ids.filter((id) => id !== ownId);
 
     if (!description || consumerIds.length === 0) {
