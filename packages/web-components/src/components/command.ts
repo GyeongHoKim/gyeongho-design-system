@@ -88,7 +88,11 @@ export class GhCommand extends SketchyBase {
         display: flex;
         flex-direction: column;
         gap: var(--sys-spacing-xs);
-        min-height: 0;
+        /* One command, so that a window with no room left still shows the highlighted one. */
+        min-height: calc(
+          var(--sys-typography-body-fontSize) * var(--sys-typography-body-lineHeight) + 2 *
+            var(--sys-spacing-xs)
+        );
         max-height: 20rem;
         overflow-y: auto;
         list-style: none;

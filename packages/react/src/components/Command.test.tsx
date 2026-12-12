@@ -1,3 +1,4 @@
+import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -69,6 +70,13 @@ describe('Command', () => {
       expect(onSelect).toHaveBeenCalledExactlyOnceWith('calendar');
     },
   );
+
+  it('keeps room for one command when a low window leaves none (GHD-136)', () => {
+    render(<CommandDialog open onClose={() => {}} groups={GROUPS} aria-label="Command palette" />);
+    const { fontSize, lineHeight } = tokens.sys.typography.body;
+    const row = `calc(${fontSize} * ${lineHeight} + 2 * ${tokens.sys.spacing.sm})`;
+    expect(screen.getByRole('listbox').style.minHeight).toBe(row);
+  });
 
   it('keeps the CommandDialog open when Escape cancels a composition (GHD-134)', async () => {
     const onClose = vi.fn();

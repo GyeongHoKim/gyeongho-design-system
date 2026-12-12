@@ -57,6 +57,8 @@ export interface CommandProps {
 const command = tokens.comp.command;
 const c = cssVars.comp.command;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
+const { fontSize, lineHeight } = tokens.sys.typography.body;
+const OPTION_HEIGHT = `calc(${fontSize} * ${lineHeight} + 2 * ${tokens.sys.spacing.sm})`;
 
 function matches(item: CommandItem, query: string): boolean {
   if (query === '') {
@@ -195,7 +197,7 @@ export function Command({
     flexDirection: 'column',
     boxSizing: 'border-box',
     width: '100%',
-    // With `minHeight` on the list: in a box with less room, only the list shrinks (GHD-136).
+    // In a box with less room only the list shrinks, down to one command (GHD-136).
     minHeight: 0,
     background: c.bg,
     color: c.text.default,
@@ -260,7 +262,7 @@ export function Command({
         onMouseDown={(e) => e.preventDefault()}
         aria-label={ariaLabel ?? 'Commands'}
         style={{
-          minHeight: 0,
+          minHeight: OPTION_HEIGHT,
           maxHeight: '20rem',
           overflowY: 'auto',
           padding: command.padding,

@@ -44,6 +44,11 @@ describe('a long gh-command in windows of different heights (GHD-136)', () => {
     expect(rect('.search').top).toBeGreaterThanOrEqual(rect('dialog').top);
   });
 
+  it('keeps room for one command when the window has none left', async () => {
+    await open(100, 60);
+    expect(rect('.list').height).toBeGreaterThanOrEqual(rect('.item').height);
+  });
+
   it('keeps the list 20rem high in a window with enough room', async () => {
     await open(600, 60);
     expect(rect('.list').height).toBe(320);
