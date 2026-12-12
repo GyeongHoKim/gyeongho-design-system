@@ -10,7 +10,7 @@ vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 let height = 0;
 let reportResize = () => {};
 
-function List({ open, optionId }: { open: boolean; optionId: string }) {
+function List({ open, optionId }: { open: boolean; optionId?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useActiveOptionInView(ref, open, optionId);
   return (
@@ -30,6 +30,17 @@ function resizeTo(next: number): void {
   reportResize();
 }
 
+/** A `ResizeObserver` that reports only when the test calls `resizeTo`. */
+class ManualResizeObserver {
+  constructor(callback: () => void) {
+    reportResize = callback;
+  }
+  observe() {}
+  disconnect() {
+    reportResize = () => {};
+  }
+}
+
 describe('useActiveOptionInView (GHD-131)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -37,18 +48,7 @@ describe('useActiveOptionInView (GHD-131)', () => {
   });
 
   it('scrolls when the open list gets its height and when it gets shorter, to the latest option', () => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          reportResize = callback;
-        }
-        observe() {}
-        disconnect() {
-          reportResize = () => {};
-        }
-      },
-    );
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
     const { rerender } = render(<List open={false} optionId="a" />);
     resizeTo(500);
     expect(scrollToOption).not.toHaveBeenCalled();
@@ -64,5 +64,23 @@ describe('useActiveOptionInView (GHD-131)', () => {
     resizeTo(300);
     expect(scrollToOption).toHaveBeenCalledTimes(2);
     expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'b');
+  });
+
+  it('starts from the top each time the list opens, even without an option to show', () => {
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+    const { container, rerender } = render(<List open />);
+    const list = container.firstElementChild as HTMLElement;
+    list.scrollTop = 400;
+    resizeTo(500);
+    expect(list.scrollTop).toBe(0);
+
+    list.scrollTop = 400;
+    resizeTo(300);
+    expect(list.scrollTop).toBe(400);
+
+    rerender(<List open={false} />);
+    rerender(<List open />);
+    resizeTo(300);
+    expect(list.scrollTop).toBe(0);
   });
 });

@@ -233,6 +233,41 @@ describe.each(['gh-select', 'gh-combobox'])('an open long %s list (GHD-131)', (t
   );
 });
 
+describe('a long list whose options change while it is open (GHD-131)', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('follows the highlighted option of gh-combobox, but leaves a list the user scrolled alone', async () => {
+    await page.viewport(414, 600);
+    document.body.innerHTML = '<gh-combobox aria-label="Options"></gh-combobox>';
+    const host = document.querySelector('gh-combobox') as unknown as Host;
+    host.options = OPTIONS;
+    await host.updateComplete;
+    const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+    const list = query('[role="listbox"]');
+    query('[role="combobox"]').focus();
+    await userEvent.keyboard('{ArrowDown>50/}');
+    await vi.waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+
+    const expectLeftAlone = async (): Promise<void> => {
+      list.scrollTop = 300;
+      host.options = [...host.options];
+      await host.updateComplete;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(list.scrollTop).toBe(300);
+    };
+    await expectLeftAlone();
+
+    const active = query('[data-highlighted]').textContent?.trim();
+    const moved = OPTIONS.filter(({ label }) => label === active);
+    host.options = [...moved, ...OPTIONS.filter(({ label }) => label !== active)];
+    await vi.waitFor(() => expect(list.scrollTop).toBe(0));
+
+    await expectLeftAlone();
+  });
+});
+
 describe('opening gh-select again after leaving it without choosing (GHD-131)', () => {
   afterEach(() => {
     document.body.replaceChildren();
@@ -262,5 +297,24 @@ describe('opening gh-select again after leaving it without choosing (GHD-131)', 
     await vi.waitFor(() =>
       expect(query('[data-highlighted]')?.textContent?.trim()).toBe('Option 2'),
     );
+  });
+
+  it('starts from the top when nothing is selected', async () => {
+    await page.viewport(414, 600);
+    document.body.innerHTML = '<gh-select aria-label="Options"></gh-select>';
+    const host = document.querySelector('gh-select') as unknown as Host;
+    host.options = OPTIONS;
+    await host.updateComplete;
+    const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+    const trigger = query('[role="combobox"]');
+    await userEvent.click(trigger);
+    await userEvent.keyboard('{End}');
+    await vi.waitFor(() => expect(query('[role="listbox"]').scrollTop).toBeGreaterThan(0));
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(trigger);
+    await vi.waitFor(() => {
+      expect(query('[role="listbox"]').clientHeight).toBeGreaterThan(0);
+      expect(query('[role="listbox"]').scrollTop).toBe(0);
+    });
   });
 });

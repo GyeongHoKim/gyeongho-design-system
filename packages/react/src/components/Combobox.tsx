@@ -255,13 +255,15 @@ export function Combobox({
   const activeOptionId = highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined;
   useActiveOptionInView(panelRef, open, activeOptionId);
 
-  // Typing changes the rows, so the highlighted one can be anywhere in the list.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: only typing scrolls here; a highlight moved by the pointer must not (GHD-131)
+  // Typing or new options change the rows, so the highlighted one can be anywhere in
+  // the list. Compared by content: a parent often passes an equal array again.
+  const rows = JSON.stringify(filtered.map((o) => [o.value, !!o.disabled]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of the rows scrolls here; a highlight moved by the pointer must not (GHD-131)
   useEffect(() => {
     if (open && activeOptionId !== undefined) {
       scrollToOption(panelRef.current, activeOptionId);
     }
-  }, [query]);
+  }, [query, rows]);
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',

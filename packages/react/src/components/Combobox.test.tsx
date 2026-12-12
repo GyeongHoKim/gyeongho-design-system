@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { Combobox, type ComboboxOption } from './Combobox.js';
+
+// jsdom has no layout, so this file only checks when the list is asked to scroll.
+vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 
 const OPTIONS: ComboboxOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -354,6 +358,25 @@ describe('Combobox', () => {
       const enabled = screen.getByRole('option', { name: 'Apple' });
       expect(enabled.style.color).toBe(cssVars.comp.combobox.text.value);
     });
+  });
+
+  it('scrolls to the highlighted option when the options change, not when the pointer moves (GHD-131)', async () => {
+    const view = render(<Combobox options={OPTIONS} label="Fruit" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    const idOf = (name: string) => screen.getByRole('option', { name }).id;
+    vi.mocked(scrollToOption).mockClear();
+
+    fireEvent.mouseMove(screen.getByRole('option', { name: 'Banana' }));
+    view.rerender(<Combobox options={[...OPTIONS]} label="Fruit" />);
+    expect(scrollToOption).not.toHaveBeenCalled();
+
+    view.rerender(
+      <Combobox
+        options={OPTIONS.map((o) => (o.label === 'Banana' ? { ...o, disabled: true } : o))}
+        label="Fruit"
+      />,
+    );
+    expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), idOf('Apple'));
   });
 
   it('moves the highlight only when the pointer moves, not when a row comes under it (GHD-131)', async () => {

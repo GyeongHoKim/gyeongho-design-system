@@ -152,6 +152,8 @@ export class GhCombobox extends SketchyBase {
   private readonly comboId = `gh-combobox-${++comboboxUid}`;
   private cleanupAutoUpdate?: () => void;
   private stopWatchingHeight?: () => void;
+  /** The rows of the open list at the last change, to tell new options from an equal array. */
+  private shownRows = '';
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
@@ -399,9 +401,15 @@ export class GhCombobox extends SketchyBase {
         this.showSelectedLabel();
       }
     }
-    // Typing changes the rows, so the highlighted one can be anywhere in the list.
-    if (changed.has('query') && this.open) {
-      this.showOption(this.highlightedValue);
+    // Typing or new options change the rows, so the highlighted one can be anywhere in
+    // the list. Compared by content: an owner often passes an equal array again.
+    if (this.open && (changed.has('open') || changed.has('query') || changed.has('options'))) {
+      const rows = JSON.stringify(this.filtered.map((o) => [o.value, !!o.disabled]));
+      // Opening scrolls by itself, once the height of the list is known.
+      if (!changed.has('open') && (changed.has('query') || rows !== this.shownRows)) {
+        this.showOption(this.highlightedValue);
+      }
+      this.shownRows = rows;
     }
     if (changed.has('open')) {
       if (this.open) {

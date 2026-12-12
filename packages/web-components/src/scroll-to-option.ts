@@ -1,3 +1,21 @@
+/** How far `list` must scroll to show `row`: negative is up, positive is down, 0 is in view. */
+function distanceTo(list: HTMLElement, row: Element): number {
+  // The browser measures boxes after `zoom` and `transform`, but scrolls before them.
+  const box = list.getBoundingClientRect();
+  const scale = box.height / list.offsetHeight;
+  const rowBox = row.getBoundingClientRect();
+  const { paddingTop, paddingBottom } = getComputedStyle(list);
+  const visibleTop = Number.parseFloat(paddingTop) || 0;
+  const visibleBottom = list.clientHeight - (Number.parseFloat(paddingBottom) || 0);
+  const top = (rowBox.top - box.top) / scale - list.clientTop - visibleTop;
+  const bottom = top + visibleTop + rowBox.height / scale - visibleBottom;
+  if (top < 0) {
+    return top;
+  }
+  // A row taller than the list shows its start.
+  return Math.max(0, Math.min(bottom, top));
+}
+
 /**
  * Scrolls `list` just enough to show `option`. The control keeps DOM focus while
  * `aria-activedescendant` moves, so the browser does not do this by itself
@@ -7,26 +25,16 @@ export function scrollToOption(list: HTMLElement | null, option: HTMLElement | n
   if (!list || !option || list.clientHeight === 0) {
     return;
   }
-  // The browser measures boxes after `zoom` and `transform`, but scrolls before them.
-  const box = list.getBoundingClientRect();
-  const scale = box.height / list.offsetHeight;
-  const row = option.getBoundingClientRect();
-  const top = (row.top - box.top) / scale - list.clientTop;
-  const bottom = top + row.height / scale;
-  const { paddingTop, paddingBottom } = getComputedStyle(list);
-  const above = (Number.parseFloat(paddingTop) || 0) - top;
-  const below = bottom - (list.clientHeight - (Number.parseFloat(paddingBottom) || 0));
-  if (above > 0) {
-    list.scrollTop -= above;
-  } else if (below > 0) {
-    list.scrollTop += below;
-  }
+  // `offsetHeight` is rounded, so over a long distance the first step can land a
+  // little off. The second step is short and corrects it.
+  list.scrollTop += distanceTo(list, option);
+  list.scrollTop += distanceTo(list, option);
 }
 
 /**
- * Calls `show` when an opened `list` first gets its height, and again whenever it
- * gets shorter, as when the window or an on-screen keyboard leaves less space.
- * Returns the function that stops watching.
+ * Calls `show` when an opened `list` first gets its height, with the list back at
+ * the top, and again whenever it gets shorter, as when the window or an on-screen
+ * keyboard leaves less space. Returns the function that stops watching.
  */
 export function watchListHeight(list: HTMLElement | null, show: () => void): () => void {
   if (!list || typeof ResizeObserver === 'undefined') {
@@ -34,6 +42,9 @@ export function watchListHeight(list: HTMLElement | null, show: () => void): () 
   }
   let height = Number.POSITIVE_INFINITY;
   const observer = new ResizeObserver(() => {
+    if (height === Number.POSITIVE_INFINITY) {
+      list.scrollTop = 0;
+    }
     if (list.clientHeight < height) {
       show();
     }
