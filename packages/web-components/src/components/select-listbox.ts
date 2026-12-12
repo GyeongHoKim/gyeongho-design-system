@@ -55,6 +55,8 @@ export class GhSelectListbox extends SketchyBase {
         display: flex;
         flex-direction: column;
         gap: var(--comp-select-panel-gap);
+        /* The owner limits the host to the space left in the window (GHD-129). */
+        max-height: inherit;
         overflow-y: auto;
       }
     `,

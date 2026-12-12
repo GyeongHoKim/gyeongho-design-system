@@ -9,7 +9,7 @@ import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
-  renderSelectOptions,
+  renderSelectListbox,
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -441,22 +441,16 @@ export class GhCombobox extends SketchyBase {
         />
       </div>
       <gh-select-listbox ?open=${this.open}>
-        <div
-          slot="listbox"
-          id=${listboxId}
-          class="options"
-          role="listbox"
-          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
-          @option-select=${this.onOptionSelect}
-          @option-highlight=${this.onOptionHighlight}
-        >
-          ${renderSelectOptions({
-            options: this.filtered,
-            value: this.value,
-            highlightedValue: this.highlightedValue,
-            hostId: this.comboId,
-          })}
-        </div>
+        ${renderSelectListbox({
+          id: listboxId,
+          label: this.label || this.getAttribute('aria-label'),
+          options: this.filtered,
+          value: this.value,
+          highlightedValue: this.highlightedValue,
+          hostId: this.comboId,
+          onSelect: this.onOptionSelect,
+          onHighlight: this.onOptionHighlight,
+        })}
       </gh-select-listbox>`;
   }
 }

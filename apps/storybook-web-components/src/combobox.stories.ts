@@ -19,6 +19,11 @@ const OPTIONS: GhSelectOption[] = [
   { value: 'elderberry', label: 'Elderberry' },
 ];
 
+const LONG_OPTIONS: GhSelectOption[] = Array.from({ length: 60 }, (_, i) => ({
+  value: `option-${i + 1}`,
+  label: `Option ${i + 1}`,
+}));
+
 const meta: Meta<ComboboxArgs> = {
   title: 'Components/Combobox',
   tags: ['autodocs'],
@@ -100,5 +105,20 @@ export const ReopenAfterSelection: Story = {
     await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
     await waitFor(() => expect(options()).toBe(OPTIONS.length));
     await expect(input).toHaveValue('Banana');
+  },
+};
+
+/** A long list stays inside the window and scrolls; the outline stays around the panel (GHD-129). */
+export const LongList: Story = {
+  render: (args) =>
+    html`<gh-combobox label=${args.label} placeholder=${args.placeholder} .options=${LONG_OPTIONS}></gh-combobox>`,
+  play: async ({ canvasElement }) => {
+    const host = canvasElement.querySelector('gh-combobox') as GhCombobox;
+    await userEvent.click(host.shadowRoot?.querySelector('input') as HTMLInputElement);
+    const panel = host.shadowRoot?.querySelector('gh-select-listbox') as HTMLElement;
+    await waitFor(() => expect(panel.getBoundingClientRect().height).toBeGreaterThan(0));
+    await waitFor(() =>
+      expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    );
   },
 };

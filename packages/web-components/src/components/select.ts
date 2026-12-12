@@ -15,7 +15,7 @@ import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
-  renderSelectOptions,
+  renderSelectListbox,
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -472,22 +472,16 @@ export class GhSelect extends SketchyBase {
         <gh-icon class="chevron" name="chevron-down" size="sm" style="color: inherit"></gh-icon>
       </button>
       <gh-select-listbox ?open=${this.open}>
-        <div
-          slot="listbox"
-          id=${listboxId}
-          class="options"
-          role="listbox"
-          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
-          @option-select=${this.handleOptionSelect}
-          @option-highlight=${this.handleOptionHighlight}
-        >
-          ${renderSelectOptions({
-            options: this.options,
-            value: this.value,
-            highlightedValue: this.highlightedValue,
-            hostId: this.selectId,
-          })}
-        </div>
+        ${renderSelectListbox({
+          id: listboxId,
+          label: this.label || this.getAttribute('aria-label'),
+          options: this.options,
+          value: this.value,
+          highlightedValue: this.highlightedValue,
+          hostId: this.selectId,
+          onSelect: this.handleOptionSelect,
+          onHighlight: this.handleOptionHighlight,
+        })}
       </gh-select-listbox>
     </div>`;
   }
