@@ -63,13 +63,14 @@ describe('gh-form-field', () => {
     expect(document.activeElement).toBe(el.querySelector('input'));
   });
 
-  it('clicks the slotted control when the label is clicked, as <label for> would (GHD-135)', async () => {
+  it('does not toggle a slotted checkbox when the label is clicked (GHD-135)', async () => {
     const el = new GhFormField();
     el.label = 'Subscribe';
     el.innerHTML = '<input type="checkbox" />';
     await mount(el);
     el.shadowRoot?.querySelector('label')?.click();
-    expect(el.querySelector('input')?.checked).toBe(true);
+    expect(document.activeElement).toBe(el.querySelector('input'));
+    expect(el.querySelector('input')?.checked).toBe(false);
   });
 
   it('renders no label when unset', async () => {

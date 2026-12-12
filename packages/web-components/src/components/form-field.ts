@@ -18,7 +18,7 @@ let formFieldIdCounter = 0;
  * child directly: the label becomes the control's `aria-label` and the
  * helper/error text its `aria-description`. The visible label is hidden from
  * the accessibility tree so it is not announced twice, and clicking it focuses
- * and clicks the control as `<label for>` would. The error keeps `role="alert"` so it is
+ * the control as `<label for>` would. The error keeps `role="alert"` so it is
  * announced when it appears. A consumer's own `aria-label`, `aria-description`
  * or `aria-describedby` is never replaced.
  *
@@ -246,8 +246,10 @@ export class GhFormField extends LitElement {
   private readonly handleLabelClick = (): void => {
     const control = this.slottedControl as HTMLElement | null;
     control?.focus();
-    // The click is what opens a gh-combobox or toggles a checkbox (GHD-135).
-    control?.click();
+    // A click opens the list of a gh-combobox; focus alone does not (GHD-135).
+    if (control?.localName === 'gh-combobox') {
+      control.click();
+    }
   };
 
   protected override render(): unknown {
