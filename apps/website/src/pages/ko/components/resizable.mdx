@@ -39,7 +39,7 @@ import { withBase } from '../../../lib/withBase';
   do={[
     'ResizablePanelGroup(또는 래퍼)에 명시적인 너비와 높이를 지정하세요 — 컨테이너를 채워요.',
     '무너지거나 지배해서는 안 되는 패널에 minSize / maxSize를 설정하세요.',
-    '각 핸들에 어느 패널의 크기를 조절하는지 알려 주는 label을 주세요.',
+    '각 핸들에 바로 앞 패널의 이름이 들어간 label을 주세요. 핸들은 그 패널의 크기를 읽어 줘요.',
     '드래그 어포던스가 보이도록, 특히 터치에서, 구분선에 withHandle을 사용하세요.',
   ]}
   dont={[
@@ -51,7 +51,7 @@ import { withBase } from '../../../lib/withBase';
 ## 접근성
 
 - 각 핸들은 `tabIndex={0}`, `aria-valuenow`(선행 패널의 백분율), `aria-valuemin={0}`, `aria-valuemax={100}`, 그리고 분할에 맞는 `aria-orientation`을 갖춘 `role="separator"`예요 — 그래서 스크린 리더가 라이브 값을 가진 조작 가능한 분할선으로 알려요.
-- 모든 핸들에 `label`로 무엇의 크기를 조절하는지 이름을 붙이세요(예: `"사이드바 크기 조절"`). 기본 이름이 없어서, 이름이 없는 핸들은 역할과 값만 읽혀요. React와 Web Components에서는 `aria-label`이나 `aria-labelledby`를 대신 쓸 수 있고, 둘 다 `label`보다 우선해요. React Native에서는 `accessibilityLabel`이 같은 역할을 해요.
+- 모든 핸들에 `label`로 바로 앞 패널의 이름을 붙이세요(예: `"사이드바 크기 조절"`). 핸들이 읽어 주는 값이 그 패널의 크기이기 때문이에요. 기본 이름이 없어서, 이름이 없는 핸들은 역할과 값만 읽혀요. React와 Web Components에서는 `aria-label`이나 `aria-labelledby`를 대신 쓸 수 있고, 둘 다 `label`보다 우선해요. React Native에서는 `accessibilityLabel`이 같은 역할을 해요.
 - 키보드 리사이즈가 기본 제공돼요: 핸들이 포커스된 상태에서 Left/Right(가로) 또는 Up/Down(세로)이 5% 단위로 이동하고, `aria-valuenow`가 갱신돼요.
 - 크기는 각 패널의 `minSize` / `maxSize`로 제한되므로, 키보드와 포인터 리사이즈가 패널을 경계 너머로 밀 수 없어요.
 - 공통 관례는 <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.

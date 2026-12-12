@@ -47,7 +47,7 @@ grip via `withHandle`.
   do={[
     'Give the ResizablePanelGroup (or a wrapper) an explicit width AND height — it fills its container.',
     'Set minSize / maxSize on panels that must not collapse or dominate.',
-    'Give each handle a label that says which panel it resizes.',
+    'Give each handle a label that names the panel before it, whose size it announces.',
     'Use withHandle on the divider so the drag affordance is visible, especially on touch.',
   ]}
   dont={[
@@ -61,8 +61,8 @@ grip via `withHandle`.
 - Each handle is a `role="separator"` with `tabIndex={0}`, `aria-valuenow` (its leading panel's
   percentage), `aria-valuemin={0}`, and `aria-valuemax={100}`, and `aria-orientation` matching the
   split — so screen readers announce it as an operable splitter with a live value.
-- Name every handle with `label`, saying what it resizes (for example `"Resize sidebar"`). There is
-  no default name, so a handle without one is announced only by its role and value. On React and
+- Name every handle with `label`, after the panel before it, because the announced value is
+  that panel's size (for example `"Resize sidebar"`). There is no default name, so a handle without one is announced only by its role and value. On React and
   Web Components you can use `aria-label` or `aria-labelledby` instead, and either one wins over
   `label`. On React Native, `accessibilityLabel` does the same.
 - Keyboard resize is built in: with the handle focused, Left/Right (horizontal) or Up/Down

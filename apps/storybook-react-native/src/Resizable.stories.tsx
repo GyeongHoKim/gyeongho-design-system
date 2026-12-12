@@ -72,7 +72,7 @@ export const ThreePanels: Story = {
         <ResizablePanel defaultSize={34}>
           <Pane label="Two" />
         </ResizablePanel>
-        <ResizableHandle label="Resize Three" />
+        <ResizableHandle label="Resize Two" />
         <ResizablePanel defaultSize={33}>
           <Pane label="Three" />
         </ResizablePanel>

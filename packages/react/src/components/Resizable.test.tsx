@@ -93,4 +93,15 @@ describe('Resizable', () => {
     expect(screen.getByTestId('both')).toHaveAccessibleName('From aria-label');
     expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-label');
   });
+
+  it('falls back to label when a wrapper passes aria-label as undefined (GHD-107)', () => {
+    render(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel>A</ResizablePanel>
+        <ResizableHandle label="Resize sidebar" aria-label={undefined} />
+        <ResizablePanel>B</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(screen.getByRole('separator')).toHaveAccessibleName('Resize sidebar');
+  });
 });

@@ -56,7 +56,7 @@ export const ThreePanels: Story = {
       <gh-resizable-panel default-size="25">${panelContent('Sidebar')}</gh-resizable-panel>
       <gh-resizable-handle label="Resize Sidebar" with-handle></gh-resizable-handle>
       <gh-resizable-panel default-size="50">${panelContent('Main')}</gh-resizable-panel>
-      <gh-resizable-handle label="Resize Inspector" with-handle></gh-resizable-handle>
+      <gh-resizable-handle label="Resize Main" with-handle></gh-resizable-handle>
       <gh-resizable-panel default-size="25">${panelContent('Inspector')}</gh-resizable-panel>
     </gh-resizable-group>
   `,

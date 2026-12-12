@@ -52,6 +52,13 @@ describe('Progress', () => {
     expect(screen.getByRole('progressbar', { name: 'Uploading photos' })).toBeInTheDocument();
   });
 
+  it('lets aria-label win over label, but not when it is undefined (GHD-107)', () => {
+    const { rerender } = render(<Progress value={40} label="Upload" aria-label="Photos" />);
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Photos');
+    rerender(<Progress value={40} label="Upload" aria-label={undefined} />);
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Upload');
+  });
+
   it('respects a custom max', () => {
     render(<Progress value={3} max={5} label="Steps" />);
     const bar = screen.getByRole('progressbar', { name: 'Steps' });

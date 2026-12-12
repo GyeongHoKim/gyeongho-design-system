@@ -40,7 +40,7 @@ const INDETERMINATE_SEGMENT = '40%';
  * Exposed as `role="progressbar"` with the appropriate `aria-value*`.
  */
 export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progress(
-  { value, max = 100, label, style, ...rest },
+  { value, max = 100, label, 'aria-label': ariaLabel = label, style, ...rest },
   forwardedRef,
 ) {
   // A `NaN` value (e.g. `loaded / total` with `total === 0`) is treated as
@@ -111,7 +111,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     <div
       ref={rootRef}
       role="progressbar"
-      aria-label={label}
+      aria-label={ariaLabel}
       aria-valuemin={indeterminate ? undefined : 0}
       aria-valuemax={indeterminate ? undefined : max}
       aria-valuenow={indeterminate ? undefined : value}

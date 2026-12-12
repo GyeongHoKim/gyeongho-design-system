@@ -80,7 +80,7 @@ export class GhResizableHandle extends SketchyBase {
    * Accessible name saying what the handle resizes, e.g. `"Resize sidebar"`. There is no
    * default, so set this, or `aria-label`/`aria-labelledby` on the host (which win).
    */
-  @property({ type: String }) label = '';
+  @property({ type: String }) label?: string | null;
 
   override connectedCallback(): void {
     super.connectedCallback();

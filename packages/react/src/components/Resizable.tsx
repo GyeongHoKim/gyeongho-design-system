@@ -100,6 +100,7 @@ export const ResizableHandle = forwardRef<
   {
     withHandle = false,
     label,
+    'aria-label': ariaLabel = label,
     __direction = 'horizontal',
     __valueNow,
     __onResizeStart,
@@ -174,7 +175,7 @@ export const ResizableHandle = forwardRef<
     <div
       ref={ref}
       role="separator"
-      aria-label={label}
+      aria-label={ariaLabel}
       aria-orientation={horizontal ? 'vertical' : 'horizontal'}
       aria-valuenow={__valueNow !== undefined ? Math.round(__valueNow) : undefined}
       aria-valuemin={0}
