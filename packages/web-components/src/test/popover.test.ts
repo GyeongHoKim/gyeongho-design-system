@@ -41,6 +41,26 @@ describe('gh-popover', () => {
     expect(el.open).toBe(false);
   });
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'stays open when Escape cancels a composition, with %o (GHD-134)',
+    async (composing) => {
+      const el = await mount(new GhPopover());
+      (el.shadowRoot?.querySelector('.trigger') as HTMLButtonElement).click();
+      await el.updateComplete;
+      const field = el.appendChild(document.createElement('input'));
+      field.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          bubbles: true,
+          composed: true,
+          ...composing,
+        }),
+      );
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+    },
+  );
+
   it('sizes the panel from the --comp-popover-minWidth token', () => {
     const cssText = ([GhPopover.styles] as unknown[])
       .flat(Infinity)

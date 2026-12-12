@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { isComposing } from '../is-composing.js';
 import { SketchyBase } from '../sketchy-base.js';
 
 export type GhInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
@@ -269,7 +270,7 @@ export class GhInput extends SketchyBase {
    * `preventDefault()`. Enter that confirms an IME composition is ignored.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Enter' || event.isComposing) {
+    if (event.key !== 'Enter' || isComposing(event)) {
       return;
     }
     setTimeout(() => {

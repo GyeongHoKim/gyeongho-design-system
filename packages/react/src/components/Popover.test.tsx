@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { Popover } from './Popover.js';
@@ -39,6 +39,24 @@ describe('Popover', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
   });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'stays open when Escape cancels a composition, with %o (GHD-134)',
+    async (composing) => {
+      render(
+        <Popover trigger={<button type="button">Open</button>} aria-label="Details">
+          <input aria-label="Name" />
+        </Popover>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Open' });
+      await userEvent.click(trigger);
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      fireEvent.keyDown(field, { key: 'Escape', ...composing });
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    },
+  );
 
   it('sizes the panel from the comp.popover.minWidth token', async () => {
     render(

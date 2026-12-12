@@ -21,6 +21,7 @@ import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
@@ -228,7 +229,7 @@ export function Combobox({
         }
         break;
       case 'Enter': {
-        if (open) {
+        if (open && !isComposing(event.nativeEvent)) {
           event.preventDefault();
           if (highlightedOption) {
             commit(highlightedOption);
@@ -237,8 +238,7 @@ export function Combobox({
         break;
       }
       case 'Escape':
-        // While text is being composed, Escape cancels the composition, not the search.
-        if (open && !event.nativeEvent.isComposing) {
+        if (open && !isComposing(event.nativeEvent)) {
           event.preventDefault();
           dismiss();
         }

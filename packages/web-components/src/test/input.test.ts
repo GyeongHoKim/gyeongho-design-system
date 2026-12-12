@@ -272,13 +272,16 @@ describe('gh-input', () => {
       expect(requestSubmit).not.toHaveBeenCalled();
     });
 
-    it('does not submit while an IME composition is in progress', async () => {
-      const { el, form } = await mountInForm();
-      const requestSubmit = vi.spyOn(form, 'requestSubmit').mockImplementation(() => {});
-      pressKey(el, { key: 'Enter', isComposing: true });
-      await afterDispatch();
-      expect(requestSubmit).not.toHaveBeenCalled();
-    });
+    it.each([{ isComposing: true }, { keyCode: 229 }])(
+      'does not submit with the Enter of an IME composition, with %o',
+      async (composing) => {
+        const { el, form } = await mountInForm();
+        const requestSubmit = vi.spyOn(form, 'requestSubmit').mockImplementation(() => {});
+        pressKey(el, { key: 'Enter', ...composing });
+        await afterDispatch();
+        expect(requestSubmit).not.toHaveBeenCalled();
+      },
+    );
 
     it('does not submit for other keys', async () => {
       const { el, form } = await mountInForm();

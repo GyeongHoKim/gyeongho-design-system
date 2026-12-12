@@ -6,6 +6,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -285,20 +286,26 @@ export class GhCombobox extends SketchyBase {
         }
         break;
       case 'Enter':
-        if (this.open && this.highlightedValue) {
+        if (this.open && this.highlightedValue && !isComposing(event)) {
           event.preventDefault();
           this.commit(this.highlightedValue);
         }
         break;
       case 'Escape':
-        if (this.open) {
+        if (this.open && !isComposing(event)) {
           event.preventDefault();
           this.closeList();
         }
         break;
-      case 'Tab':
-        this.closeList();
-        break;
+    }
+  };
+
+  // Focus moved on, so the list must not stay open behind it. A Tab keydown is not
+  // enough to tell: an IME also uses Tab. When only the window loses focus, the input
+  // stays the active element and the search stays (GHD-134).
+  private readonly onBlur = (): void => {
+    if (this.open && this.shadowRoot?.activeElement !== this.inputEl) {
+      this.closeList();
     }
   };
 
@@ -460,6 +467,7 @@ export class GhCombobox extends SketchyBase {
           ?disabled=${this.disabled}
           @input=${this.onInput}
           @focus=${() => this.openList()}
+          @blur=${this.onBlur}
           @keydown=${this.onKeyDown}
         />
       </div>

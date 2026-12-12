@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -279,7 +280,7 @@ export class GhCommand extends SketchyBase {
         this.moveHighlight(-1);
         break;
       case 'Enter':
-        if (this.highlightedValue) {
+        if (this.highlightedValue && !isComposing(event)) {
           event.preventDefault();
           this.run(this.highlightedValue);
         }

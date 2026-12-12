@@ -60,6 +60,23 @@ describe('gh-command', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves Enter to the IME with %o (GHD-134)',
+    async (composing) => {
+      const el = await mountPalette();
+      const command = vi.fn();
+      el.addEventListener('command', command);
+      const enter = (init: KeyboardEventInit) =>
+        search(el).dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }),
+        );
+      expect(enter(composing)).toBe(true);
+      expect(command).not.toHaveBeenCalled();
+      enter({});
+      expect(command).toHaveBeenCalledOnce();
+    },
+  );
+
   it('shows the empty message when nothing matches', async () => {
     const el = await mountPalette();
     const field = search(el);
