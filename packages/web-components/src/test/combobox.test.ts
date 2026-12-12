@@ -22,6 +22,15 @@ function input(el: GhCombobox): HTMLInputElement {
   return el.shadowRoot?.querySelector('input') as HTMLInputElement;
 }
 
+/** The options the list shows, by label. */
+function optionLabels(el: GhCombobox): (string | undefined)[] {
+  return [
+    ...(el.shadowRoot
+      ?.querySelector('gh-select-listbox')
+      ?.shadowRoot?.querySelectorAll('[role="option"]') ?? []),
+  ].map((option) => option.textContent?.trim());
+}
+
 describe('gh-combobox', () => {
   afterEach(cleanup);
 
@@ -93,6 +102,137 @@ describe('gh-combobox', () => {
     await el.updateComplete;
     expect(control?.getAttribute('aria-label')).toBe('Team role');
     expect(control?.hasAttribute('aria-description')).toBe(false);
+  });
+
+  describe('filtering only what the user types (GHD-116)', () => {
+    /** Two passes: the host's `updated()` can request another render, and the list renders after it. */
+    async function settled(el: GhCombobox): Promise<void> {
+      await el.updateComplete;
+      await el.updateComplete;
+      await el.shadowRoot?.querySelector('gh-select-listbox')?.updateComplete;
+    }
+
+    async function press(el: GhCombobox, key: string): Promise<void> {
+      input(el).dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await settled(el);
+    }
+
+    async function type(el: GhCombobox, text: string): Promise<void> {
+      input(el).value = text;
+      input(el).dispatchEvent(new Event('input'));
+      await settled(el);
+    }
+
+    const highlighted = (el: GhCombobox): string | undefined =>
+      el.shadowRoot?.querySelector('gh-select-listbox')?.highlightedValue;
+
+    /** Types to find `Banana` and picks it. Focus stays on the input, so the list stays closed. */
+    async function pickBanana(): Promise<GhCombobox> {
+      const el = await mountCombobox();
+      input(el).focus();
+      await type(el, 'ban');
+      await press(el, 'Enter');
+      expect(el.value).toBe('banana');
+      expect(input(el).value).toBe('Banana');
+      expect(input(el).getAttribute('aria-expanded')).toBe('false');
+      return el;
+    }
+
+    it('shows every option when reopened after a selection', async () => {
+      const el = await pickBanana();
+      await press(el, 'ArrowDown');
+      expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
+
+    it('shows every option when opened with a value set from outside', async () => {
+      const el = await mountCombobox();
+      el.value = 'banana';
+      await settled(el);
+      await press(el, 'ArrowDown');
+      expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
+
+    it('highlights the selected option when reopened, so Enter keeps it', async () => {
+      const el = await pickBanana();
+      await press(el, 'ArrowDown');
+      expect(highlighted(el)).toBe('banana');
+      await press(el, 'Enter');
+      expect(el.value).toBe('banana');
+    });
+
+    it('starts from the selected option when focus opened the list', async () => {
+      const el = await mountCombobox();
+      el.value = 'banana';
+      await settled(el);
+      input(el).focus();
+      await settled(el);
+      expect(input(el).getAttribute('aria-expanded')).toBe('true');
+      await press(el, 'ArrowDown');
+      expect(highlighted(el)).toBe('banana');
+    });
+
+    it('forgets the highlight of an unfinished search', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      await press(el, 'Tab');
+      input(el).blur();
+      input(el).focus();
+      await settled(el);
+      await press(el, 'Enter');
+      expect(el.value).toBe('banana');
+    });
+
+    it('starts from the first option when the selected one cannot be highlighted', async () => {
+      const el = await mountCombobox();
+      input(el).focus();
+      await press(el, 'Escape');
+      el.options = OPTIONS.map((o) => ({ ...o, disabled: o.value === 'banana' }));
+      el.value = 'banana';
+      await settled(el);
+      await press(el, 'ArrowDown');
+      expect(highlighted(el)).toBe('apple');
+    });
+
+    it('filters again once the user types after a selection', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      expect(optionLabels(el)).toEqual(['Cherry']);
+      expect(highlighted(el)).toBe('cherry');
+    });
+
+    it.each(['Escape', 'Tab'])('drops an unfinished search when closed with %s', async (key) => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      await press(el, key);
+      expect(input(el).value).toBe('Banana');
+      await press(el, 'ArrowDown');
+      expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
+
+    it('drops an unfinished search on a press outside', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+      await settled(el);
+      expect(input(el).getAttribute('aria-expanded')).toBe('false');
+      expect(input(el).value).toBe('Banana');
+    });
+
+    it('empties the field when an unfinished search closes with nothing selected', async () => {
+      const el = await mountCombobox();
+      await type(el, 'ban');
+      await press(el, 'Escape');
+      expect(input(el).value).toBe('');
+    });
+
+    it('shows every option after a form reset', async () => {
+      const el = await mountCombobox();
+      await type(el, 'ban');
+      el.formResetCallback();
+      await settled(el);
+      expect(input(el).value).toBe('');
+      expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
   });
 
   describe('visible label (GHD-114)', () => {
@@ -237,14 +377,8 @@ describe('gh-combobox', () => {
       field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
       await el.updateComplete;
       await el.updateComplete;
-      // The abandoned `Ban` filter is gone: the list filters by the selected
-      // label, as it does after any selection.
-      const labels = [
-        ...(el.shadowRoot
-          ?.querySelector('gh-select-listbox')
-          ?.shadowRoot?.querySelectorAll('[role="option"]') ?? []),
-      ].map((option) => option.textContent?.trim());
-      expect(labels).toEqual(['Apple']);
+      // The abandoned `Ban` filter is gone, so every option shows (GHD-116).
+      expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
     });
 
     it('restores the label when an input listener disables it before the next render', async () => {
