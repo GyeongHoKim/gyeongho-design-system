@@ -43,7 +43,7 @@ export const Horizontal: Story = {
         <ResizablePanel defaultSize={50}>
           <Pane label="One" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize pane One" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Two" />
         </ResizablePanel>
@@ -59,7 +59,7 @@ export const Vertical: Story = {
         <ResizablePanel defaultSize={50}>
           <Pane label="Top" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize pane Top" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Bottom" />
         </ResizablePanel>
@@ -75,11 +75,11 @@ export const ThreePane: Story = {
         <ResizablePanel defaultSize={25} minSize={15}>
           <Pane label="Nav" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize Nav" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Editor" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize Editor" withHandle />
         <ResizablePanel defaultSize={25} minSize={15}>
           <Pane label="Inspector" />
         </ResizablePanel>
@@ -96,7 +96,7 @@ export const KeyboardResize: Story = {
         <ResizablePanel defaultSize={50}>
           <Pane label="One" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize pane One" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Two" />
         </ResizablePanel>
@@ -125,7 +125,7 @@ export const OnOpaqueSurfaceDark: Story = {
           <ResizablePanel defaultSize={50}>
             <Pane label="One" />
           </ResizablePanel>
-          <ResizableHandle withHandle />
+          <ResizableHandle label="Resize pane One" withHandle />
           <ResizablePanel defaultSize={50}>
             <Pane label="Two" />
           </ResizablePanel>

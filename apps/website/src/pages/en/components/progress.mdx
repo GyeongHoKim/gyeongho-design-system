@@ -50,8 +50,11 @@ indeterminate fill is a fixed segment that sweeps across the rail.
 ## Accessibility
 
 - **React**: `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, and `aria-valuenow`
-  (the value attributes are omitted while indeterminate). Pass a `label` for the accessible name.
+  (the value attributes are omitted while indeterminate).
 - **Web Components**: `gh-progress` sets the same `role`/`aria-value*` attributes on the host.
+- **Accessible name**: there is no default, so every bar needs one. Pass `label`, or on React and
+  Web Components point `aria-labelledby` at visible text that already names the task. On React
+  Native, use `label`.
 - **React Native**: sets `accessibilityRole="progressbar"`, `accessibilityLabel`, and
   `accessibilityValue` (note: `accessibilityValue` is not forwarded to the DOM by react-native-web,
   so `aria-valuenow` may be absent on the web build — the role and label still are).
@@ -73,7 +76,7 @@ No visible text — the label is for assistive tech. Represent the value visuall
       rows: [
         { name: 'value', type: 'number', description: 'Current value. Omit for an indeterminate bar.' },
         { name: 'max', type: 'number', default: '100', description: 'Maximum value.' },
-        { name: 'label', type: 'string', description: 'Accessible label.' },
+        { name: 'label', type: 'string', description: 'Accessible name. No default.' },
         { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: 'Native <div> attributes pass through.' },
       ],
     },
@@ -83,7 +86,7 @@ No visible text — the label is for assistive tech. Represent the value visuall
       rows: [
         { name: 'value', type: 'number', description: 'Current value. Omit for an indeterminate bar.' },
         { name: 'max', type: 'number', default: '100', description: 'Maximum value.' },
-        { name: 'label', type: 'string', description: 'Accessible label.' },
+        { name: 'label', type: 'string', description: 'Accessible name. No default.' },
       ],
     },
     {
@@ -92,7 +95,7 @@ No visible text — the label is for assistive tech. Represent the value visuall
       rows: [
         { name: 'value', type: 'number', description: 'Current value. Omit for an indeterminate bar.' },
         { name: 'max', type: 'number', default: '100', description: 'Maximum value.' },
-        { name: 'label', type: 'string', description: 'Accessible label.' },
+        { name: 'label', type: 'string', description: 'Accessible name. No default.' },
         { name: 'testID', type: 'string', description: 'Test handle for queries.' },
       ],
     },

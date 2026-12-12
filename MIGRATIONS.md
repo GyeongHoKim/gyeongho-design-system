@@ -71,6 +71,21 @@ new stylesheet together with them.
 
 ### `@ghds/react-native`
 
+#### 0.16.0 — Resizable handle has no default name (GHD-107)
+
+`ResizableHandle` no longer falls back to the English name `"Resize panels"`. It
+matches React and Web Components, which have no default, and an app in another
+language no longer reads out English.
+
+**Migration**
+
+- Give every handle a `label` that says what it resizes. Without one, screen
+  readers announce the handle with no name:
+  - Before: `<ResizableHandle />`
+  - After: `<ResizableHandle label="Resize sidebar" />`
+- Handles that already pass `accessibilityLabel` need no change.
+- Tests that find the handle by the name `"Resize panels"` must use the new name.
+
 #### 0.16.0 — Button outline and pressed danger colors (GHD-104)
 
 `Button` now draws its outline with `comp.button.stroke.<variant>` and fills a

@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 const INSET = Number.parseFloat(tokens.sys.border.width.default);
@@ -103,7 +104,10 @@ export class GhProgress extends SketchyBase {
   @property({ type: Number }) value?: number;
   /** Maximum value. */
   @property({ type: Number }) max = 100;
-  /** Accessible label describing what is progressing. */
+  /**
+   * Accessible name describing what is progressing. There is no default, so set this, or
+   * `aria-label`/`aria-labelledby` on the host (which win).
+   */
   @property({ type: String }) label = '';
 
   private get indeterminate(): boolean {
@@ -119,11 +123,7 @@ export class GhProgress extends SketchyBase {
 
   protected override updated(): void {
     this.setAttribute('role', 'progressbar');
-    if (this.label) {
-      this.setAttribute('aria-label', this.label);
-    } else {
-      this.removeAttribute('aria-label');
-    }
+    syncOwnedAttribute(this, this, 'aria-label', this.label);
     if (this.indeterminate) {
       this.removeAttribute('aria-valuenow');
       this.removeAttribute('aria-valuemin');

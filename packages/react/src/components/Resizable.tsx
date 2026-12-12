@@ -77,6 +77,11 @@ export const ResizablePanel = forwardRef<
 export interface ResizableHandleProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onDrag'> {
   /** Shows a visible grip in the middle of the handle. */
   withHandle?: boolean;
+  /**
+   * Accessible name saying what the handle resizes, e.g. `"Resize sidebar"`. There is no
+   * default, so pass this, `aria-label` or `aria-labelledby`.
+   */
+  label?: string;
 }
 
 /** Internal props injected by {@link ResizablePanelGroup}. */
@@ -94,6 +99,8 @@ export const ResizableHandle = forwardRef<
 >(function ResizableHandle(
   {
     withHandle = false,
+    label,
+    'aria-label': ariaLabel = label,
     __direction = 'horizontal',
     __valueNow,
     __onResizeStart,
@@ -168,6 +175,7 @@ export const ResizableHandle = forwardRef<
     <div
       ref={ref}
       role="separator"
+      aria-label={ariaLabel}
       aria-orientation={horizontal ? 'vertical' : 'horizontal'}
       aria-valuenow={__valueNow !== undefined ? Math.round(__valueNow) : undefined}
       aria-valuemin={0}
