@@ -3,6 +3,7 @@ import { GhSelect } from '../components/select.js';
 import type { GhSelectListbox } from '../components/select-listbox.js';
 import '../components/select-listbox.js';
 import '../components/form-field.js';
+import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 const FRUIT_OPTIONS = [
@@ -231,6 +232,21 @@ describe('gh-select', () => {
 
   // gh-form-field names its slotted control with aria-label/aria-description on
   // the host and hides its own visible label, so the combobox trigger must take them (GHD-106).
+  it('paints the placeholder with its token, and the disabled token when disabled (GHD-115)', () => {
+    const css = cssTextOf(GhSelect.styles);
+    expect(declares(css, '.placeholder', 'color', '--comp-select-trigger-text-placeholder')).toBe(
+      true,
+    );
+    expect(
+      declares(
+        css,
+        '.trigger:disabled .placeholder',
+        'color',
+        '--comp-select-trigger-text-disabled',
+      ),
+    ).toBe(true);
+  });
+
   it('names the combobox trigger through a wrapping gh-form-field', async () => {
     const field = document.createElement('gh-form-field');
     field.setAttribute('label', 'Role');

@@ -448,7 +448,12 @@ export function Select({
           fillColor={disabled ? c.trigger.bg.disabled : c.trigger.bg.default}
           fillRendering="fill"
         />
-        <span>{selectedOption?.label ?? placeholder}</span>
+        {/* The trigger already carries the disabled colour; only an active placeholder differs. */}
+        <span
+          style={selectedOption || disabled ? undefined : { color: c.trigger.text.placeholder }}
+        >
+          {selectedOption?.label ?? placeholder}
+        </span>
         <Icon
           name="chevron-down"
           size="sm"

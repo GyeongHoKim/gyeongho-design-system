@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Select, SelectOption } from './Select.js';
 
 function Fruits(props: Partial<ComponentProps<typeof Select>> = {}) {
@@ -26,6 +27,27 @@ describe('Select', () => {
   it('shows the placeholder when nothing is selected', () => {
     render(<Fruits />);
     expect(screen.getByRole('combobox')).toHaveTextContent('Choose a fruit');
+  });
+
+  describe('placeholder colour (GHD-115)', () => {
+    const colorOf = (text: string) =>
+      getComputedStyle(within(screen.getByRole('combobox')).getByText(text)).color;
+
+    it.each([
+      [false, cssVars.comp.select.trigger.text.placeholder],
+      [true, cssVars.comp.select.trigger.text.disabled],
+    ])('paints the placeholder with its token (disabled: %s)', (disabled, color) => {
+      render(<Fruits disabled={disabled} />);
+      expect(colorOf('Choose a fruit')).toBe(color);
+    });
+
+    it.each([
+      [false, cssVars.comp.select.trigger.text.default],
+      [true, cssVars.comp.select.trigger.text.disabled],
+    ])('paints the selected value with the text token (disabled: %s)', (disabled, color) => {
+      render(<Fruits defaultValue="banana" disabled={disabled} />);
+      expect(colorOf('Banana')).toBe(color);
+    });
   });
 
   it('opens the listbox on click and closes it on option click, calling onValueChange', async () => {
