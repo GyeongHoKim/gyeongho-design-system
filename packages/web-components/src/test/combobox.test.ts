@@ -24,11 +24,9 @@ function input(el: GhCombobox): HTMLInputElement {
 
 /** The options the list shows, by label. */
 function optionLabels(el: GhCombobox): (string | undefined)[] {
-  return [
-    ...(el.shadowRoot
-      ?.querySelector('gh-select-listbox')
-      ?.shadowRoot?.querySelectorAll('[role="option"]') ?? []),
-  ].map((option) => option.textContent?.trim());
+  return [...(el.shadowRoot?.querySelectorAll('[role="option"]') ?? [])].map((option) =>
+    option.textContent?.trim(),
+  );
 }
 
 describe('gh-combobox', () => {
@@ -52,11 +50,18 @@ describe('gh-combobox', () => {
     field.dispatchEvent(new Event('input'));
     await el.updateComplete;
     await el.updateComplete;
-    const options = el.shadowRoot
-      ?.querySelector('gh-select-listbox')
-      ?.shadowRoot?.querySelectorAll('[role="option"]');
+    const options = el.shadowRoot?.querySelectorAll('[role="option"]');
     expect(options?.length).toBe(1);
     expect(options?.[0]?.textContent?.trim()).toBe('Cherry');
+  });
+
+  it('points to no option before one is highlighted, even with an empty-value option (GHD-127)', async () => {
+    const el = await mountCombobox();
+    el.options = [{ value: '', label: 'Choose', disabled: true }, ...OPTIONS];
+    input(el).focus();
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+    expect(input(el).hasAttribute('aria-activedescendant')).toBe(false);
   });
 
   it('selects the highlighted option with Enter', async () => {
@@ -124,7 +129,7 @@ describe('gh-combobox', () => {
     }
 
     const highlighted = (el: GhCombobox): string | undefined =>
-      el.shadowRoot?.querySelector('gh-select-listbox')?.highlightedValue;
+      el.shadowRoot?.querySelector('[data-highlighted]')?.id.split('-option-')[1];
 
     /** Types to find `Banana` and picks it. Focus stays on the input, so the list stays closed. */
     async function pickBanana(): Promise<GhCombobox> {
@@ -249,8 +254,8 @@ describe('gh-combobox', () => {
   describe('visible label (GHD-114)', () => {
     const labelOf = (el: GhCombobox): HTMLLabelElement | null =>
       el.shadowRoot?.querySelector('label') ?? null;
-    const listboxName = (el: GhCombobox): string | undefined =>
-      el.shadowRoot?.querySelector('gh-select-listbox')?.listboxLabel;
+    const listboxName = (el: GhCombobox): string | null | undefined =>
+      el.shadowRoot?.querySelector('[role="listbox"]')?.getAttribute('aria-label');
 
     it('shows the label above the field and names the input with it', async () => {
       const el = await mountCombobox();
@@ -425,7 +430,7 @@ describe('gh-combobox', () => {
       el.disabled = true;
       await el.updateComplete;
       el.shadowRoot
-        ?.querySelector('gh-select-listbox')
+        ?.querySelector('[role="listbox"]')
         ?.dispatchEvent(new CustomEvent('option-select', { detail: { value: 'banana' } }));
       await el.updateComplete;
       expect(el.value).toBe('');

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelectListbox, getSelectOptionId } from '../components/select-listbox.js';
 import { cleanup, mount } from './fixture.js';
 
@@ -115,5 +115,26 @@ describe('gh-select-listbox', () => {
     el.highlightedValue = OPTIONS[0]?.value ?? '';
     await el.updateComplete;
     expect(el.getAttribute('aria-label')).toBe('Produce');
+  });
+
+  it('is only the box around a listbox its owner slots in (GHD-127)', async () => {
+    const el = new GhSelectListbox();
+    el.options = OPTIONS;
+    el.listboxLabel = 'Fruit';
+    await mount(el);
+    expect(el.getAttribute('role')).toBe('listbox');
+
+    const listbox = document.createElement('div');
+    listbox.slot = 'listbox';
+    listbox.setAttribute('role', 'listbox');
+    el.append(listbox);
+    await vi.waitFor(() => expect(el.hasAttribute('role')).toBe(false));
+    expect(el.hasAttribute('aria-label')).toBe(false);
+    expect(el.shadowRoot?.querySelectorAll('[role="option"]')).toHaveLength(0);
+
+    listbox.remove();
+    await vi.waitFor(() => expect(el.getAttribute('role')).toBe('listbox'));
+    expect(el.getAttribute('aria-label')).toBe('Fruit');
+    expect(el.shadowRoot?.querySelectorAll('[role="option"]')).toHaveLength(2);
   });
 });
