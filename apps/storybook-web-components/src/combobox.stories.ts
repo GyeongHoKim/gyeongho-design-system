@@ -1,8 +1,8 @@
 import '@ghds/web-components/combobox';
-import type { GhSelectOption } from '@ghds/web-components/combobox';
+import type { GhCombobox, GhSelectOption } from '@ghds/web-components/combobox';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
-import { expect, userEvent } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 
 interface ComboboxArgs {
   label: string;
@@ -82,4 +82,26 @@ export const DisabledOnDarkSurface: Story = {
       <gh-combobox label=${args.label} .options=${OPTIONS} value="cherry" disabled></gh-combobox>
     </div>
   `,
+};
+
+/** Opening the list again after a selection shows every option, not only the selected one (GHD-116). */
+export const ReopenAfterSelection: Story = {
+  play: async ({ canvasElement }) => {
+    const host = canvasElement.querySelector('gh-combobox') as GhCombobox;
+    const input = host.shadowRoot?.querySelector('input') as HTMLInputElement;
+    const options = () =>
+      host.shadowRoot
+        ?.querySelector('gh-select-listbox')
+        ?.shadowRoot?.querySelectorAll('[role="option"]').length;
+    await userEvent.click(input);
+    await userEvent.keyboard('ban');
+    await waitFor(() => expect(options()).toBe(1));
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+    await expect(host.value).toBe('banana');
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'true'));
+    await waitFor(() => expect(options()).toBe(OPTIONS.length));
+    await expect(input).toHaveValue('Banana');
+  },
 };
