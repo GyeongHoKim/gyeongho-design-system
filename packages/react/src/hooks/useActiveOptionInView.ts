@@ -5,8 +5,9 @@ import { scrollToOption } from '../lib/scrollToOption.js';
  * Scrolls an open list to the option with this id when the list first gets its
  * height, starting from the top, and again whenever its size can have hidden a row:
  * when it gets shorter, as with an on-screen keyboard, or when its width changes and
- * rows wrap anew. A change of the option alone does not scroll: the
- * pointer also changes it, and must not move the list under itself (GHD-131).
+ * rows wrap anew. Until the option is there, every change of the size tries again,
+ * for options that load after the list opened. A change of the option alone does not
+ * scroll: the pointer also changes it, and must not move the list under itself (GHD-131).
  */
 export function useActiveOptionInView(
   listRef: RefObject<HTMLElement | null>,
@@ -25,13 +26,14 @@ export function useActiveOptionInView(
     }
     let height = Number.POSITIVE_INFINITY;
     let width = 0;
+    let shown = false;
     const observer = new ResizeObserver(() => {
       if (height === Number.POSITIVE_INFINITY) {
         list.scrollTop = 0;
       }
       const canHideRow = list.clientHeight < height || list.clientWidth !== width;
-      if (canHideRow && latestId.current !== undefined) {
-        scrollToOption(list, latestId.current);
+      if ((!shown || canHideRow) && latestId.current !== undefined) {
+        shown = scrollToOption(list, latestId.current) || shown;
       }
       height = list.clientHeight;
       width = list.clientWidth;

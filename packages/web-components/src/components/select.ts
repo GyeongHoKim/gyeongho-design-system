@@ -236,8 +236,8 @@ export class GhSelect extends SketchyBase {
   }
 
   /** Scrolls the open list to the option with this value. */
-  private showOption(value: string): void {
-    scrollToOption(
+  private showOption(value: string): boolean {
+    return scrollToOption(
       this.listElement,
       this.shadowRoot?.getElementById(getSelectOptionId(this.selectId, value)) ?? null,
     );
@@ -343,6 +343,9 @@ export class GhSelect extends SketchyBase {
         if (this.open) {
           if (this.highlightedValue) {
             this.selectValue(this.highlightedValue);
+          } else {
+            // Opened by a click and nothing highlighted yet: keep the value as it is.
+            this.open = false;
           }
         } else {
           this.openWithInitialHighlight();

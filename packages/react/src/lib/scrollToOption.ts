@@ -20,20 +20,21 @@ function distanceTo(list: HTMLElement, row: Element): number {
  * Scrolls `list` just enough to show the option with this id. The control keeps
  * DOM focus while `aria-activedescendant` moves, so the browser does not do this
  * by itself (GHD-131). Unlike `scrollIntoView`, it never scrolls the page around
- * the list.
+ * the list. Returns whether there was an option to show.
  */
-export function scrollToOption(list: HTMLElement | null, optionId: string): void {
+export function scrollToOption(list: HTMLElement | null, optionId: string): boolean {
   if (!list || list.clientHeight === 0) {
-    return;
+    return false;
   }
   const option = Array.from(list.querySelectorAll('[role="option"]')).find(
     ({ id }) => id === optionId,
   );
   if (!option) {
-    return;
+    return false;
   }
   // `offsetHeight` is rounded, so over a long distance the first step can land a
   // little off. The second step is short and corrects it.
   list.scrollTop += distanceTo(list, option);
   list.scrollTop += distanceTo(list, option);
+  return true;
 }

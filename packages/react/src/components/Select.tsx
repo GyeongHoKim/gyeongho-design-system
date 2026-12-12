@@ -340,6 +340,9 @@ export function Select({
         if (open) {
           if (highlightedValue !== undefined) {
             handleSelect(highlightedValue);
+          } else {
+            // Opened by a click and nothing highlighted yet: keep the value as it is.
+            setOpen(false);
           }
         } else {
           openWithInitialHighlight();

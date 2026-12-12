@@ -226,8 +226,8 @@ export class GhCombobox extends SketchyBase {
   }
 
   /** Scrolls the open list to the option with this value. */
-  private showOption(value: string): void {
-    scrollToOption(
+  private showOption(value: string): boolean {
+    return scrollToOption(
       this.listElement,
       this.shadowRoot?.getElementById(getSelectOptionId(this.comboId, value)) ?? null,
     );

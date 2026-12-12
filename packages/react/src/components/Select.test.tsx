@@ -235,6 +235,19 @@ describe('Select', () => {
       );
     });
 
+    it.each(['{Enter}', ' '])('closes with key "%s" when opened again by a click', async (key) => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      await userEvent.click(trigger);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      expect(trigger).toHaveTextContent('Banana');
+      await userEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard(key);
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveTextContent('Banana');
+    });
+
     it('moves the highlight only when the pointer moves, not when a row comes under it', async () => {
       render(<Fruits />);
       const trigger = screen.getByRole('combobox');
