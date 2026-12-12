@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
@@ -80,6 +80,25 @@ describe('Command', () => {
       expect(input.style.getPropertyValue('--ghds-placeholder-color')).toBe(
         cssVars.comp.command.input.placeholder,
       );
+    });
+  });
+
+  describe('a list that scrolls (GHD-131)', () => {
+    it('is not a Tab stop, and pressing it keeps focus on the input', () => {
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      const list = screen.getByRole('listbox');
+      expect(list).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.mouseDown(list)).toBe(false);
+    });
+
+    it('moves the highlight only when the pointer moves, not when a row comes under it', () => {
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      const billing = screen.getByRole('option', { name: 'Billing' });
+      fireEvent.mouseEnter(billing);
+      expect(input).not.toHaveAttribute('aria-activedescendant', billing.id);
+      fireEvent.mouseMove(billing);
+      expect(input).toHaveAttribute('aria-activedescendant', billing.id);
     });
   });
 });

@@ -27,6 +27,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -124,7 +125,7 @@ export function Combobox({
     [options, query, dirty],
   );
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles, isPositioned } = useFloating({
     open,
     placement: 'bottom-start',
     strategy: 'fixed',
@@ -203,7 +204,11 @@ export function Combobox({
   const moveHighlight = (direction: 1 | -1) => {
     const position = enabledFiltered.findIndex((o) => o.value === highlightedOption?.value);
     const next = Math.min(Math.max(position + direction, 0), enabledFiltered.length - 1);
-    setActiveValue(enabledFiltered[next]?.value);
+    const option = enabledFiltered[next];
+    if (option) {
+      setActiveValue(option.value);
+      scrollToOption(panelRef.current, getOptionId(option.value));
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -245,6 +250,15 @@ export function Combobox({
   };
 
   const highlightedValue = highlightedOption?.value;
+
+  // Once the panel is positioned its height is known, and so what it hides. Typing
+  // changes the rows, so the highlighted one can then be anywhere in the list.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only opening and typing scroll here; a highlight moved by the pointer must not (GHD-131)
+  useEffect(() => {
+    if (open && isPositioned && highlightedValue !== undefined) {
+      scrollToOption(panelRef.current, getOptionId(highlightedValue));
+    }
+  }, [open, isPositioned, query]);
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -385,7 +399,9 @@ export function Combobox({
                 aria-disabled={option.disabled || undefined}
                 style={optionStyle}
                 onClick={() => commit(option)}
-                onMouseEnter={() => {
+                // Not `onMouseEnter`: it also fires when the list scrolls under a pointer
+                // that is still, and would take the highlight from the arrow keys (GHD-131).
+                onMouseMove={() => {
                   if (!option.disabled) {
                     setActiveValue(option.value);
                   }

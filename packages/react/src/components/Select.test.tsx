@@ -210,4 +210,26 @@ describe('Select', () => {
     const listbox = screen.getByRole('listbox');
     expect(listbox).toHaveStyle({ position: 'fixed' });
   });
+
+  describe('a list that scrolls (GHD-131)', () => {
+    it('is not a Tab stop, and pressing it keeps focus on the trigger', async () => {
+      render(<Fruits />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const list = screen.getByRole('listbox');
+      expect(list).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.mouseDown(list)).toBe(false);
+    });
+
+    it('moves the highlight only when the pointer moves, not when a row comes under it', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      trigger.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      fireEvent.mouseEnter(banana);
+      expect(trigger).not.toHaveAttribute('aria-activedescendant', banana.id);
+      fireEvent.mouseMove(banana);
+      expect(trigger).toHaveAttribute('aria-activedescendant', banana.id);
+    });
+  });
 });

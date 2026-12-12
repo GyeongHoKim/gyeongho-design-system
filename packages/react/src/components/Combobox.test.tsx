@@ -355,4 +355,15 @@ describe('Combobox', () => {
       expect(enabled.style.color).toBe(cssVars.comp.combobox.text.value);
     });
   });
+
+  it('moves the highlight only when the pointer moves, not when a row comes under it (GHD-131)', async () => {
+    render(<Combobox options={OPTIONS} label="Fruit" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    const banana = screen.getByRole('option', { name: 'Banana' });
+    fireEvent.mouseEnter(banana);
+    expect(input).not.toHaveAttribute('aria-activedescendant', banana.id);
+    fireEvent.mouseMove(banana);
+    expect(input).toHaveAttribute('aria-activedescendant', banana.id);
+  });
 });

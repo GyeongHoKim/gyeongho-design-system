@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
   type KeyboardEvent,
+  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -16,6 +17,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
@@ -86,6 +88,7 @@ export function Command({
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // The flat list of visible (matching) commands, with their group headings.
   const visible = useMemo(() => {
@@ -109,18 +112,30 @@ export function Command({
     [visible],
   );
 
+  const getOptionId = useCallback((value: string) => `${baseId}-option-${value}`, [baseId]);
+
+  const showOption = useCallback(
+    (index: number) => {
+      const value = visible[index]?.item.value;
+      if (value !== undefined) {
+        scrollToOption(listRef.current, getOptionId(value));
+      }
+    },
+    [visible, getOptionId],
+  );
+
   // Keep the highlight on a visible, enabled row as the query changes.
   useEffect(() => {
-    setHighlight(enabledIndexes[0] ?? 0);
-  }, [enabledIndexes]);
+    const first = enabledIndexes[0] ?? 0;
+    setHighlight(first);
+    showOption(first);
+  }, [enabledIndexes, showOption]);
 
   useEffect(() => {
     if (autoFocus) {
       inputRef.current?.focus();
     }
   }, [autoFocus]);
-
-  const getOptionId = (value: string) => `${baseId}-option-${value}`;
 
   const move = (direction: 1 | -1) => {
     if (enabledIndexes.length === 0) {
@@ -132,6 +147,7 @@ export function Command({
     const next = enabledIndexes[nextPos];
     if (next !== undefined) {
       setHighlight(next);
+      showOption(next);
     }
   };
 
@@ -225,8 +241,13 @@ export function Command({
         />
       </div>
       <div
+        ref={listRef}
         id={listboxId}
         role="listbox"
+        // Browsers make a scrollable box a Tab stop; the arrow keys already scroll it.
+        tabIndex={-1}
+        // Keep focus on the input, which `tabIndex` would otherwise let a press take.
+        onMouseDown={(e) => e.preventDefault()}
         aria-label={ariaLabel ?? 'Commands'}
         style={{
           maxHeight: '20rem',
@@ -281,9 +302,10 @@ export function Command({
                       aria-selected={isHighlighted}
                       aria-disabled={item.disabled || undefined}
                       style={optionStyle}
-                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => run(item)}
-                      onMouseEnter={() => !item.disabled && setHighlight(rowIndex)}
+                      // Not `onMouseEnter`: it also fires when the list scrolls under a
+                      // pointer that is still (GHD-131).
+                      onMouseMove={() => !item.disabled && setHighlight(rowIndex)}
                     >
                       {item.label}
                     </div>

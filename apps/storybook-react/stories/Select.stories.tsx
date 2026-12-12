@@ -1,6 +1,7 @@
 import { Select, SelectOption } from '@ghds/react/select';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expectActiveOptionInView, expectInList, LONG_OPTIONS } from './longList';
 
 const meta = {
   title: 'Components/Select',
@@ -101,5 +102,30 @@ export const KeyboardInteraction: Story = {
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
     await userEvent.keyboard('{Enter}');
     await expect(trigger).toHaveTextContent('Apple');
+  },
+};
+
+/** A long list opens at the selected option, and scrolls as the arrow keys move (GHD-131). */
+export const LongList: Story = {
+  args: { label: 'Option', defaultValue: 'option-40' },
+  render: (args) => (
+    <Select {...args}>
+      {LONG_OPTIONS.map(({ value, label }) => (
+        <SelectOption key={value} value={value}>
+          {label}
+        </SelectOption>
+      ))}
+    </Select>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole('combobox');
+    await userEvent.click(trigger);
+    await waitFor(() => expectInList(canvas.getByRole('option', { name: 'Option 40' })));
+    await userEvent.keyboard('{End}');
+    await expectActiveOptionInView(trigger, 'Option 60');
+    await userEvent.keyboard('{Home}');
+    await expectActiveOptionInView(trigger, 'Option 1');
+    await userEvent.keyboard('{ArrowDown>29/}');
+    await expectActiveOptionInView(trigger, 'Option 30');
   },
 };

@@ -25,6 +25,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -142,7 +143,7 @@ export function Select({
   const isControlled = value !== undefined;
   const currentValue = isControlled ? value : internalValue;
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles, isPositioned } = useFloating({
     open,
     placement: 'bottom-start',
     strategy: 'fixed',
@@ -257,14 +258,29 @@ export function Select({
     setHighlightedValue(selected);
   };
 
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  const highlight = (optionValue: string | undefined) => {
+    setHighlightedValue(optionValue);
+    if (optionValue !== undefined) {
+      scrollToOption(panelRef.current, getOptionId(optionValue));
+    }
+  };
+
+  // Once the panel is positioned its height is known, and so what it hides.
+  const startValue = highlightedValue ?? currentValue;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only opening scrolls here; a highlight moved by the pointer must not (GHD-131)
+  useEffect(() => {
+    if (open && isPositioned && startValue !== undefined) {
+      scrollToOption(panelRef.current, getOptionId(startValue));
+    }
+  }, [open, isPositioned]);
+
   const highlightAt = (position: 'first' | 'last') => {
     const enabled = getEnabledOptions();
     if (enabled.length === 0) {
       return;
     }
-    setHighlightedValue(
-      position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value,
-    );
+    highlight(position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value);
   };
 
   const moveHighlight = (direction: 1 | -1) => {
@@ -274,7 +290,7 @@ export function Select({
     }
     const currentIndex = enabled.findIndex((option) => option.value === highlightedValue);
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    setHighlightedValue(enabled[nextIndex]?.value);
+    highlight(enabled[nextIndex]?.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -347,7 +363,7 @@ export function Select({
             option.label.toLowerCase().startsWith(typeahead.buffer),
           );
           if (match) {
-            setHighlightedValue(match.value);
+            highlight(match.value);
           }
         }
     }
@@ -468,7 +484,11 @@ export function Select({
         id={listboxId}
         role="listbox"
         aria-label={label}
+        // Browsers make a scrollable box a Tab stop, so Tab would land on the closing list.
+        tabIndex={-1}
         style={panelStyle}
+        // Keep focus on the trigger, which `tabIndex` would otherwise let a press take.
+        onMouseDown={(event) => event.preventDefault()}
       >
         <SelectContext.Provider value={contextValue}>{children}</SelectContext.Provider>
       </div>
@@ -532,7 +552,9 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
           ctx.onSelect(value);
         }
       }}
-      onMouseEnter={() => {
+      // Not `onMouseEnter`: it also fires when the list scrolls under a pointer that is
+      // still, and would take the highlight from the arrow keys (GHD-131).
+      onMouseMove={() => {
         if (!disabled) {
           ctx.onHighlight(value);
         }
