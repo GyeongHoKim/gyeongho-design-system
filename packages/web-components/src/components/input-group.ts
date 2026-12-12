@@ -1,9 +1,17 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html } from 'lit';
+import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+
+/**
+ * The `disabled` value the group writes on a slotted input. Any value disables
+ * it; a value of its own tells the group's apart from the consumer's, which is
+ * an empty string.
+ */
+const GROUP_DISABLED = 'gh-input-group';
 
 /**
  * `<gh-input-group>` — a hand-drawn field that wraps addons (icons, text,
@@ -16,9 +24,15 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * `disabled` the surface mutes to the disabled background. Every colour,
  * padding, radius and sketch parameter comes from `comp.inputGroup.*` tokens.
  *
+ * `disabled` also disables every `<input>` slotted directly into the group, as a
+ * `<fieldset disabled>` would, and enabling the group takes that back without
+ * touching a `disabled` the consumer set on the input (GHD-111). Addon controls
+ * stay enabled, as on React. The group cannot see a consumer write that leaves the
+ * DOM unchanged: Lit's `?disabled` on an input the group already disabled.
+ *
  * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
- * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input itself is
- * disabled; `disabled` on the group does not disable the input). That selector
+ * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input is
+ * disabled, by itself or by the group). That selector
  * is verified in Chromium and Firefox. WebKit added `::placeholder` after `::slotted()`
  * only in February 2026 (WebKit commit 64c77be, bug 308321), so Safari releases built
  * before it, Safari 18 included, ignore the rule and show the browser's default
@@ -90,9 +104,14 @@ export class GhInputGroup extends SketchyBase {
         line-height: inherit;
       }
 
-      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108).
-         Only a disabled input takes the disabled colour: the disabled attribute on the
-         group alone leaves the input editable, so its placeholder keeps the 4.5:1 token. */
+      /* Keyed on the input's own state, not the group's, so only an input that
+         cannot be edited takes the disabled colour. */
+      ::slotted(input:disabled) {
+        color: var(--comp-inputGroup-text-disabled);
+        cursor: not-allowed;
+      }
+
+      /* Placeholder is text: it uses its own token, which meets 4.5:1 (GHD-108). */
       ::slotted(input)::placeholder {
         color: var(--comp-inputGroup-text-placeholder);
         opacity: 1;
@@ -105,10 +124,51 @@ export class GhInputGroup extends SketchyBase {
     `,
   ];
 
-  /** Disables the whole group and mutes the surface. */
+  /** Disables the slotted `<input>` and mutes the surface. */
   @property({ type: Boolean, reflect: true }) disabled = false;
   /** Marks the group invalid, painting the danger stroke. */
   @property({ type: Boolean, reflect: true }) invalid = false;
+
+  /** The slotted inputs this group last synced; released when they leave. */
+  private inputs: Element[] = [];
+  /** Watches those inputs for a `disabled` the consumer sets or removes. */
+  private disabledObserver: MutationObserver | null = null;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // The inputs may have changed while the group was detached, so catch up now.
+    if (this.hasUpdated) {
+      this.syncInputs();
+    }
+  }
+
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    if (changed.has('disabled')) {
+      this.syncInputs();
+    }
+  }
+
+  private readonly syncInputs = (): void => {
+    const slot = this.renderRoot.querySelector('slot');
+    // The same elements `::slotted(input)` styles.
+    const inputs: Element[] = (slot?.assignedElements({ flatten: true }) ?? []).filter((element) =>
+      element.matches('input'),
+    );
+    this.disabledObserver ??= new MutationObserver(this.syncInputs);
+    this.disabledObserver.disconnect();
+    for (const input of this.inputs) {
+      if (!inputs.includes(input)) {
+        releaseOwnedAttributes(this, input);
+      }
+    }
+    this.inputs = inputs;
+    for (const input of inputs) {
+      syncOwnedAttribute(this, input, 'disabled', this.disabled ? GROUP_DISABLED : null);
+      // Observed only after the write, so the write does not call this method again.
+      this.disabledObserver.observe(input, { attributeFilter: ['disabled'] });
+    }
+  };
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
     return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
@@ -134,7 +194,7 @@ export class GhInputGroup extends SketchyBase {
     return html`<div class="group" part="group">
       ${this.renderSketch()}
       <div class="body">
-        <slot></slot>
+        <slot @slotchange=${this.syncInputs}></slot>
       </div>
     </div>`;
   }

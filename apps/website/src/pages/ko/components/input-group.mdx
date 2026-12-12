@@ -58,6 +58,8 @@ import { withBase } from '../../../lib/withBase';
 - 그룹은 내부 컨트롤의 focus/blur를 모아 하나의 공유 포커스 외곽선을 그려요; 자체는 인터랙티브 대상이 아니므로 role을 갖지 않아요.
 - `InputGroupInput`을 통해 필드에 라벨을 지정하세요(`aria-label` 또는 연결된 `<label>`) — 애드온은 라벨을 대체하지 않는 다소 장식적인 텍스트예요.
 - 그룹에 `disabled`를 설정하면 컨텍스트를 통해 `InputGroupInput`이 비활성화돼요; 개별 입력의 자체 `disabled` prop을 설정하면 그게 우선해요.
+- Web Components에서는 `<gh-input-group>`에 `disabled`를 설정하면 바로 아래에 슬롯된 모든 `<input>`이 비활성화되고, 그 값은 폼 제출에서 빠져요. 그룹을 다시 활성화해도 입력에 직접 설정한 `disabled`는 그대로 남아요. 속성으로는 "명시적으로 활성"을 표현할 수 없어서, 비활성화된 그룹 안에서 입력 하나만 활성화할 수는 없어요.
+- 버튼 같은 애드온 컨트롤은 모든 플랫폼에서 활성 상태로 남아요; 필요하면 직접 비활성화하세요.
 - 상태가 그려지기만 하지 않고 알려지도록 `invalid`를 `aria-invalid` / 오류 메시지와 함께 사용하세요.
 - 공통 관례는 <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
@@ -84,7 +86,7 @@ import { withBase } from '../../../lib/withBase';
       platform: 'Web Components',
       packageName: '@ghds/web-components',
       rows: [
-        { name: 'disabled', type: 'boolean', default: 'false', description: 'reflected 속성; 그룹을 비활성화하고 표면을 음소거해요.' },
+        { name: 'disabled', type: 'boolean', default: 'false', description: 'reflected 속성; 슬롯된 <input>을 비활성화하고 표면을 음소거해요.' },
         { name: 'invalid', type: 'boolean', default: 'false', description: 'reflected 속성; danger 스트로크를 그려요.' },
         { name: 'slot', type: '(default)', description: '애드온(텍스트/아이콘)과 바 <input>을 자식 순서로 슬롯하세요; 슬롯된 <input>은 자체 크롬을 잃고 그룹이 박스를 그려요.' },
       ],

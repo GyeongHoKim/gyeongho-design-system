@@ -103,10 +103,10 @@ describe('placeholder colour in Chromium (GHD-108)', () => {
       '--comp-inputGroup-text-placeholder',
     ],
     [
-      // `disabled` on the group leaves the slotted input editable, so it keeps the 4.5:1 token.
-      'a disabled group, while the input itself stays enabled,',
+      // `disabled` on the group disables the slotted input too (GHD-111).
+      'a disabled group',
       '<gh-input-group disabled><input placeholder="x"></gh-input-group>',
-      '--comp-inputGroup-text-placeholder',
+      '--comp-inputGroup-text-disabled',
     ],
     [
       'a disabled slotted input',
