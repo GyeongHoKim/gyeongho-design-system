@@ -346,6 +346,8 @@ export function Combobox({
         id={listboxId}
         role="listbox"
         aria-label={label}
+        // Browsers make a scrollable box a Tab stop, so Tab would land on the closing list.
+        tabIndex={-1}
         style={panelStyle}
         onMouseDown={(e) => {
           // Keep focus on the input: a blur closes the panel, before a click on an

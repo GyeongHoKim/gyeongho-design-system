@@ -280,6 +280,11 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('keeps the list out of the Tab order, where a browser puts a scrollable box', () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      expect(screen.getByRole('listbox', { hidden: true })).toHaveAttribute('tabindex', '-1');
+    });
+
     it('keeps the search when the window loses focus', async () => {
       render(<Combobox options={OPTIONS} label="Fruit" />);
       const input = screen.getByRole('combobox', { name: 'Fruit' });
