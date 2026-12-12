@@ -82,6 +82,8 @@ the field, as on `gh-input`, `gh-textarea` and `gh-select`.
   combobox with `aria-label` instead, or remove your own label:
   - Before: `<gh-combobox label="Fruit"></gh-combobox>`
   - After: `<gh-combobox aria-label="Fruit"></gh-combobox>`
+- Inside a `gh-form-field` that has a `label`, remove the `label` from the
+  `gh-combobox`, or both are shown.
 - A `gh-combobox` with a `label` is taller by the label and its gap, so check
   layouts that align it with other controls.
 

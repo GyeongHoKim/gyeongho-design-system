@@ -10,4 +10,5 @@
   - Before: `<gh-combobox label="Fruit"></gh-combobox>`
   - After: `<gh-combobox aria-label="Fruit"></gh-combobox>`
 - A `gh-combobox` with a `label` is taller by the label and its gap, so check layouts that align it with other controls.
-- A `gh-combobox` without a `label`, or inside a `gh-form-field` that supplies the label, looks the same.
+- Inside a `gh-form-field` that has a `label`, remove the `label` from the `gh-combobox`, or both are shown.
+- A `gh-combobox` without a `label` of its own looks the same.
