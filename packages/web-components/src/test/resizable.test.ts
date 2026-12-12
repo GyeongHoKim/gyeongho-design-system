@@ -78,6 +78,27 @@ describe('gh-resizable', () => {
     expect(h.getAttribute('aria-valuenow')).toBe('50');
   });
 
+  it('names the handle from label, and takes the name away with it (GHD-107)', async () => {
+    const el = await mountGroup();
+    const h = handle(el);
+    expect(h.hasAttribute('aria-label')).toBe(false);
+    h.setAttribute('label', 'Resize sidebar');
+    await h.updateComplete;
+    expect(h.getAttribute('aria-label')).toBe('Resize sidebar');
+    h.removeAttribute('label');
+    await h.updateComplete;
+    expect(h.hasAttribute('aria-label')).toBe(false);
+  });
+
+  it('keeps an aria-label set on the handle over label (GHD-107)', async () => {
+    const el = await mountGroup();
+    const h = handle(el);
+    h.setAttribute('aria-label', 'From aria-label');
+    h.setAttribute('label', 'From label');
+    await h.updateComplete;
+    expect(h.getAttribute('aria-label')).toBe('From aria-label');
+  });
+
   it('resizes the neighbouring pair on arrow-key press, keeping their sum constant', async () => {
     const el = await mountGroup();
     handle(el).dispatchEvent(

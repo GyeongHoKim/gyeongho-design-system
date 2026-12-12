@@ -77,9 +77,12 @@ export interface ResizableHandleProps {
   /** Shows a visible grip in the middle of the handle. */
   withHandle?: boolean;
   /**
-   * Accessible name of the handle. An adjustable control (a slider on the web) must
-   * be named for screen readers. Defaults to `'Resize panels'`.
+   * Accessible name saying what the handle resizes, e.g. `"Resize sidebar"`. An
+   * adjustable control (a slider on the web) must be named for screen readers, and
+   * there is no default, so always pass one.
    */
+  label?: string;
+  /** Same as `label`, under the React Native name. Wins when both are set. */
   accessibilityLabel?: string;
   /** Test handle for queries. */
   testID?: string;
@@ -97,7 +100,8 @@ interface ResizableHandleInternal {
 /** The draggable divider between two {@link ResizablePanel}s. */
 export function ResizableHandle({
   withHandle = false,
-  accessibilityLabel = 'Resize panels',
+  label,
+  accessibilityLabel = label,
   testID,
   __direction = 'horizontal',
   __valueNow,

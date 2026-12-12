@@ -39,6 +39,7 @@ import { withBase } from '../../../lib/withBase';
   do={[
     'ResizablePanelGroup(또는 래퍼)에 명시적인 너비와 높이를 지정하세요 — 컨테이너를 채워요.',
     '무너지거나 지배해서는 안 되는 패널에 minSize / maxSize를 설정하세요.',
+    '각 핸들에 바로 앞 패널의 이름이 들어간 label을 주세요. 핸들은 그 패널의 크기를 읽어 줘요.',
     '드래그 어포던스가 보이도록, 특히 터치에서, 구분선에 withHandle을 사용하세요.',
   ]}
   dont={[
@@ -50,6 +51,7 @@ import { withBase } from '../../../lib/withBase';
 ## 접근성
 
 - 각 핸들은 `tabIndex={0}`, `aria-valuenow`(선행 패널의 백분율), `aria-valuemin={0}`, `aria-valuemax={100}`, 그리고 분할에 맞는 `aria-orientation`을 갖춘 `role="separator"`예요 — 그래서 스크린 리더가 라이브 값을 가진 조작 가능한 분할선으로 알려요.
+- 모든 핸들에 `label`로 바로 앞 패널의 이름을 붙이세요(예: `"사이드바 크기 조절"`). 핸들이 읽어 주는 값이 그 패널의 크기이기 때문이에요. 기본 이름이 없어서, 이름이 없는 핸들은 역할과 값만 읽혀요. React와 Web Components에서는 `aria-label`이나 `aria-labelledby`를 대신 쓸 수 있고, 둘 다 `label`보다 우선해요. React Native에서는 `accessibilityLabel`이 같은 역할을 해요.
 - 키보드 리사이즈가 기본 제공돼요: 핸들이 포커스된 상태에서 Left/Right(가로) 또는 Up/Down(세로)이 5% 단위로 이동하고, `aria-valuenow`가 갱신돼요.
 - 크기는 각 패널의 `minSize` / `maxSize`로 제한되므로, 키보드와 포인터 리사이즈가 패널을 경계 너머로 밀 수 없어요.
 - 공통 관례는 <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
@@ -71,6 +73,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'minSize', type: 'number', default: '10', description: '패널이 줄어들 수 있는 최소 백분율(ResizablePanel).' },
         { name: 'maxSize', type: 'number', default: '90', description: '패널이 커질 수 있는 최대 백분율(ResizablePanel).' },
         { name: 'withHandle', type: 'boolean', default: 'false', description: '핸들 가운데에 보이는 그립을 표시해요(ResizableHandle).' },
+        { name: 'label', type: 'string', description: '핸들의 접근성 이름(ResizableHandle). 기본값은 없어요.' },
         { name: '...rest', type: 'HTMLAttributes<HTMLDivElement>', description: '네이티브 <div> 속성이 각 부분으로 전달돼요.' },
       ],
     },
@@ -83,6 +86,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'min-size', type: 'number', default: '10', description: '패널이 줄어들 수 있는 최소 백분율(<gh-resizable-panel>).' },
         { name: 'max-size', type: 'number', default: '90', description: '패널이 커질 수 있는 최대 백분율(<gh-resizable-panel>).' },
         { name: 'with-handle', type: 'boolean', default: 'false', description: '반영되는 속성; 핸들 가운데에 보이는 그립을 표시해요(<gh-resizable-handle>).' },
+        { name: 'label', type: 'string', description: '핸들의 접근성 이름(<gh-resizable-handle>). 기본값은 없어요.' },
       ],
     },
     {
@@ -94,6 +98,8 @@ import { withBase } from '../../../lib/withBase';
         { name: 'minSize', type: 'number', default: '10', description: '패널이 줄어들 수 있는 최소 백분율(ResizablePanel).' },
         { name: 'maxSize', type: 'number', default: '90', description: '패널이 커질 수 있는 최대 백분율(ResizablePanel).' },
         { name: 'withHandle', type: 'boolean', default: 'false', description: '핸들 가운데에 보이는 그립을 표시해요(ResizableHandle).' },
+        { name: 'label', type: 'string', description: '핸들의 접근성 이름(ResizableHandle). 기본값은 없어요.' },
+        { name: 'accessibilityLabel', type: 'string', description: 'label과 같아요. 둘 다 있으면 이 값을 써요(ResizableHandle).' },
         { name: 'style / testID', type: 'StyleProp<ViewStyle> / string', description: '그룹 컨테이너 스타일, 그리고 테스트 핸들. 터치 드래그 전용 — React Native에는 화살표 키 리사이즈가 없어요.' },
       ],
     },
@@ -109,7 +115,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/reac
 <div style={{ width: 480, height: 240 }}>
   <ResizablePanelGroup direction="horizontal">
     <ResizablePanel defaultSize={50}>One</ResizablePanel>
-    <ResizableHandle withHandle />
+    <ResizableHandle label="One 패널 크기 조절" withHandle />
     <ResizablePanel defaultSize={50}>Two</ResizablePanel>
   </ResizablePanelGroup>
 </div>;
@@ -124,7 +130,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/reac
 </script>
 <gh-resizable-group direction="horizontal">
   <gh-resizable-panel default-size="50">One</gh-resizable-panel>
-  <gh-resizable-handle with-handle></gh-resizable-handle>
+  <gh-resizable-handle label="One 패널 크기 조절" with-handle></gh-resizable-handle>
   <gh-resizable-panel default-size="50">Two</gh-resizable-panel>
 </gh-resizable-group>
 ```
@@ -136,7 +142,7 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@ghds/reac
 
 <ResizablePanelGroup direction="horizontal" style={{ height: 240 }}>
   <ResizablePanel defaultSize={50}>{/* 첫 번째 */}</ResizablePanel>
-  <ResizableHandle withHandle />
+  <ResizableHandle label="One 패널 크기 조절" withHandle />
   <ResizablePanel defaultSize={50}>{/* 두 번째 */}</ResizablePanel>
 </ResizablePanelGroup>;
 ```
