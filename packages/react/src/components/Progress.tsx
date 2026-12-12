@@ -12,7 +12,10 @@ export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   value?: number;
   /** Maximum value. Defaults to `100`. */
   max?: number;
-  /** Accessible label describing what is progressing. */
+  /**
+   * Accessible name describing what is progressing. There is no default, so pass this, or
+   * `aria-labelledby` to point at visible text.
+   */
   label?: string;
 }
 

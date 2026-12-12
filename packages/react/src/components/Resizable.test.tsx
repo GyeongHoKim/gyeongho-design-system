@@ -67,4 +67,30 @@ describe('Resizable', () => {
     );
     expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
   });
+
+  it('names the handle from label (GHD-107)', () => {
+    render(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel>Nav</ResizablePanel>
+        <ResizableHandle label="Resize navigation" />
+        <ResizablePanel>Editor</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    const handle = screen.getByRole('separator', { name: 'Resize navigation' });
+    expect(handle).not.toHaveAttribute('label');
+  });
+
+  it('lets aria-label win over label, and leaves an unlabelled handle unnamed (GHD-107)', () => {
+    render(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel>A</ResizablePanel>
+        <ResizableHandle data-testid="both" label="From label" aria-label="From aria-label" />
+        <ResizablePanel>B</ResizablePanel>
+        <ResizableHandle data-testid="bare" />
+        <ResizablePanel>C</ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(screen.getByTestId('both')).toHaveAccessibleName('From aria-label');
+    expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-label');
+  });
 });

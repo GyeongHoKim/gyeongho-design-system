@@ -35,7 +35,7 @@ export const Horizontal: Story = {
         <ResizablePanel defaultSize={50}>
           <Pane label="Left" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize Left" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Right" />
         </ResizablePanel>
@@ -52,7 +52,7 @@ export const Vertical: Story = {
         <ResizablePanel defaultSize={40}>
           <Pane label="Top" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize Top" withHandle />
         <ResizablePanel defaultSize={60}>
           <Pane label="Bottom" />
         </ResizablePanel>
@@ -68,11 +68,11 @@ export const ThreePanels: Story = {
         <ResizablePanel defaultSize={33}>
           <Pane label="One" />
         </ResizablePanel>
-        <ResizableHandle />
+        <ResizableHandle label="Resize One" />
         <ResizablePanel defaultSize={34}>
           <Pane label="Two" />
         </ResizablePanel>
-        <ResizableHandle />
+        <ResizableHandle label="Resize Three" />
         <ResizablePanel defaultSize={33}>
           <Pane label="Three" />
         </ResizablePanel>
@@ -89,7 +89,7 @@ export const RendersPanels: Story = {
         <ResizablePanel defaultSize={50}>
           <Pane label="A" />
         </ResizablePanel>
-        <ResizableHandle />
+        <ResizableHandle label="Resize A" />
         <ResizablePanel defaultSize={50}>
           <Pane label="B" />
         </ResizablePanel>

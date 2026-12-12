@@ -13,7 +13,10 @@ export interface ProgressProps {
   value?: number;
   /** Maximum value. Defaults to `100`. */
   max?: number;
-  /** Accessible label describing what is progressing. */
+  /**
+   * Accessible name describing what is progressing. There is no default, so always
+   * pass one.
+   */
   label?: string;
   /** Test handle for queries. */
   testID?: string;

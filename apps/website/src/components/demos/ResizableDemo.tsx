@@ -30,7 +30,7 @@ export default function ResizableDemo(): React.JSX.Element {
         <ResizablePanel defaultSize={50}>
           <Pane label="One" />
         </ResizablePanel>
-        <ResizableHandle withHandle />
+        <ResizableHandle label="Resize pane One" withHandle />
         <ResizablePanel defaultSize={50}>
           <Pane label="Two" />
         </ResizablePanel>

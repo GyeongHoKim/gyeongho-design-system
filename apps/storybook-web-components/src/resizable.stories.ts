@@ -27,7 +27,7 @@ const meta: Meta<ResizableArgs> = {
       style="display: block; width: 400px; height: 240px; border-radius: var(--sys-radius-md); background: var(--sys-color-bg-muted);"
     >
       <gh-resizable-panel default-size="50">${panelContent('One')}</gh-resizable-panel>
-      <gh-resizable-handle ?with-handle=${args.withHandle}></gh-resizable-handle>
+      <gh-resizable-handle label="Resize pane One" ?with-handle=${args.withHandle}></gh-resizable-handle>
       <gh-resizable-panel default-size="50">${panelContent('Two')}</gh-resizable-panel>
     </gh-resizable-group>`,
   args: {
@@ -54,9 +54,9 @@ export const ThreePanels: Story = {
       style="display: block; width: 480px; height: 240px; border-radius: var(--sys-radius-md); background: var(--sys-color-bg-muted);"
     >
       <gh-resizable-panel default-size="25">${panelContent('Sidebar')}</gh-resizable-panel>
-      <gh-resizable-handle with-handle></gh-resizable-handle>
+      <gh-resizable-handle label="Resize Sidebar" with-handle></gh-resizable-handle>
       <gh-resizable-panel default-size="50">${panelContent('Main')}</gh-resizable-panel>
-      <gh-resizable-handle with-handle></gh-resizable-handle>
+      <gh-resizable-handle label="Resize Inspector" with-handle></gh-resizable-handle>
       <gh-resizable-panel default-size="25">${panelContent('Inspector')}</gh-resizable-panel>
     </gh-resizable-group>
   `,
@@ -70,7 +70,7 @@ export const Dark: Story = {
         style="display: block; width: 400px; height: 240px; border-radius: var(--sys-radius-md); background: var(--sys-color-bg-muted);"
       >
         <gh-resizable-panel default-size="50">${panelContent('One')}</gh-resizable-panel>
-        <gh-resizable-handle with-handle></gh-resizable-handle>
+        <gh-resizable-handle label="Resize pane One" with-handle></gh-resizable-handle>
         <gh-resizable-panel default-size="50">${panelContent('Two')}</gh-resizable-panel>
       </gh-resizable-group>
     </div>

@@ -21,6 +21,31 @@ describe('gh-progress', () => {
     expect(el.getAttribute('aria-label')).toBe('Upload');
   });
 
+  it('keeps an aria-label set on the host when label is empty (GHD-107)', async () => {
+    const el = new GhProgress();
+    el.setAttribute('aria-label', 'Upload');
+    await mount(el);
+    el.value = 40;
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Upload');
+    // The host attribute also wins over `label`.
+    el.label = 'From label';
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Upload');
+  });
+
+  it('updates and removes the name it wrote from label (GHD-107)', async () => {
+    const el = await mount(new GhProgress());
+    el.label = 'Upload';
+    await el.updateComplete;
+    el.label = 'Download';
+    await el.updateComplete;
+    expect(el.getAttribute('aria-label')).toBe('Download');
+    el.label = '';
+    await el.updateComplete;
+    expect(el.hasAttribute('aria-label')).toBe(false);
+  });
+
   it('respects a custom max', async () => {
     const el = await mount(new GhProgress());
     el.value = 3;

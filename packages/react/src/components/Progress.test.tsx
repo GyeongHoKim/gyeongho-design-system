@@ -42,6 +42,16 @@ describe('Progress', () => {
     expect(bar).toHaveAttribute('aria-valuemax', '100');
   });
 
+  it('can be named by visible text through aria-labelledby (GHD-107)', () => {
+    render(
+      <>
+        <span id="upload-title">Uploading photos</span>
+        <Progress value={40} aria-labelledby="upload-title" />
+      </>,
+    );
+    expect(screen.getByRole('progressbar', { name: 'Uploading photos' })).toBeInTheDocument();
+  });
+
   it('respects a custom max', () => {
     render(<Progress value={3} max={5} label="Steps" />);
     const bar = screen.getByRole('progressbar', { name: 'Steps' });

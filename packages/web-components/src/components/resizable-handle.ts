@@ -3,6 +3,7 @@ import { line } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Layout axis a `<gh-resizable-group>` splits along. */
@@ -75,6 +76,11 @@ export class GhResizableHandle extends SketchyBase {
   @property({ type: Number }) valueNow?: number;
   /** Shows a visible grip in the middle of the handle. */
   @property({ type: Boolean, reflect: true, attribute: 'with-handle' }) withHandle = false;
+  /**
+   * Accessible name saying what the handle resizes, e.g. `"Resize sidebar"`. There is no
+   * default, so set this, or `aria-label`/`aria-labelledby` on the host (which win).
+   */
+  @property({ type: String }) label = '';
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -100,6 +106,7 @@ export class GhResizableHandle extends SketchyBase {
       'aria-orientation',
       this.direction === 'horizontal' ? 'vertical' : 'horizontal',
     );
+    syncOwnedAttribute(this, this, 'aria-label', this.label);
     this.setAttribute('aria-valuemin', '0');
     this.setAttribute('aria-valuemax', '100');
     if (this.valueNow !== undefined) {

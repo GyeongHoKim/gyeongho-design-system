@@ -62,24 +62,44 @@ describe('Resizable', () => {
     expect(screen.getByTestId('handle')).toHaveAttribute('data-accessible', 'true');
   });
 
-  it('names the handle for screen readers, with an override (GHD-106)', () => {
+  it('names the handle from label; accessibilityLabel wins when both are set (GHD-107)', () => {
     renderWithTheme(
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel defaultSize={50}>
+        <ResizablePanel>
           <Text>A</Text>
         </ResizablePanel>
-        <ResizableHandle testID="default" />
-        <ResizablePanel defaultSize={25}>
+        <ResizableHandle testID="label" label="Resize sidebar" />
+        <ResizablePanel>
           <Text>B</Text>
         </ResizablePanel>
-        <ResizableHandle testID="custom" accessibilityLabel="Resize sidebar" />
-        <ResizablePanel defaultSize={25}>
+        <ResizableHandle testID="alias" accessibilityLabel="Resize list" />
+        <ResizablePanel>
           <Text>C</Text>
+        </ResizablePanel>
+        <ResizableHandle testID="both" label="From label" accessibilityLabel="From alias" />
+        <ResizablePanel>
+          <Text>D</Text>
         </ResizablePanel>
       </ResizablePanelGroup>,
     );
-    expect(screen.getByTestId('default')).toHaveAttribute('aria-label', 'Resize panels');
-    expect(screen.getByTestId('custom')).toHaveAttribute('aria-label', 'Resize sidebar');
+    expect(screen.getByTestId('label')).toHaveAttribute('aria-label', 'Resize sidebar');
+    expect(screen.getByTestId('alias')).toHaveAttribute('aria-label', 'Resize list');
+    expect(screen.getByTestId('both')).toHaveAttribute('aria-label', 'From alias');
+  });
+
+  it('does not invent an English name for an unlabelled handle (GHD-107)', () => {
+    renderWithTheme(
+      <ResizablePanelGroup direction="horizontal">
+        <ResizablePanel>
+          <Text>A</Text>
+        </ResizablePanel>
+        <ResizableHandle testID="bare" />
+        <ResizablePanel>
+          <Text>B</Text>
+        </ResizablePanel>
+      </ResizablePanelGroup>,
+    );
+    expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-label');
   });
 
   it('renders a grip when withHandle is set', () => {

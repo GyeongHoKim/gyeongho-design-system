@@ -156,7 +156,7 @@ All components below exist on all three platforms (`@ghds/react`, `@ghds/web-com
 | Divider between content | `Separator` | `decorative` defaults to `true` on RN vs `false` on React/WC — changes a11y exposure |
 | Bounded scroll viewport | `ScrollArea` | `orientation`: vertical/horizontal/both; RN cannot theme the native scrollbar |
 | Fixed-ratio box | `AspectRatio` | Constrain content to a width/height `ratio` |
-| Draggable split panels | `Resizable` | Compound Panel/Handle/Group; no arrow-key resize on RN (touch-drag only) |
+| Draggable split panels | `Resizable` | Compound Panel/Handle/Group; give each Handle a `label` (no default name); no arrow-key resize on RN (touch-drag only) |
 | Scroll-snap carousel | `Carousel` | RN adds a `CarouselIndicators` sub-component; WC renders its own controls + dots |
 | Propagate text direction | `Direction` | React/RN `DirectionProvider` + `useDirection()`; WC `<gh-direction dir>`; RN default derives from `I18nManager.isRTL` |
 
