@@ -32,6 +32,11 @@ export const Disabled: Story = {
   args: { disabled: true, defaultValue: 'banana' },
 };
 
+/** A disabled placeholder takes the disabled text colour, like a disabled value (GHD-115). */
+export const DisabledPlaceholder: Story = {
+  args: { disabled: true },
+};
+
 /**
  * Forces the panel open for Chromatic — a plain render only ever captures the
  * closed trigger, and the floating panel (shadow/elevation, selected/disabled

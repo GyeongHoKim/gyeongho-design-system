@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
 import { Modal, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -27,6 +27,36 @@ describe('Select', () => {
   it('shows the placeholder when nothing is selected', () => {
     renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} placeholder="Choose a fruit" />);
     expect(screen.getByRole('combobox')).toHaveTextContent('Choose a fruit');
+  });
+
+  describe('trigger text colour (GHD-115)', () => {
+    /** The colour jsdom reports for a hex theme colour. */
+    const computed = (hex: string): string => {
+      const probe = document.createElement('span');
+      probe.style.color = hex;
+      return probe.style.color;
+    };
+
+    it.each([
+      ['placeholder', false, undefined, lightTheme.colors.selectTriggerTextPlaceholder],
+      ['placeholder', true, undefined, lightTheme.colors.selectTriggerTextDisabled],
+      ['selected value', false, 'banana', lightTheme.colors.selectTriggerTextDefault],
+      ['selected value', true, 'banana', lightTheme.colors.selectTriggerTextDisabled],
+    ])('paints the %s with its token (disabled: %s)', (_name, disabled, value, color) => {
+      renderWithTheme(
+        <Select
+          label="Fruit"
+          options={FRUIT_OPTIONS}
+          placeholder="Choose a fruit"
+          value={value}
+          disabled={disabled}
+        />,
+      );
+      const text = within(screen.getByRole('combobox')).getByText(
+        value ? 'Banana' : 'Choose a fruit',
+      );
+      expect(getComputedStyle(text).color).toBe(computed(color));
+    });
   });
 
   it('opens the panel on press and selects an option, calling onValueChange', async () => {

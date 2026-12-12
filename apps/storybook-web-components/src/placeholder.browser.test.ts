@@ -9,6 +9,7 @@ import '@ghds/web-components/combobox';
 import '@ghds/web-components/command';
 import '@ghds/web-components/input';
 import '@ghds/web-components/input-group';
+import '@ghds/web-components/select';
 import '@ghds/web-components/textarea';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -120,6 +121,16 @@ describe('placeholder colour in Chromium (GHD-108)', () => {
       throw new Error('slotted input missing');
     }
     expect(placeholderOf(input)).toEqual({ color: tokenColor(variable), opacity: '1' });
+  });
+
+  it.each([
+    ['', '--comp-select-trigger-text-placeholder'],
+    ['disabled', '--comp-select-trigger-text-disabled'],
+  ])('paints the gh-select placeholder with its token (%s)', async (attribute, variable) => {
+    const host = await render(`<gh-select placeholder="x" ${attribute}></gh-select>`, 'gh-select');
+    const placeholder = shadowField(host, '.placeholder');
+    expect(placeholder.textContent).toBe('x');
+    expect(getComputedStyle(placeholder).color).toBe(tokenColor(variable));
   });
 
   it('tells the placeholder and disabled tokens apart, so the cases above can fail', () => {

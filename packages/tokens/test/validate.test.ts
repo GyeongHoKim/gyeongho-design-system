@@ -351,6 +351,7 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // A `sys.` path names a sys token directly; anything else is under `comp.`.
   { fg: 'tabs.tab.text.selected', bg: 'tabs.tab.bg.selected', min: 4.5 },
   { fg: 'select.trigger.text.default', bg: 'select.trigger.bg.default', min: 4.5 },
+  { fg: 'select.trigger.text.placeholder', bg: 'select.trigger.bg.default', min: 4.5 },
   // Menu and NavigationMenu triggers both draw comp.menu.trigger.
   { fg: 'menu.trigger.text.default', bg: 'menu.trigger.bg.default', min: 4.5 },
   { fg: 'inputOtp.text.value', bg: 'inputOtp.cell.bg.default', min: 4.5 },

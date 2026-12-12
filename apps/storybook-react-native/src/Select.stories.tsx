@@ -32,6 +32,9 @@ export const Selected: Story = { args: { value: 'banana' } };
 
 export const Disabled: Story = { args: { value: 'banana', disabled: true } };
 
+/** A disabled placeholder takes the disabled text colour, like a disabled value (GHD-115). */
+export const DisabledPlaceholder: Story = { args: { disabled: true } };
+
 export const PressInteraction: Story = {
   args: { testID: 'fruit-select' },
   play: async ({ args, canvasElement }) => {

@@ -107,6 +107,10 @@ export class GhSelect extends SketchyBase {
         color: var(--comp-select-trigger-text-placeholder);
       }
 
+      .trigger:disabled .placeholder {
+        color: var(--comp-select-trigger-text-disabled);
+      }
+
       .chevron {
         flex-shrink: 0;
         transition: transform var(--sys-animation-duration-fast) var(--sys-animation-easing-standard);
