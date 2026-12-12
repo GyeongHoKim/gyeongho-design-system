@@ -74,14 +74,6 @@ function filterOptions(options: ComboboxOption[], query: string): ComboboxOption
   return options.filter((o) => o.label.toLowerCase().includes(q));
 }
 
-/** Falls back to 0, where Enter does nothing because `commit` ignores a disabled option. */
-function firstEnabledIndex(options: ComboboxOption[]): number {
-  return Math.max(
-    options.findIndex((o) => !o.disabled),
-    0,
-  );
-}
-
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
@@ -120,7 +112,8 @@ export function Combobox({
   const [dirty, setDirty] = useState(false);
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [highlightIndex, setHighlightIndex] = useState(0);
+  // The option the user moved to. Tracked by value, so it survives a change of `options`.
+  const [activeValue, setActiveValue] = useState<string>();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -182,14 +175,15 @@ export function Combobox({
   }, [disabled, dismiss]);
 
   const enabledFiltered = filtered.filter((o) => !o.disabled);
+  const highlightedOption =
+    enabledFiltered.find((o) => o.value === activeValue) ?? enabledFiltered[0];
 
   // Start at the selected option, so Enter keeps it (GHD-128).
   const openList = () => {
     if (open) {
       return;
     }
-    const selectedIndex = options.findIndex((o) => o.value === currentValue && !o.disabled);
-    setHighlightIndex(selectedIndex === -1 ? firstEnabledIndex(options) : selectedIndex);
+    setActiveValue(currentValue);
     setOpen(true);
   };
 
@@ -207,18 +201,9 @@ export function Combobox({
   };
 
   const moveHighlight = (direction: 1 | -1) => {
-    if (enabledFiltered.length === 0) {
-      return;
-    }
-    const currentOption = filtered[highlightIndex];
-    const currentPos = currentOption
-      ? enabledFiltered.findIndex((o) => o.value === currentOption.value)
-      : -1;
-    const nextPos = Math.min(Math.max(currentPos + direction, 0), enabledFiltered.length - 1);
-    const nextOption = enabledFiltered[nextPos];
-    if (nextOption) {
-      setHighlightIndex(filtered.findIndex((o) => o.value === nextOption.value));
-    }
+    const position = enabledFiltered.findIndex((o) => o.value === highlightedOption?.value);
+    const next = Math.min(Math.max(position + direction, 0), enabledFiltered.length - 1);
+    setActiveValue(enabledFiltered[next]?.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -243,15 +228,15 @@ export function Combobox({
       case 'Enter': {
         if (open) {
           event.preventDefault();
-          const option = filtered[highlightIndex];
-          if (option) {
-            commit(option);
+          if (highlightedOption) {
+            commit(highlightedOption);
           }
         }
         break;
       }
       case 'Escape':
-        if (open) {
+        // While text is being composed, Escape cancels the composition, not the search.
+        if (open && !event.nativeEvent.isComposing) {
           event.preventDefault();
           dismiss();
         }
@@ -265,7 +250,7 @@ export function Combobox({
     }
   };
 
-  const highlightedValue = filtered[highlightIndex]?.value;
+  const highlightedValue = highlightedOption?.value;
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -347,7 +332,7 @@ export function Combobox({
             setQuery(e.target.value);
             setDirty(true);
             setOpen(true);
-            setHighlightIndex(firstEnabledIndex(filterOptions(options, e.target.value)));
+            setActiveValue(undefined);
           }}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -367,9 +352,9 @@ export function Combobox({
             {emptyMessage}
           </div>
         ) : (
-          filtered.map((option, index) => {
+          filtered.map((option) => {
             const selected = option.value === currentValue;
-            const highlighted = index === highlightIndex;
+            const highlighted = option.value === highlightedValue;
             const optionStyle: CSSProperties = {
               padding: `${combobox.padding.vertical} ${combobox.padding.horizontal}`,
               borderRadius: combobox.radius,
@@ -397,7 +382,11 @@ export function Combobox({
                   e.preventDefault();
                 }}
                 onClick={() => commit(option)}
-                onMouseEnter={() => setHighlightIndex(index)}
+                onMouseEnter={() => {
+                  if (!option.disabled) {
+                    setActiveValue(option.value);
+                  }
+                }}
               >
                 {option.label}
               </div>

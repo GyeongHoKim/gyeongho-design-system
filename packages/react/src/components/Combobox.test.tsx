@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
@@ -231,6 +231,45 @@ describe('Combobox', () => {
         expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
       },
     );
+
+    it('highlights the first enabled match again when the options change', async () => {
+      const avocado = { value: 'avocado', label: 'Avocado', disabled: true };
+      const onValueChange = vi.fn();
+      const { rerender } = render(
+        <Combobox options={[avocado, ...OPTIONS]} label="Fruit" onValueChange={onValueChange} />,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'a');
+      rerender(
+        <Combobox
+          options={[{ value: 'apricot', label: 'Apricot' }]}
+          label="Fruit"
+          onValueChange={onValueChange}
+        />,
+      );
+      expect(highlighted(input)).toBe('Apricot');
+      await userEvent.keyboard('{Enter}');
+      expect(onValueChange).toHaveBeenCalledWith('apricot');
+    });
+
+    it('keeps the highlight when the pointer crosses a disabled option', async () => {
+      const options = OPTIONS.map((o) => ({ ...o, disabled: o.value === 'cherry' }));
+      render(<Combobox options={options} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.hover(screen.getByRole('option', { name: 'Banana' }));
+      await userEvent.hover(screen.getByRole('option', { name: 'Cherry' }));
+      expect(highlighted(input)).toBe('Banana');
+    });
+
+    it('leaves Escape to the IME while text is being composed', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
 
     it('moves focus on when Tab closes the list', async () => {
       render(
