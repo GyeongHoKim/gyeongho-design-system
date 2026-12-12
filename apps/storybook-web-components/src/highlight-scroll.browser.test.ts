@@ -1,0 +1,185 @@
+/**
+ * GHD-131: in a long list the highlighted option stays in view. DOM focus stays
+ * on the control, so the browser does not scroll to the option by itself.
+ * Scrolling and real pointer events need a browser, not jsdom.
+ */
+/// <reference types="@vitest/browser/providers/playwright" />
+import '@ghds/tokens/css';
+import '@ghds/web-components/combobox';
+import '@ghds/web-components/command';
+import '@ghds/web-components/select';
+import { page, userEvent } from '@vitest/browser/context';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Host = HTMLElement & {
+  options: { value: string; label: string }[];
+  items: { value: string; label: string }[];
+  value: string;
+  open: boolean;
+  updateComplete: Promise<boolean>;
+};
+
+const OPTIONS = Array.from({ length: 60 }, (_, i) => ({
+  value: `o${i + 1}`,
+  label: `Option ${i + 1}`,
+}));
+
+describe.each(['gh-select', 'gh-combobox', 'gh-command'])(
+  'the highlighted option of a long %s list (GHD-131)',
+  (tag) => {
+    let host: Host;
+
+    const root = (): ShadowRoot => host.shadowRoot as ShadowRoot;
+    const control = (): HTMLElement => root().querySelector('[role="combobox"]') as HTMLElement;
+    const list = (): HTMLElement => root().querySelector('[role="listbox"]') as HTMLElement;
+    const highlighted = (): HTMLElement | null =>
+      root().querySelector('[data-highlighted], .highlighted');
+
+    /** Whether the highlighted option is wholly inside the visible part of the list. */
+    const isInView = (): boolean => {
+      const option = highlighted()?.getBoundingClientRect();
+      const box = list().getBoundingClientRect();
+      return !!option && option.height > 0 && option.top >= box.top && option.bottom <= box.bottom;
+    };
+
+    const highlightedNumber = (): number => Number(highlighted()?.textContent?.match(/\d+/)?.[0]);
+
+    const expectInView = (label: string) =>
+      vi.waitFor(() => {
+        expect(highlighted()?.textContent?.trim()).toBe(label);
+        expect(isInView()).toBe(true);
+      });
+
+    async function open(): Promise<void> {
+      if (tag === 'gh-command') {
+        host.open = true;
+        await vi.waitFor(() => expect(root().activeElement).toBe(control()));
+      } else {
+        control().focus();
+        if (control().getAttribute('aria-expanded') !== 'true') {
+          await userEvent.keyboard('{ArrowDown}');
+        }
+      }
+      await vi.waitFor(() => expect(list().scrollHeight).toBeGreaterThan(list().clientHeight));
+    }
+
+    beforeEach(async () => {
+      await page.viewport(414, 600);
+      // A page taller than the window, so a scroll of the page would show.
+      document.body.innerHTML = `<${tag} aria-label="Options"></${tag}><div style="height: 2000px"></div>`;
+      host = document.querySelector(tag) as Host;
+      if (tag === 'gh-command') {
+        host.items = OPTIONS;
+      } else {
+        host.options = OPTIONS;
+      }
+      await host.updateComplete;
+    });
+
+    afterEach(() => {
+      document.body.replaceChildren();
+      window.scrollTo(0, 0);
+    });
+
+    it('stays in view as the arrow keys move it, and the page does not scroll', async () => {
+      await open();
+      await userEvent.keyboard('{ArrowDown>40/}');
+      await vi.waitFor(() => expect(highlightedNumber()).toBeGreaterThanOrEqual(40));
+      await vi.waitFor(() => expect(isInView()).toBe(true));
+      expect(list().scrollTop).toBeGreaterThan(0);
+      await userEvent.keyboard('{ArrowUp>30/}');
+      await vi.waitFor(() => expect(highlightedNumber()).toBeLessThanOrEqual(11));
+      await vi.waitFor(() => expect(isInView()).toBe(true));
+      expect(window.scrollY).toBe(0);
+    });
+
+    it('goes back to the top of the list when typing changes the matches', async () => {
+      if (tag === 'gh-select') {
+        return;
+      }
+      await open();
+      await userEvent.keyboard('{ArrowDown>40/}');
+      await vi.waitFor(() => expect(isInView()).toBe(true));
+      await userEvent.keyboard('o');
+      await expectInView('Option 1');
+    });
+
+    it('is not taken over by a pointer that does not move while the list scrolls', async () => {
+      await open();
+      await userEvent.hover(list());
+      await userEvent.keyboard('{ArrowDown>30/}');
+      const label = highlighted()?.textContent?.trim();
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(highlighted()?.textContent?.trim()).toBe(label);
+      expect(isInView()).toBe(true);
+    });
+
+    it('leaves the list out of the Tab order', async () => {
+      await open();
+      await userEvent.tab();
+      expect(root().activeElement).not.toBe(list());
+    });
+
+    it('keeps focus on the control when the list is pressed', async () => {
+      await open();
+      const pressed = new MouseEvent('mousedown', {
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      list().dispatchEvent(pressed);
+      expect(pressed.defaultPrevented).toBe(true);
+    });
+
+    it('follows the pointer without scrolling the list', async () => {
+      await open();
+      list().scrollTop = 310;
+      const box = list().getBoundingClientRect();
+      const partlyHidden = [...list().querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (option) => option.getBoundingClientRect().bottom > box.bottom - 20,
+      ) as HTMLElement;
+      const before = list().scrollTop;
+      const { left, top } = partlyHidden.getBoundingClientRect();
+      const hit = new MouseEvent('mousemove', {
+        bubbles: true,
+        composed: true,
+        clientX: left + 5,
+        clientY: top + 2,
+      });
+      partlyHidden.dispatchEvent(hit);
+      await vi.waitFor(() => expect(highlighted()).toBe(partlyHidden));
+      expect(list().scrollTop).toBe(before);
+    });
+  },
+);
+
+describe.each(['gh-select', 'gh-combobox'])('opening a long %s list (GHD-131)', (tag) => {
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it.each(['the arrow key', 'a click'])('scrolls to the selected option with %s', async (how) => {
+    await page.viewport(414, 600);
+    document.body.innerHTML = `<${tag} aria-label="Options"></${tag}>`;
+    const host = document.querySelector(tag) as Host;
+    host.options = OPTIONS;
+    host.value = 'o50';
+    await host.updateComplete;
+    const control = host.shadowRoot?.querySelector('[role="combobox"]') as HTMLElement;
+    if (how === 'a click') {
+      await userEvent.click(control);
+    } else {
+      control.focus();
+      await userEvent.keyboard('{Escape}{ArrowDown}');
+    }
+    const list = host.shadowRoot?.querySelector('[role="listbox"]') as HTMLElement;
+    const selected = host.shadowRoot?.querySelector('[aria-selected="true"]') as HTMLElement;
+    await vi.waitFor(() => {
+      const option = selected.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      expect(option.height).toBeGreaterThan(0);
+      expect(option.top).toBeGreaterThanOrEqual(box.top);
+      expect(option.bottom).toBeLessThanOrEqual(Math.min(box.bottom, 600));
+    });
+  });
+});

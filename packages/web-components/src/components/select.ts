@@ -12,6 +12,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { scrollToOption } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
@@ -198,13 +199,28 @@ export class GhSelect extends SketchyBase {
     this.highlightedValue = selected ?? '';
   }
 
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  private highlight(value: string): void {
+    this.highlightedValue = value;
+    this.showOption(value);
+  }
+
+  /** Scrolls the open list to the option with this value. */
+  private showOption(value: string): void {
+    scrollToOption(
+      this.renderRoot.querySelector<HTMLElement>('[role="listbox"]'),
+      this.shadowRoot?.getElementById(getSelectOptionId(this.selectId, value)) ?? null,
+    );
+  }
+
   private highlightAt(position: 'first' | 'last'): void {
     const enabled = this.enabledOptions();
     if (enabled.length === 0) {
       return;
     }
-    this.highlightedValue =
-      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '';
+    this.highlight(
+      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '',
+    );
   }
 
   private moveHighlight(direction: 1 | -1): void {
@@ -214,7 +230,7 @@ export class GhSelect extends SketchyBase {
     }
     const currentIndex = enabled.findIndex((option) => option.value === this.highlightedValue);
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
+    this.highlight(enabled[nextIndex]?.value ?? '');
   }
 
   private selectValue(nextValue: string): void {
@@ -319,7 +335,7 @@ export class GhSelect extends SketchyBase {
             option.label.toLowerCase().startsWith(this.typeahead.buffer),
           );
           if (match) {
-            this.highlightedValue = match.value;
+            this.highlight(match.value);
           }
         }
     }
@@ -343,6 +359,7 @@ export class GhSelect extends SketchyBase {
     if (!this.triggerEl || !this.listboxEl) {
       return;
     }
+    let isFirst = true;
     const update = () => {
       computePosition(this.triggerEl, this.listboxEl, {
         placement: 'bottom-start',
@@ -367,6 +384,11 @@ export class GhSelect extends SketchyBase {
           left: `${x}px`,
           top: `${y}px`,
         });
+        // Only now is the height of the list known, and so what it hides.
+        if (isFirst) {
+          isFirst = false;
+          this.showOption(this.highlightedValue || this.value);
+        }
       });
     };
     this.cleanupAutoUpdate = autoUpdate(this.triggerEl, this.listboxEl, update);
