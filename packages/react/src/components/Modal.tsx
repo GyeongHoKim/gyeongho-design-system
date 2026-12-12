@@ -5,6 +5,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
+import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -132,7 +133,7 @@ export function Modal({ open, onClose, title, children, closeOnScrimClick = true
     boxSizing: 'border-box',
     maxWidth: '32rem',
     width: '100%',
-    maxHeight: '90vh',
+    maxHeight: MODAL_MAX_HEIGHT,
     overflow: 'auto',
     padding: modal.panel.padding,
     color: c.text.body,

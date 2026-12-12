@@ -12,6 +12,7 @@ import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { cssVars } from '../lib/cssVars.js';
 import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
+import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -194,6 +195,8 @@ export function Command({
     flexDirection: 'column',
     boxSizing: 'border-box',
     width: '100%',
+    // With `minHeight` on the list: in a box with less room, only the list shrinks (GHD-136).
+    minHeight: 0,
     background: c.bg,
     color: c.text.default,
     fontFamily: tokens.sys.typography.body.fontFamily,
@@ -201,6 +204,7 @@ export function Command({
 
   const inputRowStyle: CSSProperties = {
     display: 'flex',
+    flexShrink: 0,
     alignItems: 'center',
     gap: tokens.sys.spacing.sm,
     padding: `${tokens.sys.spacing.sm} ${tokens.sys.spacing.md}`,
@@ -256,6 +260,7 @@ export function Command({
         onMouseDown={(e) => e.preventDefault()}
         aria-label={ariaLabel ?? 'Commands'}
         style={{
+          minHeight: 0,
           maxHeight: '20rem',
           overflowY: 'auto',
           padding: command.padding,
@@ -333,6 +338,14 @@ export interface CommandDialogProps extends CommandProps {
   onClose: () => void;
 }
 
+// The room inside the panel of a `Modal`. In a low window the list shrinks to it and
+// scrolls, instead of the whole dialog with the search field (GHD-136).
+const dialogContentStyle: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  maxHeight: `calc(${MODAL_MAX_HEIGHT} - 2 * ${tokens.comp.modal.panel.padding})`,
+};
+
 /**
  * A {@link Command} palette in a modal dialog. Reuses {@link Modal} for the
  * portal, scrim, focus trap, Escape-to-close and scroll lock. Selecting a
@@ -341,7 +354,9 @@ export interface CommandDialogProps extends CommandProps {
 export function CommandDialog({ open, onClose, ...commandProps }: CommandDialogProps) {
   return (
     <Modal open={open} onClose={onClose}>
-      <Command {...commandProps} />
+      <div style={dialogContentStyle}>
+        <Command {...commandProps} />
+      </div>
     </Modal>
   );
 }
