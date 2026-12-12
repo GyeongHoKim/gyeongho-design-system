@@ -66,6 +66,13 @@ reacts to focus.
   decorative-ish text, not a substitute for a label.
 - Setting `disabled` on the group disables `InputGroupInput` through context; an individual input's
   own `disabled` prop still wins if you set it.
+- On Web Components, `disabled` on `<gh-input-group>` disables every `<input>` slotted directly into
+  it, so its value is left out of form submission. Enabling the group keeps a `disabled` you set on
+  the input yourself. An attribute cannot say "explicitly enabled", so you cannot enable one input
+  inside a disabled group. In a Lit template, bind the input's own state with `.disabled`, not
+  `?disabled`: `?disabled` changes nothing on an input the group has already disabled, so the group
+  would enable it again.
+- Addon controls such as buttons stay enabled on every platform; disable them yourself.
 - Pair `invalid` with `aria-invalid` / an error message so the state is announced, not only painted.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a> for shared conventions.
 
@@ -93,7 +100,7 @@ button. Long addon text competes with the input value for space.
       platform: 'Web Components',
       packageName: '@ghds/web-components',
       rows: [
-        { name: 'disabled', type: 'boolean', default: 'false', description: 'Reflected attribute; disables the group and mutes the surface.' },
+        { name: 'disabled', type: 'boolean', default: 'false', description: 'Reflected attribute; disables the slotted <input> and mutes the surface.' },
         { name: 'invalid', type: 'boolean', default: 'false', description: 'Reflected attribute; paints the danger stroke.' },
         { name: 'slot', type: '(default)', description: 'Slot addons (text/icons) and a bare <input> in child order; a slotted <input> loses its own chrome and the group paints the box.' },
       ],

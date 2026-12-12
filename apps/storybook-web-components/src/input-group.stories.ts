@@ -1,6 +1,7 @@
 import '@ghds/web-components/input-group';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
+import { expect } from 'storybook/test';
 
 interface InputGroupArgs {
   disabled: boolean;
@@ -17,7 +18,7 @@ const meta: Meta<InputGroupArgs> = {
       style="display: block; max-width: 320px;"
     >
       <span style="color: var(--comp-inputGroup-addon-text);">@</span>
-      <input placeholder="username" ?disabled=${args.disabled} />
+      <input placeholder="username" />
     </gh-input-group>`,
   args: {
     disabled: false,
@@ -36,7 +37,13 @@ export const Default: Story = {};
 
 export const Invalid: Story = { args: { invalid: true } };
 
-export const Disabled: Story = { args: { disabled: true } };
+/** `disabled` on the group alone disables the slotted `<input>`. */
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector('input')).toBeDisabled();
+  },
+};
 
 export const Dark: Story = {
   render: () => html`

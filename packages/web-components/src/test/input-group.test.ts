@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhInputGroup } from '../components/input-group.js';
-import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cssTextOf, declares, paintsWithFullOpacity } from './css-rules.js';
+import { cleanup, mount, setSize, settle } from './fixture.js';
 
 describe('gh-input-group', () => {
   afterEach(cleanup);
@@ -52,9 +52,9 @@ describe('gh-input-group', () => {
       ).toBe(true);
     });
 
-    it('leaves a still-enabled input in a disabled group on the placeholder token', () => {
-      // `disabled` on the group does not disable a slotted <input>, which stays editable,
-      // so its placeholder must keep the 4.5:1 token rather than the disabled one.
+    it('takes the disabled colour from the input itself, not from the group', () => {
+      // The colour must follow the input's real state: anything still editable
+      // keeps the 4.5:1 token.
       expect(css).not.toContain(':host([disabled]) ::slotted(input)::placeholder');
     });
 
@@ -63,6 +63,149 @@ describe('gh-input-group', () => {
         paintsWithFullOpacity(
           css,
           '::slotted(input:disabled)::placeholder',
+          '--comp-inputGroup-text-disabled',
+        ),
+      ).toBe(true);
+    });
+  });
+
+  describe('disabling the slotted input (GHD-111)', () => {
+    async function group(markup: string, disabled: boolean): Promise<GhInputGroup> {
+      const el = new GhInputGroup();
+      el.innerHTML = markup;
+      el.disabled = disabled;
+      await mount(el);
+      await settle(el);
+      return el;
+    }
+
+    function inputOf(root: ParentNode): HTMLInputElement {
+      const input = root.querySelector('input');
+      if (!input) {
+        throw new Error('input missing');
+      }
+      return input;
+    }
+
+    it('disables the input when the group starts disabled', async () => {
+      const el = await group('<span>@</span><input />', true);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
+    it('leaves the input enabled in an enabled group', async () => {
+      const el = await group('<input />', false);
+      expect(inputOf(el).hasAttribute('disabled')).toBe(false);
+    });
+
+    it('follows the group when it is disabled and enabled again', async () => {
+      const el = await group('<input />', false);
+      el.disabled = true;
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(true);
+      el.disabled = false;
+      await settle(el);
+      expect(inputOf(el).hasAttribute('disabled')).toBe(false);
+    });
+
+    it("keeps the consumer's own disabled when the group is enabled again", async () => {
+      const el = await group('<input disabled />', true);
+      expect(inputOf(el).getAttribute('disabled')).toBe('');
+      el.disabled = false;
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
+    it('keeps a disabled the consumer sets while the group is disabled', async () => {
+      const el = await group('<input />', true);
+      inputOf(el).disabled = true;
+      await settle(el);
+      el.disabled = false;
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
+    it('disables the input again when the consumer enables it in a disabled group', async () => {
+      const el = await group('<input disabled />', true);
+      inputOf(el).disabled = false;
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(true);
+      el.disabled = false;
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(false);
+    });
+
+    it('disables an input added later', async () => {
+      const el = await group('<span>@</span>', true);
+      el.append(document.createElement('input'));
+      await settle(el);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
+    it('enables an input that leaves the group', async () => {
+      const el = await group('<input />', true);
+      const input = inputOf(el);
+      expect(input.disabled).toBe(true);
+      document.body.append(input);
+      await settle(el);
+      expect(input.hasAttribute('disabled')).toBe(false);
+      // The group no longer watches it either.
+      input.disabled = true;
+      input.disabled = false;
+      await settle(el);
+      expect(input.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('keeps an input disabled when it moves between two disabled groups', async () => {
+      const from = await group('<input />', true);
+      const to = await group('', true);
+      const input = inputOf(from);
+      to.append(input);
+      await settle(from);
+      await settle(to);
+      expect(input.disabled).toBe(true);
+      to.disabled = false;
+      await settle(to);
+      expect(input.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('releases an input removed while the group was detached', async () => {
+      const el = await group('<input />', true);
+      const input = inputOf(el);
+      expect(input.disabled).toBe(true);
+      el.remove();
+      input.remove();
+      document.body.append(el);
+      await settle(el);
+      expect(input.hasAttribute('disabled')).toBe(false);
+    });
+
+    it('enables the input of a cloned group', async () => {
+      const el = await group('<input />', true);
+      const clone = el.cloneNode(true) as GhInputGroup;
+      await mount(clone);
+      await settle(clone);
+      expect(inputOf(clone).disabled).toBe(true);
+      clone.disabled = false;
+      await settle(clone);
+      expect(inputOf(clone).disabled).toBe(false);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
+    it('leaves addon controls enabled, as on React', async () => {
+      const el = await group(
+        '<input /><button>Go</button><span><input id="nested" /></span>',
+        true,
+      );
+      expect(el.querySelector('button')?.disabled).toBe(false);
+      expect(el.querySelector<HTMLInputElement>('#nested')?.disabled).toBe(false);
+    });
+
+    it('paints the value of a disabled input with --comp-inputGroup-text-disabled', () => {
+      expect(
+        declares(
+          cssTextOf(GhInputGroup.styles),
+          '::slotted(input:disabled)',
+          'color',
           '--comp-inputGroup-text-disabled',
         ),
       ).toBe(true);
