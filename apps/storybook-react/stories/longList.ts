@@ -13,7 +13,8 @@ export const LONG_OPTIONS = Array.from({ length: 60 }, (_, i) => ({
 export async function expectActiveOptionInView(control: HTMLElement, label: string) {
   await waitFor(() => {
     const option = document.getElementById(control.getAttribute('aria-activedescendant') ?? '');
-    expect(option).toHaveTextContent(label);
+    // Not `toHaveTextContent`: "Option 1" would also match "Option 10".
+    expect(option?.textContent?.trim()).toBe(label);
     expectInList(option as HTMLElement);
   });
   await expect(window.scrollY).toBe(0);
