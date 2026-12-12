@@ -8,6 +8,7 @@ vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 
 /** jsdom has no layout, so the test sets the height of the list and reports the change itself. */
 let height = 0;
+let width = 200;
 let reportResize = () => {};
 
 function List({ open, optionId }: { open: boolean; optionId?: string }) {
@@ -18,7 +19,10 @@ function List({ open, optionId }: { open: boolean; optionId?: string }) {
       ref={(element) => {
         ref.current = element;
         if (element) {
-          Object.defineProperty(element, 'clientHeight', { configurable: true, get: () => height });
+          Object.defineProperties(element, {
+            clientHeight: { configurable: true, get: () => height },
+            clientWidth: { configurable: true, get: () => width },
+          });
         }
       }}
     />
@@ -64,6 +68,11 @@ describe('useActiveOptionInView (GHD-131)', () => {
     resizeTo(300);
     expect(scrollToOption).toHaveBeenCalledTimes(2);
     expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'b');
+
+    // Narrower rows can wrap, and move the option without a change of the height.
+    width = 100;
+    resizeTo(300);
+    expect(scrollToOption).toHaveBeenCalledTimes(3);
   });
 
   it('starts from the top each time the list opens, even without an option to show', () => {

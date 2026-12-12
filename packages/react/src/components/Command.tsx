@@ -91,16 +91,18 @@ export function Command({
 
   // The flat list of visible (matching) commands, with their group headings.
   const visible = useMemo(() => {
-    const out: { item: CommandItem; heading: string }[] = [];
-    for (const group of groups) {
+    const out: { item: CommandItem; heading: string; optionId: string }[] = [];
+    for (const [groupIndex, group] of groups.entries()) {
       for (const item of group.items) {
         if (matches(item, query)) {
-          out.push({ item, heading: group.heading });
+          // The group is part of the id: a command can be in two, such as "Recent" and "All".
+          const optionId = `${baseId}-option-${groupIndex}-${item.value}`;
+          out.push({ item, heading: group.heading, optionId });
         }
       }
     }
     return out;
-  }, [groups, query]);
+  }, [groups, query, baseId]);
 
   const enabledIndexes = useMemo(
     () =>
@@ -111,19 +113,19 @@ export function Command({
     [visible],
   );
 
-  const getOptionId = (value: string) => `${baseId}-option-${value}`;
-
   const showOption = (index: number) => {
-    const value = visible[index]?.item.value;
-    if (value !== undefined) {
-      scrollToOption(listRef.current, getOptionId(value));
+    const optionId = visible[index]?.optionId;
+    if (optionId !== undefined) {
+      scrollToOption(listRef.current, optionId);
     }
   };
 
   // Keep the highlight on a visible, enabled row as the query or the commands change.
   // Compared by content: a parent often passes equal groups again, which must not
   // move the highlight or the list (GHD-131).
-  const rows = JSON.stringify(visible.map(({ item }) => [item.value, item.label, !!item.disabled]));
+  const rows = JSON.stringify(
+    visible.map(({ item, heading, optionId }) => [optionId, heading, item.label, !!item.disabled]),
+  );
   // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` stands for the visible commands, see above
   useEffect(() => {
     const first = enabledIndexes[0] ?? 0;
@@ -179,8 +181,6 @@ export function Command({
     }
   };
 
-  const highlightedValue = visible[highlight]?.item.value;
-
   const rootStyle: CSSProperties = {
     display: 'flex',
     flexDirection: 'column',
@@ -228,9 +228,7 @@ export function Command({
           aria-label={ariaLabel ?? 'Command'}
           aria-expanded="true"
           aria-controls={listboxId}
-          aria-activedescendant={
-            highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined
-          }
+          aria-activedescendant={visible[highlight]?.optionId}
           autoComplete="off"
           placeholder={placeholder}
           value={query}
@@ -297,7 +295,7 @@ export function Command({
                     // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the input by design
                     <div
                       key={item.value}
-                      id={getOptionId(item.value)}
+                      id={visible[rowIndex]?.optionId}
                       role="option"
                       aria-selected={isHighlighted}
                       aria-disabled={item.disabled || undefined}

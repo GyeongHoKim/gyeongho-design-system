@@ -33,22 +33,25 @@ export function scrollToOption(list: HTMLElement | null, option: HTMLElement | n
 
 /**
  * Calls `show` when an opened `list` first gets its height, with the list back at
- * the top, and again whenever it gets shorter, as when the window or an on-screen
- * keyboard leaves less space. Returns the function that stops watching.
+ * the top, and again whenever its size can have hidden a row: when it gets shorter,
+ * as with an on-screen keyboard, or when its width changes and rows wrap anew.
+ * Returns the function that stops watching.
  */
 export function watchListHeight(list: HTMLElement | null, show: () => void): () => void {
   if (!list || typeof ResizeObserver === 'undefined') {
     return () => {};
   }
   let height = Number.POSITIVE_INFINITY;
+  let width = 0;
   const observer = new ResizeObserver(() => {
     if (height === Number.POSITIVE_INFINITY) {
       list.scrollTop = 0;
     }
-    if (list.clientHeight < height) {
+    if (list.clientHeight < height || list.clientWidth !== width) {
       show();
     }
     height = list.clientHeight;
+    width = list.clientWidth;
   });
   observer.observe(list);
   return () => observer.disconnect();

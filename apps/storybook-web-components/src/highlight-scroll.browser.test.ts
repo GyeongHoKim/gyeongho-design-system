@@ -223,6 +223,22 @@ describe.each(['gh-select', 'gh-combobox'])('an open long %s list (GHD-131)', (t
     await expectInView('[data-highlighted]');
   });
 
+  it('keeps the highlighted option in view when a narrower list wraps its options', async () => {
+    await render();
+    host.options = OPTIONS.map(({ value, label }) => ({
+      value,
+      label: `${label} ${'word '.repeat(8)}`,
+    }));
+    await host.updateComplete;
+    await userEvent.keyboard('{ArrowDown>30/}');
+    await expectInView('[data-highlighted]');
+    const before = query('[role="listbox"]').clientHeight;
+    await page.viewport(160, 600);
+    await vi.waitFor(() => expect(query('[role="listbox"]').clientWidth).toBeLessThan(200));
+    expect(query('[role="listbox"]').clientHeight).toBe(before);
+    await expectInView('[data-highlighted]');
+  });
+
   it.each(['zoom: 0.8', 'transform: scale(0.8); transform-origin: 0 0'])(
     'keeps the highlighted option in view with %s around it',
     async (style) => {

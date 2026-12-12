@@ -3,8 +3,9 @@ import { scrollToOption } from '../lib/scrollToOption.js';
 
 /**
  * Scrolls an open list to the option with this id when the list first gets its
- * height, starting from the top, and again whenever it gets shorter, as when the
- * window or an on-screen keyboard leaves less space. A change of the option alone does not scroll: the
+ * height, starting from the top, and again whenever its size can have hidden a row:
+ * when it gets shorter, as with an on-screen keyboard, or when its width changes and
+ * rows wrap anew. A change of the option alone does not scroll: the
  * pointer also changes it, and must not move the list under itself (GHD-131).
  */
 export function useActiveOptionInView(
@@ -23,14 +24,17 @@ export function useActiveOptionInView(
       return;
     }
     let height = Number.POSITIVE_INFINITY;
+    let width = 0;
     const observer = new ResizeObserver(() => {
       if (height === Number.POSITIVE_INFINITY) {
         list.scrollTop = 0;
       }
-      if (list.clientHeight < height && latestId.current !== undefined) {
+      const canHideRow = list.clientHeight < height || list.clientWidth !== width;
+      if (canHideRow && latestId.current !== undefined) {
         scrollToOption(list, latestId.current);
       }
       height = list.clientHeight;
+      width = list.clientWidth;
     });
     observer.observe(list);
     return () => observer.disconnect();

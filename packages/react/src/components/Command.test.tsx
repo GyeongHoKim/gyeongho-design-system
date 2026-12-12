@@ -2,7 +2,11 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
+
+// jsdom has no layout, so this file only checks when the list is asked to scroll.
+vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 
 const GROUPS: CommandGroup[] = [
   {
@@ -109,6 +113,26 @@ describe('Command', () => {
         'aria-activedescendant',
         screen.getByRole('option', { name: 'Calendar' }).id,
       );
+    });
+
+    it('points to the highlighted row when a command is in two groups', async () => {
+      const recent = { heading: 'Recent', items: [{ value: 'billing', label: 'Billing' }] };
+      render(<Command groups={[recent, ...GROUPS]} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      const [first, second] = screen.getAllByRole('option', { name: 'Billing' });
+      expect(first?.id).not.toBe(second?.id);
+      expect(input).toHaveAttribute('aria-activedescendant', first?.id);
+      await userEvent.type(input, '{ArrowUp}');
+      expect(input).toHaveAttribute('aria-activedescendant', second?.id);
+      expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), second?.id);
+    });
+
+    it('checks the scroll position when the same commands are grouped differently', () => {
+      const view = render(<Command groups={GROUPS} autoFocus={false} />);
+      vi.mocked(scrollToOption).mockClear();
+      const all = { heading: 'All', items: GROUPS.flatMap(({ items }) => items) };
+      view.rerender(<Command groups={[all]} autoFocus={false} />);
+      expect(scrollToOption).toHaveBeenCalled();
     });
 
     it('moves the highlight only when the pointer moves, not when a row comes under it', () => {
