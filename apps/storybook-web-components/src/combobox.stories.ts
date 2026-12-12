@@ -89,10 +89,7 @@ export const ReopenAfterSelection: Story = {
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('gh-combobox') as GhCombobox;
     const input = host.shadowRoot?.querySelector('input') as HTMLInputElement;
-    const options = () =>
-      host.shadowRoot
-        ?.querySelector('gh-select-listbox')
-        ?.shadowRoot?.querySelectorAll('[role="option"]').length;
+    const options = () => host.shadowRoot?.querySelectorAll('[role="option"]').length;
     await userEvent.click(input);
     await userEvent.keyboard('ban');
     await waitFor(() => expect(options()).toBe(1));

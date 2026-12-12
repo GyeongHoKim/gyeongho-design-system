@@ -6,8 +6,14 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import {
+  type GhSelectOption,
+  getSelectOptionId,
+  renderSelectOptions,
+  selectOptionStyles,
+} from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
+import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
@@ -39,6 +45,7 @@ export class GhCombobox extends SketchyBase {
 
   static override styles = [
     SketchyBase.sketchStyles,
+    selectOptionStyles,
     css`
       :host {
         display: inline-block;
@@ -297,6 +304,16 @@ export class GhCombobox extends SketchyBase {
     }
   };
 
+  /** The id of the highlighted option, for `aria-activedescendant` on the control. */
+  private get activeOptionId(): string | undefined {
+    // An empty `highlightedValue` means no highlight, though an option may have an empty value.
+    const isShown =
+      this.open &&
+      this.highlightedValue !== '' &&
+      this.filtered.some((option) => option.value === this.highlightedValue);
+    return isShown ? getSelectOptionId(this.comboId, this.highlightedValue) : undefined;
+  }
+
   private startPositioning(): void {
     if (!this.fieldEl || !this.listboxEl) {
       return;
@@ -328,22 +345,6 @@ export class GhCombobox extends SketchyBase {
   private stopPositioning(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-  }
-
-  private async updateActiveDescendant(): Promise<void> {
-    if (!this.inputEl) {
-      return;
-    }
-    await this.listboxEl?.updateComplete;
-    const target =
-      this.open && this.highlightedValue && this.listboxEl
-        ? (this.listboxEl.shadowRoot?.getElementById(
-            getSelectOptionId(this.comboId, this.highlightedValue),
-          ) ?? null)
-        : null;
-    (
-      this.inputEl as unknown as { ariaActiveDescendantElement: Element | null }
-    ).ariaActiveDescendantElement = target;
   }
 
   override disconnectedCallback(): void {
@@ -383,7 +384,6 @@ export class GhCombobox extends SketchyBase {
         document.removeEventListener('pointerdown', this.onOutsidePointerDown);
       }
     }
-    void this.updateActiveDescendant();
   }
 
   formResetCallback(): void {
@@ -429,6 +429,7 @@ export class GhCombobox extends SketchyBase {
           aria-autocomplete="list"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${listboxId}
+          aria-activedescendant=${this.activeOptionId ?? nothing}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
@@ -439,17 +440,24 @@ export class GhCombobox extends SketchyBase {
           @keydown=${this.onKeyDown}
         />
       </div>
-      <gh-select-listbox
-        id=${listboxId}
-        ?open=${this.open}
-        .options=${this.filtered}
-        .value=${this.value}
-        .highlightedValue=${this.highlightedValue}
-        .hostId=${this.comboId}
-        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
-        @option-select=${this.onOptionSelect}
-        @option-highlight=${this.onOptionHighlight}
-      ></gh-select-listbox>`;
+      <gh-select-listbox ?open=${this.open}>
+        <div
+          slot="listbox"
+          id=${listboxId}
+          class="options"
+          role="listbox"
+          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
+          @option-select=${this.onOptionSelect}
+          @option-highlight=${this.onOptionHighlight}
+        >
+          ${renderSelectOptions({
+            options: this.filtered,
+            value: this.value,
+            highlightedValue: this.highlightedValue,
+            hostId: this.comboId,
+          })}
+        </div>
+      </gh-select-listbox>`;
   }
 }
 

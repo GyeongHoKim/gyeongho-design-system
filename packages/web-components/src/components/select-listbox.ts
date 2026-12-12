@@ -4,18 +4,15 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { syncOwnedAttribute } from '../owned-attributes.js';
+import {
+  type GhSelectOption,
+  getSelectOptionId,
+  renderSelectOptions,
+  selectOptionStyles,
+} from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
-export interface GhSelectOption {
-  value: string;
-  label: string;
-  disabled?: boolean;
-}
-
-/** The `id` a listbox option row gets, shared with the trigger's `aria-activedescendant`. */
-export function getSelectOptionId(hostId: string, value: string): string {
-  return `${hostId}-option-${value}`;
-}
+export { type GhSelectOption, getSelectOptionId };
 
 /**
  * `<gh-select-listbox>` — the floating panel for `<gh-select>`.
@@ -27,6 +24,12 @@ export function getSelectOptionId(hostId: string, value: string): string {
  * its own `SketchyBase` instance (own measured box, seed, `ResizeObserver`)
  * because the trigger and the panel are two visually-independent surfaces —
  * a sketch instance cannot span two shadow roots.
+ *
+ * `gh-select` and `gh-combobox` render the listbox themselves and put it in the
+ * `listbox` slot, and this element is then only the box around it. The trigger
+ * names the highlighted option with `aria-activedescendant`, and browsers ignore
+ * a reference into another shadow root (GHD-127). Without a slotted listbox,
+ * this element is the listbox and renders its own `options`.
  */
 @customElement('gh-select-listbox')
 export class GhSelectListbox extends SketchyBase {
@@ -54,41 +57,8 @@ export class GhSelectListbox extends SketchyBase {
         gap: var(--comp-select-panel-gap);
         overflow-y: auto;
       }
-
-      .option {
-        display: flex;
-        align-items: center;
-        box-sizing: border-box;
-        padding: var(--comp-select-option-padding-vertical) var(--comp-select-option-padding-horizontal);
-        border-radius: var(--comp-select-option-radius);
-        cursor: pointer;
-        color: var(--comp-select-option-text-default);
-        background: var(--comp-select-option-bg-default);
-        font-family: var(--sys-typography-body-fontFamily);
-        font-size: var(--sys-typography-body-fontSize);
-      }
-
-      .option:hover,
-      .option[data-highlighted] {
-        background: var(--comp-select-option-bg-highlighted);
-      }
-
-      .option[data-selected] {
-        color: var(--comp-select-option-text-selected);
-        background: var(--comp-select-option-bg-selected);
-      }
-
-      .option[data-selected][data-highlighted],
-      .option[data-selected]:hover {
-        background: var(--comp-select-option-bg-selectedHover);
-      }
-
-      .option[data-disabled] {
-        color: var(--comp-select-option-text-disabled);
-        background: var(--comp-select-option-bg-default);
-        cursor: not-allowed;
-      }
     `,
+    selectOptionStyles,
   ];
 
   /** Whether the panel is visible. Reflected so `:host([open])` shows it. */
@@ -107,8 +77,18 @@ export class GhSelectListbox extends SketchyBase {
   // own, so an `aria-label` an author set is kept: only a label this element
   // wrote from `listboxLabel` is replaced or removed.
   protected override updated(): void {
-    this.setAttribute('role', 'listbox');
-    syncOwnedAttribute(this, this, 'aria-label', this.listboxLabel);
+    const isListbox = !this.hasSlottedListbox;
+    if (isListbox) {
+      this.setAttribute('role', 'listbox');
+    } else {
+      this.removeAttribute('role');
+    }
+    syncOwnedAttribute(this, this, 'aria-label', isListbox ? this.listboxLabel : '');
+  }
+
+  /** Whether the owner put its own listbox in this box. */
+  private get hasSlottedListbox(): boolean {
+    return this.querySelector(':scope > [slot="listbox"]') !== null;
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
@@ -131,53 +111,12 @@ export class GhSelectListbox extends SketchyBase {
     };
   }
 
-  private readonly handleOptionClick = (option: GhSelectOption): void => {
-    if (option.disabled) {
-      return;
-    }
-    this.dispatchEvent(
-      new CustomEvent('option-select', {
-        detail: { value: option.value },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  };
-
-  private readonly handleOptionMouseEnter = (option: GhSelectOption): void => {
-    if (option.disabled) {
-      return;
-    }
-    this.dispatchEvent(
-      new CustomEvent('option-highlight', {
-        detail: { value: option.value },
-        bubbles: true,
-        composed: true,
-      }),
-    );
-  };
-
   protected override render(): unknown {
     return html`<div class="content" part="content">
       ${this.renderSketch()}
-      ${this.options.map((option) => {
-        const isSelected = option.value === this.value;
-        const isHighlighted = option.value === this.highlightedValue;
-        return html`<div
-          id=${getSelectOptionId(this.hostId, option.value)}
-          class="option"
-          role="option"
-          aria-selected=${isSelected}
-          aria-disabled=${option.disabled ? 'true' : nothing}
-          data-selected=${isSelected ? '' : nothing}
-          data-highlighted=${isHighlighted ? '' : nothing}
-          data-disabled=${option.disabled ? '' : nothing}
-          @click=${() => this.handleOptionClick(option)}
-          @mouseenter=${() => this.handleOptionMouseEnter(option)}
-        >
-          ${option.label}
-        </div>`;
-      })}
+      <slot name="listbox" @slotchange=${() => this.requestUpdate()}>
+        ${this.hasSlottedListbox ? nothing : renderSelectOptions(this)}
+      </slot>
     </div>`;
   }
 }

@@ -1,0 +1,96 @@
+import { css, html, nothing, type TemplateResult } from 'lit';
+
+export interface GhSelectOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+/** The `id` a listbox option row gets, shared with the trigger's `aria-activedescendant`. */
+export function getSelectOptionId(hostId: string, value: string): string {
+  return `${hostId}-option-${value}`;
+}
+
+/** Styles of the rows {@link renderSelectOptions} renders, for the shadow root that renders them. */
+export const selectOptionStyles = css`
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--comp-select-panel-gap);
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    padding: var(--comp-select-option-padding-vertical) var(--comp-select-option-padding-horizontal);
+    border-radius: var(--comp-select-option-radius);
+    cursor: pointer;
+    color: var(--comp-select-option-text-default);
+    background: var(--comp-select-option-bg-default);
+    font-family: var(--sys-typography-body-fontFamily);
+    font-size: var(--sys-typography-body-fontSize);
+  }
+
+  .option:hover,
+  .option[data-highlighted] {
+    background: var(--comp-select-option-bg-highlighted);
+  }
+
+  .option[data-selected] {
+    color: var(--comp-select-option-text-selected);
+    background: var(--comp-select-option-bg-selected);
+  }
+
+  .option[data-selected][data-highlighted],
+  .option[data-selected]:hover {
+    background: var(--comp-select-option-bg-selectedHover);
+  }
+
+  .option[data-disabled] {
+    color: var(--comp-select-option-text-disabled);
+    background: var(--comp-select-option-bg-default);
+    cursor: not-allowed;
+  }
+`;
+
+/** Tells the owner of the list, from the row itself, so a listener on any ancestor hears it. */
+function notify(event: Event, type: string, option: GhSelectOption): void {
+  if (option.disabled) {
+    return;
+  }
+  event.currentTarget?.dispatchEvent(
+    new CustomEvent(type, { detail: { value: option.value }, bubbles: true, composed: true }),
+  );
+}
+
+/**
+ * The option rows of a listbox, shared by `gh-select`, `gh-combobox` and a
+ * `gh-select-listbox` used on its own. A chosen row fires `option-select`, a
+ * row under the pointer `option-highlight`.
+ */
+export function renderSelectOptions(list: {
+  options: GhSelectOption[];
+  value: string;
+  highlightedValue: string;
+  hostId: string;
+}): TemplateResult[] {
+  return list.options.map((option) => {
+    const isSelected = option.value === list.value;
+    const isHighlighted = option.value === list.highlightedValue;
+    return html`<div
+      id=${getSelectOptionId(list.hostId, option.value)}
+      class="option"
+      role="option"
+      aria-selected=${isSelected}
+      aria-disabled=${option.disabled ? 'true' : nothing}
+      data-selected=${isSelected ? '' : nothing}
+      data-highlighted=${isHighlighted ? '' : nothing}
+      data-disabled=${option.disabled ? '' : nothing}
+      @click=${(event: Event) => notify(event, 'option-select', option)}
+      @mouseenter=${(event: Event) => notify(event, 'option-highlight', option)}
+    >
+      ${option.label}
+    </div>`;
+  });
+}

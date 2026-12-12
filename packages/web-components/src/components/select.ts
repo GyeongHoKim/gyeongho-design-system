@@ -12,9 +12,15 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import {
+  type GhSelectOption,
+  getSelectOptionId,
+  renderSelectOptions,
+  selectOptionStyles,
+} from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
-import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
+import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
@@ -45,6 +51,7 @@ export class GhSelect extends SketchyBase {
 
   static override styles = [
     SketchyBase.sketchStyles,
+    selectOptionStyles,
     css`
       :host {
         display: inline-block;
@@ -322,26 +329,14 @@ export class GhSelect extends SketchyBase {
     this.internals.setFormValue(this.value || null);
   }
 
-  // A string-form `aria-activedescendant` (an ID attribute) cannot resolve
-  // into `gh-select-listbox`'s own, separate shadow root — ID references only
-  // resolve within the same tree scope as the referencing element. Reflected
-  // ARIA *element references* (`ariaActiveDescendantElement`) don't have that
-  // restriction, so this sets the actual option element directly instead of
-  // an ID string. Not yet in TypeScript's DOM lib, hence the cast.
-  private async updateActiveDescendant(): Promise<void> {
-    if (!this.triggerEl) {
-      return;
-    }
-    await this.listboxEl?.updateComplete;
-    const target =
-      this.open && this.highlightedValue && this.listboxEl
-        ? (this.listboxEl.shadowRoot?.getElementById(
-            getSelectOptionId(this.selectId, this.highlightedValue),
-          ) ?? null)
-        : null;
-    (
-      this.triggerEl as unknown as { ariaActiveDescendantElement: Element | null }
-    ).ariaActiveDescendantElement = target;
+  /** The id of the highlighted option, for `aria-activedescendant` on the control. */
+  private get activeOptionId(): string | undefined {
+    // An empty `highlightedValue` means no highlight, though an option may have an empty value.
+    const isShown =
+      this.open &&
+      this.highlightedValue !== '' &&
+      this.options.some((option) => option.value === this.highlightedValue);
+    return isShown ? getSelectOptionId(this.selectId, this.highlightedValue) : undefined;
   }
 
   private startPositioning(): void {
@@ -413,7 +408,6 @@ export class GhSelect extends SketchyBase {
     // `<button class="trigger">` (delegatesFocus makes it the actual
     // interactive target). Duplicating role="combobox" on the host too would
     // expose two nested combobox-role nodes for one visual control.
-    void this.updateActiveDescendant();
   }
 
   // --- Form-associated lifecycle callbacks ---------------------------------
@@ -465,6 +459,7 @@ export class GhSelect extends SketchyBase {
         aria-haspopup="listbox"
         aria-expanded=${this.open}
         aria-controls=${listboxId}
+        aria-activedescendant=${this.activeOptionId ?? nothing}
         aria-labelledby=${this.label ? labelId : nothing}
         aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
         aria-description=${this.getAttribute('aria-description') || nothing}
@@ -476,17 +471,24 @@ export class GhSelect extends SketchyBase {
         <span class=${selectedOption ? '' : 'placeholder'}>${selectedOption?.label ?? this.placeholder}</span>
         <gh-icon class="chevron" name="chevron-down" size="sm" style="color: inherit"></gh-icon>
       </button>
-      <gh-select-listbox
-        id=${listboxId}
-        ?open=${this.open}
-        .options=${this.options}
-        .value=${this.value}
-        .highlightedValue=${this.highlightedValue}
-        .hostId=${this.selectId}
-        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
-        @option-select=${this.handleOptionSelect}
-        @option-highlight=${this.handleOptionHighlight}
-      ></gh-select-listbox>
+      <gh-select-listbox ?open=${this.open}>
+        <div
+          slot="listbox"
+          id=${listboxId}
+          class="options"
+          role="listbox"
+          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
+          @option-select=${this.handleOptionSelect}
+          @option-highlight=${this.handleOptionHighlight}
+        >
+          ${renderSelectOptions({
+            options: this.options,
+            value: this.value,
+            highlightedValue: this.highlightedValue,
+            hostId: this.selectId,
+          })}
+        </div>
+      </gh-select-listbox>
     </div>`;
   }
 }
