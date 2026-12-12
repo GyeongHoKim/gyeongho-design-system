@@ -22,6 +22,9 @@ let comboboxUid = 0;
  * Arrow keys move the highlight, Enter selects, Escape closes. Form-associated
  * (submits `value` under `name`). Colours, padding and sketch parameters come
  * from `@ghds/tokens` (`comp.combobox.*`).
+ *
+ * `label` is shown above the field and names the input, as on `gh-select`
+ * (GHD-114). To name it without a visible label, set `aria-label` on the host.
  */
 @customElement('gh-combobox')
 export class GhCombobox extends SketchyBase {
@@ -43,6 +46,16 @@ export class GhCombobox extends SketchyBase {
       /* Disabled tokens, like gh-input and gh-select, not a faded host (GHD-110). */
       :host([disabled]) {
         color: var(--comp-combobox-stroke-disabled);
+      }
+
+      label {
+        display: block;
+        margin-block-end: var(--sys-spacing-xs);
+        font-family: var(--sys-typography-label-fontFamily);
+        font-size: var(--sys-typography-label-fontSize);
+        font-weight: var(--sys-typography-label-fontWeight);
+        line-height: var(--sys-typography-label-lineHeight);
+        color: var(--sys-color-text-secondary);
       }
 
       .field {
@@ -107,7 +120,7 @@ export class GhCombobox extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder shown in the empty input. */
   @property({ type: String }) placeholder = '';
-  /** Accessible name for the input. */
+  /** Optional visible label, also the accessible name. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -374,16 +387,19 @@ export class GhCombobox extends SketchyBase {
 
   protected override render(): unknown {
     const listboxId = `${this.comboId}-listbox`;
-    return html`<div class="field">
+    const inputId = `${this.comboId}-input`;
+    return html`${this.label ? html`<label for=${inputId}>${this.label}</label>` : nothing}
+      <div class="field">
         ${this.renderSketch()}
         <input
+          id=${inputId}
           type="text"
           role="combobox"
           autocomplete="off"
           aria-autocomplete="list"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${listboxId}
-          aria-label=${this.label || this.getAttribute('aria-label') || nothing}
+          aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
           .value=${live(this.query)}
@@ -400,7 +416,7 @@ export class GhCombobox extends SketchyBase {
         .value=${this.value}
         .highlightedValue=${this.highlightedValue}
         .hostId=${this.comboId}
-        .listboxLabel=${this.label}
+        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
         @option-select=${this.onOptionSelect}
         @option-highlight=${this.onOptionHighlight}
       ></gh-select-listbox>`;

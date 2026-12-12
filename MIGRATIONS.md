@@ -69,6 +69,24 @@ new stylesheet together with them.
   `gh-combobox` no longer fades with `--sys-opacity-disabled`, so an override of
   that property no longer reaches it; set the disabled custom properties instead.
 
+### `@ghds/web-components`
+
+#### 0.15.0 — `gh-combobox` shows its label (GHD-114)
+
+`label` used to be only the input's accessible name. It is now also shown above
+the field, as on `gh-input`, `gh-textarea` and `gh-select`.
+
+**Migration**
+
+- If your page already draws its own label next to a `gh-combobox`, name the
+  combobox with `aria-label` instead, or remove your own label:
+  - Before: `<gh-combobox label="Fruit"></gh-combobox>`
+  - After: `<gh-combobox aria-label="Fruit"></gh-combobox>`
+- Inside a `gh-form-field` that has a `label`, remove the `label` from the
+  `gh-combobox`, or both are shown.
+- A `gh-combobox` with a `label` is taller by the label and its gap, so check
+  layouts that align it with other controls.
+
 ### `@ghds/react-native`
 
 #### 0.16.0 — Resizable handle has no default name (GHD-107)
