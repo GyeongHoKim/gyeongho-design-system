@@ -174,7 +174,11 @@ export function Combobox({
           >
             {selectedOption?.label ?? placeholder}
           </Text>
-          <Icon name="chevron-down" size="sm" color={triggerStrokeColor} />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            color={disabled ? theme.colors.comboboxTextDisabled : theme.colors.comboboxTextValue}
+          />
         </Box>
       </Pressable>
       {/* No fade, like Select and the React and Web Components listboxes. While
