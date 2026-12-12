@@ -135,6 +135,31 @@ describe('Command', () => {
       expect(scrollToOption).toHaveBeenCalled();
     });
 
+    it('checks the scroll position when the size of the list changes', async () => {
+      const resize = new Map<Element, () => void>();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly callback: () => void) {}
+          observe(element: Element) {
+            resize.set(element, this.callback);
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
+      vi.mocked(scrollToOption).mockClear();
+      const list = screen.getByRole('listbox');
+      resize.get(list)?.();
+      expect(scrollToOption).toHaveBeenCalledWith(
+        list,
+        screen.getByRole('combobox').getAttribute('aria-activedescendant'),
+      );
+      vi.unstubAllGlobals();
+    });
+
     it('moves the highlight only when the pointer moves, not when a row comes under it', () => {
       render(<Command groups={GROUPS} autoFocus={false} />);
       const input = screen.getByRole('combobox');

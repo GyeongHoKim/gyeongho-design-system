@@ -3,7 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import { scrollToOption } from '../scroll-to-option.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** One command-palette entry. */
@@ -141,6 +141,7 @@ export class GhCommand extends SketchyBase {
   @query('.search') private searchEl?: HTMLInputElement;
 
   private readonly uid = `gh-command-${commandUid++}`;
+  private stopWatchingHeight?: () => void;
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;
@@ -177,11 +178,25 @@ export class GhCommand extends SketchyBase {
   protected override updated(changed: PropertyValues): void {
     if (changed.has('open')) {
       this.syncDialog();
+      this.stopWatchingHeight?.();
+      this.stopWatchingHeight = this.open
+        ? watchListHeight(this.listElement, () => this.showOption(this.highlightedValue))
+        : undefined;
     }
-    // Opening and typing both start again from the first match.
-    if (this.open && (changed.has('open') || changed.has('query'))) {
+    // Typing starts again from the first match.
+    if (this.open && changed.has('query')) {
       this.showOption(this.highlightedValue);
     }
+  }
+
+  override disconnectedCallback(): void {
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
+    super.disconnectedCallback();
+  }
+
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('.list');
   }
 
   /** Shows or closes the native dialog to match `open`. */
@@ -219,9 +234,9 @@ export class GhCommand extends SketchyBase {
   }
 
   /** Scrolls the list to the option with this value. */
-  private showOption(value: string): void {
-    scrollToOption(
-      this.renderRoot.querySelector<HTMLElement>('.list'),
+  private showOption(value: string): boolean {
+    return scrollToOption(
+      this.listElement,
       this.shadowRoot?.getElementById(this.optionId(value)) ?? null,
     );
   }

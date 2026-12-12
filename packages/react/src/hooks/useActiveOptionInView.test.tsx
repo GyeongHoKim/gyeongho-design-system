@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { useActiveOptionInView } from './useActiveOptionInView.js';
 
-vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
+vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn(() => true) }));
 
 /** jsdom has no layout, so the test sets the height of the list and reports the change itself. */
 let height = 0;
@@ -73,6 +73,17 @@ describe('useActiveOptionInView (GHD-131)', () => {
     width = 100;
     resizeTo(300);
     expect(scrollToOption).toHaveBeenCalledTimes(3);
+  });
+
+  it('tries again as the list grows until the option is there, then stops', () => {
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+    vi.mocked(scrollToOption).mockReturnValueOnce(false);
+    render(<List open optionId="a" />);
+    resizeTo(100);
+    resizeTo(500);
+    expect(scrollToOption).toHaveBeenCalledTimes(2);
+    resizeTo(600);
+    expect(scrollToOption).toHaveBeenCalledTimes(2);
   });
 
   it('starts from the top each time the list opens, even without an option to show', () => {

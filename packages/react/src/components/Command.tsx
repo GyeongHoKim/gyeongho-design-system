@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
@@ -133,6 +134,9 @@ export function Command({
     showOption(first);
   }, [query, rows]);
 
+  const activeOptionId = visible[highlight]?.optionId;
+  useActiveOptionInView(listRef, true, activeOptionId);
+
   useEffect(() => {
     if (autoFocus) {
       inputRef.current?.focus();
@@ -228,7 +232,7 @@ export function Command({
           aria-label={ariaLabel ?? 'Command'}
           aria-expanded="true"
           aria-controls={listboxId}
-          aria-activedescendant={visible[highlight]?.optionId}
+          aria-activedescendant={activeOptionId}
           autoComplete="off"
           placeholder={placeholder}
           value={query}
