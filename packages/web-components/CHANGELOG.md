@@ -1,5 +1,52 @@
 # @ghds/web-components
 
+## 0.15.0
+
+### Minor Changes
+
+- 103c6ff: Add a `label` attribute on `gh-resizable-handle` that sets the handle's accessible name; an `aria-label` on the host wins over it. `gh-progress` no longer removes or replaces an `aria-label` set on the host (GHD-107).
+- 8c5ec2f: Show a disabled `gh-combobox` with the disabled tokens (GHD-110). Before, the whole host faded to `--sys-opacity-disabled`, unlike the React and React Native Combobox and the other `gh-*` fields. The field now uses `--comp-combobox-bg-disabled` and `--comp-combobox-stroke-disabled`, and the value and the placeholder use `--comp-combobox-text-disabled`, like a disabled `gh-input` and `gh-select`. A Combobox that becomes disabled while its options are open now closes them and shows the selected label again, and an option can no longer be chosen while disabled.
+
+  **Migration**
+
+  `gh-combobox` now reads the renamed `@ghds/tokens` custom properties, so this is a breaking change for its CSS hooks.
+
+  - Upgrade `@ghds/tokens` and import its new stylesheet together with this release. With a 0.17 stylesheet `gh-combobox` has no fill or text color from the tokens.
+  - Rename any CSS override of the Combobox colors.
+    - Before: `gh-combobox { --comp-combobox-bg: …; --comp-combobox-text: …; --comp-combobox-placeholder: …; }`
+    - After: `gh-combobox { --comp-combobox-bg-default: …; --comp-combobox-text-value: …; --comp-combobox-text-placeholder: …; }`
+  - A disabled `gh-combobox` no longer uses `--sys-opacity-disabled`. To change how it looks, set `--comp-combobox-bg-disabled`, `--comp-combobox-stroke-disabled` and `--comp-combobox-text-disabled`.
+
+  See `MIGRATIONS.md` (GHD-110).
+
+- ff897e1: `gh-combobox` now shows its `label` above the field, as `gh-input`, `gh-textarea` and `gh-select` do; it was only the input's accessible name before. The option list also takes its name from a host `aria-label` when there is no `label` (GHD-114).
+
+  **Migration**
+
+  - If your page already draws its own label next to a `gh-combobox`, name the combobox with `aria-label` instead, or remove your own label:
+    - Before: `<gh-combobox label="Fruit"></gh-combobox>`
+    - After: `<gh-combobox aria-label="Fruit"></gh-combobox>`
+  - A `gh-combobox` with a `label` is taller by the label and its gap, so check layouts that align it with other controls.
+  - Inside a `gh-form-field` that has a `label`, remove the `label` from the `gh-combobox`, or both are shown.
+  - A `gh-combobox` without a `label` of its own looks the same.
+
+- 4c42993: `gh-card` can name its link by the title alone (GHD-83). Set the new `title-link` attribute and put the `<a href>` in the `slot="title"` heading, as in `<gh-card title-link><h3 slot="title"><a href="/docs/">Docs</a></h3><p>…</p></gh-card>`. The heading keeps the title styling, the link takes the title colour, and the link's area covers the whole card, so every point of the card follows it, new-tab clicks included. The card hovers, lifts and draws its focus ring as for a wrapping link, and the link is in the static HTML before JavaScript runs. A link that wraps the whole card, which is named by every word on it, still works, and a card without `title-link` leaves a link in its title alone. For the title link, the card adds a small stylesheet to the document, or to the shadow root it is rendered in, and marks the link with `data-ghds-card-link`. As the link covers the card, the card's other text cannot be selected, and another control in the card needs `position: relative` and a `z-index` to take its own clicks.
+- 98b992d: Add a `dismiss-label` attribute (property `dismissLabel`) on `gh-alert` that sets the dismiss button's accessible name, so it can be localized (for example `'닫기'`). It defaults to `'Dismiss'`, and an empty or blank string keeps the default so the button always has a name (GHD-92).
+
+### Patch Changes
+
+- 98faf80: `gh-form-field` announces its helper and error text on a native control or `gh-button` that has its own `aria-describedby`. It keeps the control's ids and appends one for a hidden `<span>` that it adds as its last light-DOM child. Controls without an `aria-describedby` are unchanged (GHD-109).
+- 6ab3069: `gh-input-group` with `disabled` now disables the `<input>` slotted directly into it, as on React and React Native, so it cannot be focused or edited and its value is not submitted with a form. Its value text takes `comp.inputGroup.text.disabled`. Enabling the group keeps a `disabled` set on the input itself (GHD-111).
+- 1b98c62: `gh-input-group` now paints the slotted input's placeholder with its token in Safari versions (15.4 and later) that ignore `::slotted(input)::placeholder`, where it showed the browser's default colour. Only in those browsers, the group adds two `::placeholder` rules to the document or shadow root it is rendered in, in a cascade layer so a page's own unlayered rules win (GHD-112).
+- 3ee8f18: The placeholder of a disabled Select now uses `comp.select.trigger.text.disabled`, like its selected value, instead of the active placeholder colour (GHD-115).
+- cddbee8: `gh-combobox` shows every option when it is opened again after a selection, instead of only the selected one; the list is filtered only by text the user types. The down arrow key opens it on the selected option. Closing the list without choosing (Escape, Tab or a press outside) now restores the selected label instead of leaving the unfinished search in the field (GHD-116).
+- c381b0e: Dismissing the toast that has the focus returns the focus to where it was before it entered the toasts, in React, Web Components and React Native on the web (GHD-126). Before, the removed Dismiss button took the focus with it to `body`, and the next Tab started again from the top of the page. This applies whether the toast is dismissed with its button or goes away when its duration ends, and it finds a control inside a shadow root. The focus is returned only if it was still in that toast as it went: not after the user left the toasts, and not when the app moved the focus elsewhere in the same update. A toast still never takes the focus when it appears. In Web Components, a toast that `show()` replaces by id keeps the focus on its Dismiss button.
+- a72d34e: Screen readers now announce the highlighted option in `gh-select` and `gh-combobox` as the arrow keys move. The options lived in the shadow root of `gh-select-listbox`, and browsers ignore an active-descendant reference into another shadow root. `gh-select` and `gh-combobox` now render the options in their own shadow root; `gh-select-listbox` used on its own works as before (GHD-127).
+- 4933c77: A long list in `gh-select` and `gh-combobox` now stays inside the window and scrolls, instead of running off the bottom with its last options out of reach. The outline stays around the panel while the list scrolls, and the list is not a Tab stop (GHD-129).
+- 30a42bc: `gh-badge` traces its rendered corner radius (GHD-89), so overriding `--comp-badge-radius` or the `--sys-radius-*` it uses reshapes the hand-drawn outline together with the background, as on the other rounded components. `0px` gives square corners. The outline is also sized to the pill itself, so a host made wider than the pill no longer stretches it, and components whose sketch frame sits in their shadow DOM redraw when that frame resizes on its own (for example after a label or padding change inside a fixed-size host).
+- Updated dependencies [5331e08]
+  - @ghds/tokens@0.18.0
+
 ## 0.14.3
 
 ### Patch Changes

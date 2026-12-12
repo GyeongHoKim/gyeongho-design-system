@@ -1,5 +1,132 @@
 # @ghds/react-native
 
+## 0.16.0
+
+### Minor Changes
+
+- e05f9a8: `Button` now uses the same tokens as the React `Button`: its sketch outline is drawn with `comp.button.stroke.<variant>` (`stroke.neutral` while disabled) instead of the fill colour, and a pressed danger button uses `comp.button.bg.danger.active` instead of the hover fill (GHD-104).
+
+  **Migration**
+
+  New theme colors: `buttonBgDangerActive`, `buttonStrokePrimary`, `buttonStrokeDanger` and `buttonStrokeNeutral`. Themes built from `lightTheme` or `darkTheme` get them and need no change, unless they override the Button colors: move a `buttonBgDangerHover` override that a pressed danger button relied on to `buttonBgDangerActive`, and set the stroke colors if you recolor the fills. A custom theme that defines every color itself must add them, or it fails the `Theme` type and its buttons lose their outline and pressed danger fill. See `MIGRATIONS.md` (GHD-104).
+
+- 103c6ff: Add a `label` prop on `ResizableHandle` that sets the handle's accessible name, and remove its hardcoded English default `"Resize panels"` (GHD-107).
+
+  **Migration**
+
+  - Give every handle a name that says what it resizes:
+    - Before: `<ResizableHandle />`
+    - After: `<ResizableHandle label="Resize sidebar" />`
+  - Handles that already pass `accessibilityLabel` need no change; it wins when both are set.
+
+- 2e55b18: Show a disabled Combobox with the disabled tokens (GHD-110). Before, a disabled trigger looked the same as an enabled one. The trigger now uses `comboboxBgDisabled` and `comboboxStrokeDisabled` (outline and chevron), and its placeholder and selected value use `comboboxTextDisabled`, like a disabled Input and Select. The enabled trigger placeholder now uses `comboboxTextPlaceholder` instead of Select's `selectTriggerTextPlaceholder`, the no-results message uses `comboboxTextEmpty`, and a disabled option uses `comboboxOptionTextDisabled` instead of Select's `selectOptionTextDisabled`. A Combobox that becomes disabled while its options are open now closes them, and an option can no longer be chosen while disabled.
+
+  **Migration**
+
+  The Combobox theme colors follow the restructured `comp.combobox` tokens, so this is a breaking change. Rename any direct use of them.
+
+  | Before                   | After                      |
+  | ------------------------ | -------------------------- |
+  | `comboboxBg`             | `comboboxBgDefault`        |
+  | `comboboxText`           | `comboboxTextValue`        |
+  | `comboboxPlaceholder`    | `comboboxTextPlaceholder`  |
+  | `comboboxOptionHover`    | `comboboxOptionBgHover`    |
+  | `comboboxOptionSelected` | `comboboxOptionBgSelected` |
+
+  New theme colors: `comboboxBgDisabled`, `comboboxTextEmpty`, `comboboxTextDisabled`, `comboboxStrokeDisabled` and `comboboxOptionTextDisabled`.
+
+  See `MIGRATIONS.md` (GHD-110).
+
+- a3a4275: Fix the accessibility violations axe reported in the open Select and Combobox panels (GHD-113).
+
+  - On the web, the options panel is now a `listbox` of `option`s, like React and Web Components, instead of a `menu` of `menuitem`s. A `menuitem` cannot carry `aria-selected`. iOS and Android keep the `menu` and `menuitem` roles: React Native has no `listbox`, and Android announces no role for `option`.
+  - On the web, the expanded trigger points at the listbox with `aria-controls`, and the panel overlay is named after the `label`.
+  - The Combobox scrim no longer has a label without a role. On iOS and Android it is a "Close" button; on the web it has neither, and Escape closes the panel (GHD-119).
+  - The Combobox panel no longer fades in and out, like Select and the React and Web Components listboxes. While react-native-web faded it out, the overlay kept `aria-modal` without a role.
+
+  **Migration**
+
+  Web queries (react-native-web, as in Storybook and jsdom tests) that find the panel or the options by role need the new roles. Native roles are unchanged.
+
+  - Before: `getByRole('menuitem', { name: 'Banana' })`, `getByRole('menu')`
+  - After: `getByRole('option', { name: 'Banana' })`, `getByRole('listbox')`
+
+  See `MIGRATIONS.md` (GHD-113).
+
+- 2fad29f: Fix the accessibility violations axe reported in the open overlays of Modal, AlertDialog, Sheet, Drawer, Command, DatePicker, Popover, HoverCard, ContextMenu, Menu and NavigationMenu (GHD-117). Select and Combobox were fixed in GHD-113.
+
+  - The overlays no longer fade, and the Drawer no longer slides up, like the React and Web Components overlays. While react-native-web faded or slid an overlay in or out, it kept `aria-modal` without a role.
+  - On the web, the overlay `dialog` is named after the component's title, label or trigger label. The Command palette's is named after its search placeholder.
+  - On the web, the scrims behind the panels take no focus and have no role or label, and Escape closes the panel, as in React and Web Components. Before, a scrim had a label without a role and took the focus. On iOS and Android each scrim is now a button with the label it had before, such as "Close dialog". The AlertDialog scrim is hidden from screen readers instead, since its visible Cancel button already cancels, and a Modal with `closeOnScrimClick={false}` has a scrim that is not a button.
+  - On the web, the panel inside the overlay of Modal, Sheet, Drawer, Popover and HoverCard is no longer a `dialog` too, so there is one dialog with that name. iOS and Android keep the panel's dialog role and label.
+  - On the web, disabled items in Menu, ContextMenu and Command take no focus, as disabled Select and Combobox options do (GHD-119). react-native-web's focus trap focused a disabled first item when the panel opened, and Tab could wrap onto a disabled item.
+  - The Menu scrim sits behind the menu instead of wrapping it.
+
+  **Migration**
+
+  Web tests and tools (Storybook, jsdom with react-native-web) that find a scrim by its label need another query, such as a `testID`. The scrims of Modal, AlertDialog and Menu now take `${testID}-scrim`, like the other panels. Native labels are unchanged, except that the AlertDialog scrim and the scrim of a Modal with `closeOnScrimClick={false}` have none: cancel an AlertDialog with its visible Cancel button.
+
+  - Before: `getByLabelText('Close dialog')`
+  - After: `getByTestId('my-modal-scrim')` with `<Modal testID="my-modal">`
+
+  A web query for the dialog by its name, such as `getByRole('dialog', { name: 'Settings' })`, now finds the overlay instead of the panel inside it.
+
+  See `MIGRATIONS.md` (GHD-117).
+
+- 431b6de: Panels shown in a `Modal` on the web (Modal, Sheet, Drawer, DatePicker, Popover, HoverCard, ContextMenu, Menu, NavigationMenu, Select, Combobox and Command) end with a Close button, so touch screen reader users, who have no Escape key, can close them. It is out of sight until it takes the focus, and it never takes the focus as the panel opens; a panel with nothing else to focus takes the focus itself, inside the dialog. With the focus it shows over the panel's bottom corner, so the panel keeps its size. Modal, Sheet, Drawer and Popover take `closeButton={false}` to leave it out when their content has its own control that closes the panel. iOS and Android are unchanged: there the scrim is the Close button. In Select the listbox is now the panel's scroll area, and in the menus the menu is inside the panel, as a listbox or a menu holds only its items.
+
+  **Migration**
+
+  - On the web, each of these panels now has one more button. A query for a button by name that also matches it finds two: pass `closeButton={false}` to a Modal, Sheet, Drawer or Popover whose content has its own close control, or narrow the query.
+    - Before: `<Sheet open onClose={close}>…<Button label="Close" onPress={close} /></Sheet>`
+    - After: `<Sheet open onClose={close} closeButton={false}>…<Button label="Close" onPress={close} /></Sheet>`
+  - Select's `listbox` is now the scroll area inside the panel, not the panel itself; NavigationMenu's, Menu's and ContextMenu's `menu` is inside the panel. Read the panel's position and size from the listbox's or menu's parent.
+
+- 100a32d: The `Toaster` is no longer modal, like the React and Web Components toasters (GHD-124). It rendered the toasts in a transparent react-native `Modal`, which covers the app. On the web, while a toast was shown, the focus moved to its Dismiss button and could not leave the toast, every click on the page hit the overlay, and screen readers ignored the page. On iOS and Android a `Modal` also takes the touches outside its content.
+
+  The toasts now sit in a region at the top or bottom edge that lets touches and clicks outside a toast through to the app, and the focus stays where it was. On the web the region is fixed to the viewport, above the page (`comp.toast.zIndex`). On iOS and Android it is positioned absolutely in the view that holds the `Toaster`.
+
+  **Migration**
+
+  - Mount the `Toaster` as the last child of the app's root view; on iOS and Android, keep that view inside the safe-area insets. Before, the `Modal` covered the screen wherever the `Toaster` was mounted.
+    - iOS and Android: mounted inside a smaller view, the toasts now show at that view's edge. The region does not add the safe-area insets itself; on Android the `Modal` kept clear of the system bars.
+    - Web: mounted inside a `ScrollView` or another view with a transform, the region is fixed to that view instead of the browser viewport.
+    - Before: `<Toaster />` anywhere in the tree
+    - After, on iOS and Android: `<SafeAreaView style={{ flex: 1 }}><View style={{ flex: 1 }}>{app}<Toaster /></View></SafeAreaView>`, with the `SafeAreaView` of `react-native-safe-area-context`. The inner view matters: the region is positioned against the edge of its parent, so the `SafeAreaView`'s inset padding does not move it. On the web the region is fixed to the browser viewport whatever its parent's padding, and, like the React toaster, does not add `env(safe-area-inset-*)`.
+  - A toast is now drawn under an open `Modal`, where before it showed above it.
+
+- 2f3abe0: Give the NavigationMenu the roles of the React and Web Components menus (GHD-125). The bar was a `menubar` holding a `button` for each entry with links and a `menuitem` for the others, which axe reports even while the menu is closed (`aria-required-children`): a menubar may hold only menu items, and it promises arrow-key navigation the bar never had.
+
+  - The bar is a `navigation` landmark, named by `accessibilityLabel`, with a list of entries.
+  - An entry with `links` is a button with `aria-haspopup="menu"` and `aria-expanded`. Before, react-native-web dropped the expanded state, since it ignores `accessibilityState`.
+  - Any other entry is a link. On the web Enter selects it: react-native-web leaves Enter on a link to the browser, which needs an `href`.
+  - The entry or panel link for the current `value` has `aria-current="page"` on the web, as in Web Components. iOS and Android announce it as selected, and the other entries and links as not selected.
+
+  **Migration**
+
+  - Queries for the bar or its entries by role change: `getByRole('menubar')` becomes `getByRole('navigation', { name })`, and a leaf entry is a `link`, not a `menuitem`. Panel links are still menu items.
+    - Before: `getByRole('menuitem', { name: 'Pricing' })`
+    - After: `getByRole('link', { name: 'Pricing' })`
+
+- 98b992d: Add a `dismissLabel` prop on `Alert` that sets the dismiss button's accessible name, so it can be localized (for example `'닫기'`). It defaults to `'Dismiss'`, and an empty or blank string keeps the default so the button always has a name (GHD-92).
+
+### Patch Changes
+
+- 3ee8f18: The placeholder of a disabled Select now uses `comp.select.trigger.text.disabled`, like its selected value, instead of the active placeholder colour (GHD-115).
+- 14ed008: Fix the duplicate key warning React logged for seven `Icon`s: search, user, info, heart, eye, sun and moon (GHD-118). Each closes a subpath with a `Z` at the point where it already ends, and the sketch draws that zero-length segment twice with the same path data. `Icon` built each path's key from its data, so the two keys were the same. It now keys the paths by their position, as the React `Icon` does. The icons look the same.
+- 0ca81af: Focus the selected option when a Select opens on the web, instead of the full-viewport scrim (GHD-119). Before, react-native-web's Modal focus trap focused the scrim, the first focusable element in the panel, so a focus outline surrounded the whole screen, and Tab went through the options and then back to the scrim. Now the selected option gets focus, or the first enabled option when nothing enabled is selected, like the option the React and Web Components Select highlight. This also works for a Select inside another Modal.
+
+  On the web, the Select and Combobox scrims and disabled options no longer take focus, so Tab wraps around the enabled options (and the Combobox search field) without landing on them. Escape closes the panel, as in React and Web Components. On iOS and Android both scrims are a "Close" button that screen reader users can activate; before, the Select scrim had no role or label.
+
+- 581e183: Select: cap the option panel at the space left on its side of the trigger and scroll its options, as the React and Web Components Selects do, so every option of a long list can be reached. Opening the panel scrolls the selected option into view. The panel now opens above the trigger only when the list does not fit below and there is more room above, judged from the options' measured height once they lay out. A tap on an option selects it even while the software keyboard is up.
+- ea8f8e1: On the web, closing a Combobox or the Command palette returns the focus to where it was before it opened, the trigger or the button that opened it (GHD-122). Before, the focus fell to `body` after Escape, a scrim click or a selection, and the next Tab started again from the top of the page, as it does not in Select or in React and Web Components.
+
+  react-native-web's Modal focus trap returns the focus only to the element focused when the trap mounts, and the search box (`autoFocus`) takes the focus first. The panels now return the focus themselves once the Modal is gone, and only when the focus was lost with it: focus that a selection moved elsewhere stays there. They call `focus()` directly; the trap's restore goes through `UIManager.focus`, which gives an opener without a `tabindex`, such as a plain `<button>`, `tabindex="-1"` and takes it out of the Tab order. The Combobox returns the focus to its trigger even when opening did not focus it, as a click does not in Safari.
+
+- c381b0e: Dismissing the toast that has the focus returns the focus to where it was before it entered the toasts, in React, Web Components and React Native on the web (GHD-126). Before, the removed Dismiss button took the focus with it to `body`, and the next Tab started again from the top of the page. This applies whether the toast is dismissed with its button or goes away when its duration ends, and it finds a control inside a shadow root. The focus is returned only if it was still in that toast as it went: not after the user left the toasts, and not when the app moved the focus elsewhere in the same update. A toast still never takes the focus when it appears. In Web Components, a toast that `show()` replaces by id keeps the focus on its Dismiss button.
+- Updated dependencies [5331e08]
+  - @ghds/tokens@0.18.0
+
 ## 0.15.2
 
 ### Patch Changes
