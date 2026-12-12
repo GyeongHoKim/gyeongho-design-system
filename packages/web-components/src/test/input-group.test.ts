@@ -179,6 +179,18 @@ describe('gh-input-group', () => {
       expect(input.hasAttribute('disabled')).toBe(false);
     });
 
+    it('enables the input of a cloned group', async () => {
+      const el = await group('<input />', true);
+      const clone = el.cloneNode(true) as GhInputGroup;
+      await mount(clone);
+      await settle(clone);
+      expect(inputOf(clone).disabled).toBe(true);
+      clone.disabled = false;
+      await settle(clone);
+      expect(inputOf(clone).disabled).toBe(false);
+      expect(inputOf(el).disabled).toBe(true);
+    });
+
     it('leaves addon controls enabled, as on React', async () => {
       const el = await group(
         '<input /><button>Go</button><span><input id="nested" /></span>',

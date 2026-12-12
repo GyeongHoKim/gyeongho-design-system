@@ -3,15 +3,25 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
-import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
  * The `disabled` value the group writes on a slotted input. Any value disables
  * it; a value of its own tells the group's apart from the consumer's, which is
- * an empty string.
+ * an empty string. The mark is in the DOM rather than in a record on the side, so
+ * it survives `cloneNode` and serialized markup.
  */
 const GROUP_DISABLED = 'gh-input-group';
+
+/** Disables `input` for a group, or takes only the group's own `disabled` away. */
+function syncDisabled(input: Element, disabled: boolean): void {
+  const current = input.getAttribute('disabled');
+  if (disabled && current === null) {
+    input.setAttribute('disabled', GROUP_DISABLED);
+  } else if (!disabled && current === GROUP_DISABLED) {
+    input.removeAttribute('disabled');
+  }
+}
 
 /**
  * `<gh-input-group>` — a hand-drawn field that wraps addons (icons, text,
@@ -28,7 +38,8 @@ const GROUP_DISABLED = 'gh-input-group';
  * `<fieldset disabled>` would, and enabling the group takes that back without
  * touching a `disabled` the consumer set on the input (GHD-111). Addon controls
  * stay enabled, as on React. The group cannot see a consumer write that leaves the
- * DOM unchanged: Lit's `?disabled` on an input the group already disabled.
+ * DOM unchanged: Lit's `?disabled` on an input the group already disabled. A
+ * `.disabled` binding does change it.
  *
  * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
  * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input is
@@ -159,12 +170,12 @@ export class GhInputGroup extends SketchyBase {
     this.disabledObserver.disconnect();
     for (const input of this.inputs) {
       if (!inputs.includes(input)) {
-        releaseOwnedAttributes(this, input);
+        syncDisabled(input, false);
       }
     }
     this.inputs = inputs;
     for (const input of inputs) {
-      syncOwnedAttribute(this, input, 'disabled', this.disabled ? GROUP_DISABLED : null);
+      syncDisabled(input, this.disabled);
       // Observed only after the write, so the write does not call this method again.
       this.disabledObserver.observe(input, { attributeFilter: ['disabled'] });
     }

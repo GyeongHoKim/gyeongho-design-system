@@ -69,7 +69,9 @@ reacts to focus.
 - On Web Components, `disabled` on `<gh-input-group>` disables every `<input>` slotted directly into
   it, so its value is left out of form submission. Enabling the group keeps a `disabled` you set on
   the input yourself. An attribute cannot say "explicitly enabled", so you cannot enable one input
-  inside a disabled group.
+  inside a disabled group. In a Lit template, bind the input's own state with `.disabled`, not
+  `?disabled`: `?disabled` changes nothing on an input the group has already disabled, so the group
+  would enable it again.
 - Addon controls such as buttons stay enabled on every platform; disable them yourself.
 - Pair `invalid` with `aria-invalid` / an error message so the state is announced, not only painted.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a> for shared conventions.

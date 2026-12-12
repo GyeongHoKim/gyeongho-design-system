@@ -30,6 +30,7 @@ function tokenColor(variable: string): string {
 describe('a disabled gh-input-group in Chromium (GHD-111)', () => {
   afterEach(() => {
     document.body.replaceChildren();
+    document.documentElement.removeAttribute('data-theme');
   });
 
   it('takes the input out of focus order and ignores typing', async () => {
@@ -45,22 +46,26 @@ describe('a disabled gh-input-group in Chromium (GHD-111)', () => {
     expect(input.matches(':disabled')).toBe(true);
   });
 
-  it('paints the value with the disabled token, and back once enabled', async () => {
-    const { group, input } = await render(
-      '<gh-input-group disabled><input aria-label="Site" value="a"></gh-input-group>',
-    );
-    const disabledColor = tokenColor('--comp-inputGroup-text-disabled');
-    const valueColor = tokenColor('--comp-inputGroup-text-value');
-    expect(disabledColor).not.toBe(valueColor);
-    expect(getComputedStyle(input).color).toBe(disabledColor);
-    expect(getComputedStyle(input).cursor).toBe('not-allowed');
+  it.each(['light', 'dark'])(
+    'paints the value with the disabled token in the %s theme, and back once enabled',
+    async (theme) => {
+      document.documentElement.setAttribute('data-theme', theme);
+      const { group, input } = await render(
+        '<gh-input-group disabled><input aria-label="Site" value="a"></gh-input-group>',
+      );
+      const disabledColor = tokenColor('--comp-inputGroup-text-disabled');
+      const valueColor = tokenColor('--comp-inputGroup-text-value');
+      expect(disabledColor).not.toBe(valueColor);
+      expect(getComputedStyle(input).color).toBe(disabledColor);
+      expect(getComputedStyle(input).cursor).toBe('not-allowed');
 
-    group.disabled = false;
-    await group.updateComplete;
-    expect(getComputedStyle(input).color).toBe(valueColor);
-    input.focus();
-    expect(document.activeElement).toBe(input);
-    await userEvent.keyboard('{End}b');
-    expect(input.value).toBe('ab');
-  });
+      group.disabled = false;
+      await group.updateComplete;
+      expect(getComputedStyle(input).color).toBe(valueColor);
+      input.focus();
+      expect(document.activeElement).toBe(input);
+      await userEvent.keyboard('{End}b');
+      expect(input.value).toBe('ab');
+    },
+  );
 });
