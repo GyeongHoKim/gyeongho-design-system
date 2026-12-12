@@ -2,6 +2,7 @@ import '@ghds/web-components/combobox';
 import type { GhSelectOption } from '@ghds/web-components/combobox';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import { html } from 'lit';
+import { expect, userEvent } from 'storybook/test';
 
 interface ComboboxArgs {
   label: string;
@@ -39,6 +40,18 @@ export default meta;
 type Story = StoryObj<ComboboxArgs>;
 
 export const Default: Story = {};
+
+/** The visible label names the input, and clicking it focuses the input. */
+export const LabelFocusesInput: Story = {
+  play: async ({ canvasElement }) => {
+    const root = canvasElement.querySelector('gh-combobox')?.shadowRoot;
+    const input = root?.querySelector('input') as HTMLInputElement;
+    await expect(input).toHaveAccessibleName('Favourite fruit');
+    await userEvent.click(root?.querySelector('label') as HTMLLabelElement);
+    await expect(root?.activeElement).toBe(input);
+    await expect(input).toHaveAttribute('aria-expanded', 'true');
+  },
+};
 
 export const WithValue: Story = { args: { value: 'cherry' } };
 

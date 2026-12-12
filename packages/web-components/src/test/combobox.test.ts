@@ -95,6 +95,63 @@ describe('gh-combobox', () => {
     expect(control?.hasAttribute('aria-description')).toBe(false);
   });
 
+  describe('visible label (GHD-114)', () => {
+    const labelOf = (el: GhCombobox): HTMLLabelElement | null =>
+      el.shadowRoot?.querySelector('label') ?? null;
+    const listboxName = (el: GhCombobox): string | undefined =>
+      el.shadowRoot?.querySelector('gh-select-listbox')?.listboxLabel;
+
+    it('shows the label above the field and names the input with it', async () => {
+      const el = await mountCombobox();
+      const label = labelOf(el);
+      expect(label?.textContent?.trim()).toBe('Fruit');
+      expect(label?.control).toBe(input(el));
+      expect(label?.nextElementSibling?.classList.contains('field')).toBe(true);
+      expect(input(el).hasAttribute('aria-label')).toBe(false);
+      expect(listboxName(el)).toBe('Fruit');
+    });
+
+    it('prefers the visible label over a host aria-label', async () => {
+      const el = await mountCombobox();
+      el.setAttribute('aria-label', 'Other');
+      await el.updateComplete;
+      expect(input(el).hasAttribute('aria-label')).toBe(false);
+      expect(listboxName(el)).toBe('Fruit');
+    });
+
+    it('renders no label without one, and forwards the host aria-label', async () => {
+      const el = new GhCombobox();
+      el.setAttribute('aria-label', 'Fruit');
+      await mount(el);
+      expect(labelOf(el)).toBeNull();
+      expect(input(el).getAttribute('aria-label')).toBe('Fruit');
+      expect(listboxName(el)).toBe('Fruit');
+    });
+
+    it('gives each combobox its own input id', async () => {
+      const first = await mountCombobox();
+      const second = await mountCombobox();
+      expect(input(first).id).not.toBe('');
+      expect(input(first).id).not.toBe(input(second).id);
+    });
+
+    it('shows only the field label inside a gh-form-field', async () => {
+      const field = document.createElement('gh-form-field');
+      field.setAttribute('label', 'Role');
+      field.append(new GhCombobox());
+      await mount(field);
+      const el = field.querySelector('gh-combobox') as GhCombobox;
+      await el.updateComplete;
+      expect(labelOf(el)).toBeNull();
+    });
+
+    it('paints the label like the other fields', () => {
+      const css = cssTextOf(GhCombobox.styles);
+      expect(declares(css, 'label', 'color', '--sys-color-text-secondary')).toBe(true);
+      expect(declares(css, 'label', 'font-size', '--sys-typography-label-fontSize')).toBe(true);
+    });
+  });
+
   describe('placeholder colour (GHD-108)', () => {
     const css = cssTextOf(GhCombobox.styles);
 
