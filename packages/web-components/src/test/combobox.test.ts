@@ -171,6 +171,17 @@ describe('gh-combobox', () => {
       expect(highlighted(el)).toBe('banana');
     });
 
+    it('starts from the current value after the page changed it', async () => {
+      const el = await pickBanana();
+      input(el).blur();
+      el.value = 'apple';
+      await settled(el);
+      input(el).focus();
+      await settled(el);
+      await press(el, 'ArrowDown');
+      expect(highlighted(el)).toBe('apple');
+    });
+
     it('forgets the highlight of an unfinished search', async () => {
       const el = await pickBanana();
       await type(el, 'ch');

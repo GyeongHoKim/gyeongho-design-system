@@ -228,6 +228,7 @@ export class GhCombobox extends SketchyBase {
     }
     this.value = nextValue;
     this.showSelectedLabel();
+    this.highlightedValue = '';
     this.open = false;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     this.inputEl?.focus();
