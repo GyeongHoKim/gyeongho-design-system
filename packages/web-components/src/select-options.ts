@@ -17,6 +17,9 @@ export const selectOptionStyles = css`
     display: flex;
     flex-direction: column;
     gap: var(--comp-select-panel-gap);
+    /* The listbox scrolls, not the panel, so the outline stays around it (GHD-129). */
+    min-height: 0;
+    overflow-y: auto;
   }
 
   .option {
@@ -64,17 +67,21 @@ function notify(event: Event, type: string, option: GhSelectOption): void {
   );
 }
 
+/** The options to render, and the state each row shows. */
+interface SelectOptionList {
+  options: GhSelectOption[];
+  value: string;
+  highlightedValue: string;
+  /** Id prefix of the rows, see {@link getSelectOptionId}. */
+  hostId: string;
+}
+
 /**
  * The option rows of a listbox, shared by `gh-select`, `gh-combobox` and a
  * `gh-select-listbox` used on its own. A chosen row fires `option-select`, a
  * row under the pointer `option-highlight`.
  */
-export function renderSelectOptions(list: {
-  options: GhSelectOption[];
-  value: string;
-  highlightedValue: string;
-  hostId: string;
-}): TemplateResult[] {
+export function renderSelectOptions(list: SelectOptionList): TemplateResult[] {
   return list.options.map((option) => {
     const isSelected = option.value === list.value;
     const isHighlighted = option.value === list.highlightedValue;
@@ -93,4 +100,40 @@ export function renderSelectOptions(list: {
       ${option.label}
     </div>`;
   });
+}
+
+/** Cancels the press that would focus the listbox, so focus stays on the trigger or input. */
+function keepFocusOnControl(event: Event): void {
+  event.preventDefault();
+}
+
+/**
+ * The listbox `gh-select` and `gh-combobox` slot into `<gh-select-listbox>`. It
+ * must sit in the same shadow root as the control that names it (GHD-127).
+ *
+ * The listbox is itself the scroll area: a focusable box between a listbox and
+ * its options would break the two apart. Browsers make a box that scrolls a Tab
+ * stop, which `tabindex="-1"` prevents.
+ */
+export function renderSelectListbox(
+  list: SelectOptionList & {
+    id: string;
+    label: string | null;
+    onSelect: (event: Event) => void;
+    onHighlight: (event: Event) => void;
+  },
+): TemplateResult {
+  return html`<div
+    slot="listbox"
+    id=${list.id}
+    class="options"
+    role="listbox"
+    tabindex="-1"
+    aria-label=${list.label || nothing}
+    @mousedown=${keepFocusOnControl}
+    @option-select=${list.onSelect}
+    @option-highlight=${list.onHighlight}
+  >
+    ${renderSelectOptions(list)}
+  </div>`;
 }
