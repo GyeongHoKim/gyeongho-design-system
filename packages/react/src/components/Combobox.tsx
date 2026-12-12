@@ -69,6 +69,11 @@ function resolveStroke(focused: boolean, disabled: boolean): string {
   return focused ? c.stroke.focus : c.stroke.default;
 }
 
+function filterOptions(options: ComboboxOption[], query: string): ComboboxOption[] {
+  const q = query.toLowerCase();
+  return options.filter((o) => o.label.toLowerCase().includes(q));
+}
+
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
@@ -107,19 +112,17 @@ export function Combobox({
   const [dirty, setDirty] = useState(false);
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [highlightIndex, setHighlightIndex] = useState(0);
+  // The option the user moved to. Tracked by value, so it survives a change of `options`.
+  const [activeValue, setActiveValue] = useState<string>();
 
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const filtered = useMemo(() => {
-    if (!dirty || query === '') {
-      return options;
-    }
-    const q = query.toLowerCase();
-    return options.filter((o) => o.label.toLowerCase().includes(q));
-  }, [options, query, dirty]);
+  const filtered = useMemo(
+    () => (dirty ? filterOptions(options, query) : options),
+    [options, query, dirty],
+  );
 
   const { refs, floatingStyles } = useFloating({
     open,
@@ -172,6 +175,17 @@ export function Combobox({
   }, [disabled, dismiss]);
 
   const enabledFiltered = filtered.filter((o) => !o.disabled);
+  const highlightedOption =
+    enabledFiltered.find((o) => o.value === activeValue) ?? enabledFiltered[0];
+
+  // Start at the selected option, so Enter keeps it (GHD-128).
+  const openList = () => {
+    if (open) {
+      return;
+    }
+    setActiveValue(currentValue);
+    setOpen(true);
+  };
 
   const commit = (option: ComboboxOption) => {
     if (disabled || option.disabled) {
@@ -187,18 +201,9 @@ export function Combobox({
   };
 
   const moveHighlight = (direction: 1 | -1) => {
-    if (enabledFiltered.length === 0) {
-      return;
-    }
-    const currentOption = filtered[highlightIndex];
-    const currentPos = currentOption
-      ? enabledFiltered.findIndex((o) => o.value === currentOption.value)
-      : -1;
-    const nextPos = Math.min(Math.max(currentPos + direction, 0), enabledFiltered.length - 1);
-    const nextOption = enabledFiltered[nextPos];
-    if (nextOption) {
-      setHighlightIndex(filtered.findIndex((o) => o.value === nextOption.value));
-    }
+    const position = enabledFiltered.findIndex((o) => o.value === highlightedOption?.value);
+    const next = Math.min(Math.max(position + direction, 0), enabledFiltered.length - 1);
+    setActiveValue(enabledFiltered[next]?.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -209,7 +214,7 @@ export function Combobox({
       case 'ArrowDown':
         event.preventDefault();
         if (!open) {
-          setOpen(true);
+          openList();
         } else {
           moveHighlight(1);
         }
@@ -223,23 +228,23 @@ export function Combobox({
       case 'Enter': {
         if (open) {
           event.preventDefault();
-          const option = filtered[highlightIndex];
-          if (option) {
-            commit(option);
+          if (highlightedOption) {
+            commit(highlightedOption);
           }
         }
         break;
       }
       case 'Escape':
-        if (open) {
+        // While text is being composed, Escape cancels the composition, not the search.
+        if (open && !event.nativeEvent.isComposing) {
           event.preventDefault();
-          setOpen(false);
+          dismiss();
         }
         break;
     }
   };
 
-  const highlightedValue = filtered[highlightIndex]?.value;
+  const highlightedValue = highlightedOption?.value;
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -321,11 +326,18 @@ export function Combobox({
             setQuery(e.target.value);
             setDirty(true);
             setOpen(true);
-            setHighlightIndex(0);
+            setActiveValue(undefined);
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onClick={() => setOpen(true)}
+          onBlur={() => {
+            setFocused(false);
+            // Focus moved on, so the list must not stay open behind it. When only the
+            // window loses focus, the input stays the active element and the search stays.
+            if (open && document.activeElement !== inputRef.current) {
+              dismiss();
+            }
+          }}
+          onClick={openList}
           onKeyDown={handleKeyDown}
         />
       </div>
@@ -334,16 +346,23 @@ export function Combobox({
         id={listboxId}
         role="listbox"
         aria-label={label}
+        // Browsers make a scrollable box a Tab stop, so Tab would land on the closing list.
+        tabIndex={-1}
         style={panelStyle}
+        onMouseDown={(e) => {
+          // Keep focus on the input: a blur closes the panel, before a click on an
+          // option selects it or a press on the scrollbar scrolls.
+          e.preventDefault();
+        }}
       >
         {filtered.length === 0 ? (
           <div style={{ padding: combobox.padding.vertical, color: c.text.empty }}>
             {emptyMessage}
           </div>
         ) : (
-          filtered.map((option, index) => {
+          filtered.map((option) => {
             const selected = option.value === currentValue;
-            const highlighted = index === highlightIndex;
+            const highlighted = option.value === highlightedValue;
             const optionStyle: CSSProperties = {
               padding: `${combobox.padding.vertical} ${combobox.padding.horizontal}`,
               borderRadius: combobox.radius,
@@ -365,13 +384,12 @@ export function Combobox({
                 aria-selected={selected}
                 aria-disabled={option.disabled || undefined}
                 style={optionStyle}
-                onMouseDown={(e) => {
-                  // Prevent the input from blurring (which would close the panel)
-                  // before the click selects.
-                  e.preventDefault();
-                }}
                 onClick={() => commit(option)}
-                onMouseEnter={() => setHighlightIndex(index)}
+                onMouseEnter={() => {
+                  if (!option.disabled) {
+                    setActiveValue(option.value);
+                  }
+                }}
               >
                 {option.label}
               </div>
