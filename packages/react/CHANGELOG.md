@@ -1,5 +1,35 @@
 # @ghds/react
 
+## 0.14.0
+
+### Minor Changes
+
+- 103c6ff: Add a `label` prop on `ResizableHandle` that sets the handle's accessible name. `aria-label` and `aria-labelledby` still work and win over it. An `aria-label` that is `undefined` no longer drops the `label` of `Progress` (GHD-107).
+- 31d564f: Show a disabled Combobox with the disabled tokens (GHD-110). Before, only the cursor changed. The field now uses `comp.combobox.bg.disabled`, `comp.combobox.stroke.disabled` and `comp.combobox.text.disabled` for the value and the placeholder, like a disabled Input and Select. The no-results message uses `comp.combobox.text.empty` and a disabled option uses `comp.combobox.option.text.disabled`, in place of the hardcoded `opacity: 0.7` and `opacity: 0.5`. A Combobox that becomes disabled while its options are open now closes them and shows the selected label again, as a click outside does, and an option can no longer be chosen while disabled.
+
+  **Migration**
+
+  The Combobox now reads the renamed `@ghds/tokens` custom properties, so this is a breaking change for its CSS hooks.
+
+  - Upgrade `@ghds/tokens` and import its new stylesheet together with this release. With a 0.17 stylesheet the Combobox falls back to the light colors, also in the dark theme.
+  - Rename any CSS override of the Combobox colors.
+    - Before: `--comp-combobox-bg`, `--comp-combobox-text`, `--comp-combobox-placeholder`, `--comp-combobox-option-hover`, `--comp-combobox-option-selected`
+    - After: `--comp-combobox-bg-default`, `--comp-combobox-text-value`, `--comp-combobox-text-placeholder`, `--comp-combobox-option-bg-hover`, `--comp-combobox-option-bg-selected`
+
+  See `MIGRATIONS.md` (GHD-110).
+
+- 4c42993: New `CardLink` export from `@ghds/react/card`: a card link named by its title alone (GHD-83), like a `gh-card` whose title holds its link. Put it in the card's heading, as in `<Card><h3><CardLink href="/docs">Docs</CardLink></h3><p>…</p></Card>`. Its area covers the whole card, so every point of the card follows the link, new-tab clicks included, and the card hovers, lifts and draws its focus ring as an `asChild` card does. `asChild`, which names the link by every word on the card, still works. As the link covers the card, the card's other text cannot be selected, and another control in the card needs `position: relative` and a `z-index` to take its own clicks.
+- 98b992d: Add a `dismissLabel` prop on `Alert` that sets the dismiss button's accessible name, so it can be localized (for example `'닫기'`). It defaults to `'Dismiss'`, and an empty or blank string keeps the default so the button always has a name (GHD-92).
+
+### Patch Changes
+
+- 3ee8f18: The `Select` placeholder now uses `comp.select.trigger.text.placeholder`, so it looks different from a selected value (GHD-115).
+- c381b0e: Dismissing the toast that has the focus returns the focus to where it was before it entered the toasts, in React, Web Components and React Native on the web (GHD-126). Before, the removed Dismiss button took the focus with it to `body`, and the next Tab started again from the top of the page. This applies whether the toast is dismissed with its button or goes away when its duration ends, and it finds a control inside a shadow root. The focus is returned only if it was still in that toast as it went: not after the user left the toasts, and not when the app moved the focus elsewhere in the same update. A toast still never takes the focus when it appears. In Web Components, a toast that `show()` replaces by id keeps the focus on its Dismiss button.
+- 8651bbe: `Combobox` opens on the selected option instead of the first one, so pressing Down and Enter after a selection no longer replaces it. While typing, the first enabled match is highlighted. Escape and moving focus away, for example with Tab, now close the list the way a press outside does: the selected label comes back and the unfinished search is dropped (GHD-128).
+- 30a42bc: `Badge` draws its pill with a caller `style.borderRadius` instead of `comp.badge.radius` when one is given (GHD-89), as `Card` does, so the outline and fill follow it. `0` gives square corners.
+- Updated dependencies [5331e08]
+  - @ghds/tokens@0.18.0
+
 ## 0.13.3
 
 ### Patch Changes
