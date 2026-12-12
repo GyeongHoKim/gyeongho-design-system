@@ -31,7 +31,7 @@ const CONTAINER_STYLE: ViewStyle = { alignSelf: 'flex-start' };
  * Hand-drawn button. The sketchy outline + solid fill come from
  * `@ghds/sketch-core` (rendered with `react-native-svg`); every color, padding,
  * radius and sketch parameter is sourced from `@ghds/tokens` via the Restyle
- * theme. Press feedback swaps to the `hover`/`active` background tokens without
+ * theme. Press feedback swaps to the `active` background token without
  * regenerating the geometry, so the outline never shimmers.
  */
 export function Button({
@@ -54,16 +54,22 @@ export function Button({
     fillStyle: 'solid',
   });
 
+  // Same tokens as the React Button: the outline is comp.button.stroke.<variant>
+  // (neutral when disabled), and a press shows the `active` fill (GHD-104).
   let backgroundHex: string;
+  let strokeHex: string;
   let textColorKey: 'buttonTextPrimary' | 'buttonTextDanger' | 'buttonTextDisabled';
   if (disabled) {
     backgroundHex = theme.colors.buttonBgPrimaryDisabled;
+    strokeHex = theme.colors.buttonStrokeNeutral;
     textColorKey = 'buttonTextDisabled';
   } else if (variant === 'danger') {
-    backgroundHex = pressed ? theme.colors.buttonBgDangerHover : theme.colors.buttonBgDanger;
+    backgroundHex = pressed ? theme.colors.buttonBgDangerActive : theme.colors.buttonBgDanger;
+    strokeHex = theme.colors.buttonStrokeDanger;
     textColorKey = 'buttonTextDanger';
   } else {
     backgroundHex = pressed ? theme.colors.buttonBgPrimaryActive : theme.colors.buttonBgPrimary;
+    strokeHex = theme.colors.buttonStrokePrimary;
     textColorKey = 'buttonTextPrimary';
   }
 
@@ -84,7 +90,7 @@ export function Button({
       <SketchBackground
         drawable={drawable}
         size={size}
-        strokeColor={backgroundHex}
+        strokeColor={strokeHex}
         fillColor={backgroundHex}
         fillRendering="fill"
         strokeWidth={theme.borderWidths.default}
