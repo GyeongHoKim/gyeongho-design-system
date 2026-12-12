@@ -2,7 +2,6 @@ import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
   type KeyboardEvent,
-  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -112,24 +111,25 @@ export function Command({
     [visible],
   );
 
-  const getOptionId = useCallback((value: string) => `${baseId}-option-${value}`, [baseId]);
+  const getOptionId = (value: string) => `${baseId}-option-${value}`;
 
-  const showOption = useCallback(
-    (index: number) => {
-      const value = visible[index]?.item.value;
-      if (value !== undefined) {
-        scrollToOption(listRef.current, getOptionId(value));
-      }
-    },
-    [visible, getOptionId],
-  );
+  const showOption = (index: number) => {
+    const value = visible[index]?.item.value;
+    if (value !== undefined) {
+      scrollToOption(listRef.current, getOptionId(value));
+    }
+  };
 
-  // Keep the highlight on a visible, enabled row as the query changes.
+  // Keep the highlight on a visible, enabled row as the query or the commands change.
+  // Compared by content: a parent often passes equal groups again, which must not
+  // move the highlight or the list (GHD-131).
+  const rows = JSON.stringify(visible.map(({ item }) => [item.value, item.label, !!item.disabled]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` stands for the visible commands, see above
   useEffect(() => {
     const first = enabledIndexes[0] ?? 0;
     setHighlight(first);
     showOption(first);
-  }, [enabledIndexes, showOption]);
+  }, [query, rows]);
 
   useEffect(() => {
     if (autoFocus) {

@@ -257,7 +257,7 @@ export function Combobox({
 
   // Typing or new options change the rows, so the highlighted one can be anywhere in
   // the list. Compared by content: a parent often passes an equal array again.
-  const rows = JSON.stringify(filtered.map((o) => [o.value, !!o.disabled]));
+  const rows = JSON.stringify(filtered.map((o) => [o.value, o.label, !!o.disabled]));
   // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of the rows scrolls here; a highlight moved by the pointer must not (GHD-131)
   useEffect(() => {
     if (open && activeOptionId !== undefined) {

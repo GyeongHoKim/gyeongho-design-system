@@ -404,7 +404,7 @@ export class GhCombobox extends SketchyBase {
     // Typing or new options change the rows, so the highlighted one can be anywhere in
     // the list. Compared by content: an owner often passes an equal array again.
     if (this.open && (changed.has('open') || changed.has('query') || changed.has('options'))) {
-      const rows = JSON.stringify(this.filtered.map((o) => [o.value, !!o.disabled]));
+      const rows = JSON.stringify(this.filtered.map((o) => [o.value, o.label, !!o.disabled]));
       // Opening scrolls by itself, once the height of the list is known.
       if (!changed.has('open') && (changed.has('query') || rows !== this.shownRows)) {
         this.showOption(this.highlightedValue);

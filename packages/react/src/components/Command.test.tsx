@@ -91,6 +91,26 @@ describe('Command', () => {
       expect(fireEvent.mouseDown(list)).toBe(false);
     });
 
+    it('keeps the highlight when the parent passes equal groups again, and resets it for new ones', async () => {
+      const view = render(<Command groups={GROUPS} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '{ArrowDown}{ArrowDown}');
+      const profile = screen.getByRole('option', { name: 'Profile' });
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+
+      view.rerender(<Command groups={structuredClone(GROUPS)} autoFocus={false} />);
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+
+      view.rerender(<Command groups={GROUPS.slice(1)} autoFocus={false} />);
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      await userEvent.type(input, '{ArrowDown}');
+      view.rerender(<Command groups={GROUPS} autoFocus={false} />);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Calendar' }).id,
+      );
+    });
+
     it('moves the highlight only when the pointer moves, not when a row comes under it', () => {
       render(<Command groups={GROUPS} autoFocus={false} />);
       const input = screen.getByRole('combobox');

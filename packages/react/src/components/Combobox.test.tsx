@@ -370,13 +370,19 @@ describe('Combobox', () => {
     view.rerender(<Combobox options={[...OPTIONS]} label="Fruit" />);
     expect(scrollToOption).not.toHaveBeenCalled();
 
+    const changed = OPTIONS.map((o) => (o.label === 'Banana' ? { ...o, disabled: true } : o));
+    view.rerender(<Combobox options={changed} label="Fruit" />);
+    expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), idOf('Apple'));
+
+    // A longer label can wrap and push its own row out of view.
+    vi.mocked(scrollToOption).mockClear();
     view.rerender(
       <Combobox
-        options={OPTIONS.map((o) => (o.label === 'Banana' ? { ...o, disabled: true } : o))}
+        options={changed.map((o) => (o.label === 'Apple' ? { ...o, label: 'A long apple' } : o))}
         label="Fruit"
       />,
     );
-    expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), idOf('Apple'));
+    expect(scrollToOption).toHaveBeenCalled();
   });
 
   it('moves the highlight only when the pointer moves, not when a row comes under it (GHD-131)', async () => {
