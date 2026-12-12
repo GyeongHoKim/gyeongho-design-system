@@ -80,7 +80,9 @@ describe.each([
 
   it('is not a Tab stop when focus comes back from outside an open list', async () => {
     document.querySelector<HTMLElement>('#after')?.focus();
-    expect(control.getAttribute('aria-expanded')).toBe('true');
+    // gh-combobox closes once the focus leaves it (GHD-134), so only gh-select stays open.
+    await host.updateComplete;
+    expect(control.getAttribute('aria-expanded')).toBe(String(tag === 'gh-select'));
     await userEvent.tab({ shift: true });
     expect(host.shadowRoot?.activeElement).toBe(control);
   });
