@@ -53,6 +53,19 @@ export const Selected: Story = { args: { value: 'banana' } };
 
 export const Disabled: Story = { args: { value: 'banana', disabled: true } };
 
+/** A disabled placeholder takes the disabled text colour, like a disabled value (GHD-115). */
+export const DisabledPlaceholder: Story = { args: { disabled: true } };
+
+/** The active and disabled placeholder colours in the dark theme (GHD-115). */
+export const PlaceholderDark: Story = {
+  render: (args) => html`
+    <div data-theme="dark" style="display: flex; gap: var(--sys-spacing-lg); background: var(--sys-color-bg-surface); padding: var(--sys-spacing-lg);">
+      <gh-select label=${args.label} placeholder=${args.placeholder} .options=${FRUIT_OPTIONS}></gh-select>
+      <gh-select label=${args.label} placeholder=${args.placeholder} .options=${FRUIT_OPTIONS} disabled></gh-select>
+    </div>
+  `,
+};
+
 /**
  * Forces the panel open for Chromatic — a plain render only ever captures the
  * closed trigger.

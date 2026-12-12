@@ -164,6 +164,15 @@ export function Select({
     strokeColor = theme.colors.selectTriggerStrokeDefault;
   }
 
+  let triggerTextColor: string;
+  if (disabled) {
+    triggerTextColor = theme.colors.selectTriggerTextDisabled;
+  } else if (selectedOption) {
+    triggerTextColor = theme.colors.selectTriggerTextDefault;
+  } else {
+    triggerTextColor = theme.colors.selectTriggerTextPlaceholder;
+  }
+
   const handleOpen = () => {
     if (disabled) {
       return;
@@ -334,11 +343,7 @@ export function Select({
           />
           <Text
             style={{
-              color: selectedOption
-                ? disabled
-                  ? theme.colors.selectTriggerTextDisabled
-                  : theme.colors.selectTriggerTextDefault
-                : theme.colors.selectTriggerTextPlaceholder,
+              color: triggerTextColor,
               fontFamily: theme.textVariants.body.fontFamily,
               fontSize: theme.textVariants.body.fontSize,
             }}

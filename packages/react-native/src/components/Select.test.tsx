@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
 import { Modal, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { lightTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
+import { darkTheme, type Theme } from '../theme/theme.js';
 import { Select, type SelectOption } from './Select.js';
 
 const FRUIT_OPTIONS: SelectOption[] = [
@@ -27,6 +28,41 @@ describe('Select', () => {
   it('shows the placeholder when nothing is selected', () => {
     renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} placeholder="Choose a fruit" />);
     expect(screen.getByRole('combobox')).toHaveTextContent('Choose a fruit');
+  });
+
+  describe('trigger text colour (GHD-115)', () => {
+    /** The colour jsdom reports for a hex theme colour. */
+    const computed = (hex: string): string => {
+      const probe = document.createElement('span');
+      probe.style.color = hex;
+      return probe.style.color;
+    };
+
+    describe.each([
+      ['light', lightTheme],
+      ['dark', darkTheme],
+    ] as const)('%s theme', (_themeName, theme: Theme) => {
+      it.each([
+        ['placeholder', false, undefined, theme.colors.selectTriggerTextPlaceholder],
+        ['placeholder', true, undefined, theme.colors.selectTriggerTextDisabled],
+        ['selected value', false, 'banana', theme.colors.selectTriggerTextDefault],
+        ['selected value', true, 'banana', theme.colors.selectTriggerTextDisabled],
+      ])('paints the %s with its token (disabled: %s)', (_name, disabled, value, color) => {
+        renderWithTheme(
+          <Select
+            label="Fruit"
+            options={FRUIT_OPTIONS}
+            placeholder="Choose a fruit"
+            value={value}
+            disabled={disabled}
+          />,
+          theme,
+        );
+        const trigger = within(screen.getByRole('combobox'));
+        const text = trigger.getByText(value ? 'Banana' : 'Choose a fruit');
+        expect(getComputedStyle(text).color).toBe(computed(color));
+      });
+    });
   });
 
   it('opens the panel on press and selects an option, calling onValueChange', async () => {
