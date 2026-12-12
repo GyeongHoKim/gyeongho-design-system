@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -21,6 +22,31 @@ function syncDisabled(input: Element, disabled: boolean): void {
   } else if (!disabled && current === GROUP_DISABLED) {
     input.removeAttribute('disabled');
   }
+}
+
+/**
+ * The slotted placeholder rules of {@link GhInputGroup} as light-DOM rules, for
+ * browsers that ignore `::slotted(input)::placeholder` (GHD-112). A page's own
+ * placeholder rules win over slotted ones whatever their specificity, so these
+ * sit in a cascade layer, which any unlayered rule beats. Safari ignores layers
+ * before 15.4, and so these rules too.
+ */
+const PLACEHOLDER_FALLBACK_STYLES = `
+@layer gh-input-group {
+  gh-input-group > input::placeholder {
+    color: var(--comp-inputGroup-text-placeholder);
+    opacity: 1;
+  }
+  gh-input-group > input:disabled::placeholder {
+    color: var(--comp-inputGroup-text-disabled);
+    opacity: 1;
+  }
+}
+`;
+
+/** False only in a browser that reports it ignores the slotted placeholder rules. */
+function supportsSlottedPlaceholder(): boolean {
+  return typeof CSS === 'undefined' || CSS.supports('selector(::slotted(input)::placeholder)');
 }
 
 /**
@@ -43,11 +69,13 @@ function syncDisabled(input: Element, disabled: boolean): void {
  *
  * The slotted `<input>`'s placeholder is painted with `::slotted(input)::placeholder`
  * (`comp.inputGroup.text.placeholder`, or `text.disabled` when the input is
- * disabled, by itself or by the group). That selector
- * is verified in Chromium and Firefox. WebKit added `::placeholder` after `::slotted()`
- * only in February 2026 (WebKit commit 64c77be, bug 308321), so Safari releases built
- * before it, Safari 18 included, ignore the rule and show the browser's default
- * placeholder colour, which misses 4.5:1 (GHD-108; fallback tracked in GHD-112).
+ * disabled, by itself or by the group). WebKit supports `::placeholder` after
+ * `::slotted()` only since February 2026 (WebKit commit 64c77be, bug 308321), so
+ * Safari releases built before it, Safari 18 included, ignore the rule. There the
+ * group adds equivalent rules to the document or shadow root it is rendered in
+ * (GHD-112); other browsers get no extra styles. Those rules reach an `<input>` that
+ * is a child of the group, not one a wrapping component forwards through a `<slot>`.
+ * The fallback is tested in Chromium with support reported as missing, not in Safari.
  */
 @customElement('gh-input-group')
 export class GhInputGroup extends SketchyBase {
@@ -147,6 +175,9 @@ export class GhInputGroup extends SketchyBase {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    if (!supportsSlottedPlaceholder()) {
+      addLightStyles(this, 'gh-input-group', PLACEHOLDER_FALLBACK_STYLES);
+    }
     // The inputs may have changed while the group was detached, so catch up now.
     if (this.hasUpdated) {
       this.syncInputs();

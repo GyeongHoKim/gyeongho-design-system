@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GhInputGroup } from '../components/input-group.js';
 import { cssTextOf, declares, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount, setSize, settle } from './fixture.js';
@@ -66,6 +66,75 @@ describe('gh-input-group', () => {
           '--comp-inputGroup-text-disabled',
         ),
       ).toBe(true);
+    });
+  });
+
+  describe('placeholder fallback for browsers without ::slotted()::placeholder (GHD-112)', () => {
+    const fallbackStyles = (root: ParentNode = document): HTMLStyleElement[] => [
+      ...root.querySelectorAll<HTMLStyleElement>('style[data-ghds-light-styles="gh-input-group"]'),
+    ];
+    const supports = vi.fn<(condition: string) => boolean>();
+
+    beforeEach(() => {
+      // jsdom has no `CSS`.
+      vi.stubGlobal('CSS', { supports });
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      supports.mockReset();
+      for (const style of fallbackStyles()) style.remove();
+    });
+
+    it('adds nothing to the document when the browser supports the slotted rule', async () => {
+      supports.mockReturnValue(true);
+      await mount(new GhInputGroup());
+      expect(supports).toHaveBeenCalledWith('selector(::slotted(input)::placeholder)');
+      expect(fallbackStyles()).toHaveLength(0);
+    });
+
+    it('adds nothing where support cannot be checked', async () => {
+      vi.stubGlobal('CSS', undefined);
+      await mount(new GhInputGroup());
+      expect(fallbackStyles()).toHaveLength(0);
+    });
+
+    it('adds the rules to the document once for every group', async () => {
+      supports.mockReturnValue(false);
+      await mount(new GhInputGroup());
+      await mount(new GhInputGroup());
+      const styles = fallbackStyles();
+      expect(styles).toHaveLength(1);
+      const layered = styles[0]?.textContent ?? '';
+      // In a cascade layer, so any unlayered rule of the page wins.
+      expect(layered.trim()).toMatch(/^@layer gh-input-group \{/);
+      const css = layered.slice(layered.indexOf('{') + 1);
+      expect(
+        paintsWithFullOpacity(
+          css,
+          'gh-input-group > input::placeholder',
+          '--comp-inputGroup-text-placeholder',
+        ),
+      ).toBe(true);
+      expect(
+        paintsWithFullOpacity(
+          css,
+          'gh-input-group > input:disabled::placeholder',
+          '--comp-inputGroup-text-disabled',
+        ),
+      ).toBe(true);
+    });
+
+    it('adds the rules to the shadow root that renders the group', async () => {
+      supports.mockReturnValue(false);
+      const host = document.createElement('div');
+      document.body.append(host);
+      const shadow = host.attachShadow({ mode: 'open' });
+      const el = new GhInputGroup();
+      shadow.append(el);
+      await el.updateComplete;
+      expect(fallbackStyles(shadow)).toHaveLength(1);
+      expect(fallbackStyles()).toHaveLength(0);
     });
   });
 
