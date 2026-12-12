@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/web-components';
 import '@ghds/web-components/form-field';
 import { html } from 'lit';
+import { expect, waitFor } from 'storybook/test';
 
 interface FormFieldArgs {
   label: string;
@@ -52,4 +53,30 @@ export const WithError: Story = {
 
 export const HelperAndErrorTogether: Story = {
   args: { helperText: "We'll never share your email.", error: 'Please enter a valid email' },
+};
+
+/**
+ * A control with its own `aria-describedby` keeps it, and the helper and error
+ * text is announced after it (GHD-109).
+ */
+export const WithOwnDescription: Story = {
+  args: { helperText: "We'll never share your email.", error: 'Please enter a valid email' },
+  render: (args) => html`
+    <div style="width: 320px;">
+      <p id="email-hint" style="margin: 0 0 var(--sys-spacing-sm); color: var(--sys-color-text-secondary); font-family: var(--sys-typography-body-fontFamily);">
+        Use your work address.
+      </p>
+      <gh-form-field label=${args.label} helper-text=${args.helperText} error=${args.error}>
+        <input type="email" aria-describedby="email-hint" />
+      </gh-form-field>
+    </div>
+  `,
+  play: async ({ canvasElement }) => {
+    const input = canvasElement.querySelector('input');
+    await waitFor(() =>
+      expect(input).toHaveAccessibleDescription(
+        "Use your work address. We'll never share your email. Please enter a valid email",
+      ),
+    );
+  },
 };

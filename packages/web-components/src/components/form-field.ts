@@ -20,11 +20,19 @@ let formFieldIdCounter = 0;
  * the accessibility tree so it is not announced twice, and clicking it focuses
  * the control as `<label for>` would. The error keeps `role="alert"` so it is
  * announced when it appears. A consumer's own `aria-label`, `aria-description`
- * or `aria-describedby` is never replaced. A consumer `aria-describedby` takes
- * precedence over `aria-description` in the accessible-description computation,
- * so the helper/error text is not announced on a control that has one; include
- * that text in the referenced description instead. Everything re-syncs whenever
- * `for`/`label`/`helperText`/`error` change or the slotted content changes:
+ * or `aria-describedby` is never replaced.
+ *
+ * A consumer `aria-describedby` takes precedence over `aria-description` in the
+ * accessible-description computation. So when the control has one, this element
+ * also puts the helper/error text in a hidden `<span>` it appends to its own
+ * light DOM, where an ID reference can reach it, and adds the span's id after
+ * the consumer's (GHD-109). Both are taken away when they are no longer needed.
+ * This reaches native controls and `gh-button`; the other GHDS controls do not
+ * forward a host `aria-describedby` to their inner control, and announce the
+ * forwarded `aria-description`.
+ *
+ * Everything re-syncs whenever `for`/`label`/`helperText`/`error`, the slotted
+ * content or the control's `aria-describedby` changes:
  *
  * ```html
  * <gh-form-field for="email" label="Email" error="Required">
@@ -83,6 +91,10 @@ export class GhFormField extends LitElement {
   private lastAssignedId: string | undefined;
   /** The control this element last wrote ARIA onto; released when it leaves. */
   private ownedControl: Element | null = null;
+  /** Light-DOM copy of the helper/error text; exists only while it is referenced. */
+  private descriptionElement: HTMLSpanElement | null = null;
+  /** Watches the control for an `aria-describedby` the consumer adds, rewrites or removes. */
+  private describedByObserver: MutationObserver | null = null;
 
   private get baseId(): string {
     return this.for || this.internalId;
@@ -98,9 +110,15 @@ export class GhFormField extends LitElement {
     return `${this.baseId}-error`;
   }
 
-  /** The single wrapped control — the first light-DOM child. */
+  /** The description text the control should carry: helper text, then error. */
+  private get descriptionText(): string {
+    // Each property is `null` once its attribute is removed.
+    return [this.helperText, this.error].filter((text) => Boolean(text)).join(' ');
+  }
+
+  /** The single wrapped control — the first light-DOM child this element did not add. */
   private get slottedControl(): Element | null {
-    return this.children[0] ?? null;
+    return Array.from(this.children).find((child) => child !== this.descriptionElement) ?? null;
   }
 
   private readonly handleSlotChange = (): void => {
@@ -138,10 +156,21 @@ export class GhFormField extends LitElement {
       // back what this element wrote, so it does not linger or pass for the
       // consumer's own value.
       releaseOwnedAttributes(this, this.ownedControl);
+      this.describedByObserver?.disconnect();
+      this.syncDescribedBy(this.ownedControl, '');
     }
+    const isNewControl = this.ownedControl !== control;
     this.ownedControl = control;
     if (!control) {
       return;
+    }
+    if (isNewControl) {
+      this.describedByObserver ??= new MutationObserver(() => {
+        if (this.ownedControl) {
+          this.syncDescribedBy(this.ownedControl, this.descriptionText);
+        }
+      });
+      this.describedByObserver.observe(control, { attributeFilter: ['aria-describedby'] });
     }
 
     // Assign `baseId` unless the control already carries its own id we didn't
@@ -156,9 +185,8 @@ export class GhFormField extends LitElement {
     // Name and describe the control with text (see the class comment). A
     // consumer-set value is left alone; only a value a field set is refreshed.
     syncOwnedAttribute(this, control, 'aria-label', this.label);
-    // Each property is `null` once its attribute is removed.
-    const description = [this.helperText, this.error].filter((text) => Boolean(text)).join(' ');
-    syncOwnedAttribute(this, control, 'aria-description', description);
+    syncOwnedAttribute(this, control, 'aria-description', this.descriptionText);
+    this.syncDescribedBy(control, this.descriptionText);
 
     // An error is always asserted; clearing it removes only an aria-invalid a
     // field set, never one the consumer set independently.
@@ -169,6 +197,50 @@ export class GhFormField extends LitElement {
       this.error ? 'true' : '',
       Boolean(this.error),
     );
+  }
+
+  /**
+   * Adds `description` to a consumer-set `aria-describedby`, which would
+   * otherwise hide the `aria-description` (see the class comment), or takes it
+   * away when there is no text or no consumer description to add it to.
+   */
+  private syncDescribedBy(control: Element, description: string): void {
+    const ownId = `${this.internalId}-helper-error-copy`;
+    const current = control.getAttribute('aria-describedby');
+    // HTML splits ID lists on ASCII whitespace only, so `\s` would break an id with a NBSP.
+    const ids = (current ?? '').split(/[\t\n\f\r ]+/).filter(Boolean);
+    const consumerIds = ids.filter((id) => id !== ownId);
+
+    if (!description || consumerIds.length === 0) {
+      this.descriptionElement?.remove();
+      this.descriptionElement = null;
+      if (consumerIds.length === ids.length) {
+        return;
+      }
+      if (consumerIds.length > 0) {
+        control.setAttribute('aria-describedby', consumerIds.join(' '));
+      } else {
+        control.removeAttribute('aria-describedby');
+      }
+      return;
+    }
+
+    if (!this.descriptionElement) {
+      this.descriptionElement = document.createElement('span');
+      this.descriptionElement.id = ownId;
+      this.descriptionElement.hidden = true;
+      // A page rule like `gh-form-field > * { display: block }` beats `hidden`.
+      this.descriptionElement.style.display = 'none';
+    }
+    if (this.descriptionElement.textContent !== description) {
+      this.descriptionElement.textContent = description;
+    }
+    if (this.descriptionElement.parentNode !== this) {
+      this.append(this.descriptionElement);
+    }
+    if (consumerIds.length === ids.length) {
+      control.setAttribute('aria-describedby', `${current} ${ownId}`);
+    }
   }
 
   private readonly handleLabelClick = (): void => {
