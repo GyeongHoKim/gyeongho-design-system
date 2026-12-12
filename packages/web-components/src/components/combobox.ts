@@ -29,6 +29,7 @@ let comboboxUid = 0;
  * types and reveals a floating `<gh-select-listbox>` (reused from `gh-select`).
  * Only typed text filters: opening the list again after a selection shows every
  * option, and closing without choosing drops the typed text (GHD-116).
+ * A click, ArrowDown or typing opens the list; focus alone does not (GHD-135).
  * Arrow keys move the highlight, Enter selects, Escape closes. Form-associated
  * (submits `value` under `name`). Colours, padding and sketch parameters come
  * from `@ghds/tokens` (`comp.combobox.*`).
@@ -156,6 +157,11 @@ export class GhCombobox extends SketchyBase {
   /** The rows of the open list at the last change, to tell new options from an equal array. */
   private shownRows = '';
 
+  constructor() {
+    super();
+    this.addEventListener('click', this.onHostClick);
+  }
+
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
   }
@@ -194,6 +200,14 @@ export class GhCombobox extends SketchyBase {
     }
     this.open = true;
   }
+
+  // A `<label for>` outside sends its click to the host itself. Clicks from the shadow
+  // root also end here, and one on an option must not open the list again (GHD-135).
+  private readonly onHostClick = (event: Event): void => {
+    if (event.composedPath()[0] === this) {
+      this.openList();
+    }
+  };
 
   /** Closes without choosing, and drops an unfinished search. */
   private closeList(): void {
@@ -466,7 +480,7 @@ export class GhCombobox extends SketchyBase {
           .value=${live(this.fieldText)}
           ?disabled=${this.disabled}
           @input=${this.onInput}
-          @focus=${() => this.openList()}
+          @click=${() => this.openList()}
           @blur=${this.onBlur}
           @keydown=${this.onKeyDown}
         />

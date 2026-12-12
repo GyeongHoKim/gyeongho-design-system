@@ -58,7 +58,7 @@ describe('gh-combobox', () => {
   it('points to no option before one is highlighted, even with an empty-value option (GHD-127)', async () => {
     const el = await mountCombobox();
     el.options = [{ value: '', label: 'Choose', disabled: true }, ...OPTIONS];
-    input(el).focus();
+    input(el).click();
     await el.updateComplete;
     expect(input(el).getAttribute('aria-expanded')).toBe('true');
     expect(input(el).hasAttribute('aria-activedescendant')).toBe(false);
@@ -165,11 +165,11 @@ describe('gh-combobox', () => {
       expect(el.value).toBe('banana');
     });
 
-    it('starts from the selected option when focus opened the list', async () => {
+    it('starts from the selected option when a click opened the list', async () => {
       const el = await mountCombobox();
       el.value = 'banana';
       await settled(el);
-      input(el).focus();
+      input(el).click();
       await settled(el);
       expect(input(el).getAttribute('aria-expanded')).toBe('true');
       await press(el, 'ArrowDown');
@@ -181,7 +181,7 @@ describe('gh-combobox', () => {
       input(el).blur();
       el.value = 'apple';
       await settled(el);
-      input(el).focus();
+      input(el).click();
       await settled(el);
       await press(el, 'ArrowDown');
       expect(highlighted(el)).toBe('apple');
@@ -191,7 +191,7 @@ describe('gh-combobox', () => {
       const el = await pickBanana();
       await type(el, 'ch');
       input(el).blur();
-      input(el).focus();
+      input(el).click();
       await settled(el);
       await press(el, 'Enter');
       expect(el.value).toBe('banana');
@@ -199,8 +199,6 @@ describe('gh-combobox', () => {
 
     it('starts from the first option when the selected one cannot be highlighted', async () => {
       const el = await mountCombobox();
-      input(el).focus();
-      await press(el, 'Escape');
       el.options = OPTIONS.map((o) => ({ ...o, disabled: o.value === 'banana' }));
       el.value = 'banana';
       await settled(el);
@@ -293,6 +291,53 @@ describe('gh-combobox', () => {
       await settled(el);
       expect(input(el).value).toBe('');
       expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
+    });
+  });
+
+  describe('opening the list (GHD-135)', () => {
+    const expanded = async (el: GhCombobox): Promise<string | null> => {
+      await el.updateComplete;
+      return input(el).getAttribute('aria-expanded');
+    };
+
+    it('stays closed when the field only gets the focus', async () => {
+      const el = await mountCombobox();
+      input(el).focus();
+      expect(await expanded(el)).toBe('false');
+    });
+
+    it('opens on a click, also after Escape while the focus stays', async () => {
+      const el = await mountCombobox();
+      input(el).focus();
+      input(el).click();
+      expect(await expanded(el)).toBe('true');
+      input(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      expect(await expanded(el)).toBe('false');
+      input(el).click();
+      expect(await expanded(el)).toBe('true');
+    });
+
+    it('opens on the click that a `<label for>` outside sends to the host', async () => {
+      const el = await mountCombobox();
+      el.click();
+      expect(await expanded(el)).toBe('true');
+    });
+
+    it('stays closed when an option is clicked', async () => {
+      const el = await mountCombobox();
+      input(el).click();
+      await el.updateComplete;
+      el.shadowRoot?.querySelector<HTMLElement>('[role="option"]')?.click();
+      expect(el.value).toBe('apple');
+      expect(await expanded(el)).toBe('false');
+    });
+
+    it('stays closed on a click while disabled', async () => {
+      const el = await mountCombobox();
+      el.disabled = true;
+      await el.updateComplete;
+      el.click();
+      expect(await expanded(el)).toBe('false');
     });
   });
 
