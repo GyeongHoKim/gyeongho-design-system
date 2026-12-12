@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
@@ -268,6 +268,48 @@ describe('Combobox', () => {
       await userEvent.type(input, 'ban');
       fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
       expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('keeps the search when a Tab keydown does not move focus, as in an IME', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      fireEvent.keyDown(input, { key: 'Tab', isComposing: true });
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('keeps the search when the window loses focus', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      // The input is still `document.activeElement` while another window has focus.
+      fireEvent.blur(input);
+      expect(input).toHaveValue('ban');
+      expect(input).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('closes when the page moves focus elsewhere', async () => {
+      render(
+        <>
+          <Combobox options={OPTIONS} label="Fruit" />
+          <button type="button">Next</button>
+        </>,
+      );
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      act(() => screen.getByRole('button', { name: 'Next' }).focus());
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).toHaveValue('');
+    });
+
+    it('stays open when the pointer presses the panel between options', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.click(input);
+      await userEvent.click(screen.getByRole('listbox', { name: 'Fruit' }));
+      expect(input).toHaveFocus();
       expect(input).toHaveAttribute('aria-expanded', 'true');
     });
 

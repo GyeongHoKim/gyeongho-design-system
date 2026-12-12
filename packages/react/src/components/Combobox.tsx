@@ -241,12 +241,6 @@ export function Combobox({
           dismiss();
         }
         break;
-      case 'Tab':
-        // Focus moves on as usual; the list must not stay open behind it.
-        if (open) {
-          dismiss();
-        }
-        break;
     }
   };
 
@@ -335,7 +329,14 @@ export function Combobox({
             setActiveValue(undefined);
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            // Focus moved on, so the list must not stay open behind it. When only the
+            // window loses focus, the input stays the active element and the search stays.
+            if (open && document.activeElement !== inputRef.current) {
+              dismiss();
+            }
+          }}
           onClick={openList}
           onKeyDown={handleKeyDown}
         />
@@ -346,6 +347,11 @@ export function Combobox({
         role="listbox"
         aria-label={label}
         style={panelStyle}
+        onMouseDown={(e) => {
+          // Keep focus on the input: a blur closes the panel, before a click on an
+          // option selects it or a press on the scrollbar scrolls.
+          e.preventDefault();
+        }}
       >
         {filtered.length === 0 ? (
           <div style={{ padding: combobox.padding.vertical, color: c.text.empty }}>
@@ -376,11 +382,6 @@ export function Combobox({
                 aria-selected={selected}
                 aria-disabled={option.disabled || undefined}
                 style={optionStyle}
-                onMouseDown={(e) => {
-                  // Prevent the input from blurring (which would close the panel)
-                  // before the click selects.
-                  e.preventDefault();
-                }}
                 onClick={() => commit(option)}
                 onMouseEnter={() => {
                   if (!option.disabled) {
