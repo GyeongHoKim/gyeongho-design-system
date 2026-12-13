@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
@@ -112,6 +113,31 @@ describe('Command', () => {
       expect(input).toHaveAttribute(
         'aria-activedescendant',
         screen.getByRole('option', { name: 'Calendar' }).id,
+      );
+    });
+
+    it('never points to another row while the commands change', async () => {
+      const pointedTo: (string | null | undefined)[] = [];
+      function Parent({ groups }: { groups: CommandGroup[] }) {
+        useLayoutEffect(() => {
+          const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+          pointedTo.push(document.getElementById(id ?? '')?.textContent);
+        });
+        return <Command groups={groups} autoFocus={false} />;
+      }
+      const view = render(<Parent groups={GROUPS} />);
+      await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
+      view.rerender(<Parent groups={[...GROUPS].reverse()} />);
+      expect(pointedTo).toEqual(['Calendar', 'Profile']);
+    });
+
+    it('starts at the first enabled command', () => {
+      const [first, ...others] = GROUPS[0]?.items ?? [];
+      const items = [{ ...first, disabled: true }, ...others] as CommandGroup['items'];
+      render(<Command groups={[{ heading: 'Suggestions', items }]} autoFocus={false} />);
+      expect(screen.getByRole('combobox')).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Search emoji' }).id,
       );
     });
 

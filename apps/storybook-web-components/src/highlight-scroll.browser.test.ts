@@ -334,6 +334,32 @@ describe.each(['gh-select', 'gh-combobox', 'gh-command'])(
 
       await expectLeftAlone();
     });
+
+    it('follows the highlighted option among others with the same label', async () => {
+      await page.viewport(414, 600);
+      document.body.innerHTML = `<${tag} aria-label="Options"></${tag}>`;
+      const host = document.querySelector(tag) as Host;
+      const key = tag === 'gh-command' ? 'items' : 'options';
+      host[key] = OPTIONS.map(({ value }) => ({ value, label: 'Same' }));
+      await host.updateComplete;
+      const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+      const list = query('[role="listbox"]');
+      if (tag === 'gh-command') {
+        host.open = true;
+        await vi.waitFor(() => expect(list.clientHeight).toBeGreaterThan(0));
+      }
+      query('[role="combobox"]').focus();
+      await userEvent.keyboard('{ArrowDown>50/}');
+      await vi.waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+      host[key] = [...host[key]].reverse();
+      await host.updateComplete;
+      await vi.waitFor(() => {
+        const option = query('[data-highlighted], .highlighted').getBoundingClientRect();
+        const box = list.getBoundingClientRect();
+        expect(option.top).toBeGreaterThanOrEqual(box.top);
+        expect(option.bottom).toBeLessThanOrEqual(box.bottom);
+      });
+    });
   },
 );
 
