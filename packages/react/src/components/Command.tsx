@@ -122,18 +122,23 @@ export function Command({
     }
   };
 
-  // Keep the highlight on a visible, enabled row as the query or the commands change.
-  // Compared by content: a parent often passes equal groups again, which must not
-  // move the highlight or the list (GHD-131).
-  const rows = JSON.stringify(
+  // Typing or new commands start again from the first enabled row. Compared by content: a
+  // parent often passes equal groups again, which must not move the highlight or the list.
+  // Set during the render, so that the input never points to another row (GHD-131).
+  const first = enabledIndexes[0] ?? 0;
+  const rows = JSON.stringify([
+    query,
     visible.map(({ item, heading, optionId }) => [optionId, heading, item.label, !!item.disabled]),
-  );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` stands for the visible commands, see above
-  useEffect(() => {
-    const first = enabledIndexes[0] ?? 0;
+  ]);
+  const [shownRows, setShownRows] = useState('');
+  if (rows !== shownRows) {
+    setShownRows(rows);
     setHighlight(first);
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of the rows scrolls here, see above
+  useEffect(() => {
     showOption(first);
-  }, [query, rows]);
+  }, [rows]);
 
   const activeOptionId = visible[highlight]?.optionId;
   useActiveOptionInView(listRef, true, activeOptionId);
