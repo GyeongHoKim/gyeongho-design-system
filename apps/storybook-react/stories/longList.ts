@@ -3,9 +3,9 @@ import { expect, waitFor } from 'storybook/test';
 /**
  * Enough options to overflow the window, for the stories that check scrolling.
  *
- * Those stories are all named `LongList`, and `vrt:capture` leaves them out: storycap
- * takes its screenshot as soon as the page rests for about 50ms, which a busy CI
- * machine does between any two of their many steps, so the image differs from run to run.
+ * `vrt:capture` leaves those stories out (`LongList` and the `DialogInLowWindow` of
+ * Command): storycap takes its screenshot as soon as the page rests for about 50ms,
+ * which can be between any two of their steps, so the image differs from run to run.
  */
 export const LONG_OPTIONS = Array.from({ length: 60 }, (_, i) => ({
   value: `option-${i + 1}`,
