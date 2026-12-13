@@ -107,11 +107,31 @@ describe.each(['gh-select', 'gh-combobox', 'gh-command'])(
     it('is not taken over by a pointer that does not move while the list scrolls', async () => {
       await open();
       await userEvent.hover(list());
+      await vi.waitFor(() => expect(highlightedNumber()).toBeGreaterThan(0));
+      const label = `Option ${highlightedNumber() + 30}`;
       await userEvent.keyboard('{ArrowDown>30/}');
-      const label = highlighted()?.textContent?.trim();
+      await expectInView(label);
       await new Promise((resolve) => setTimeout(resolve, 300));
-      expect(highlighted()?.textContent?.trim()).toBe(label);
-      expect(isInView()).toBe(true);
+      await expectInView(label);
+    });
+
+    it('stays in view when its label changes while the list is open', async () => {
+      await open();
+      await userEvent.keyboard('{End}{ArrowDown>30/}');
+      await vi.waitFor(() => expect(isInView()).toBe(true));
+      const value = `o${highlightedNumber()}`;
+      const longer = OPTIONS.map((option) =>
+        option.value === value
+          ? { value, label: `${option.label} ${'word '.repeat(60)}`.trim() }
+          : option,
+      );
+      if (tag === 'gh-command') {
+        host.items = longer;
+      } else {
+        host.options = longer;
+      }
+      await vi.waitFor(() => expect(highlighted()?.textContent).toContain('word'));
+      await vi.waitFor(() => expect(isInView()).toBe(true));
     });
 
     it('stays in view when a narrower window wraps the options anew', async () => {
@@ -244,22 +264,25 @@ describe.each(['gh-select', 'gh-combobox'])('an open long %s list (GHD-131)', (t
     await expectInView('[data-highlighted]');
   });
 
-  it('shows the selected option when it loads after the list opened', async () => {
-    await render();
-    host.options = [];
-    host.value = 'o50';
-    host.style.setProperty('display', 'block');
-    await host.updateComplete;
-    await userEvent.keyboard('{Escape}');
-    (document.activeElement as HTMLElement).blur();
-    await userEvent.click(query('[role="combobox"]'));
-    await vi.waitFor(() =>
-      expect(query('[role="combobox"]').getAttribute('aria-expanded')).toBe('true'),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    host.options = OPTIONS;
-    await expectInView('[aria-selected="true"]');
-  });
+  it.each([0, 40])(
+    'shows the selected option when it loads after the list opened with %i others',
+    async (count) => {
+      await render();
+      host.options = OPTIONS.slice(0, count);
+      host.value = 'o50';
+      host.style.setProperty('display', 'block');
+      await host.updateComplete;
+      await userEvent.keyboard('{Escape}');
+      (document.activeElement as HTMLElement).blur();
+      await userEvent.click(query('[role="combobox"]'));
+      await vi.waitFor(() =>
+        expect(query('[role="combobox"]').getAttribute('aria-expanded')).toBe('true'),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      host.options = OPTIONS;
+      await expectInView('[aria-selected="true"]');
+    },
+  );
 
   it.each(['zoom: 0.8', 'transform: scale(0.8); transform-origin: 0 0'])(
     'keeps the highlighted option in view with %s around it',
@@ -271,40 +294,74 @@ describe.each(['gh-select', 'gh-combobox'])('an open long %s list (GHD-131)', (t
   );
 });
 
-describe('a long list whose options change while it is open (GHD-131)', () => {
-  afterEach(() => {
-    document.body.replaceChildren();
-  });
+describe.each(['gh-select', 'gh-combobox', 'gh-command'])(
+  'a long %s list whose options change while it is open (GHD-131)',
+  (tag) => {
+    afterEach(() => {
+      document.body.replaceChildren();
+    });
 
-  it('follows the highlighted option of gh-combobox, but leaves a list the user scrolled alone', async () => {
-    await page.viewport(414, 600);
-    document.body.innerHTML = '<gh-combobox aria-label="Options"></gh-combobox>';
-    const host = document.querySelector('gh-combobox') as unknown as Host;
-    host.options = OPTIONS;
-    await host.updateComplete;
-    const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
-    const list = query('[role="listbox"]');
-    query('[role="combobox"]').focus();
-    await userEvent.keyboard('{ArrowDown>50/}');
-    await vi.waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
-
-    const expectLeftAlone = async (): Promise<void> => {
-      list.scrollTop = 300;
-      host.options = [...host.options];
+    it('follows the highlighted option, but leaves a list the user scrolled alone', async () => {
+      await page.viewport(414, 600);
+      document.body.innerHTML = `<${tag} aria-label="Options"></${tag}>`;
+      const host = document.querySelector(tag) as Host;
+      const key = tag === 'gh-command' ? 'items' : 'options';
+      host[key] = OPTIONS;
       await host.updateComplete;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(list.scrollTop).toBe(300);
-    };
-    await expectLeftAlone();
+      const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+      const list = query('[role="listbox"]');
+      if (tag === 'gh-command') {
+        host.open = true;
+        await vi.waitFor(() => expect(list.clientHeight).toBeGreaterThan(0));
+      }
+      query('[role="combobox"]').focus();
+      await userEvent.keyboard('{ArrowDown>50/}');
+      await vi.waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
 
-    const active = query('[data-highlighted]').textContent?.trim();
-    const moved = OPTIONS.filter(({ label }) => label === active);
-    host.options = [...moved, ...OPTIONS.filter(({ label }) => label !== active)];
-    await vi.waitFor(() => expect(list.scrollTop).toBe(0));
+      const expectLeftAlone = async (): Promise<void> => {
+        list.scrollTop = 300;
+        host[key] = [...host[key]];
+        await host.updateComplete;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(list.scrollTop).toBe(300);
+      };
+      await expectLeftAlone();
 
-    await expectLeftAlone();
-  });
-});
+      const active = query('[data-highlighted], .highlighted').textContent?.trim();
+      const moved = OPTIONS.filter(({ label }) => label === active);
+      host[key] = [...moved, ...OPTIONS.filter(({ label }) => label !== active)];
+      await vi.waitFor(() => expect(list.scrollTop).toBe(0));
+
+      await expectLeftAlone();
+    });
+
+    it('follows the highlighted option among others with the same label', async () => {
+      await page.viewport(414, 600);
+      document.body.innerHTML = `<${tag} aria-label="Options"></${tag}>`;
+      const host = document.querySelector(tag) as Host;
+      const key = tag === 'gh-command' ? 'items' : 'options';
+      host[key] = OPTIONS.map(({ value }) => ({ value, label: 'Same' }));
+      await host.updateComplete;
+      const query = (selector: string) => host.shadowRoot?.querySelector(selector) as HTMLElement;
+      const list = query('[role="listbox"]');
+      if (tag === 'gh-command') {
+        host.open = true;
+        await vi.waitFor(() => expect(list.clientHeight).toBeGreaterThan(0));
+      }
+      query('[role="combobox"]').focus();
+      await userEvent.keyboard('{ArrowDown>50/}');
+      await vi.waitFor(() => expect(list.scrollTop).toBeGreaterThan(0));
+      host[key] = [...host[key]].reverse();
+      await host.updateComplete;
+      await vi.waitFor(() => {
+        const option = query('[data-highlighted], .highlighted').getBoundingClientRect();
+        const box = list.getBoundingClientRect();
+        expect(option.top).toBeGreaterThanOrEqual(box.top);
+        expect(option.bottom).toBeLessThanOrEqual(box.bottom);
+      });
+    });
+  },
+);
 
 describe('opening gh-select again after leaving it without choosing (GHD-131)', () => {
   afterEach(() => {
