@@ -1,4 +1,4 @@
-import { expect, userEvent } from 'storybook/test';
+import { expect, userEvent, waitFor } from 'storybook/test';
 import '@ghds/web-components/select';
 import type { GhSelect, GhSelectOption } from '@ghds/web-components/select';
 import type { Meta, StoryObj } from '@storybook/web-components';
@@ -17,6 +17,11 @@ const FRUIT_OPTIONS: GhSelectOption[] = [
   { value: 'cherry', label: 'Cherry', disabled: true },
   { value: 'date', label: 'Date' },
 ];
+
+const LONG_OPTIONS: GhSelectOption[] = Array.from({ length: 60 }, (_, i) => ({
+  value: `option-${i + 1}`,
+  label: `Option ${i + 1}`,
+}));
 
 function requireEl<T extends Element>(root: ParentNode | null, selector: string): T {
   const found = root?.querySelector<T>(selector);
@@ -77,6 +82,25 @@ export const Open: Story = {
     const trigger = requireEl<HTMLButtonElement>(host.shadowRoot, 'button');
     trigger.click();
     await host.updateComplete;
+  },
+};
+
+/** A long list stays inside the window and scrolls; the outline stays around the panel (GHD-129). */
+export const LongList: Story = {
+  render: (args) => html`<gh-select
+    label=${args.label}
+    placeholder=${args.placeholder}
+    .options=${LONG_OPTIONS}
+    style="display: inline-block; min-width: 220px;"
+  ></gh-select>`,
+  play: async ({ canvasElement }) => {
+    const host = requireEl<GhSelect>(canvasElement, 'gh-select');
+    requireEl<HTMLButtonElement>(host.shadowRoot, 'button').click();
+    await host.updateComplete;
+    const panel = requireEl<HTMLElement>(host.shadowRoot, 'gh-select-listbox');
+    await waitFor(() =>
+      expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    );
   },
 };
 

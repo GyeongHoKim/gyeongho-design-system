@@ -12,9 +12,16 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
+import {
+  type GhSelectOption,
+  getSelectOptionId,
+  renderSelectListbox,
+  selectOptionStyles,
+} from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
-import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
+import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
@@ -45,22 +52,10 @@ export class GhSelect extends SketchyBase {
 
   static override styles = [
     SketchyBase.sketchStyles,
+    selectOptionStyles,
     css`
       :host {
         display: inline-block;
-        color: var(--comp-select-trigger-stroke-default);
-      }
-
-      :host(:hover) {
-        color: var(--comp-select-trigger-stroke-hover);
-      }
-
-      :host(:focus-within) {
-        color: var(--comp-select-trigger-stroke-focus);
-      }
-
-      :host([disabled]) {
-        color: var(--comp-select-trigger-stroke-disabled);
       }
 
       .field {
@@ -111,6 +106,38 @@ export class GhSelect extends SketchyBase {
         color: var(--comp-select-trigger-text-disabled);
       }
 
+      /* The outline has its own colour; the trigger's is for the text and chevron. */
+      .trigger .sketch {
+        color: var(--comp-select-trigger-stroke-default);
+      }
+
+      .trigger:hover .sketch {
+        color: var(--comp-select-trigger-stroke-hover);
+      }
+
+      .trigger:focus .sketch {
+        color: var(--comp-select-trigger-stroke-focus);
+      }
+
+      .trigger:disabled .sketch {
+        color: var(--comp-select-trigger-stroke-disabled);
+      }
+
+      .sketch-fill {
+        fill: var(--comp-select-trigger-bg-default);
+        stroke: none;
+      }
+
+      .trigger:disabled .sketch-fill {
+        fill: var(--comp-select-trigger-bg-disabled);
+      }
+
+      /* Above the sketch, whose background is opaque. */
+      .trigger > span,
+      .chevron {
+        position: relative;
+      }
+
       .chevron {
         flex-shrink: 0;
         transition: transform var(--sys-animation-duration-fast) var(--sys-animation-easing-standard);
@@ -147,6 +174,7 @@ export class GhSelect extends SketchyBase {
   // `formResetCallback`, matching native reset behavior.
   private defaultValue = '';
   private cleanupAutoUpdate: (() => void) | undefined;
+  private stopWatchingHeight?: () => void;
   private readonly typeahead: {
     buffer: string;
     timeout: ReturnType<typeof setTimeout> | undefined;
@@ -181,14 +209,38 @@ export class GhSelect extends SketchyBase {
 
   private openWithInitialHighlight(): void {
     this.open = true;
+    this.highlightStart();
+  }
+
+  /** Opens the list with no highlight, not the one left from the last time. */
+  private openWithoutHighlight(): void {
+    this.open = true;
+    this.highlightedValue = '';
+  }
+
+  /** Highlights the selected option, or the first one when there is none. */
+  private highlightStart(): void {
     const enabled = this.enabledOptions();
-    if (enabled.length === 0) {
-      return;
-    }
-    const selected = enabled.some((option) => option.value === this.value)
-      ? this.value
-      : enabled[0]?.value;
-    this.highlightedValue = selected ?? '';
+    const selected = enabled.find((option) => option.value === this.value);
+    this.highlight((selected ?? enabled[0])?.value ?? '');
+  }
+
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  private highlight(value: string): void {
+    this.highlightedValue = value;
+    this.showOption(value);
+  }
+
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('[role="listbox"]');
+  }
+
+  /** Scrolls the open list to the option with this value. */
+  private showOption(value: string): boolean {
+    return scrollToOption(
+      this.listElement,
+      this.shadowRoot?.getElementById(getSelectOptionId(this.selectId, value)) ?? null,
+    );
   }
 
   private highlightAt(position: 'first' | 'last'): void {
@@ -196,8 +248,9 @@ export class GhSelect extends SketchyBase {
     if (enabled.length === 0) {
       return;
     }
-    this.highlightedValue =
-      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '';
+    this.highlight(
+      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '',
+    );
   }
 
   private moveHighlight(direction: 1 | -1): void {
@@ -206,8 +259,12 @@ export class GhSelect extends SketchyBase {
       return;
     }
     const currentIndex = enabled.findIndex((option) => option.value === this.highlightedValue);
+    if (currentIndex === -1) {
+      this.highlightStart();
+      return;
+    }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
+    this.highlight(enabled[nextIndex]?.value ?? '');
   }
 
   private selectValue(nextValue: string): void {
@@ -230,7 +287,11 @@ export class GhSelect extends SketchyBase {
     if (this.disabled) {
       return;
     }
-    this.open = !this.open;
+    if (this.open) {
+      this.open = false;
+    } else {
+      this.openWithoutHighlight();
+    }
   };
 
   private readonly handleOutsidePointerDown = (event: PointerEvent): void => {
@@ -282,6 +343,9 @@ export class GhSelect extends SketchyBase {
         if (this.open) {
           if (this.highlightedValue) {
             this.selectValue(this.highlightedValue);
+          } else {
+            // Opened by a click and nothing highlighted yet: keep the value as it is.
+            this.open = false;
           }
         } else {
           this.openWithInitialHighlight();
@@ -299,7 +363,7 @@ export class GhSelect extends SketchyBase {
       default:
         if (event.key.length === 1 && /\S/.test(event.key)) {
           if (!this.open) {
-            this.open = true;
+            this.openWithoutHighlight();
           }
           this.typeahead.buffer += event.key.toLowerCase();
           if (this.typeahead.timeout) {
@@ -312,7 +376,7 @@ export class GhSelect extends SketchyBase {
             option.label.toLowerCase().startsWith(this.typeahead.buffer),
           );
           if (match) {
-            this.highlightedValue = match.value;
+            this.highlight(match.value);
           }
         }
     }
@@ -322,26 +386,14 @@ export class GhSelect extends SketchyBase {
     this.internals.setFormValue(this.value || null);
   }
 
-  // A string-form `aria-activedescendant` (an ID attribute) cannot resolve
-  // into `gh-select-listbox`'s own, separate shadow root — ID references only
-  // resolve within the same tree scope as the referencing element. Reflected
-  // ARIA *element references* (`ariaActiveDescendantElement`) don't have that
-  // restriction, so this sets the actual option element directly instead of
-  // an ID string. Not yet in TypeScript's DOM lib, hence the cast.
-  private async updateActiveDescendant(): Promise<void> {
-    if (!this.triggerEl) {
-      return;
-    }
-    await this.listboxEl?.updateComplete;
-    const target =
-      this.open && this.highlightedValue && this.listboxEl
-        ? (this.listboxEl.shadowRoot?.getElementById(
-            getSelectOptionId(this.selectId, this.highlightedValue),
-          ) ?? null)
-        : null;
-    (
-      this.triggerEl as unknown as { ariaActiveDescendantElement: Element | null }
-    ).ariaActiveDescendantElement = target;
+  /** The id of the highlighted option, for `aria-activedescendant` on the control. */
+  private get activeOptionId(): string | undefined {
+    // An empty `highlightedValue` means no highlight, though an option may have an empty value.
+    const isShown =
+      this.open &&
+      this.highlightedValue !== '' &&
+      this.options.some((option) => option.value === this.highlightedValue);
+    return isShown ? getSelectOptionId(this.selectId, this.highlightedValue) : undefined;
   }
 
   private startPositioning(): void {
@@ -374,12 +426,17 @@ export class GhSelect extends SketchyBase {
         });
       });
     };
+    this.stopWatchingHeight = watchListHeight(this.listElement, () =>
+      this.showOption(this.highlightedValue || this.value),
+    );
     this.cleanupAutoUpdate = autoUpdate(this.triggerEl, this.listboxEl, update);
   }
 
   private stopPositioning(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
   }
 
   protected override firstUpdated(): void {
@@ -413,7 +470,6 @@ export class GhSelect extends SketchyBase {
     // `<button class="trigger">` (delegatesFocus makes it the actual
     // interactive target). Duplicating role="combobox" on the host too would
     // expose two nested combobox-role nodes for one visual control.
-    void this.updateActiveDescendant();
   }
 
   // --- Form-associated lifecycle callbacks ---------------------------------
@@ -465,6 +521,7 @@ export class GhSelect extends SketchyBase {
         aria-haspopup="listbox"
         aria-expanded=${this.open}
         aria-controls=${listboxId}
+        aria-activedescendant=${this.activeOptionId ?? nothing}
         aria-labelledby=${this.label ? labelId : nothing}
         aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
         aria-description=${this.getAttribute('aria-description') || nothing}
@@ -476,17 +533,18 @@ export class GhSelect extends SketchyBase {
         <span class=${selectedOption ? '' : 'placeholder'}>${selectedOption?.label ?? this.placeholder}</span>
         <gh-icon class="chevron" name="chevron-down" size="sm" style="color: inherit"></gh-icon>
       </button>
-      <gh-select-listbox
-        id=${listboxId}
-        ?open=${this.open}
-        .options=${this.options}
-        .value=${this.value}
-        .highlightedValue=${this.highlightedValue}
-        .hostId=${this.selectId}
-        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
-        @option-select=${this.handleOptionSelect}
-        @option-highlight=${this.handleOptionHighlight}
-      ></gh-select-listbox>
+      <gh-select-listbox ?open=${this.open}>
+        ${renderSelectListbox({
+          id: listboxId,
+          label: this.label || this.getAttribute('aria-label'),
+          options: this.options,
+          value: this.value,
+          highlightedValue: this.highlightedValue,
+          hostId: this.selectId,
+          onSelect: this.handleOptionSelect,
+          onHighlight: this.handleOptionHighlight,
+        })}
+      </gh-select-listbox>
     </div>`;
   }
 }

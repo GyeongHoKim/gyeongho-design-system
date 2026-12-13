@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
@@ -16,6 +17,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
@@ -86,19 +88,22 @@ export function Command({
   const [query, setQuery] = useState('');
   const [highlight, setHighlight] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   // The flat list of visible (matching) commands, with their group headings.
   const visible = useMemo(() => {
-    const out: { item: CommandItem; heading: string }[] = [];
-    for (const group of groups) {
+    const out: { item: CommandItem; heading: string; optionId: string }[] = [];
+    for (const [groupIndex, group] of groups.entries()) {
       for (const item of group.items) {
         if (matches(item, query)) {
-          out.push({ item, heading: group.heading });
+          // The group is part of the id: a command can be in two, such as "Recent" and "All".
+          const optionId = `${baseId}-option-${groupIndex}-${item.value}`;
+          out.push({ item, heading: group.heading, optionId });
         }
       }
     }
     return out;
-  }, [groups, query]);
+  }, [groups, query, baseId]);
 
   const enabledIndexes = useMemo(
     () =>
@@ -109,18 +114,34 @@ export function Command({
     [visible],
   );
 
-  // Keep the highlight on a visible, enabled row as the query changes.
+  const showOption = (index: number) => {
+    const optionId = visible[index]?.optionId;
+    if (optionId !== undefined) {
+      scrollToOption(listRef.current, optionId);
+    }
+  };
+
+  // Keep the highlight on a visible, enabled row as the query or the commands change.
+  // Compared by content: a parent often passes equal groups again, which must not
+  // move the highlight or the list (GHD-131).
+  const rows = JSON.stringify(
+    visible.map(({ item, heading, optionId }) => [optionId, heading, item.label, !!item.disabled]),
+  );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `rows` stands for the visible commands, see above
   useEffect(() => {
-    setHighlight(enabledIndexes[0] ?? 0);
-  }, [enabledIndexes]);
+    const first = enabledIndexes[0] ?? 0;
+    setHighlight(first);
+    showOption(first);
+  }, [query, rows]);
+
+  const activeOptionId = visible[highlight]?.optionId;
+  useActiveOptionInView(listRef, true, activeOptionId);
 
   useEffect(() => {
     if (autoFocus) {
       inputRef.current?.focus();
     }
   }, [autoFocus]);
-
-  const getOptionId = (value: string) => `${baseId}-option-${value}`;
 
   const move = (direction: 1 | -1) => {
     if (enabledIndexes.length === 0) {
@@ -132,6 +153,7 @@ export function Command({
     const next = enabledIndexes[nextPos];
     if (next !== undefined) {
       setHighlight(next);
+      showOption(next);
     }
   };
 
@@ -162,8 +184,6 @@ export function Command({
       }
     }
   };
-
-  const highlightedValue = visible[highlight]?.item.value;
 
   const rootStyle: CSSProperties = {
     display: 'flex',
@@ -212,9 +232,7 @@ export function Command({
           aria-label={ariaLabel ?? 'Command'}
           aria-expanded="true"
           aria-controls={listboxId}
-          aria-activedescendant={
-            highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined
-          }
+          aria-activedescendant={activeOptionId}
           autoComplete="off"
           placeholder={placeholder}
           value={query}
@@ -225,8 +243,13 @@ export function Command({
         />
       </div>
       <div
+        ref={listRef}
         id={listboxId}
         role="listbox"
+        // Browsers make a scrollable box a Tab stop; the arrow keys already scroll it.
+        tabIndex={-1}
+        // Keep focus on the input, which `tabIndex` would otherwise let a press take.
+        onMouseDown={(e) => e.preventDefault()}
         aria-label={ariaLabel ?? 'Commands'}
         style={{
           maxHeight: '20rem',
@@ -276,14 +299,15 @@ export function Command({
                     // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the input by design
                     <div
                       key={item.value}
-                      id={getOptionId(item.value)}
+                      id={visible[rowIndex]?.optionId}
                       role="option"
                       aria-selected={isHighlighted}
                       aria-disabled={item.disabled || undefined}
                       style={optionStyle}
-                      onMouseDown={(e) => e.preventDefault()}
                       onClick={() => run(item)}
-                      onMouseEnter={() => !item.disabled && setHighlight(rowIndex)}
+                      // Not `onMouseEnter`: it also fires when the list scrolls under a
+                      // pointer that is still (GHD-131).
+                      onMouseMove={() => !item.disabled && setHighlight(rowIndex)}
                     >
                       {item.label}
                     </div>

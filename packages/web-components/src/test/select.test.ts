@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelect } from '../components/select.js';
-import type { GhSelectListbox } from '../components/select-listbox.js';
 import '../components/select-listbox.js';
 import '../components/form-field.js';
 import { cssTextOf, declares } from './css-rules.js';
@@ -33,19 +32,10 @@ function pressKey(el: HTMLElement, key: string): void {
   el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
 }
 
-// `aria-activedescendant` can't be a string ID here (it would need to resolve
-// into `gh-select-listbox`'s own, separate shadow root) — the trigger gets the
-// actual option element via the reflected `ariaActiveDescendantElement`
-// property instead. `updateActiveDescendant()` runs fire-and-forget from
-// `updated()`, awaiting the listbox's own `updateComplete`; awaiting the same
-// promise here (registered after, so it resolves after that continuation runs)
-// lets the assignment land before asserting.
-async function activeDescendantId(el: GhSelect): Promise<string | null> {
-  const listbox = el.shadowRoot?.querySelector<GhSelectListbox>('gh-select-listbox');
-  await listbox?.updateComplete;
-  const target = (trigger(el) as unknown as { ariaActiveDescendantElement: Element | null })
-    .ariaActiveDescendantElement;
-  return target?.id ?? null;
+/** The id of the option the trigger points to, when it exists in the trigger's own shadow root. */
+function activeDescendantId(el: GhSelect): string | null {
+  const id = trigger(el).getAttribute('aria-activedescendant');
+  return (id && el.shadowRoot?.getElementById(id)?.id) ?? null;
 }
 
 describe('gh-select', () => {
@@ -81,10 +71,7 @@ describe('gh-select', () => {
     await el.updateComplete;
     expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
 
-    const listbox = el.shadowRoot?.querySelector('gh-select-listbox');
-    const bananaOption = listbox?.shadowRoot?.querySelector(
-      '[id$="-option-banana"]',
-    ) as HTMLElement;
+    const bananaOption = el.shadowRoot?.querySelector('[id$="-option-banana"]') as HTMLElement;
     bananaOption.click();
     await el.updateComplete;
 
@@ -98,10 +85,7 @@ describe('gh-select', () => {
     const el = await mountSelect();
     trigger(el).click();
     await el.updateComplete;
-    const listbox = el.shadowRoot?.querySelector('gh-select-listbox');
-    const cherryOption = listbox?.shadowRoot?.querySelector(
-      '[id$="-option-cherry"]',
-    ) as HTMLElement;
+    const cherryOption = el.shadowRoot?.querySelector('[id$="-option-cherry"]') as HTMLElement;
     cherryOption.click();
     await el.updateComplete;
     expect(el.value).toBe('');
@@ -147,11 +131,20 @@ describe('gh-select', () => {
     const t = trigger(el);
     pressKey(t, 'ArrowDown');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-apple');
+    expect(activeDescendantId(el)).toContain('option-apple');
 
     pressKey(t, 'ArrowDown');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-banana');
+    expect(activeDescendantId(el)).toContain('option-banana');
+  });
+
+  it('points to no option before one is highlighted, even with an empty-value option (GHD-127)', async () => {
+    const el = await mountSelect();
+    el.options = [{ value: '', label: 'Choose', disabled: true }, ...FRUIT_OPTIONS];
+    trigger(el).click();
+    await el.updateComplete;
+    expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
+    expect(activeDescendantId(el)).toBeNull();
   });
 
   it('skips disabled options when moving the highlight', async () => {
@@ -161,7 +154,7 @@ describe('gh-select', () => {
     pressKey(t, 'ArrowDown');
     pressKey(t, 'ArrowDown');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-date');
+    expect(activeDescendantId(el)).toContain('option-date');
   });
 
   it('jumps to the first/last enabled option on Home/End', async () => {
@@ -170,11 +163,11 @@ describe('gh-select', () => {
     pressKey(t, 'ArrowDown');
     pressKey(t, 'End');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-date');
+    expect(activeDescendantId(el)).toContain('option-date');
 
     pressKey(t, 'Home');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-apple');
+    expect(activeDescendantId(el)).toContain('option-apple');
   });
 
   it('selects the highlighted option on Enter and closes the panel', async () => {
@@ -205,7 +198,7 @@ describe('gh-select', () => {
     pressKey(t, 'd');
     pressKey(t, 'a');
     await el.updateComplete;
-    expect(await activeDescendantId(el)).toContain('option-date');
+    expect(activeDescendantId(el)).toContain('option-date');
   });
 
   it('closes when clicking outside the trigger and panel', async () => {
@@ -258,9 +251,8 @@ describe('gh-select', () => {
     const control = el.shadowRoot?.querySelector('button[role="combobox"]');
     expect(control?.getAttribute('aria-label')).toBe('Role');
     expect(control?.getAttribute('aria-description')).toBe('Who can edit');
-    const listbox = el.shadowRoot?.querySelector('gh-select-listbox') as GhSelectListbox;
-    await listbox.updateComplete;
-    expect(listbox.getAttribute('aria-label')).toBe('Role');
+    const listbox = el.shadowRoot?.querySelector('[role="listbox"]');
+    expect(listbox?.getAttribute('aria-label')).toBe('Role');
     field.setAttribute('label', 'Team role');
     field.removeAttribute('helper-text');
     await (field as HTMLElement & { updateComplete: Promise<boolean> }).updateComplete;

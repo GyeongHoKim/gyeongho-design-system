@@ -210,4 +210,54 @@ describe('Select', () => {
     const listbox = screen.getByRole('listbox');
     expect(listbox).toHaveStyle({ position: 'fixed' });
   });
+
+  describe('a list that scrolls (GHD-131)', () => {
+    it('is not a Tab stop, and pressing it keeps focus on the trigger', async () => {
+      render(<Fruits />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const list = screen.getByRole('listbox');
+      expect(list).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.mouseDown(list)).toBe(false);
+    });
+
+    it('starts from the selected option when opened again after leaving without choosing', async () => {
+      render(<Fruits defaultValue="banana" />);
+      const trigger = screen.getByRole('combobox');
+      await userEvent.click(trigger);
+      await userEvent.keyboard('{End}{Escape}');
+      await userEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      expect(trigger).not.toHaveAttribute('aria-activedescendant');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(trigger).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Banana' }).id,
+      );
+    });
+
+    it.each(['{Enter}', ' '])('closes with key "%s" when opened again by a click', async (key) => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      await userEvent.click(trigger);
+      await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+      expect(trigger).toHaveTextContent('Banana');
+      await userEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.keyboard(key);
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(trigger).toHaveTextContent('Banana');
+    });
+
+    it('moves the highlight only when the pointer moves, not when a row comes under it', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      trigger.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      fireEvent.mouseEnter(banana);
+      expect(trigger).not.toHaveAttribute('aria-activedescendant', banana.id);
+      fireEvent.mouseMove(banana);
+      expect(trigger).toHaveAttribute('aria-activedescendant', banana.id);
+    });
+  });
 });

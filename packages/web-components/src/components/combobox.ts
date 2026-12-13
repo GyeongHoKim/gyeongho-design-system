@@ -6,8 +6,15 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
+import {
+  type GhSelectOption,
+  getSelectOptionId,
+  renderSelectListbox,
+  selectOptionStyles,
+} from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { type GhSelectListbox, type GhSelectOption, getSelectOptionId } from './select-listbox.js';
+import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
@@ -39,6 +46,7 @@ export class GhCombobox extends SketchyBase {
 
   static override styles = [
     SketchyBase.sketchStyles,
+    selectOptionStyles,
     css`
       :host {
         display: inline-block;
@@ -143,6 +151,9 @@ export class GhCombobox extends SketchyBase {
   private readonly internals: ElementInternals = this.attachInternals();
   private readonly comboId = `gh-combobox-${++comboboxUid}`;
   private cleanupAutoUpdate?: () => void;
+  private stopWatchingHeight?: () => void;
+  /** The rows of the open list at the last change, to tell new options from an equal array. */
+  private shownRows = '';
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
@@ -201,7 +212,25 @@ export class GhCombobox extends SketchyBase {
   private highlightStart(): void {
     const enabled = this.enabled();
     const selected = enabled.find((option) => option.value === this.value);
-    this.highlightedValue = (selected ?? enabled[0])?.value ?? '';
+    this.highlight((selected ?? enabled[0])?.value ?? '');
+  }
+
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  private highlight(value: string): void {
+    this.highlightedValue = value;
+    this.showOption(value);
+  }
+
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('[role="listbox"]');
+  }
+
+  /** Scrolls the open list to the option with this value. */
+  private showOption(value: string): boolean {
+    return scrollToOption(
+      this.listElement,
+      this.shadowRoot?.getElementById(getSelectOptionId(this.comboId, value)) ?? null,
+    );
   }
 
   private moveHighlight(direction: 1 | -1): void {
@@ -215,7 +244,7 @@ export class GhCombobox extends SketchyBase {
       return;
     }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
+    this.highlight(enabled[nextIndex]?.value ?? '');
   }
 
   private commit(nextValue: string): void {
@@ -297,10 +326,23 @@ export class GhCombobox extends SketchyBase {
     }
   };
 
+  /** The id of the highlighted option, for `aria-activedescendant` on the control. */
+  private get activeOptionId(): string | undefined {
+    // An empty `highlightedValue` means no highlight, though an option may have an empty value.
+    const isShown =
+      this.open &&
+      this.highlightedValue !== '' &&
+      this.filtered.some((option) => option.value === this.highlightedValue);
+    return isShown ? getSelectOptionId(this.comboId, this.highlightedValue) : undefined;
+  }
+
   private startPositioning(): void {
     if (!this.fieldEl || !this.listboxEl) {
       return;
     }
+    this.stopWatchingHeight = watchListHeight(this.listElement, () =>
+      this.showOption(this.highlightedValue || this.value),
+    );
     this.cleanupAutoUpdate = autoUpdate(this.fieldEl, this.listboxEl, () => {
       computePosition(this.fieldEl, this.listboxEl, {
         placement: 'bottom-start',
@@ -328,22 +370,8 @@ export class GhCombobox extends SketchyBase {
   private stopPositioning(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-  }
-
-  private async updateActiveDescendant(): Promise<void> {
-    if (!this.inputEl) {
-      return;
-    }
-    await this.listboxEl?.updateComplete;
-    const target =
-      this.open && this.highlightedValue && this.listboxEl
-        ? (this.listboxEl.shadowRoot?.getElementById(
-            getSelectOptionId(this.comboId, this.highlightedValue),
-          ) ?? null)
-        : null;
-    (
-      this.inputEl as unknown as { ariaActiveDescendantElement: Element | null }
-    ).ariaActiveDescendantElement = target;
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
   }
 
   override disconnectedCallback(): void {
@@ -373,6 +401,16 @@ export class GhCombobox extends SketchyBase {
         this.showSelectedLabel();
       }
     }
+    // Typing or new options change the rows, so the highlighted one can be anywhere in
+    // the list. Compared by content: an owner often passes an equal array again.
+    if (this.open && (changed.has('open') || changed.has('query') || changed.has('options'))) {
+      const rows = JSON.stringify(this.filtered.map((o) => [o.value, o.label, !!o.disabled]));
+      // Opening scrolls by itself, once the height of the list is known.
+      if (!changed.has('open') && (changed.has('query') || rows !== this.shownRows)) {
+        this.showOption(this.highlightedValue);
+      }
+      this.shownRows = rows;
+    }
     if (changed.has('open')) {
       if (this.open) {
         this.startPositioning();
@@ -383,7 +421,6 @@ export class GhCombobox extends SketchyBase {
         document.removeEventListener('pointerdown', this.onOutsidePointerDown);
       }
     }
-    void this.updateActiveDescendant();
   }
 
   formResetCallback(): void {
@@ -429,6 +466,7 @@ export class GhCombobox extends SketchyBase {
           aria-autocomplete="list"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${listboxId}
+          aria-activedescendant=${this.activeOptionId ?? nothing}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
@@ -439,17 +477,18 @@ export class GhCombobox extends SketchyBase {
           @keydown=${this.onKeyDown}
         />
       </div>
-      <gh-select-listbox
-        id=${listboxId}
-        ?open=${this.open}
-        .options=${this.filtered}
-        .value=${this.value}
-        .highlightedValue=${this.highlightedValue}
-        .hostId=${this.comboId}
-        .listboxLabel=${this.label || this.getAttribute('aria-label') || ''}
-        @option-select=${this.onOptionSelect}
-        @option-highlight=${this.onOptionHighlight}
-      ></gh-select-listbox>`;
+      <gh-select-listbox ?open=${this.open}>
+        ${renderSelectListbox({
+          id: listboxId,
+          label: this.label || this.getAttribute('aria-label'),
+          options: this.filtered,
+          value: this.value,
+          highlightedValue: this.highlightedValue,
+          hostId: this.comboId,
+          onSelect: this.onOptionSelect,
+          onHighlight: this.onOptionHighlight,
+        })}
+      </gh-select-listbox>`;
   }
 }
 
