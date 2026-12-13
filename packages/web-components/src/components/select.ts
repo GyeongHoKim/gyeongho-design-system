@@ -56,19 +56,6 @@ export class GhSelect extends SketchyBase {
     css`
       :host {
         display: inline-block;
-        color: var(--comp-select-trigger-stroke-default);
-      }
-
-      :host(:hover) {
-        color: var(--comp-select-trigger-stroke-hover);
-      }
-
-      :host(:focus-within) {
-        color: var(--comp-select-trigger-stroke-focus);
-      }
-
-      :host([disabled]) {
-        color: var(--comp-select-trigger-stroke-disabled);
       }
 
       .field {
@@ -117,6 +104,38 @@ export class GhSelect extends SketchyBase {
 
       .trigger:disabled .placeholder {
         color: var(--comp-select-trigger-text-disabled);
+      }
+
+      /* The outline has its own colour; the trigger's is for the text and chevron. */
+      .trigger .sketch {
+        color: var(--comp-select-trigger-stroke-default);
+      }
+
+      .trigger:hover .sketch {
+        color: var(--comp-select-trigger-stroke-hover);
+      }
+
+      .trigger:focus .sketch {
+        color: var(--comp-select-trigger-stroke-focus);
+      }
+
+      .trigger:disabled .sketch {
+        color: var(--comp-select-trigger-stroke-disabled);
+      }
+
+      .sketch-fill {
+        fill: var(--comp-select-trigger-bg-default);
+        stroke: none;
+      }
+
+      .trigger:disabled .sketch-fill {
+        fill: var(--comp-select-trigger-bg-disabled);
+      }
+
+      /* Above the sketch, whose background is opaque. */
+      .trigger > span,
+      .chevron {
+        position: relative;
       }
 
       .chevron {
