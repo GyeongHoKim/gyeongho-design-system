@@ -26,6 +26,21 @@ const GROUPS: CommandGroup[] = [
   },
 ];
 
+/** Adds the command that the input points to, after each render of this parent, to `log`. */
+function CommitLog({
+  groups,
+  log,
+}: {
+  groups: CommandGroup[];
+  log: (string | null | undefined)[];
+}) {
+  useLayoutEffect(() => {
+    const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+    log.push(document.getElementById(id ?? '')?.textContent);
+  });
+  return <Command groups={groups} autoFocus={false} />;
+}
+
 describe('Command', () => {
   it('renders a combobox and grouped options', () => {
     render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
@@ -118,16 +133,9 @@ describe('Command', () => {
 
     it('never points to another row while the commands change', async () => {
       const pointedTo: (string | null | undefined)[] = [];
-      function Parent({ groups }: { groups: CommandGroup[] }) {
-        useLayoutEffect(() => {
-          const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
-          pointedTo.push(document.getElementById(id ?? '')?.textContent);
-        });
-        return <Command groups={groups} autoFocus={false} />;
-      }
-      const view = render(<Parent groups={GROUPS} />);
+      const view = render(<CommitLog groups={GROUPS} log={pointedTo} />);
       await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
-      view.rerender(<Parent groups={[...GROUPS].reverse()} />);
+      view.rerender(<CommitLog groups={[...GROUPS].reverse()} log={pointedTo} />);
       expect(pointedTo).toEqual(['Calendar', 'Profile']);
     });
 
