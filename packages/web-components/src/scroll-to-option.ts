@@ -37,6 +37,8 @@ export function scrollToOption(list: HTMLElement | null, option: HTMLElement | n
  * Calls `show` when an opened `list` first gets its height, with the list back at
  * the top, and again whenever its size can have hidden a row: when it gets shorter,
  * as with an on-screen keyboard, or when its width changes and rows wrap anew.
+ * It also calls `show` when the text or the number of the rows changes, which can move
+ * the option anywhere in the list. A highlight alone changes neither.
  * `show` returns whether the option was there. Until it is, every change of the size
  * tries again, for options that load after the list opened.
  * Returns the function that stops watching.
@@ -59,5 +61,12 @@ export function watchListHeight(list: HTMLElement | null, show: () => boolean): 
     width = list.clientWidth;
   });
   observer.observe(list);
-  return () => observer.disconnect();
+  const rows = new MutationObserver(() => {
+    shown = show() || shown;
+  });
+  rows.observe(list, { childList: true, characterData: true, subtree: true });
+  return () => {
+    observer.disconnect();
+    rows.disconnect();
+  };
 }

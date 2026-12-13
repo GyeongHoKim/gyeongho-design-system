@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { useRef } from 'react';
+import { render, waitFor } from '@testing-library/react';
+import { type ReactNode, useRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { useActiveOptionInView } from './useActiveOptionInView.js';
@@ -11,7 +11,15 @@ let height = 0;
 let width = 200;
 let reportResize = () => {};
 
-function List({ open, optionId }: { open: boolean; optionId?: string }) {
+function List({
+  open,
+  optionId,
+  children,
+}: {
+  open: boolean;
+  optionId?: string;
+  children?: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useActiveOptionInView(ref, open, optionId);
   return (
@@ -25,7 +33,9 @@ function List({ open, optionId }: { open: boolean; optionId?: string }) {
           });
         }
       }}
-    />
+    >
+      {children}
+    </div>
   );
 }
 
@@ -83,6 +93,41 @@ describe('useActiveOptionInView (GHD-131)', () => {
     resizeTo(500);
     expect(scrollToOption).toHaveBeenCalledTimes(2);
     resizeTo(600);
+    expect(scrollToOption).toHaveBeenCalledTimes(2);
+  });
+
+  it('scrolls when the content of the list changes, but not when only the option does', async () => {
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+    const { rerender } = render(
+      <List open optionId="a">
+        one
+      </List>,
+    );
+    resizeTo(500);
+    expect(scrollToOption).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <List open optionId="b">
+        one
+      </List>,
+    );
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollToOption).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <List open optionId="c">
+        two
+      </List>,
+    );
+    await waitFor(() => expect(scrollToOption).toHaveBeenCalledTimes(2));
+    expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), 'c');
+
+    rerender(
+      <List open={false} optionId="c">
+        three
+      </List>,
+    );
+    await new Promise((resolve) => setTimeout(resolve));
     expect(scrollToOption).toHaveBeenCalledTimes(2);
   });
 
