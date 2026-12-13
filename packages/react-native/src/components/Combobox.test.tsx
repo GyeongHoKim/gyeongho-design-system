@@ -38,12 +38,10 @@ function strokesOf(svgs: Element[]): (string | null)[] {
   );
 }
 
-/** The trigger's sketch outline: the SVG titled "sketch outline". */
+/** The trigger's sketch outline: every SVG but the chevron. */
 function outlineStrokes(testID: string): (string | null)[] {
   return strokesOf(
-    Array.from(screen.getByTestId(testID).querySelectorAll('svg')).filter(
-      (svg) => svg.querySelector('title')?.textContent === 'sketch outline',
-    ),
+    Array.from(screen.getByTestId(testID).querySelectorAll('svg:not([viewBox="0 0 24 24"])')),
   );
 }
 
@@ -121,6 +119,25 @@ describe('Combobox', () => {
     });
   });
 
+  // The outline colour is too faint for an icon; Select uses its text colour.
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('chevron colour, %s theme (GHD-132)', (_themeName, theme: Theme) => {
+    it.each([
+      ['no value', false, undefined, theme.colors.comboboxTextValue],
+      ['a value', false, 'banana', theme.colors.comboboxTextValue],
+      ['no value', true, undefined, theme.colors.comboboxTextDisabled],
+      ['a value', true, 'banana', theme.colors.comboboxTextDisabled],
+    ])('uses the text colour with %s (disabled: %s)', (_name, disabled, value, color) => {
+      renderWithTheme(
+        <Combobox label="Fruit" options={OPTIONS} value={value} disabled={disabled} testID="cb" />,
+        theme,
+      );
+      expect(new Set(chevronStrokes('cb'))).toEqual(new Set([color]));
+    });
+  });
+
   // React and Web Components show a disabled combobox with the disabled tokens,
   // like the RN Input and Select; the RN trigger looked enabled before.
   describe('disabled (GHD-110)', () => {
@@ -137,11 +154,8 @@ describe('Combobox', () => {
         layout('cb');
         expect(triggerBg('cb')).toBe(rgb(theme.colors.comboboxBgDisabled));
         const outline = outlineStrokes('cb');
-        const chevron = chevronStrokes('cb');
         expect(outline.length).toBeGreaterThan(0);
-        expect(chevron.length).toBeGreaterThan(0);
         expect(new Set(outline)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
-        expect(new Set(chevron)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
       },
     );
 
@@ -166,11 +180,8 @@ describe('Combobox', () => {
       layout('cb');
       expect(triggerBg('cb')).toBe(rgb(lightTheme.colors.comboboxBgDefault));
       const outline = outlineStrokes('cb');
-      const chevron = chevronStrokes('cb');
       expect(outline.length).toBeGreaterThan(0);
-      expect(chevron.length).toBeGreaterThan(0);
       expect(new Set(outline)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
-      expect(new Set(chevron)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
       expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextPlaceholder));
     });
 
