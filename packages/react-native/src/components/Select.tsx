@@ -350,7 +350,15 @@ export function Select({
           >
             {selectedOption?.label ?? placeholder}
           </Text>
-          <Icon name="chevron-down" size="sm" color={strokeColor} />
+          <Icon
+            name="chevron-down"
+            size="sm"
+            color={
+              disabled
+                ? theme.colors.selectTriggerTextDisabled
+                : theme.colors.selectTriggerTextDefault
+            }
+          />
         </Box>
       </Pressable>
       <Modal
