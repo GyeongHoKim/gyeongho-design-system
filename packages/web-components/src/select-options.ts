@@ -35,7 +35,6 @@ export const selectOptionStyles = css`
     font-size: var(--sys-typography-body-fontSize);
   }
 
-  .option:hover,
   .option[data-highlighted] {
     background: var(--comp-select-option-bg-highlighted);
   }
@@ -45,8 +44,7 @@ export const selectOptionStyles = css`
     background: var(--comp-select-option-bg-selected);
   }
 
-  .option[data-selected][data-highlighted],
-  .option[data-selected]:hover {
+  .option[data-selected][data-highlighted] {
     background: var(--comp-select-option-bg-selectedHover);
   }
 
@@ -95,7 +93,13 @@ export function renderSelectOptions(list: SelectOptionList): TemplateResult[] {
       data-highlighted=${isHighlighted ? '' : nothing}
       data-disabled=${option.disabled ? '' : nothing}
       @click=${(event: Event) => notify(event, 'option-select', option)}
-      @mouseenter=${(event: Event) => notify(event, 'option-highlight', option)}
+      @mousemove=${(event: Event) => {
+        // Not `mouseenter`: it also fires when the list scrolls under a pointer that
+        // is still, and would take the highlight from the arrow keys (GHD-131).
+        if (!isHighlighted) {
+          notify(event, 'option-highlight', option);
+        }
+      }}
     >
       ${option.label}
     </div>`;

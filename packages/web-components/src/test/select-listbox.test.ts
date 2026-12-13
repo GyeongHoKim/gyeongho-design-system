@@ -71,7 +71,7 @@ describe('gh-select-listbox', () => {
     expect(selected).toBe('apple');
   });
 
-  it('dispatches option-highlight on mouseenter only for enabled options', async () => {
+  it('dispatches option-highlight when the pointer moves over an enabled option', async () => {
     const el = new GhSelectListbox();
     el.options = OPTIONS;
     el.hostId = 'gh-select-1';
@@ -84,12 +84,12 @@ describe('gh-select-listbox', () => {
 
     (
       el.shadowRoot?.querySelector(`#${getSelectOptionId('gh-select-1', 'banana')}`) as HTMLElement
-    ).dispatchEvent(new Event('mouseenter', { bubbles: true }));
+    ).dispatchEvent(new Event('mousemove', { bubbles: true }));
     expect(highlighted).toBeUndefined();
 
     (
       el.shadowRoot?.querySelector(`#${getSelectOptionId('gh-select-1', 'apple')}`) as HTMLElement
-    ).dispatchEvent(new Event('mouseenter', { bubbles: true }));
+    ).dispatchEvent(new Event('mousemove', { bubbles: true }));
     expect(highlighted).toBe('apple');
   });
 

@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** One command-palette entry. */
@@ -140,6 +141,7 @@ export class GhCommand extends SketchyBase {
   @query('.search') private searchEl?: HTMLInputElement;
 
   private readonly uid = `gh-command-${commandUid++}`;
+  private stopWatchingHeight?: () => void;
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;
@@ -174,9 +176,31 @@ export class GhCommand extends SketchyBase {
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (!changed.has('open')) {
-      return;
+    if (changed.has('open')) {
+      this.syncDialog();
+      this.stopWatchingHeight?.();
+      this.stopWatchingHeight = this.open
+        ? watchListHeight(this.listElement, () => this.showOption(this.highlightedValue))
+        : undefined;
     }
+    // Typing starts again from the first match.
+    if (this.open && changed.has('query')) {
+      this.showOption(this.highlightedValue);
+    }
+  }
+
+  override disconnectedCallback(): void {
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
+    super.disconnectedCallback();
+  }
+
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('.list');
+  }
+
+  /** Shows or closes the native dialog to match `open`. */
+  private syncDialog(): void {
     const dialog = this.dialogEl;
     if (!dialog) {
       return;
@@ -206,6 +230,15 @@ export class GhCommand extends SketchyBase {
     const currentIndex = enabled.findIndex((item) => item.value === this.highlightedValue);
     const nextIndex = (currentIndex + direction + enabled.length) % enabled.length;
     this.highlightedValue = enabled[nextIndex]?.value ?? '';
+    this.showOption(this.highlightedValue);
+  }
+
+  /** Scrolls the list to the option with this value. */
+  private showOption(value: string): boolean {
+    return scrollToOption(
+      this.listElement,
+      this.shadowRoot?.getElementById(this.optionId(value)) ?? null,
+    );
   }
 
   private run(value: string): void {
@@ -218,6 +251,12 @@ export class GhCommand extends SketchyBase {
     );
     this.requestClose();
   }
+
+  // Browsers make a list that scrolls a Tab stop; `tabindex="-1"` prevents that, and
+  // cancelling the press keeps a click from focusing the list instead of the search.
+  private readonly keepFocusOnSearch = (event: Event): void => {
+    event.preventDefault();
+  };
 
   private readonly onInput = (): void => {
     this.query = this.searchEl?.value ?? '';
@@ -283,7 +322,13 @@ export class GhCommand extends SketchyBase {
         .value=${this.query}
         @input=${this.onInput}
       />
-      <ul class="list" id=${listId} role="listbox">
+      <ul
+        class="list"
+        id=${listId}
+        role="listbox"
+        tabindex="-1"
+        @mousedown=${this.keepFocusOnSearch}
+      >
         ${
           filtered.length === 0
             ? html`<li class="empty">${this.emptyMessage}</li>`
@@ -300,7 +345,9 @@ export class GhCommand extends SketchyBase {
                   aria-selected=${item.value === this.highlightedValue}
                   aria-disabled=${item.disabled ? 'true' : nothing}
                   @click=${() => this.run(item.value)}
-                  @mouseenter=${() => {
+                  @mousemove=${() => {
+                    // Not `mouseenter`: it also fires when the list scrolls under a
+                    // pointer that is still (GHD-131).
                     if (!item.disabled) {
                       this.highlightedValue = item.value;
                     }

@@ -1,8 +1,13 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
+
+// jsdom has no layout, so this file only checks when the list is asked to scroll.
+vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 
 const GROUPS: CommandGroup[] = [
   {
@@ -20,6 +25,21 @@ const GROUPS: CommandGroup[] = [
     ],
   },
 ];
+
+/** Adds the command that the input points to, after each render of this parent, to `log`. */
+function CommitLog({
+  groups,
+  log,
+}: {
+  groups: CommandGroup[];
+  log: (string | null | undefined)[];
+}) {
+  useLayoutEffect(() => {
+    const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+    log.push(document.getElementById(id ?? '')?.textContent);
+  });
+  return <Command groups={groups} autoFocus={false} />;
+}
 
 describe('Command', () => {
   it('renders a combobox and grouped options', () => {
@@ -80,6 +100,108 @@ describe('Command', () => {
       expect(input.style.getPropertyValue('--ghds-placeholder-color')).toBe(
         cssVars.comp.command.input.placeholder,
       );
+    });
+  });
+
+  describe('a list that scrolls (GHD-131)', () => {
+    it('is not a Tab stop, and pressing it keeps focus on the input', () => {
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      const list = screen.getByRole('listbox');
+      expect(list).toHaveAttribute('tabindex', '-1');
+      expect(fireEvent.mouseDown(list)).toBe(false);
+    });
+
+    it('keeps the highlight when the parent passes equal groups again, and resets it for new ones', async () => {
+      const view = render(<Command groups={GROUPS} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      await userEvent.type(input, '{ArrowDown}{ArrowDown}');
+      const profile = screen.getByRole('option', { name: 'Profile' });
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+
+      view.rerender(<Command groups={structuredClone(GROUPS)} autoFocus={false} />);
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+
+      view.rerender(<Command groups={GROUPS.slice(1)} autoFocus={false} />);
+      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      await userEvent.type(input, '{ArrowDown}');
+      view.rerender(<Command groups={GROUPS} autoFocus={false} />);
+      expect(input).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Calendar' }).id,
+      );
+    });
+
+    it('never points to another row while the commands change', async () => {
+      const pointedTo: (string | null | undefined)[] = [];
+      const view = render(<CommitLog groups={GROUPS} log={pointedTo} />);
+      await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
+      view.rerender(<CommitLog groups={[...GROUPS].reverse()} log={pointedTo} />);
+      expect(pointedTo).toEqual(['Calendar', 'Profile']);
+    });
+
+    it('starts at the first enabled command', () => {
+      const [first, ...others] = GROUPS[0]?.items ?? [];
+      const items = [{ ...first, disabled: true }, ...others] as CommandGroup['items'];
+      render(<Command groups={[{ heading: 'Suggestions', items }]} autoFocus={false} />);
+      expect(screen.getByRole('combobox')).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Search emoji' }).id,
+      );
+    });
+
+    it('points to the highlighted row when a command is in two groups', async () => {
+      const recent = { heading: 'Recent', items: [{ value: 'billing', label: 'Billing' }] };
+      render(<Command groups={[recent, ...GROUPS]} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      const [first, second] = screen.getAllByRole('option', { name: 'Billing' });
+      expect(first?.id).not.toBe(second?.id);
+      expect(input).toHaveAttribute('aria-activedescendant', first?.id);
+      await userEvent.type(input, '{ArrowUp}');
+      expect(input).toHaveAttribute('aria-activedescendant', second?.id);
+      expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), second?.id);
+    });
+
+    it('checks the scroll position when the same commands are grouped differently', () => {
+      const view = render(<Command groups={GROUPS} autoFocus={false} />);
+      vi.mocked(scrollToOption).mockClear();
+      const all = { heading: 'All', items: GROUPS.flatMap(({ items }) => items) };
+      view.rerender(<Command groups={[all]} autoFocus={false} />);
+      expect(scrollToOption).toHaveBeenCalled();
+    });
+
+    it('checks the scroll position when the size of the list changes', async () => {
+      const resize = new Map<Element, () => void>();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly callback: () => void) {}
+          observe(element: Element) {
+            resize.set(element, this.callback);
+          }
+          unobserve() {}
+          disconnect() {}
+        },
+      );
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
+      vi.mocked(scrollToOption).mockClear();
+      const list = screen.getByRole('listbox');
+      resize.get(list)?.();
+      expect(scrollToOption).toHaveBeenCalledWith(
+        list,
+        screen.getByRole('combobox').getAttribute('aria-activedescendant'),
+      );
+      vi.unstubAllGlobals();
+    });
+
+    it('moves the highlight only when the pointer moves, not when a row comes under it', () => {
+      render(<Command groups={GROUPS} autoFocus={false} />);
+      const input = screen.getByRole('combobox');
+      const billing = screen.getByRole('option', { name: 'Billing' });
+      fireEvent.mouseEnter(billing);
+      expect(input).not.toHaveAttribute('aria-activedescendant', billing.id);
+      fireEvent.mouseMove(billing);
+      expect(input).toHaveAttribute('aria-activedescendant', billing.id);
     });
   });
 });

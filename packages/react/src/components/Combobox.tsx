@@ -17,6 +17,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -27,6 +28,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -203,7 +205,11 @@ export function Combobox({
   const moveHighlight = (direction: 1 | -1) => {
     const position = enabledFiltered.findIndex((o) => o.value === highlightedOption?.value);
     const next = Math.min(Math.max(position + direction, 0), enabledFiltered.length - 1);
-    setActiveValue(enabledFiltered[next]?.value);
+    const option = enabledFiltered[next];
+    if (option) {
+      setActiveValue(option.value);
+      scrollToOption(panelRef.current, getOptionId(option.value));
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -245,6 +251,19 @@ export function Combobox({
   };
 
   const highlightedValue = highlightedOption?.value;
+
+  const activeOptionId = highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined;
+  useActiveOptionInView(panelRef, open, activeOptionId);
+
+  // Typing or new options change the rows, so the highlighted one can be anywhere in
+  // the list. Compared by content: a parent often passes an equal array again.
+  const rows = JSON.stringify(filtered.map((o) => [o.value, o.label, !!o.disabled]));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only a change of the rows scrolls here; a highlight moved by the pointer must not (GHD-131)
+  useEffect(() => {
+    if (open && activeOptionId !== undefined) {
+      scrollToOption(panelRef.current, activeOptionId);
+    }
+  }, [query, rows]);
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -314,9 +333,7 @@ export function Combobox({
           aria-autocomplete="list"
           aria-expanded={open}
           aria-controls={listboxId}
-          aria-activedescendant={
-            open && highlightedValue !== undefined ? getOptionId(highlightedValue) : undefined
-          }
+          aria-activedescendant={open ? activeOptionId : undefined}
           disabled={disabled}
           placeholder={placeholder}
           value={query}
@@ -385,7 +402,9 @@ export function Combobox({
                 aria-disabled={option.disabled || undefined}
                 style={optionStyle}
                 onClick={() => commit(option)}
-                onMouseEnter={() => {
+                // Not `onMouseEnter`: it also fires when the list scrolls under a pointer
+                // that is still, and would take the highlight from the arrow keys (GHD-131).
+                onMouseMove={() => {
                   if (!option.disabled) {
                     setActiveValue(option.value);
                   }

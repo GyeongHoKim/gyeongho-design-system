@@ -21,10 +21,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -244,17 +246,37 @@ export function Select({
     useCallback(() => setOpen(false), []),
   );
 
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  const highlight = (optionValue: string | undefined) => {
+    setHighlightedValue(optionValue);
+    if (optionValue !== undefined) {
+      scrollToOption(panelRef.current, getOptionId(optionValue));
+    }
+  };
+
+  const startValue = highlightedValue ?? currentValue;
+  useActiveOptionInView(
+    panelRef,
+    open,
+    startValue !== undefined ? getOptionId(startValue) : undefined,
+  );
+
+  /** Highlights the selected option, or the first one when there is none. */
+  const highlightStart = () => {
+    const enabled = getEnabledOptions();
+    const selected = enabled.find((option) => option.value === currentValue);
+    highlight((selected ?? enabled[0])?.value);
+  };
+
   const openWithInitialHighlight = () => {
     setOpen(true);
-    const enabled = getEnabledOptions();
-    if (enabled.length === 0) {
-      return;
-    }
-    const selected =
-      currentValue !== undefined && enabled.some((option) => option.value === currentValue)
-        ? currentValue
-        : enabled[0]?.value;
-    setHighlightedValue(selected);
+    highlightStart();
+  };
+
+  /** Opens the list with no highlight, not the one left from the last time. */
+  const openWithoutHighlight = () => {
+    setOpen(true);
+    setHighlightedValue(undefined);
   };
 
   const highlightAt = (position: 'first' | 'last') => {
@@ -262,9 +284,7 @@ export function Select({
     if (enabled.length === 0) {
       return;
     }
-    setHighlightedValue(
-      position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value,
-    );
+    highlight(position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value);
   };
 
   const moveHighlight = (direction: 1 | -1) => {
@@ -273,8 +293,12 @@ export function Select({
       return;
     }
     const currentIndex = enabled.findIndex((option) => option.value === highlightedValue);
+    if (currentIndex === -1) {
+      highlightStart();
+      return;
+    }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    setHighlightedValue(enabled[nextIndex]?.value);
+    highlight(enabled[nextIndex]?.value);
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -316,6 +340,9 @@ export function Select({
         if (open) {
           if (highlightedValue !== undefined) {
             handleSelect(highlightedValue);
+          } else {
+            // Opened by a click and nothing highlighted yet: keep the value as it is.
+            setOpen(false);
           }
         } else {
           openWithInitialHighlight();
@@ -333,7 +360,7 @@ export function Select({
       default:
         if (event.key.length === 1 && /\S/.test(event.key)) {
           if (!open) {
-            setOpen(true);
+            openWithoutHighlight();
           }
           const typeahead = typeaheadRef.current;
           typeahead.buffer += event.key.toLowerCase();
@@ -347,7 +374,7 @@ export function Select({
             option.label.toLowerCase().startsWith(typeahead.buffer),
           );
           if (match) {
-            setHighlightedValue(match.value);
+            highlight(match.value);
           }
         }
     }
@@ -436,7 +463,7 @@ export function Select({
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        onClick={() => setOpen((next) => !next)}
+        onClick={() => (open ? setOpen(false) : openWithoutHighlight())}
         onKeyDown={handleKeyDown}
       >
         <SketchSurface
@@ -468,7 +495,11 @@ export function Select({
         id={listboxId}
         role="listbox"
         aria-label={label}
+        // Browsers make a scrollable box a Tab stop, so Tab would land on the closing list.
+        tabIndex={-1}
         style={panelStyle}
+        // Keep focus on the trigger, which `tabIndex` would otherwise let a press take.
+        onMouseDown={(event) => event.preventDefault()}
       >
         <SelectContext.Provider value={contextValue}>{children}</SelectContext.Provider>
       </div>
@@ -532,7 +563,9 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
           ctx.onSelect(value);
         }
       }}
-      onMouseEnter={() => {
+      // Not `onMouseEnter`: it also fires when the list scrolls under a pointer that is
+      // still, and would take the highlight from the arrow keys (GHD-131).
+      onMouseMove={() => {
         if (!disabled) {
           ctx.onHighlight(value);
         }

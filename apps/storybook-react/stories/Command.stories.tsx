@@ -2,6 +2,8 @@ import { Button } from '@ghds/react/button';
 import { Command, CommandDialog, type CommandGroup } from '@ghds/react/command';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
+import { userEvent } from 'storybook/test';
+import { expectActiveOptionInView, LONG_OPTIONS } from './longList';
 
 const GROUPS: CommandGroup[] = [
   {
@@ -61,5 +63,20 @@ export const Dialog: Story = {
         />
       </>
     );
+  },
+};
+
+/** A long list scrolls as the arrow keys move, and returns to the top when typing (GHD-131). */
+export const LongList: Story = {
+  args: { groups: [{ heading: 'Options', items: LONG_OPTIONS }], autoFocus: false },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('combobox');
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowDown>39/}');
+    await expectActiveOptionInView(input, 'Option 40');
+    await userEvent.type(input, 'o');
+    await expectActiveOptionInView(input, 'Option 1');
+    await userEvent.keyboard('{ArrowDown>29/}');
+    await expectActiveOptionInView(input, 'Option 30');
   },
 };

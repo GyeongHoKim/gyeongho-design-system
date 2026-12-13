@@ -3,7 +3,11 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { scrollToOption } from '../lib/scrollToOption.js';
 import { Combobox, type ComboboxOption } from './Combobox.js';
+
+// jsdom has no layout, so this file only checks when the list is asked to scroll.
+vi.mock('../lib/scrollToOption.js', () => ({ scrollToOption: vi.fn() }));
 
 const OPTIONS: ComboboxOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -354,5 +358,41 @@ describe('Combobox', () => {
       const enabled = screen.getByRole('option', { name: 'Apple' });
       expect(enabled.style.color).toBe(cssVars.comp.combobox.text.value);
     });
+  });
+
+  it('scrolls to the highlighted option when the options change, not when the pointer moves (GHD-131)', async () => {
+    const view = render(<Combobox options={OPTIONS} label="Fruit" />);
+    await userEvent.click(screen.getByRole('combobox'));
+    const idOf = (name: string) => screen.getByRole('option', { name }).id;
+    vi.mocked(scrollToOption).mockClear();
+
+    fireEvent.mouseMove(screen.getByRole('option', { name: 'Banana' }));
+    view.rerender(<Combobox options={[...OPTIONS]} label="Fruit" />);
+    expect(scrollToOption).not.toHaveBeenCalled();
+
+    const changed = OPTIONS.map((o) => (o.label === 'Banana' ? { ...o, disabled: true } : o));
+    view.rerender(<Combobox options={changed} label="Fruit" />);
+    expect(scrollToOption).toHaveBeenLastCalledWith(expect.any(HTMLElement), idOf('Apple'));
+
+    // A longer label can wrap and push its own row out of view.
+    vi.mocked(scrollToOption).mockClear();
+    view.rerender(
+      <Combobox
+        options={changed.map((o) => (o.label === 'Apple' ? { ...o, label: 'A long apple' } : o))}
+        label="Fruit"
+      />,
+    );
+    expect(scrollToOption).toHaveBeenCalled();
+  });
+
+  it('moves the highlight only when the pointer moves, not when a row comes under it (GHD-131)', async () => {
+    render(<Combobox options={OPTIONS} label="Fruit" />);
+    const input = screen.getByRole('combobox');
+    await userEvent.click(input);
+    const banana = screen.getByRole('option', { name: 'Banana' });
+    fireEvent.mouseEnter(banana);
+    expect(input).not.toHaveAttribute('aria-activedescendant', banana.id);
+    fireEvent.mouseMove(banana);
+    expect(input).toHaveAttribute('aria-activedescendant', banana.id);
   });
 });

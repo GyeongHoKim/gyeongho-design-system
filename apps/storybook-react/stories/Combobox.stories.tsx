@@ -1,6 +1,7 @@
 import { Combobox, type ComboboxOption } from '@ghds/react/combobox';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent } from 'storybook/test';
+import { expectActiveOptionInView, LONG_OPTIONS } from './longList';
 
 const OPTIONS: ComboboxOption[] = [
   { value: 'apple', label: 'Apple' },
@@ -79,5 +80,21 @@ export const ReopenAfterSelection: Story = {
     await expect(canvas.getAllByRole('option')).toHaveLength(OPTIONS.length);
     const cherry = canvas.getByRole('option', { name: 'Cherry' });
     await expect(input).toHaveAttribute('aria-activedescendant', cherry.id);
+  },
+};
+
+/** A long list opens at the selected option, and scrolls as the arrow keys move (GHD-131). */
+export const LongList: Story = {
+  args: { options: LONG_OPTIONS, label: 'Option', defaultValue: 'option-40' },
+  play: async ({ canvas }) => {
+    const input = canvas.getByRole('combobox', { name: 'Option' });
+    await userEvent.click(input);
+    await expectActiveOptionInView(input, 'Option 40');
+    await userEvent.keyboard('{ArrowDown>15/}');
+    await expectActiveOptionInView(input, 'Option 55');
+    await userEvent.clear(input);
+    await expectActiveOptionInView(input, 'Option 1');
+    await userEvent.keyboard('{ArrowDown>29/}');
+    await expectActiveOptionInView(input, 'Option 30');
   },
 };

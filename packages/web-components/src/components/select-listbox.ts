@@ -61,6 +61,17 @@ export class GhSelectListbox extends SketchyBase {
       }
     `,
     selectOptionStyles,
+    // Only for the rows of a list used on its own. The fields highlight the row the
+    // pointer moves to, so a second, hovered row would not be the one Enter chooses.
+    css`
+      .option:hover:not([data-selected], [data-disabled]) {
+        background: var(--comp-select-option-bg-highlighted);
+      }
+
+      .option[data-selected]:hover {
+        background: var(--comp-select-option-bg-selectedHover);
+      }
+    `,
   ];
 
   /** Whether the panel is visible. Reflected so `:host([open])` shows it. */

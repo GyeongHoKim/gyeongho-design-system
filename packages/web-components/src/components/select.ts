@@ -12,6 +12,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
@@ -154,6 +155,7 @@ export class GhSelect extends SketchyBase {
   // `formResetCallback`, matching native reset behavior.
   private defaultValue = '';
   private cleanupAutoUpdate: (() => void) | undefined;
+  private stopWatchingHeight?: () => void;
   private readonly typeahead: {
     buffer: string;
     timeout: ReturnType<typeof setTimeout> | undefined;
@@ -188,14 +190,38 @@ export class GhSelect extends SketchyBase {
 
   private openWithInitialHighlight(): void {
     this.open = true;
+    this.highlightStart();
+  }
+
+  /** Opens the list with no highlight, not the one left from the last time. */
+  private openWithoutHighlight(): void {
+    this.open = true;
+    this.highlightedValue = '';
+  }
+
+  /** Highlights the selected option, or the first one when there is none. */
+  private highlightStart(): void {
     const enabled = this.enabledOptions();
-    if (enabled.length === 0) {
-      return;
-    }
-    const selected = enabled.some((option) => option.value === this.value)
-      ? this.value
-      : enabled[0]?.value;
-    this.highlightedValue = selected ?? '';
+    const selected = enabled.find((option) => option.value === this.value);
+    this.highlight((selected ?? enabled[0])?.value ?? '');
+  }
+
+  /** Moves the highlight from the keyboard, and scrolls the list to it. */
+  private highlight(value: string): void {
+    this.highlightedValue = value;
+    this.showOption(value);
+  }
+
+  private get listElement(): HTMLElement | null {
+    return this.renderRoot.querySelector('[role="listbox"]');
+  }
+
+  /** Scrolls the open list to the option with this value. */
+  private showOption(value: string): boolean {
+    return scrollToOption(
+      this.listElement,
+      this.shadowRoot?.getElementById(getSelectOptionId(this.selectId, value)) ?? null,
+    );
   }
 
   private highlightAt(position: 'first' | 'last'): void {
@@ -203,8 +229,9 @@ export class GhSelect extends SketchyBase {
     if (enabled.length === 0) {
       return;
     }
-    this.highlightedValue =
-      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '';
+    this.highlight(
+      (position === 'first' ? enabled[0]?.value : enabled[enabled.length - 1]?.value) ?? '',
+    );
   }
 
   private moveHighlight(direction: 1 | -1): void {
@@ -213,8 +240,12 @@ export class GhSelect extends SketchyBase {
       return;
     }
     const currentIndex = enabled.findIndex((option) => option.value === this.highlightedValue);
+    if (currentIndex === -1) {
+      this.highlightStart();
+      return;
+    }
     const nextIndex = Math.min(Math.max(currentIndex + direction, 0), enabled.length - 1);
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
+    this.highlight(enabled[nextIndex]?.value ?? '');
   }
 
   private selectValue(nextValue: string): void {
@@ -237,7 +268,11 @@ export class GhSelect extends SketchyBase {
     if (this.disabled) {
       return;
     }
-    this.open = !this.open;
+    if (this.open) {
+      this.open = false;
+    } else {
+      this.openWithoutHighlight();
+    }
   };
 
   private readonly handleOutsidePointerDown = (event: PointerEvent): void => {
@@ -289,6 +324,9 @@ export class GhSelect extends SketchyBase {
         if (this.open) {
           if (this.highlightedValue) {
             this.selectValue(this.highlightedValue);
+          } else {
+            // Opened by a click and nothing highlighted yet: keep the value as it is.
+            this.open = false;
           }
         } else {
           this.openWithInitialHighlight();
@@ -306,7 +344,7 @@ export class GhSelect extends SketchyBase {
       default:
         if (event.key.length === 1 && /\S/.test(event.key)) {
           if (!this.open) {
-            this.open = true;
+            this.openWithoutHighlight();
           }
           this.typeahead.buffer += event.key.toLowerCase();
           if (this.typeahead.timeout) {
@@ -319,7 +357,7 @@ export class GhSelect extends SketchyBase {
             option.label.toLowerCase().startsWith(this.typeahead.buffer),
           );
           if (match) {
-            this.highlightedValue = match.value;
+            this.highlight(match.value);
           }
         }
     }
@@ -369,12 +407,17 @@ export class GhSelect extends SketchyBase {
         });
       });
     };
+    this.stopWatchingHeight = watchListHeight(this.listElement, () =>
+      this.showOption(this.highlightedValue || this.value),
+    );
     this.cleanupAutoUpdate = autoUpdate(this.triggerEl, this.listboxEl, update);
   }
 
   private stopPositioning(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
+    this.stopWatchingHeight?.();
+    this.stopWatchingHeight = undefined;
   }
 
   protected override firstUpdated(): void {
