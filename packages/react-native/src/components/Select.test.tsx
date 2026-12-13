@@ -19,6 +19,16 @@ async function waitForOpen(trigger: HTMLElement): Promise<void> {
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
 }
 
+/** Stroke colours in the trigger's SVGs that match `selector`; the chevron has the icon viewBox. */
+function strokesIn(selector: string): Set<string | null> {
+  const paths = screen.getByRole('combobox').querySelectorAll(`${selector} path`);
+  return new Set(
+    Array.from(paths, (path) => path.getAttribute('stroke')).filter(
+      (stroke) => stroke !== null && stroke !== 'none',
+    ),
+  );
+}
+
 describe('Select', () => {
   it('renders its label with the combobox role', () => {
     renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} placeholder="Choose a fruit" />);
@@ -111,18 +121,46 @@ describe('Select', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('updates the trigger stroke color on focus and blur', () => {
-    const { container } = renderWithTheme(
-      <Select label="Fruit" options={FRUIT_OPTIONS} testID="fruit-select" />,
-    );
-    const trigger = screen.getByRole('combobox');
-    const strokePath = () => container.querySelector('path[stroke]');
+  // The outline colour is too faint for an icon; React and Web Components use the text colour.
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('chevron colour, %s theme (GHD-132)', (_themeName, theme: Theme) => {
+    it.each([
+      ['no value', false, undefined, theme.colors.selectTriggerTextDefault],
+      ['a value', false, 'banana', theme.colors.selectTriggerTextDefault],
+      ['no value', true, undefined, theme.colors.selectTriggerTextDisabled],
+      ['a value', true, 'banana', theme.colors.selectTriggerTextDisabled],
+    ])('uses the text colour with %s (disabled: %s)', (_name, disabled, value, color) => {
+      renderWithTheme(
+        <Select label="Fruit" options={FRUIT_OPTIONS} value={value} disabled={disabled} />,
+        theme,
+      );
+      expect(strokesIn('svg[viewBox="0 0 24 24"]')).toEqual(new Set([color]));
+    });
+  });
 
-    const defaultStroke = strokePath()?.getAttribute('stroke');
+  it('updates the outline colour on focus and blur, but not the chevron', () => {
+    renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} testID="fruit-select" />);
+    const trigger = screen.getByRole('combobox');
+    // Give the trigger a size so its sketch outline is drawn.
+    act(() => {
+      const node = screen.getByTestId('fruit-select') as HTMLElement & {
+        __reactLayoutHandler?: (e: unknown) => void;
+      };
+      node.__reactLayoutHandler?.({
+        nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
+      });
+    });
+    const outline = () => strokesIn('svg:not([viewBox="0 0 24 24"])');
+    const chevron = new Set([lightTheme.colors.selectTriggerTextDefault]);
+
+    expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeDefault]));
     fireEvent.focus(trigger);
-    expect(strokePath()?.getAttribute('stroke')).not.toBe(defaultStroke);
+    expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeFocus]));
+    expect(strokesIn('svg[viewBox="0 0 24 24"]')).toEqual(chevron);
     fireEvent.blur(trigger);
-    expect(strokePath()?.getAttribute('stroke')).toBe(defaultStroke);
+    expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeDefault]));
   });
 
   describe('panel accessibility (GHD-113)', () => {

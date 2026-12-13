@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
@@ -25,6 +26,21 @@ const GROUPS: CommandGroup[] = [
     ],
   },
 ];
+
+/** Adds the command that the input points to, after each render of this parent, to `log`. */
+function CommitLog({
+  groups,
+  log,
+}: {
+  groups: CommandGroup[];
+  log: (string | null | undefined)[];
+}) {
+  useLayoutEffect(() => {
+    const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+    log.push(document.getElementById(id ?? '')?.textContent);
+  });
+  return <Command groups={groups} autoFocus={false} />;
+}
 
 describe('Command', () => {
   it('renders a combobox and grouped options', () => {
@@ -142,6 +158,24 @@ describe('Command', () => {
       expect(input).toHaveAttribute(
         'aria-activedescendant',
         screen.getByRole('option', { name: 'Calendar' }).id,
+      );
+    });
+
+    it('never points to another row while the commands change', async () => {
+      const pointedTo: (string | null | undefined)[] = [];
+      const view = render(<CommitLog groups={GROUPS} log={pointedTo} />);
+      await userEvent.type(screen.getByRole('combobox'), '{ArrowDown}');
+      view.rerender(<CommitLog groups={[...GROUPS].reverse()} log={pointedTo} />);
+      expect(pointedTo).toEqual(['Calendar', 'Profile']);
+    });
+
+    it('starts at the first enabled command', () => {
+      const [first, ...others] = GROUPS[0]?.items ?? [];
+      const items = [{ ...first, disabled: true }, ...others] as CommandGroup['items'];
+      render(<Command groups={[{ heading: 'Suggestions', items }]} autoFocus={false} />);
+      expect(screen.getByRole('combobox')).toHaveAttribute(
+        'aria-activedescendant',
+        screen.getByRole('option', { name: 'Search emoji' }).id,
       );
     });
 
