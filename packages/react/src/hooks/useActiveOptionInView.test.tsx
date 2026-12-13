@@ -131,6 +131,29 @@ describe('useActiveOptionInView (GHD-131)', () => {
     expect(scrollToOption).toHaveBeenCalledTimes(2);
   });
 
+  it('scrolls when options with the same text change places and React reuses their elements', async () => {
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+    const list = (first: string, second: string, color: string) => (
+      <List open optionId="a">
+        <div id={first} style={{ color }}>
+          Same
+        </div>
+        <div id={second}>Same</div>
+      </List>
+    );
+    const { rerender } = render(list('a', 'b', 'red'));
+    resizeTo(500);
+    expect(scrollToOption).toHaveBeenCalledTimes(1);
+
+    // The look of an option changes with the highlight, which the pointer also moves.
+    rerender(list('a', 'b', 'blue'));
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(scrollToOption).toHaveBeenCalledTimes(1);
+
+    rerender(list('b', 'a', 'blue'));
+    await waitFor(() => expect(scrollToOption).toHaveBeenCalledTimes(2));
+  });
+
   it('starts from the top each time the list opens, even without an option to show', () => {
     vi.stubGlobal('ResizeObserver', ManualResizeObserver);
     const { container, rerender } = render(<List open />);

@@ -6,9 +6,9 @@ import { scrollToOption } from '../lib/scrollToOption.js';
  * height, starting from the top, and again whenever its size can have hidden a row:
  * when it gets shorter, as with an on-screen keyboard, or when its width changes and
  * rows wrap anew. Until the option is there, every change of the size tries again,
- * for options that load after the list opened. A change of the text or the number of
- * the rows also scrolls, as it can move the option anywhere in the list. A change of
- * the option alone does not scroll: the pointer also changes it, and must not move the
+ * for options that load after the list opened. A change of the text, the number or the
+ * ids of the rows also scrolls, as it can move the option anywhere in the list. A change
+ * of the option alone does not scroll: the pointer also changes it, and must not move the
  * list under itself (GHD-131).
  */
 export function useActiveOptionInView(
@@ -47,7 +47,12 @@ export function useActiveOptionInView(
         shown = scrollToOption(list, latestId.current) || shown;
       }
     });
-    rows.observe(list, { childList: true, characterData: true, subtree: true });
+    rows.observe(list, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+      attributeFilter: ['id'],
+    });
     return () => {
       observer.disconnect();
       rows.disconnect();
