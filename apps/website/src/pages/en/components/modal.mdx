@@ -38,7 +38,7 @@ with an optional title and body. It is `role="dialog"` + `aria-modal="true"`, wi
 <DoDont
   do={[
     'Keep it controlled: own the open state and close from onClose.',
-    'Give it a title so it has an accessible name.',
+    'Give it a title so it has an accessible name. Without a visible title, set a label instead.',
     'Reserve modals for focused, interrupting tasks; keep their content short.',
   ]}
   dont={[
@@ -56,6 +56,9 @@ with an optional title and body. It is `role="dialog"` + `aria-modal="true"`, wi
   the top layer, and Escape for free; the `::backdrop` is the scrim. Dispatches a `close` event.
 - **React Native**: built on RN's `Modal` (focus containment + hardware back); `role="dialog"` +
   `accessibilityViewIsModal`.
+- **Without a title**: set `aria-label` (React), `label` (Web Components) or `accessibilityLabel`
+  (React Native), or a screen reader cannot say which dialog opened. A title wins over it. `Sheet`
+  and `Drawer` work the same way.
 - See the <a href={withBase('/accessibility/')}>Accessibility Guide</a>.
 
 <KeyboardTable
@@ -80,6 +83,7 @@ A concise title and focused body. Put primary/secondary actions at the end of th
         { name: 'open', type: 'boolean', description: 'Whether the dialog is shown.' },
         { name: 'onClose', type: '() => void', description: 'Requested close (scrim click / Escape).' },
         { name: 'title', type: 'string', description: 'Accessible title (heading + aria-labelledby).' },
+        { name: 'aria-label', type: 'string', description: 'Accessible name when there is no title.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: 'Close when the scrim is clicked.' },
         { name: 'children', type: 'ReactNode', description: 'Dialog body.' },
       ],
@@ -90,6 +94,7 @@ A concise title and focused body. Put primary/secondary actions at the end of th
       rows: [
         { name: 'open', type: 'boolean', description: 'Whether the dialog is shown (reflected).' },
         { name: 'heading', type: 'string', description: 'Accessible title.' },
+        { name: 'label', type: 'string', description: 'Accessible name when there is no heading.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: 'Close on backdrop click.' },
         { name: 'close event', type: 'CustomEvent', description: 'Dispatched on Escape / backdrop click.' },
       ],
@@ -101,6 +106,7 @@ A concise title and focused body. Put primary/secondary actions at the end of th
         { name: 'open', type: 'boolean', description: 'Whether the dialog is shown.' },
         { name: 'onClose', type: '() => void', description: 'Requested close (scrim tap / back).' },
         { name: 'title', type: 'string', description: 'Accessible title.' },
+        { name: 'accessibilityLabel', type: 'string', description: 'Accessible name when there is no title.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: 'Close when the scrim is tapped.' },
         { name: 'testID', type: 'string', description: 'Test handle for queries.' },
       ],

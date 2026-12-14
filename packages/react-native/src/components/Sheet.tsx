@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
+import { PanelName } from '../panelName.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -22,6 +23,8 @@ export interface SheetProps {
   side?: SheetSide;
   /** Accessible title, rendered as a heading. */
   title?: string;
+  /** Accessible name for a sheet without a `title`. A `title` wins, as it is what people see. */
+  accessibilityLabel?: string;
   /** Sheet content. */
   children?: ReactNode;
   /**
@@ -59,11 +62,13 @@ export function Sheet({
   onClose,
   side = 'right',
   title,
+  accessibilityLabel,
   children,
   closeButton = true,
   testID,
 }: SheetProps) {
   const theme = useTheme<Theme>();
+  const name = title || accessibilityLabel;
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
     roughness: theme.sheetSketch.roughness,
@@ -74,7 +79,7 @@ export function Sheet({
     <RNModal
       visible={open}
       // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-      accessibilityLabel={title}
+      accessibilityLabel={name}
       transparent
       // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
       // without a role. React and Web Components do not fade either (GHD-117).
@@ -93,7 +98,7 @@ export function Sheet({
       />
       <Box
         onLayout={onLayout}
-        {...panelDialogProps(title, { modal: true })}
+        {...panelDialogProps(name, { modal: true })}
         backgroundColor="sheetBg"
         padding="lg"
         style={panelLayout(side)}
@@ -104,6 +109,7 @@ export function Sheet({
           strokeColor={theme.colors.sheetStroke}
           strokeWidth={theme.borderWidths.default}
         />
+        <PanelName title={title} label={accessibilityLabel} />
         {title !== undefined && (
           <Text variant="title" color="textPrimary" marginBottom="md">
             {title}

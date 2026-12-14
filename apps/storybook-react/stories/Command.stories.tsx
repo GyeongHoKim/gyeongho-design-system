@@ -88,8 +88,6 @@ export const DialogInLowWindow: Story = {
     viewport: {
       options: { low: { name: 'Low window', styles: { width: '500px', height: '240px' } } },
     },
-    // The dialog of CommandDialog has no name yet (GHD-138).
-    a11y: { options: { rules: { 'aria-dialog-name': { enabled: false } } } },
   },
   globals: { viewport: { value: 'low' } },
   render: (args) => (

@@ -15,6 +15,8 @@ export interface DrawerProps {
   onClose: () => void;
   /** Accessible title, wired to `aria-labelledby`. */
   title?: string;
+  /** Accessible name for a drawer without a `title`. A `title` wins, as it is what people see. */
+  'aria-label'?: string;
   /** Drawer body. */
   children?: ReactNode;
   /** Close when the scrim is clicked. Defaults to `true`. */
@@ -33,7 +35,14 @@ const INSET = STROKE_WIDTH;
  * and focus restoration (see {@link useFocusTrap}). Colours and sketch
  * parameters come from `@ghds/tokens` (`comp.drawer.*`).
  */
-export function Drawer({ open, onClose, title, children, closeOnScrimClick = true }: DrawerProps) {
+export function Drawer({
+  open,
+  onClose,
+  title,
+  'aria-label': ariaLabel,
+  children,
+  closeOnScrimClick = true,
+}: DrawerProps) {
   const titleId = useId();
   const { containerRef, onKeyDown } = useFocusTrap<HTMLDivElement>(open, onClose);
 
@@ -107,6 +116,7 @@ export function Drawer({ open, onClose, title, children, closeOnScrimClick = tru
         ref={mergeRefs(containerRef, sketchRef)}
         role="dialog"
         aria-modal="true"
+        aria-label={title ? undefined : ariaLabel}
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={panelStyle}

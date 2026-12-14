@@ -24,6 +24,24 @@ describe('Sheet', () => {
     expect(dialog).toHaveAttribute('data-side', 'left');
   });
 
+  it('takes its name from aria-label when it has no title (GHD-138)', () => {
+    render(
+      <Sheet open onClose={() => {}} aria-label="Quick actions">
+        <p>Body</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick actions');
+  });
+
+  it('keeps the visible title as its name when aria-label is also set (GHD-138)', () => {
+    render(
+      <Sheet open onClose={() => {}} title="Settings" aria-label="Quick actions">
+        <p>Body</p>
+      </Sheet>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Settings');
+  });
+
   it('closes on Escape', async () => {
     const onClose = vi.fn();
     render(

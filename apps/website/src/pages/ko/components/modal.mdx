@@ -35,7 +35,7 @@ import { withBase } from '../../../lib/withBase';
 <DoDont
   do={[
     '제어 방식으로 유지: 열린 상태를 소유하고 onClose에서 닫아요.',
-    '접근성 이름을 가지도록 제목을 부여하세요.',
+    '접근성 이름을 가지도록 제목을 부여하세요. 보이는 제목이 없으면 대신 레이블을 지정하세요.',
     '모달은 집중되고 흐름을 중단하는 작업에만 사용; 콘텐츠를 짧게 유지하세요.',
   ]}
   dont={[
@@ -49,6 +49,7 @@ import { withBase } from '../../../lib/withBase';
 - **React**: `document.body`로 포털; `role="dialog"` + `aria-modal`; 열릴 때 첫 번째 포커스 가능 요소로 포커스 이동, Tab이 대화상자 안에 갇히고, 닫힐 때 이전에 포커스된 요소로 포커스 복원, Escape로 닫고, 본문 스크롤 잠금.
 - **Web Components**: 네이티브 `<dialog>`(`showModal()`) 기반으로 포커스 트랩, 최상위 레이어, Escape를 무료로 제공; `::backdrop`이 스크림. `close` 이벤트를 발생시켜요.
 - **React Native**: RN의 `Modal` 기반(포커스 포함 + 하드웨어 백); `role="dialog"` + `accessibilityViewIsModal`.
+- **제목이 없을 때**: `aria-label`(React), `label`(Web Components), `accessibilityLabel`(React Native) 중 하나를 지정하세요. 없으면 스크린 리더가 어떤 대화상자가 열렸는지 알려 줄 수 없어요. 제목이 있으면 제목이 우선해요. `Sheet`와 `Drawer`도 같아요.
 - <a href={withBase('/accessibility/')}>접근성 가이드</a>를 참고하세요.
 
 <KeyboardTable
@@ -73,6 +74,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'open', type: 'boolean', description: '대화상자 표시 여부.' },
         { name: 'onClose', type: '() => void', description: '닫기 요청(스크림 클릭 / Escape).' },
         { name: 'title', type: 'string', description: '접근성 제목(heading + aria-labelledby).' },
+        { name: 'aria-label', type: 'string', description: '제목이 없을 때의 접근성 이름.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: '스크림 클릭 시 닫아요.' },
         { name: 'children', type: 'ReactNode', description: '대화상자 본문.' },
       ],
@@ -83,6 +85,7 @@ import { withBase } from '../../../lib/withBase';
       rows: [
         { name: 'open', type: 'boolean', description: '대화상자 표시 여부(reflected).' },
         { name: 'heading', type: 'string', description: '접근성 제목.' },
+        { name: 'label', type: 'string', description: 'heading이 없을 때의 접근성 이름.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: '백드롭 클릭 시 닫아요.' },
         { name: 'close event', type: 'CustomEvent', description: 'Escape / 백드롭 클릭 시 발생.' },
       ],
@@ -94,6 +97,7 @@ import { withBase } from '../../../lib/withBase';
         { name: 'open', type: 'boolean', description: '대화상자 표시 여부.' },
         { name: 'onClose', type: '() => void', description: '닫기 요청(스크림 탭 / 백).' },
         { name: 'title', type: 'string', description: '접근성 제목.' },
+        { name: 'accessibilityLabel', type: 'string', description: '제목이 없을 때의 접근성 이름.' },
         { name: 'closeOnScrimClick', type: 'boolean', default: 'true', description: '스크림 탭 시 닫아요.' },
         { name: 'testID', type: 'string', description: '쿼리용 테스트 핸들.' },
       ],

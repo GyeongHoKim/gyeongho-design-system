@@ -46,4 +46,21 @@ describe('gh-sheet', () => {
     dialog.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 0, clientY: 0 }));
     expect(handler).toHaveBeenCalledTimes(1);
   });
+
+  it('names the dialog after label only without a heading (GHD-138)', async () => {
+    const el = await mount(new GhSheet());
+    const dialog = el.shadowRoot?.querySelector('dialog');
+    expect(dialog?.hasAttribute('aria-label')).toBe(false);
+
+    el.setAttribute('label', 'Quick actions');
+    await el.updateComplete;
+    expect(dialog?.getAttribute('aria-label')).toBe('Quick actions');
+
+    el.heading = 'Settings';
+    await el.updateComplete;
+    expect(dialog?.hasAttribute('aria-label')).toBe(false);
+    expect(dialog?.getAttribute('aria-labelledby')).toBe(
+      el.shadowRoot?.querySelector('.title')?.id,
+    );
+  });
 });

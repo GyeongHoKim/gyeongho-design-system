@@ -122,6 +122,20 @@ describe('Command', () => {
     expect(screen.getByRole('combobox', { name: 'Command palette' })).toBeInTheDocument();
   });
 
+  it('names the CommandDialog dialog after aria-label, or "Command palette" (GHD-138)', () => {
+    const { rerender } = render(
+      <CommandDialog open onClose={() => {}} groups={GROUPS} aria-label="Quick actions" />,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick actions');
+    rerender(<CommandDialog open onClose={() => {}} groups={GROUPS} />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Command palette');
+  });
+
+  it.each(['', '  '])('keeps the default dialog name when aria-label is %j (GHD-138)', (label) => {
+    render(<CommandDialog open onClose={() => {}} groups={GROUPS} aria-label={label} />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Command palette');
+  });
+
   describe('placeholder colour (GHD-108)', () => {
     it('paints the search placeholder with the command input placeholder token', () => {
       render(<Command groups={GROUPS} />);

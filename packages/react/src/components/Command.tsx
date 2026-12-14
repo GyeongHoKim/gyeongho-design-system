@@ -339,6 +339,8 @@ export function Command({
 }
 
 export interface CommandDialogProps extends CommandProps {
+  /** Accessible label for the dialog and the palette. The dialog defaults to `'Command palette'`. */
+  'aria-label'?: string;
   /** Whether the palette is shown. */
   open: boolean;
   /** Called when the dialog requests to close (Escape, scrim click). */
@@ -360,7 +362,11 @@ const dialogContentStyle: CSSProperties = {
  */
 export function CommandDialog({ open, onClose, ...commandProps }: CommandDialogProps) {
   return (
-    <Modal open={open} onClose={onClose}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      aria-label={commandProps['aria-label']?.trim() || 'Command palette'}
+    >
       <div style={dialogContentStyle}>
         <Command {...commandProps} />
       </div>

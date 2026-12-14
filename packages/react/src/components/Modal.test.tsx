@@ -40,6 +40,24 @@ describe('Modal', () => {
     expect(screen.getByText('Body')).toBeInTheDocument();
   });
 
+  it('takes its name from aria-label when it has no title (GHD-138)', () => {
+    render(
+      <Modal open onClose={() => {}} aria-label="Quick actions">
+        <p>Body</p>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick actions');
+  });
+
+  it('keeps the visible title as its name when aria-label is also set (GHD-138)', () => {
+    render(
+      <Modal open onClose={() => {}} title="Settings" aria-label="Quick actions">
+        <p>Body</p>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Settings');
+  });
+
   it('closes on Escape', async () => {
     const onClose = vi.fn();
     render(
