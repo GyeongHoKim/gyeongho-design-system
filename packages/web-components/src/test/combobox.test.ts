@@ -241,6 +241,38 @@ describe('gh-combobox', () => {
       expect(input(el).value).toBe('ch');
     });
 
+    it('stops watching the list once closed, also after the focus left and came back (GHD-134)', async () => {
+      const watching = new Set<unknown>();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe(): void {
+            watching.add(this);
+          }
+          unobserve(): void {}
+          disconnect(): void {
+            watching.delete(this);
+          }
+        },
+      );
+      try {
+        const el = await mountCombobox();
+        // The sketched borders always watch their size.
+        const closed = watching.size;
+        input(el).focus();
+        await settled(el);
+        expect(watching.size).toBeGreaterThan(closed);
+        // Both happen before the next render, which then sees an open list as before.
+        input(el).blur();
+        input(el).focus();
+        await settled(el);
+        await press(el, 'Escape');
+        expect(watching.size).toBe(closed);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
     it('keeps the search when only the window loses focus (GHD-134)', async () => {
       const el = await pickBanana();
       await type(el, 'ch');
