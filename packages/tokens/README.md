@@ -67,6 +67,12 @@ document.documentElement.setAttribute('data-theme', 'dark');  // force dark
 document.documentElement.removeAttribute('data-theme');        // follow OS
 ```
 
+## High contrast mode (CSS)
+
+`@ghds/tokens/css` also maps the colour tokens to CSS system colours under
+`@media (forced-colors: active)`, for both themes. Overrides on `:root` or
+`[data-theme]` do not apply in that mode.
+
 ## Scripts
 
 ```bash

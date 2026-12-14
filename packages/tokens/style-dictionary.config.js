@@ -4,7 +4,8 @@
  * Source: W3C DTCG tokens in `src/{ref,sys,comp}`. References are resolved by
  * Style Dictionary; this script then emits four platform shapes into `dist/`:
  *
- *   - css   → `dist/css/variables.css`  (:root light + [data-theme="dark"] + prefers-color-scheme)
+ *   - css   → `dist/css/variables.css`  (:root light + [data-theme="dark"] + prefers-color-scheme
+ *             + forced-colors, from `src/forcedColors`; CSS only)
  *   - ts    → `dist/ts/{light,dark}.{js,d.ts}` + `dist/index.{js,d.ts}` (web, value strings)
  *   - rn    → `dist/rn/{light,dark}.{js,d.ts}` + `dist/rn/index.{js,d.ts}` (px/ms → numbers,
  *             font stacks → per-platform, per-weight family names)
@@ -328,6 +329,22 @@ function makeStyleDictionary(theme) {
   });
 }
 
+/**
+ * The forced-colors layer (`src/forcedColors`): CSS only, because the system
+ * colours it names exist only in a browser.
+ */
+const forcedColorsDictionary = new StyleDictionary({
+  log: { verbosity: 'silent', warnings: 'disabled' },
+  source: ['src/forcedColors/*.json'],
+  platforms: {
+    css: {
+      transforms: [],
+      buildPath: 'dist/css/',
+      files: [{ destination: '_forced-colors.css', format: 'ghds/css' }],
+    },
+  },
+});
+
 /** Inner `--var: value;` lines of a generated single-selector CSS block. */
 function cssBody(css) {
   return css.slice(css.indexOf('{') + 1, css.lastIndexOf('}')).replace(/^\n+|\n+$/g, '');
@@ -340,30 +357,38 @@ async function main() {
   for (const theme of THEMES) {
     await makeStyleDictionary(theme).buildAllPlatforms();
   }
+  await forcedColorsDictionary.buildAllPlatforms();
 
   // Combined CSS: light :root, dark attribute selector, dark prefers-color-scheme.
   const lightCss = await fs.readFile('dist/css/_light.css', 'utf8');
   const darkCss = await fs.readFile('dist/css/_dark.css', 'utf8');
   const darkBody = cssBody(darkCss);
-  const mediaBody = darkBody
-    .split('\n')
-    .map((line) => `  ${line}`)
-    .join('\n');
+  const forcedColorsCss = await fs.readFile('dist/css/_forced-colors.css', 'utf8');
+  const indent = (body) =>
+    body
+      .split('\n')
+      .map((line) => `  ${line}`)
+      .join('\n');
   // `:root` is the light default. `[data-theme="dark"]` (higher specificity) always wins.
   // The OS-preference fallback is scoped to `:root:not([data-theme])` so an explicit
   // `data-theme="light"` is NOT overridden by a dark OS setting.
+  // The forced-colors block comes last and doubles its selectors, so the user's
+  // palette beats every theme block above, also inside a nested `data-theme`.
   const combined = [
     HEADER,
     `:root {\n${cssBody(lightCss)}\n}`,
     '',
     `[data-theme="dark"] {\n${darkBody}\n}`,
     '',
-    `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${mediaBody}\n  }\n}`,
+    `@media (prefers-color-scheme: dark) {\n  :root:not([data-theme]) {\n${indent(darkBody)}\n  }\n}`,
+    '',
+    `@media (forced-colors: active) {\n  :root:root,\n  [data-theme][data-theme] {\n${indent(cssBody(forcedColorsCss))}\n  }\n}`,
     '',
   ].join('\n');
   await fs.writeFile('dist/css/variables.css', combined);
   await fs.rm('dist/css/_light.css');
   await fs.rm('dist/css/_dark.css');
+  await fs.rm('dist/css/_forced-colors.css');
 
   // Barrel entries.
   const webIndex = `${HEADER}export { lightTokens, lightTokens as tokens } from './ts/light.js';\nexport { darkTokens } from './ts/dark.js';\n`;

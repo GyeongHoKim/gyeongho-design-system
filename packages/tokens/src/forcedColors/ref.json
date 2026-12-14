@@ -1,0 +1,26 @@
+{
+  "ref": {
+    "systemColor": {
+      "$type": "color",
+      "$description": "CSS system colours. In forced colors mode (Windows high contrast) the browser fills them in from the user's palette. Used only by the forced-colors layer in this folder.",
+      "canvas": {
+        "$value": "Canvas"
+      },
+      "canvasText": {
+        "$value": "CanvasText"
+      },
+      "grayText": {
+        "$value": "GrayText"
+      },
+      "highlight": {
+        "$value": "Highlight"
+      },
+      "highlightText": {
+        "$value": "HighlightText"
+      },
+      "linkText": {
+        "$value": "LinkText"
+      }
+    }
+  }
+}
