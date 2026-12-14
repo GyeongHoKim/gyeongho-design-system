@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { isComposing } from '../is-composing.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 let popoverUid = 0;
@@ -149,7 +150,7 @@ export class GhPopover extends SketchyBase {
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape' && this.open) {
+    if (event.key === 'Escape' && this.open && !isComposing(event)) {
       event.preventDefault();
       this.close();
     }

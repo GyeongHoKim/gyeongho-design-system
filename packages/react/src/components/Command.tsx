@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { cssVars } from '../lib/cssVars.js';
+import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
@@ -180,6 +181,9 @@ export function Command({
         move(-1);
         break;
       case 'Enter': {
+        if (isComposing(event.nativeEvent)) {
+          break;
+        }
         event.preventDefault();
         const entry = visible[highlight];
         if (entry) {

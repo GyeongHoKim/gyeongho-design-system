@@ -73,6 +73,28 @@ describe('Command', () => {
     expect(onSelect).toHaveBeenCalledWith('search');
   });
 
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'leaves Enter to the IME with %o (GHD-134)',
+    async (composing) => {
+      const onSelect = vi.fn();
+      render(<Command groups={GROUPS} onSelect={onSelect} aria-label="Command palette" />);
+      const input = screen.getByRole('combobox');
+      expect(fireEvent.keyDown(input, { key: 'Enter', ...composing })).toBe(true);
+      expect(onSelect).not.toHaveBeenCalled();
+      await userEvent.keyboard('{Enter}');
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith('calendar');
+    },
+  );
+
+  it('keeps the CommandDialog open when Escape cancels a composition (GHD-134)', async () => {
+    const onClose = vi.fn();
+    render(<CommandDialog open onClose={onClose} groups={GROUPS} aria-label="Command palette" />);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape', isComposing: true });
+    expect(onClose).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('shows the empty message when nothing matches', async () => {
     render(
       <Command

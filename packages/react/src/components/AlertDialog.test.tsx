@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AlertDialog } from './AlertDialog.js';
@@ -43,6 +43,27 @@ describe('AlertDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'stays open when Escape cancels a composition, with %o (GHD-134)',
+    (composing) => {
+      const onCancel = vi.fn();
+      render(
+        <AlertDialog
+          open
+          onCancel={onCancel}
+          onConfirm={() => {}}
+          title="Delete file?"
+          description={<input aria-label="Name" />}
+        />,
+      );
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      fireEvent.keyDown(field, { key: 'Escape', ...composing });
+      expect(onCancel).not.toHaveBeenCalled();
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(onCancel).toHaveBeenCalledOnce();
+    },
+  );
 
   it('cancels on Escape', async () => {
     const onCancel = vi.fn();

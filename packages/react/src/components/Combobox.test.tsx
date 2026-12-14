@@ -312,14 +312,23 @@ describe('Combobox', () => {
       expect(highlighted(input)).toBe('Banana');
     });
 
-    it('leaves Escape to the IME while text is being composed', async () => {
-      render(<Combobox options={OPTIONS} label="Fruit" />);
-      const input = screen.getByRole('combobox', { name: 'Fruit' });
-      await userEvent.type(input, 'ban');
-      fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
-      expect(input).toHaveValue('ban');
-      expect(input).toHaveAttribute('aria-expanded', 'true');
-    });
+    it.each([{ isComposing: true }, { keyCode: 229 }])(
+      'leaves Enter and Escape to the IME with %o (GHD-134)',
+      async (composing) => {
+        const onValueChange = vi.fn();
+        render(<Combobox options={OPTIONS} label="Fruit" onValueChange={onValueChange} />);
+        const input = screen.getByRole('combobox', { name: 'Fruit' });
+        await userEvent.type(input, 'ban');
+        // `true` means the default action, the IME's, was not prevented.
+        expect(fireEvent.keyDown(input, { key: 'Enter', ...composing })).toBe(true);
+        expect(fireEvent.keyDown(input, { key: 'Escape', ...composing })).toBe(true);
+        expect(onValueChange).not.toHaveBeenCalled();
+        expect(input).toHaveValue('ban');
+        expect(input).toHaveAttribute('aria-expanded', 'true');
+        await userEvent.keyboard('{Enter}');
+        expect(onValueChange).toHaveBeenCalledExactlyOnceWith('banana');
+      },
+    );
 
     it('keeps the search when a Tab keydown does not move focus, as in an IME', async () => {
       render(<Combobox options={OPTIONS} label="Fruit" />);

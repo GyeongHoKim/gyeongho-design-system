@@ -190,7 +190,6 @@ describe('gh-combobox', () => {
     it('forgets the highlight of an unfinished search', async () => {
       const el = await pickBanana();
       await type(el, 'ch');
-      await press(el, 'Tab');
       input(el).blur();
       input(el).focus();
       await settled(el);
@@ -216,14 +215,92 @@ describe('gh-combobox', () => {
       expect(highlighted(el)).toBe('cherry');
     });
 
-    it.each(['Escape', 'Tab'])('drops an unfinished search when closed with %s', async (key) => {
+    it('drops an unfinished search when closed with Escape', async () => {
       const el = await pickBanana();
       await type(el, 'ch');
-      await press(el, key);
+      await press(el, 'Escape');
       expect(input(el).value).toBe('Banana');
       await press(el, 'ArrowDown');
       expect(optionLabels(el)).toEqual(['Apple', 'Banana', 'Cherry']);
     });
+
+    it('drops an unfinished search when the focus leaves', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      input(el).blur();
+      await settled(el);
+      expect(input(el).getAttribute('aria-expanded')).toBe('false');
+      expect(input(el).value).toBe('Banana');
+    });
+
+    it('keeps the search when a Tab keydown does not move focus, as in an IME (GHD-134)', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      await press(el, 'Tab');
+      expect(input(el).getAttribute('aria-expanded')).toBe('true');
+      expect(input(el).value).toBe('ch');
+    });
+
+    it('stops watching the list once closed, also after the focus left and came back (GHD-134)', async () => {
+      const watching = new Set<unknown>();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe(): void {
+            watching.add(this);
+          }
+          unobserve(): void {}
+          disconnect(): void {
+            watching.delete(this);
+          }
+        },
+      );
+      try {
+        const el = await mountCombobox();
+        // The sketched borders always watch their size.
+        const closed = watching.size;
+        input(el).focus();
+        await settled(el);
+        expect(watching.size).toBeGreaterThan(closed);
+        // Both happen before the next render, which then sees an open list as before.
+        input(el).blur();
+        input(el).focus();
+        await settled(el);
+        await press(el, 'Escape');
+        expect(watching.size).toBe(closed);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it('keeps the search when only the window loses focus (GHD-134)', async () => {
+      const el = await pickBanana();
+      await type(el, 'ch');
+      // The input stays the active element, unlike when the focus moves on.
+      input(el).dispatchEvent(new FocusEvent('blur'));
+      await settled(el);
+      expect(input(el).getAttribute('aria-expanded')).toBe('true');
+      expect(input(el).value).toBe('ch');
+    });
+
+    it.each([{ isComposing: true }, { keyCode: 229 }])(
+      'leaves Enter and Escape to the IME with %o (GHD-134)',
+      async (composing) => {
+        const el = await pickBanana();
+        await type(el, 'ch');
+        for (const key of ['Enter', 'Escape']) {
+          const event = new KeyboardEvent('keydown', { key, cancelable: true, ...composing });
+          input(el).dispatchEvent(event);
+          await settled(el);
+          expect(event.defaultPrevented).toBe(false);
+          expect(input(el).getAttribute('aria-expanded')).toBe('true');
+          expect(input(el).value).toBe('ch');
+          expect(el.value).toBe('banana');
+        }
+        await press(el, 'Enter');
+        expect(el.value).toBe('cherry');
+      },
+    );
 
     it('drops an unfinished search on a press outside', async () => {
       const el = await pickBanana();

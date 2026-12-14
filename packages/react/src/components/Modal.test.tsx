@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -50,6 +50,23 @@ describe('Modal', () => {
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it.each([{ isComposing: true }, { keyCode: 229 }])(
+    'stays open when Escape cancels a composition, with %o (GHD-134)',
+    (composing) => {
+      const onClose = vi.fn();
+      render(
+        <Modal open onClose={onClose} title="Settings">
+          <input aria-label="Name" />
+        </Modal>,
+      );
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      fireEvent.keyDown(field, { key: 'Escape', ...composing });
+      expect(onClose).not.toHaveBeenCalled();
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(onClose).toHaveBeenCalledOnce();
+    },
+  );
 
   it('moves focus into the dialog on open', () => {
     render(

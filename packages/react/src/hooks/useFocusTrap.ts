@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
+import { isComposing } from '../lib/isComposing.js';
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -45,7 +46,7 @@ export function useFocusTrap<E extends HTMLElement = HTMLElement>(
   }, [active]);
 
   const onKeyDown = (event: KeyboardEvent<E>) => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !isComposing(event.nativeEvent)) {
       event.stopPropagation();
       onEscapeRef.current();
       return;
