@@ -52,12 +52,19 @@ export class GhCommand extends SketchyBase {
         line-height: var(--sys-typography-body-lineHeight);
       }
 
+      /* In a low window only the list shrinks, so it scrolls inside the dialog (GHD-136). */
+      dialog[open] {
+        display: flex;
+        flex-direction: column;
+      }
+
       dialog::backdrop {
         background: var(--sys-color-bg-overlay);
       }
 
       .search {
         position: relative;
+        flex: none;
         box-sizing: border-box;
         width: 100%;
         margin: 0 0 var(--sys-spacing-sm);
@@ -81,6 +88,11 @@ export class GhCommand extends SketchyBase {
         display: flex;
         flex-direction: column;
         gap: var(--sys-spacing-xs);
+        /* One command, so that a window with no room left still shows the highlighted one. */
+        min-height: calc(
+          var(--sys-typography-body-fontSize) * var(--sys-typography-body-lineHeight) + 2 *
+            var(--sys-spacing-xs)
+        );
         max-height: 20rem;
         overflow-y: auto;
         list-style: none;
