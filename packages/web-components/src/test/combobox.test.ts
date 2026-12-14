@@ -251,6 +251,67 @@ describe('gh-combobox', () => {
     });
   });
 
+  describe('text of the field (GHD-133)', () => {
+    async function mountApple(): Promise<GhCombobox> {
+      const el = await mountCombobox();
+      el.value = 'apple';
+      await el.updateComplete;
+      return el;
+    }
+
+    it('shows the label of a value set from outside in the same update', async () => {
+      const el = await mountApple();
+      expect(input(el).value).toBe('Apple');
+      el.value = 'banana';
+      await el.updateComplete;
+      expect(input(el).value).toBe('Banana');
+    });
+
+    it('is empty when the page empties the value', async () => {
+      const el = await mountApple();
+      el.value = '';
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(input(el).value).toBe('');
+    });
+
+    it('shows the selected label when the options load after the value', async () => {
+      const el = await mount(new GhCombobox());
+      el.value = 'banana';
+      await el.updateComplete;
+      expect(input(el).value).toBe('');
+      el.options = OPTIONS;
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(input(el).value).toBe('Banana');
+    });
+
+    it('keeps what the user is typing, and shows the new label once the search closes', async () => {
+      const el = await mountApple();
+      input(el).value = 'ch';
+      input(el).dispatchEvent(new Event('input'));
+      await el.updateComplete;
+      el.value = 'banana';
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(input(el).value).toBe('ch');
+      expect(optionLabels(el)).toEqual(['Cherry']);
+      input(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await el.updateComplete;
+      expect(input(el).value).toBe('Banana');
+    });
+
+    it('shows the label of a value set while the list is open without a search', async () => {
+      const el = await mountApple();
+      input(el).dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await el.updateComplete;
+      el.value = 'banana';
+      await el.updateComplete;
+      await el.updateComplete;
+      expect(input(el).value).toBe('Banana');
+    });
+  });
+
   describe('visible label (GHD-114)', () => {
     const labelOf = (el: GhCombobox): HTMLLabelElement | null =>
       el.shadowRoot?.querySelector('label') ?? null;
@@ -377,8 +438,6 @@ describe('gh-combobox', () => {
     it('restores the selected label and drops the typed filter when disabled mid-search', async () => {
       const el = await mountCombobox();
       el.value = 'apple';
-      await el.updateComplete;
-      // `updated()` copies the selected label into the query, which renders next.
       await el.updateComplete;
       const field = input(el);
       expect(field.value).toBe('Apple');

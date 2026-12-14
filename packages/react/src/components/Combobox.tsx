@@ -108,10 +108,10 @@ export function Combobox({
   const currentValue = isControlled ? value : internalValue;
 
   const selectedOption = options.find((o) => o.value === currentValue);
-  const [query, setQuery] = useState(selectedOption?.label ?? '');
-  // Whether the user has edited the input since the last selection — while
-  // false the full option list shows (the selected label isn't a filter).
-  const [dirty, setDirty] = useState(false);
+  // What the user typed since the list last closed. Without a search the full option
+  // list shows, and the field shows the selected label. That label is never stored, so
+  // it follows `value` and `options` (GHD-133).
+  const [search, setSearch] = useState<string>();
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   // The option the user moved to. Tracked by value, so it survives a change of `options`.
@@ -122,8 +122,8 @@ export function Combobox({
   const panelRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(
-    () => (dirty ? filterOptions(options, query) : options),
-    [options, query, dirty],
+    () => (search === undefined ? options : filterOptions(options, search)),
+    [options, search],
   );
 
   const { refs, floatingStyles } = useFloating({
@@ -158,13 +158,11 @@ export function Combobox({
     inset: INSET,
   });
 
-  // Close without choosing, and restore the selected label so a partial query
-  // isn't left behind.
+  // Close without choosing, and drop the search so the selected label shows again.
   const dismiss = useCallback(() => {
     setOpen(false);
-    setQuery(options.find((o) => o.value === currentValue)?.label ?? '');
-    setDirty(false);
-  }, [options, currentValue]);
+    setSearch(undefined);
+  }, []);
 
   const outsideRefs = useMemo(() => [wrapperRef, panelRef], []);
   useClickOutside(outsideRefs, open, dismiss);
@@ -197,9 +195,7 @@ export function Combobox({
       setInternalValue(option.value);
     }
     onValueChange?.(option.value);
-    setQuery(option.label);
-    setDirty(false);
-    setOpen(false);
+    dismiss();
   };
 
   const moveHighlight = (direction: 1 | -1) => {
@@ -263,7 +259,7 @@ export function Combobox({
     if (open && activeOptionId !== undefined) {
       scrollToOption(panelRef.current, activeOptionId);
     }
-  }, [query, rows]);
+  }, [search, rows]);
 
   const fieldStyle: CSSProperties = {
     display: 'inline-flex',
@@ -336,12 +332,11 @@ export function Combobox({
           aria-activedescendant={open ? activeOptionId : undefined}
           disabled={disabled}
           placeholder={placeholder}
-          value={query}
+          value={search ?? selectedOption?.label ?? ''}
           style={inputStyle}
           {...PLACEHOLDER_ATTRIBUTES}
           onChange={(e) => {
-            setQuery(e.target.value);
-            setDirty(true);
+            setSearch(e.target.value);
             setOpen(true);
             setActiveValue(undefined);
           }}

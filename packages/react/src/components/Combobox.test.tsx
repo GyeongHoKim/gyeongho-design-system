@@ -165,6 +165,52 @@ describe('Combobox', () => {
     });
   });
 
+  describe('text of the field (GHD-133)', () => {
+    const fruit = () => screen.getByRole('combobox', { name: 'Fruit' });
+
+    it('shows the label of the new value when the parent changes it', () => {
+      const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" value="apple" />);
+      expect(fruit()).toHaveValue('Apple');
+      rerender(<Combobox options={OPTIONS} label="Fruit" value="banana" />);
+      expect(fruit()).toHaveValue('Banana');
+    });
+
+    it('is empty when the parent empties the value', () => {
+      const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" value="apple" />);
+      rerender(<Combobox options={OPTIONS} label="Fruit" value="" />);
+      expect(fruit()).toHaveValue('');
+    });
+
+    it('shows the selected label when the options load after the value', () => {
+      const { rerender } = render(<Combobox options={[]} label="Fruit" value="banana" />);
+      expect(fruit()).toHaveValue('');
+      rerender(<Combobox options={OPTIONS} label="Fruit" value="banana" />);
+      expect(fruit()).toHaveValue('Banana');
+    });
+
+    it('keeps what the user is typing, and shows the new label once the search closes', async () => {
+      const { rerender } = render(<Combobox options={OPTIONS} label="Fruit" value="apple" />);
+      await userEvent.clear(fruit());
+      await userEvent.type(fruit(), 'ch');
+      rerender(<Combobox options={OPTIONS} label="Fruit" value="banana" />);
+      expect(fruit()).toHaveValue('ch');
+      expect(screen.getAllByRole('option')).toHaveLength(1);
+      await userEvent.keyboard('{Escape}');
+      expect(fruit()).toHaveValue('Banana');
+    });
+
+    it('keeps the label of the value when the parent does not accept the choice', async () => {
+      const onValueChange = vi.fn();
+      render(
+        <Combobox options={OPTIONS} label="Fruit" value="apple" onValueChange={onValueChange} />,
+      );
+      await userEvent.click(fruit());
+      await userEvent.click(screen.getByRole('option', { name: 'Banana' }));
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith('banana');
+      expect(fruit()).toHaveValue('Apple');
+    });
+  });
+
   describe('reopening and closing with the keyboard (GHD-128)', () => {
     const highlighted = (input: HTMLElement) =>
       document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent;
