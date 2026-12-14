@@ -354,6 +354,8 @@ export class GhCombobox extends SketchyBase {
   }
 
   private startPositioning(): void {
+    // A list that closes and opens again before the next render was never stopped.
+    this.stopPositioning();
     if (!this.fieldEl || !this.listboxEl) {
       return;
     }
