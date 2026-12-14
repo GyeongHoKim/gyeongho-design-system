@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -27,6 +28,10 @@ export class GhPaginationItem extends SketchyBase {
         --_pi-bg: var(--comp-pagination-item-bg-selected);
         --_pi-stroke: var(--comp-pagination-item-stroke-selected);
         --_pi-text: var(--comp-pagination-item-text-selected);
+      }
+
+      :host([selected]:not([disabled])) {
+        ${onFill}
       }
 
       :host([disabled]) {

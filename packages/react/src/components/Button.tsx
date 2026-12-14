@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { onFillStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -176,6 +177,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     appearance: 'none',
     cursor: disabled ? 'not-allowed' : 'pointer',
     color: colors.text,
+    ...(VARIANTS[variant].filledAtRest && !disabled ? onFillStyle : {}),
     fontFamily: tokens.sys.typography.label.fontFamily,
     fontSize: tokens.sys.typography.label.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,

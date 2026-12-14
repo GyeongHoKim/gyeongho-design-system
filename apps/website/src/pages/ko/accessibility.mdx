@@ -56,6 +56,18 @@ import { withBase } from '../../lib/withBase';
 | `Tooltip` | `role="tooltip"`, 트리거는 `aria-describedby`로 연결. Web: 호버(지연 후) 또는 포커스; Escape/블러/이탈 시 닫기. RN: 트리거에 `accessibilityHint`로 탭 토글. |
 | `Menu` | `role="menu"`, 항목은 `role="menuitem"`. WC는 `aria-activedescendant`로 활성 자손 관리; React는 roving tabindex 사용. 방향키 탐색, Escape로 닫기. |
 
+## 고대비 모드
+
+고대비 모드(`forced-colors: active`, 예: Windows 대비 테마)에서 React와 Web Components는 사용자가
+고른 색을 써요. `@ghds/tokens/css`가 색 토큰을 CSS 시스템 색으로 바꾸기 때문에 손그림 테두리, 배경,
+아이콘, 포커스 링도 그 색을 따라요. 따로 할 일은 없어요.
+
+- `primary`와 `danger`는 모두 사용자의 강조색을 써요. `neutral`을 뺀 `Badge` 변형도 마찬가지예요.
+  컨트롤이 하는 일이나 상태의 뜻은 글자로 알려 주세요.
+- `Chart`는 계열을 구분할 수 있도록 계열 색을 그대로 써요.
+- 직접 만든 `--sys-*` 재정의는 `:root`나 `[data-theme]`에 두세요. 다른 선택자에 두면 그 안에서는
+  사용자의 색 대신 재정의한 색이 나와요.
+
 ## 스크린 리더 테스트 체크리스트
 
 - [ ] 모든 인터랙티브 요소에 접근 가능한 이름이 있어요 — 보이는 텍스트, `label`, 또는 명시적

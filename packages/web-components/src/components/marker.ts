@@ -66,6 +66,20 @@ export class GhMarker extends SketchyBase {
         position: relative;
         background: transparent;
         color: inherit;
+        forced-color-adjust: auto;
+      }
+
+      /*
+       * Browsers replace an inherited colour on a <mark> with their own in this mode,
+       * which can be unreadable; they keep a colour that is set. The strokes have the
+       * user's accent colour, which the text need not be readable on, so they show
+       * around the words only (GHD-137).
+       */
+      @media (forced-colors: active) {
+        mark {
+          color: var(--sys-color-text-primary);
+          background: var(--sys-color-bg-canvas);
+        }
       }
     `,
   ];

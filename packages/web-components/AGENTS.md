@@ -58,6 +58,19 @@ by without depending on the reflected attribute. Guard every `internals.states` 
 optional chaining (`this.internals.states?.add(...)`) — the API isn't implemented in every
 environment yet (e.g. jsdom, used by this package's own tests).
 
+### High contrast mode (forced colors)
+
+The tokens already follow the user's palette there (see `packages/tokens/AGENTS.md`). Two things are
+left to a component, both in `src/forced-colors.ts`:
+
+- A label on an accent fill (`Highlight`) needs `onFill`. Without it the browser draws the label on a
+  plate in the page colour, where it cannot be seen.
+- A row that only its background marks as highlighted needs `highlightedRow`, because the browser removes the
+  background.
+
+Add a case to `apps/storybook-web-components/src/components.forced-colors.test.ts`. It runs in Chromium with forced colors on, as part of
+`pnpm test:storybook`.
+
 ---
 
 ## Testing

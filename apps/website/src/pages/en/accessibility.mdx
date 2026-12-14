@@ -56,6 +56,19 @@ Most components (`Button`, `Card`, `Input`, `Alert`, `Badge`, `Avatar`, `Spinner
 | `Tooltip` | `role="tooltip"` with the trigger linked via `aria-describedby`. Web: hover (after delay) or focus; dismiss on Escape/blur/leave. RN: tap-to-toggle with `accessibilityHint` on trigger. |
 | `Menu` | `role="menu"` with `role="menuitem"` on items. `aria-activedescendant` (WC) manages active descendant; React uses roving tabindex. Arrow-key navigation, Escape dismiss. |
 
+## High Contrast Mode
+
+In high contrast mode (`forced-colors: active`, for example Windows contrast themes), React and Web
+Components use the colours the user chose. `@ghds/tokens/css` maps the colour tokens to CSS system
+colours, so the hand-drawn outlines, fills, icons and focus rings follow them too. You don't need to
+do anything.
+
+- `primary` and `danger` both use the user's accent colour, and so do the `Badge` variants other
+  than `neutral`. Say what a control does, or what a status means, in its text.
+- `Chart` keeps its series colours, so the series stay apart.
+- Put your own `--sys-*` overrides on `:root` or `[data-theme]`. An override on any other selector
+  replaces the user's colours there.
+
 ## Screen Reader Testing Checklist
 
 - [ ] Every interactive element has an accessible name — either visible text, a `label`, or an

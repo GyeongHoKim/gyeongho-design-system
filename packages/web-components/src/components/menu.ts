@@ -5,6 +5,7 @@ import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
+import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** One menu entry. */
@@ -130,6 +131,7 @@ export class GhMenu extends SketchyBase {
 
       .item.highlighted:not([aria-disabled='true']) {
         background: var(--comp-menu-item-bg-highlighted);
+        ${highlightedRow}
       }
     `,
   ];

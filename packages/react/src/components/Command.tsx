@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { cssVars } from '../lib/cssVars.js';
+import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
@@ -308,6 +309,7 @@ export function Command({
                     color: c.text.default,
                     opacity: item.disabled ? 0.5 : 1,
                     background: isHighlighted && !item.disabled ? c.item.selected : 'transparent',
+                    ...(isHighlighted && !item.disabled ? highlightedRowStyle : {}),
                   };
                   const rowIndex = flatIndex;
                   return (

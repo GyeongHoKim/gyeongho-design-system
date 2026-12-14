@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
+import { highlightedRow, onFill } from './forced-colors.js';
 
 export interface GhSelectOption {
   value: string;
@@ -37,21 +38,33 @@ export const selectOptionStyles = css`
 
   .option[data-highlighted] {
     background: var(--comp-select-option-bg-highlighted);
+    ${highlightedRow}
   }
 
   .option[data-selected] {
     color: var(--comp-select-option-text-selected);
     background: var(--comp-select-option-bg-selected);
+    ${onFill}
   }
 
   .option[data-selected][data-highlighted] {
     background: var(--comp-select-option-bg-selectedHover);
   }
 
+  /* The accent fill keeps its own colours here, so the ring takes the label colour (GHD-137). */
+  @media (forced-colors: active) {
+    .option[data-selected][data-highlighted] {
+      outline-color: currentColor;
+      outline-offset: calc(-2 * var(--sys-border-width-default));
+    }
+  }
+
   .option[data-disabled] {
     color: var(--comp-select-option-text-disabled);
     background: var(--comp-select-option-bg-default);
     cursor: not-allowed;
+    forced-color-adjust: auto;
+    outline: none;
   }
 `;
 

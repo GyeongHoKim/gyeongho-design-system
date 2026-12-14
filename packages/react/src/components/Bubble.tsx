@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { onFillStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -52,6 +53,7 @@ export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
     maxWidth: '100%',
     padding: `${bubble.padding.vertical} ${bubble.padding.horizontal}`,
     color: c.text[variant],
+    ...(variant === 'sent' ? onFillStyle : {}),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
     fontWeight: tokens.sys.typography.body.fontWeight,

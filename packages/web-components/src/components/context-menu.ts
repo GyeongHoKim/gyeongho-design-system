@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import type { GhMenuItem } from './menu.js';
 
@@ -76,6 +77,7 @@ export class GhContextMenu extends SketchyBase {
 
       .item.highlighted:not([aria-disabled='true']) {
         background: var(--comp-contextMenu-item-hover);
+        ${highlightedRow}
       }
 
       .sketch-fill {

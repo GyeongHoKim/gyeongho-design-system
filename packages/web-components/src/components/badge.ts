@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Semantic colour role of a `<gh-badge>`. */
@@ -73,6 +74,10 @@ export class GhBadge extends SketchyBase {
         /* Drives the sketch stroke (currentColor). */
         color: var(--_badge-stroke);
         white-space: nowrap;
+      }
+
+      :host(:not([variant='neutral'])) .badge {
+        ${onFill}
       }
 
       .label {

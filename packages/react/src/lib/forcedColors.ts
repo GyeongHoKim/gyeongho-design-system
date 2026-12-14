@@ -1,0 +1,36 @@
+import { tokens } from '@ghds/tokens';
+import type { CSSProperties } from 'react';
+
+/*
+ * High contrast mode (forced colors, GHD-137). `@ghds/tokens/css` maps the colour
+ * tokens to CSS system colours in that mode, which covers the hand-drawn SVGs. The
+ * styles here cover what the browser itself changes.
+ */
+
+const RING_WIDTH = tokens.sys.border.width.default;
+
+/**
+ * For an element whose label sits on an accent fill. The browser draws text on a
+ * plate in the page colour, which would hide the label, so the element keeps its
+ * own colours: the tokens already hold the user's palette.
+ */
+export const onFillStyle: CSSProperties = { forcedColorAdjust: 'none' };
+
+/**
+ * For the highlighted row of a list, which is marked by its background alone. The
+ * browser removes that background but paints a transparent outline in the text
+ * colour, so the row gets a ring. Nothing shows in normal mode.
+ */
+export const highlightedRowStyle: CSSProperties = {
+  outline: `${RING_WIDTH} solid transparent`,
+  outlineOffset: `-${RING_WIDTH}`,
+};
+
+/**
+ * For the highlighted row when it is also selected: a ring in the label colour, inside
+ * the accent fill. It would show in normal mode, so use it with `useForcedColors`.
+ */
+export const highlightedSelectedRowStyle: CSSProperties = {
+  outline: `${RING_WIDTH} solid currentColor`,
+  outlineOffset: `calc(-2 * ${RING_WIDTH})`,
+};

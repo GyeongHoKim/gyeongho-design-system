@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { cssVars } from '../lib/cssVars.js';
+import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import type { MenuItem } from './Menu.js';
@@ -272,6 +273,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
             opacity: item.disabled ? 0.5 : 1,
             background: highlighted && !item.disabled ? c.item.hover : 'transparent',
             outline: 'none',
+            ...(highlighted && !item.disabled ? highlightedRowStyle : {}),
             fontFamily: tokens.sys.typography.body.fontFamily,
             fontSize: tokens.sys.typography.body.fontSize,
           };

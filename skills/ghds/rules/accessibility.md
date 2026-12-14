@@ -75,3 +75,10 @@ Most components (`Button`, `Card`, `Input`, `Alert`, `Badge`, `Avatar`, `Spinner
 ## Color Contrast
 
 Every `sys.color.*` text/background pairing is validated at build time against WCAG 2.1 AA (4.5:1 for normal text, 3:1 for large text/icons/borders). This guarantee only holds when you consume `sys.*`/`comp.*` tokens — see `tokens.md` for the consumption rule this depends on.
+
+## High Contrast Mode (forced colors)
+
+`@ghds/tokens/css` maps the colour tokens to CSS system colours in `@media (forced-colors: active)`, so React and Web Components follow the user's palette without extra code. Don't add your own `forced-colors` rules to GHDS components.
+
+- `primary`, `danger` and every `Badge` variant except `neutral` share the user's accent colour there, so never let colour alone carry the meaning: put it in the text.
+- Put `--sys-*` overrides on `:root` or `[data-theme]`, as in `theming.md`. An override on any other selector also replaces the user's colours.

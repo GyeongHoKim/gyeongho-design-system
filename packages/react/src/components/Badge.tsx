@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { onFillStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -57,6 +58,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
     boxSizing: 'border-box',
     padding: `${badge.padding.vertical} ${badge.padding.horizontal}`,
     color: c.text[variant],
+    ...(variant === 'neutral' ? {} : onFillStyle),
     fontFamily: tokens.sys.typography.caption.fontFamily,
     fontSize: tokens.sys.typography.caption.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,

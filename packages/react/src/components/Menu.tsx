@@ -14,6 +14,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMenuFloating } from '../hooks/useMenuFloating.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -289,6 +290,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
             color: item.disabled ? c.item.text.disabled : c.item.text.default,
             background: highlighted && !item.disabled ? c.item.bg.highlighted : c.item.bg.default,
             outline: 'none',
+            ...(highlighted && !item.disabled ? highlightedRowStyle : {}),
             fontFamily: tokens.sys.typography.body.fontFamily,
             fontSize: tokens.sys.typography.body.fontSize,
             textDecoration: 'none',

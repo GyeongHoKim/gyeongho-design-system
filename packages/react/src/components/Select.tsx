@@ -23,8 +23,14 @@ import {
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import {
+  highlightedRowStyle,
+  highlightedSelectedRowStyle,
+  onFillStyle,
+} from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
@@ -532,6 +538,7 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
 
   const isSelected = ctx.value === value;
   const isHighlighted = ctx.highlightedValue === value;
+  const forcedColors = useForcedColors();
 
   const optionStyle: CSSProperties = {
     display: 'flex',
@@ -545,6 +552,12 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
         ? c.option.text.selected
         : c.option.text.default,
     background: disabled ? c.option.bg.default : resolveOptionBg(isSelected, isHighlighted),
+    ...(isSelected && !disabled ? onFillStyle : {}),
+    ...(isHighlighted && !disabled
+      ? isSelected && forcedColors
+        ? highlightedSelectedRowStyle
+        : highlightedRowStyle
+      : {}),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
   };

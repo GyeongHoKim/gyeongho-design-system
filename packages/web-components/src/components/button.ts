@@ -4,6 +4,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { childLink, SlottedLinkController, slottedLink } from '../slotted-link.js';
 
@@ -98,6 +99,10 @@ export class GhButton extends SketchyBase {
         color: var(--comp-button-text-primary);
         --ghds-button-stroke-color: var(--comp-button-stroke-primary);
         --ghds-sketch-fill-color: var(--comp-button-bg-primary-default);
+      }
+
+      :host(:not([disabled], [variant='neutral'])) {
+        ${onFill}
       }
 
       :host(:not([disabled]):hover) {

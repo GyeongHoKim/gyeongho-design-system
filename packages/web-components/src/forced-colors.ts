@@ -1,0 +1,27 @@
+import { css } from 'lit';
+
+/*
+ * High contrast mode (forced colors, GHD-137). `@ghds/tokens/css` maps the colour
+ * tokens to CSS system colours in that mode, which covers the hand-drawn SVGs. The
+ * declarations here cover what the browser itself changes. Neither shows in normal
+ * mode. Use them inside a rule: `.item.highlighted { ${highlightedRow} }`.
+ */
+
+/**
+ * For an element whose label sits on an accent fill. The browser draws text on a
+ * plate in the page colour, which would hide the label, so the element keeps its
+ * own colours: the tokens already hold the user's palette.
+ */
+export const onFill = css`
+  forced-color-adjust: none;
+`;
+
+/**
+ * For the highlighted row of a list, which is marked by its background alone. The
+ * browser removes that background but paints a transparent outline in the text
+ * colour, so the row gets a ring.
+ */
+export const highlightedRow = css`
+  outline: var(--sys-border-width-default) solid transparent;
+  outline-offset: calc(-1 * var(--sys-border-width-default));
+`;
