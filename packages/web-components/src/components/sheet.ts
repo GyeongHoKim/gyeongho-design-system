@@ -97,6 +97,11 @@ export class GhSheet extends SketchyBase {
   @property({ type: String, reflect: true }) side: GhSheetSide = 'right';
   /** Accessible title, rendered as a heading and wired to `aria-labelledby`. */
   @property({ type: String }) heading = '';
+  /**
+   * Accessible name for a sheet without a `heading`. A `heading` wins, as it is what people see.
+   * Use this, not `aria-label` on the host, which has no role to name (GHD-138).
+   */
+  @property({ type: String }) label?: string | null;
   /** Close when the backdrop is clicked. */
   @property({ type: Boolean }) closeOnScrimClick = true;
 
@@ -171,6 +176,7 @@ export class GhSheet extends SketchyBase {
   protected override render(): unknown {
     return html`<dialog
       data-side=${this.side}
+      aria-label=${this.heading ? nothing : this.label || nothing}
       aria-labelledby=${this.heading ? this.titleId : nothing}
       @cancel=${this.onCancel}
       @click=${this.onDialogClick}

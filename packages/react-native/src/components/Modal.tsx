@@ -17,6 +17,8 @@ export interface ModalProps {
   onClose: () => void;
   /** Accessible title, rendered as a heading. */
   title?: string;
+  /** Accessible name for a dialog without a `title`. A `title` wins, as it is what people see. */
+  accessibilityLabel?: string;
   /** Dialog body. */
   children?: ReactNode;
   /** Close when the scrim is tapped. Defaults to `true`. */
@@ -42,12 +44,14 @@ export function Modal({
   open,
   onClose,
   title,
+  accessibilityLabel,
   children,
   closeOnScrimClick = true,
   closeButton = true,
   testID,
 }: ModalProps) {
   const theme = useTheme<Theme>();
+  const name = title || accessibilityLabel;
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
     roughness: theme.modalSketch.roughness,
@@ -64,7 +68,7 @@ export function Modal({
     <RNModal
       visible={open}
       // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-      accessibilityLabel={title}
+      accessibilityLabel={name}
       transparent
       // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
       // without a role. React and Web Components do not fade either (GHD-117).
@@ -88,7 +92,7 @@ export function Modal({
         )}
         <Box
           onLayout={onLayout}
-          {...panelDialogProps(title, { modal: true })}
+          {...panelDialogProps(name, { modal: true })}
           backgroundColor="modalPanelBg"
           padding="lg"
           style={{ maxWidth: 512, width: '100%' }}

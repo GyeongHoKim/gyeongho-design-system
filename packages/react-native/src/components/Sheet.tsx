@@ -22,6 +22,8 @@ export interface SheetProps {
   side?: SheetSide;
   /** Accessible title, rendered as a heading. */
   title?: string;
+  /** Accessible name for a sheet without a `title`. A `title` wins, as it is what people see. */
+  accessibilityLabel?: string;
   /** Sheet content. */
   children?: ReactNode;
   /**
@@ -59,11 +61,13 @@ export function Sheet({
   onClose,
   side = 'right',
   title,
+  accessibilityLabel,
   children,
   closeButton = true,
   testID,
 }: SheetProps) {
   const theme = useTheme<Theme>();
+  const name = title || accessibilityLabel;
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
     roughness: theme.sheetSketch.roughness,
@@ -74,7 +78,7 @@ export function Sheet({
     <RNModal
       visible={open}
       // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-      accessibilityLabel={title}
+      accessibilityLabel={name}
       transparent
       // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
       // without a role. React and Web Components do not fade either (GHD-117).
@@ -93,7 +97,7 @@ export function Sheet({
       />
       <Box
         onLayout={onLayout}
-        {...panelDialogProps(title, { modal: true })}
+        {...panelDialogProps(name, { modal: true })}
         backgroundColor="sheetBg"
         padding="lg"
         style={panelLayout(side)}

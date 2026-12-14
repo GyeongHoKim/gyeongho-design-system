@@ -56,6 +56,24 @@ describe('Sheet overlay on the web (GHD-117)', () => {
     expectNamedOverlay('Filters');
   });
 
+  it('names the overlay dialog after accessibilityLabel without a title (GHD-138)', () => {
+    renderWithTheme(
+      <Sheet open onClose={() => {}} accessibilityLabel="Quick actions">
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    expectNamedOverlay('Quick actions');
+  });
+
+  it('keeps the visible title as the name when accessibilityLabel is also set (GHD-138)', () => {
+    renderWithTheme(
+      <Sheet open onClose={() => {}} title="Settings" accessibilityLabel="Quick actions">
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    expectNamedOverlay('Settings');
+  });
+
   // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
   it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
     const onClose = vi.fn();

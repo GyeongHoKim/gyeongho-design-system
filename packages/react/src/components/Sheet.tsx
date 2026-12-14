@@ -20,6 +20,8 @@ export interface SheetProps {
   side?: SheetSide;
   /** Accessible title, wired to `aria-labelledby`. */
   title?: string;
+  /** Accessible name for a sheet without a `title`. A `title` wins, as it is what people see. */
+  'aria-label'?: string;
   /** Sheet body. */
   children?: ReactNode;
   /** Close when the scrim is clicked. Defaults to `true`. */
@@ -62,6 +64,7 @@ export function Sheet({
   onClose,
   side = 'right',
   title,
+  'aria-label': ariaLabel,
   children,
   closeOnScrimClick = true,
 }: SheetProps) {
@@ -126,6 +129,7 @@ export function Sheet({
         ref={mergeRefs(containerRef, sketchRef)}
         role="dialog"
         aria-modal="true"
+        aria-label={title ? undefined : ariaLabel}
         aria-labelledby={title ? titleId : undefined}
         data-side={side}
         tabIndex={-1}

@@ -23,6 +23,24 @@ describe('Drawer', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
   });
 
+  it('takes its name from aria-label when it has no title (GHD-138)', () => {
+    render(
+      <Drawer open onClose={() => {}} aria-label="Quick actions">
+        <p>Body</p>
+      </Drawer>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Quick actions');
+  });
+
+  it('keeps the visible title as its name when aria-label is also set (GHD-138)', () => {
+    render(
+      <Drawer open onClose={() => {}} title="Settings" aria-label="Quick actions">
+        <p>Body</p>
+      </Drawer>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Settings');
+  });
+
   it('closes on Escape', async () => {
     const onClose = vi.fn();
     render(

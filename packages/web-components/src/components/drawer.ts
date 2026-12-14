@@ -80,6 +80,11 @@ export class GhDrawer extends SketchyBase {
   @property({ type: Boolean, reflect: true }) open = false;
   /** Accessible title, rendered as a heading and wired to `aria-labelledby`. */
   @property({ type: String }) heading = '';
+  /**
+   * Accessible name for a drawer without a `heading`. A `heading` wins, as it is what people see.
+   * Use this, not `aria-label` on the host, which has no role to name (GHD-138).
+   */
+  @property({ type: String }) label?: string | null;
   /** Close when the backdrop is clicked. */
   @property({ type: Boolean }) closeOnScrimClick = true;
 
@@ -153,6 +158,7 @@ export class GhDrawer extends SketchyBase {
 
   protected override render(): unknown {
     return html`<dialog
+      aria-label=${this.heading ? nothing : this.label || nothing}
       aria-labelledby=${this.heading ? this.titleId : nothing}
       @cancel=${this.onCancel}
       @click=${this.onDialogClick}

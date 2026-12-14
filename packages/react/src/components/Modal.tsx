@@ -16,6 +16,8 @@ export interface ModalProps {
   onClose: () => void;
   /** Accessible title, rendered as a heading and wired to `aria-labelledby`. */
   title?: string;
+  /** Accessible name for a dialog without a `title`. A `title` wins, as it is what people see. */
+  'aria-label'?: string;
   /** Dialog body. */
   children?: ReactNode;
   /** Close when the scrim is clicked. Defaults to `true`. */
@@ -37,7 +39,14 @@ const FOCUSABLE =
  * body scroll lock. Colours and sketch parameters come from `@ghds/tokens`
  * (`comp.modal.*`).
  */
-export function Modal({ open, onClose, title, children, closeOnScrimClick = true }: ModalProps) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  'aria-label': ariaLabel,
+  children,
+  closeOnScrimClick = true,
+}: ModalProps) {
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
@@ -164,6 +173,7 @@ export function Modal({ open, onClose, title, children, closeOnScrimClick = true
         ref={ref}
         role="dialog"
         aria-modal="true"
+        aria-label={title ? undefined : ariaLabel}
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={panelStyle}

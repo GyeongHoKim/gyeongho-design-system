@@ -17,6 +17,8 @@ export interface DrawerProps {
   onClose: () => void;
   /** Accessible title, rendered as a heading. */
   title?: string;
+  /** Accessible name for a drawer without a `title`. A `title` wins, as it is what people see. */
+  accessibilityLabel?: string;
   /** Drawer content. */
   children?: ReactNode;
   /**
@@ -41,11 +43,13 @@ export function Drawer({
   open,
   onClose,
   title,
+  accessibilityLabel,
   children,
   closeButton = true,
   testID,
 }: DrawerProps) {
   const theme = useTheme<Theme>();
+  const name = title || accessibilityLabel;
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
     roughness: theme.drawerSketch.roughness,
@@ -56,7 +60,7 @@ export function Drawer({
     <RNModal
       visible={open}
       // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-      accessibilityLabel={title}
+      accessibilityLabel={name}
       transparent
       // No slide: while it runs, react-native-web leaves the overlay's
       // `aria-modal` without a role. The React and Web Components drawers do not
@@ -77,7 +81,7 @@ export function Drawer({
         />
         <Box
           onLayout={onLayout}
-          {...panelDialogProps(title, { modal: true })}
+          {...panelDialogProps(name, { modal: true })}
           backgroundColor="drawerBg"
           padding="lg"
           style={{ maxHeight: '80%' }}
