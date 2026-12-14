@@ -131,6 +131,11 @@ describe('Command', () => {
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Command palette');
   });
 
+  it.each(['', '  '])('keeps the default dialog name when aria-label is %j (GHD-138)', (label) => {
+    render(<CommandDialog open onClose={() => {}} groups={GROUPS} aria-label={label} />);
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Command palette');
+  });
+
   describe('placeholder colour (GHD-108)', () => {
     it('paints the search placeholder with the command input placeholder token', () => {
       render(<Command groups={GROUPS} />);

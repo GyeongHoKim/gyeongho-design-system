@@ -365,7 +365,7 @@ export function CommandDialog({ open, onClose, ...commandProps }: CommandDialogP
     <Modal
       open={open}
       onClose={onClose}
-      aria-label={commandProps['aria-label'] ?? 'Command palette'}
+      aria-label={commandProps['aria-label']?.trim() || 'Command palette'}
     >
       <div style={dialogContentStyle}>
         <Command {...commandProps} />
