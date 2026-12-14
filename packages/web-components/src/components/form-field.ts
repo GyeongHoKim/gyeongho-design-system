@@ -244,7 +244,12 @@ export class GhFormField extends LitElement {
   }
 
   private readonly handleLabelClick = (): void => {
-    (this.slottedControl as HTMLElement | null)?.focus();
+    const control = this.slottedControl as HTMLElement | null;
+    control?.focus();
+    // A click opens the list of a gh-combobox; focus alone does not (GHD-135).
+    if (control?.localName === 'gh-combobox') {
+      control.click();
+    }
   };
 
   protected override render(): unknown {
