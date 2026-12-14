@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
+import { PanelName } from '../panelName.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -103,6 +104,7 @@ export function Drawer({
               backgroundColor: theme.colors.drawerStroke,
             }}
           />
+          <PanelName title={title} label={accessibilityLabel} />
           {title !== undefined && (
             <Text variant="title" color="textPrimary" marginBottom="md">
               {title}

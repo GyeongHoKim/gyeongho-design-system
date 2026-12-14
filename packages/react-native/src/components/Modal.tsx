@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
+import { PanelName } from '../panelName.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -103,6 +104,7 @@ export function Modal({
             strokeColor={theme.colors.modalPanelStroke}
             strokeWidth={theme.borderWidths.default}
           />
+          <PanelName title={title} label={accessibilityLabel} />
           {title && (
             <Text variant="title" color="modalTextTitle" marginBottom="md">
               {title}
