@@ -32,7 +32,13 @@ import { userEvent } from '@vitest/browser/context';
 import type { ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { paintsOutsidePalette, ringColor, systemColor, textLostOnBackplate } from './forcedColors';
+import {
+  paintsOutsidePalette,
+  ringColor,
+  showsDashes,
+  systemColor,
+  textLostOnBackplate,
+} from './forcedColors';
 
 const ITEMS = [
   { value: 'a', label: 'Apple' },
@@ -310,11 +316,11 @@ describe('an invalid field without a message differs from a valid one', () => {
   const otp = (invalid: boolean): ReactNode => (
     <InputOTP length={1} invalid={invalid} aria-label="Code" />
   );
-  const dashes = (): string[] =>
-    [...host.querySelectorAll('svg path')]
-      .map((path) => getComputedStyle(path))
-      .filter((style) => style.stroke !== 'none')
-      .map((style) => style.strokeDasharray);
+  const outline = (): SVGGeometryElement[] =>
+    [...host.querySelectorAll<SVGGeometryElement>('svg path')].filter(
+      (path) => getComputedStyle(path).stroke !== 'none',
+    );
+  const dashes = (): string[] => outline().map((path) => getComputedStyle(path).strokeDasharray);
 
   it.each([
     ['InputGroup', group],
@@ -327,5 +333,11 @@ describe('an invalid field without a message differs from a valid one', () => {
       expect(dashes().length).toBeGreaterThan(0);
       expect(dashes()).not.toContain('none');
     });
+    // Skip the paths too short to carry a dash.
+    const parts = outline().filter(
+      (path) => path.getTotalLength() > Number.parseFloat(getComputedStyle(path).strokeWidth),
+    );
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.filter((path) => !showsDashes(path))).toEqual([]);
   });
 });
