@@ -51,6 +51,8 @@ interface SelectContextValue {
   readonly registerOption: (value: string, label: string, disabled: boolean) => void;
   readonly unregisterOption: (value: string) => void;
   readonly getOptionId: (value: string) => string;
+  /** High contrast mode, read once here rather than by every option. */
+  readonly forcedColors: boolean;
 }
 
 /** Internal — read by {@link SelectOption} when rendered inside a {@link Select}. */
@@ -223,6 +225,7 @@ export function Select({
     setHighlightedValue(optionValue);
   }, []);
 
+  const forcedColors = useForcedColors();
   const contextValue = useMemo<SelectContextValue>(
     () => ({
       value: currentValue,
@@ -232,6 +235,7 @@ export function Select({
       registerOption,
       unregisterOption,
       getOptionId,
+      forcedColors,
     }),
     [
       currentValue,
@@ -241,6 +245,7 @@ export function Select({
       registerOption,
       unregisterOption,
       getOptionId,
+      forcedColors,
     ],
   );
 
@@ -538,7 +543,6 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
 
   const isSelected = ctx.value === value;
   const isHighlighted = ctx.highlightedValue === value;
-  const forcedColors = useForcedColors();
 
   const optionStyle: CSSProperties = {
     display: 'flex',
@@ -554,7 +558,7 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
     background: disabled ? c.option.bg.default : resolveOptionBg(isSelected, isHighlighted),
     ...(isSelected && !disabled ? onFillStyle : {}),
     ...(isHighlighted && !disabled
-      ? isSelected && forcedColors
+      ? isSelected && ctx.forcedColors
         ? highlightedSelectedRowStyle
         : highlightedRowStyle
       : {}),

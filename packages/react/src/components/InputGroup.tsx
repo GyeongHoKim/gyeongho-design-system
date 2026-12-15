@@ -10,8 +10,10 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { invalidStrokeDasharray } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
@@ -59,6 +61,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
   forwardedRef,
 ) {
   const [focused, setFocused] = useState(false);
+  const forcedColors = useForcedColors();
 
   const {
     ref: sketchRef,
@@ -113,6 +116,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
           height={size.height}
           strokeColor={resolveStroke(focused, invalid)}
           strokeWidth={STROKE_WIDTH}
+          strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />

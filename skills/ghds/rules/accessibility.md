@@ -81,4 +81,4 @@ Every `sys.color.*` text/background pairing is validated at build time against W
 `@ghds/tokens/css` maps the colour tokens to CSS system colours in `@media (forced-colors: active)`, so React and Web Components follow the user's palette without extra code. Don't add your own `forced-colors` rules to GHDS components.
 
 - `primary`, `danger` and every `Badge` variant except `neutral` share the user's accent colour there, so never let colour alone carry the meaning: put it in the text.
-- Put `--sys-*` overrides on `:root` or `[data-theme]`, as in `theming.md`. An override on any other selector also replaces the user's colours.
+- Put `--sys-*` colour overrides on a plain `:root` or `[data-theme]` selector, as in `theming.md`; the user's colours then replace them. Colour overrides of `--comp-*`, or on any other selector, stay: put them inside `@media (forced-colors: none)`.

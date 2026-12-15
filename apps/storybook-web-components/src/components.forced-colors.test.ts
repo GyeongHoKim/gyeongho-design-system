@@ -16,8 +16,11 @@ import '@ghds/web-components/combobox';
 import '@ghds/web-components/command';
 import '@ghds/web-components/context-menu';
 import '@ghds/web-components/input';
+import '@ghds/web-components/input-group';
+import '@ghds/web-components/input-otp';
 import '@ghds/web-components/marker';
 import '@ghds/web-components/menu';
+import '@ghds/web-components/native-select';
 import '@ghds/web-components/pagination';
 import '@ghds/web-components/progress';
 import '@ghds/web-components/radio';
@@ -217,4 +220,17 @@ it('gh-marker keeps its words readable and its highlight visible', async () => {
   expect(getComputedStyle(find('.sketch-fill')[0] as Element).stroke).toBe(
     systemColor('Highlight'),
   );
+});
+
+describe('an invalid field without a message differs from a valid one', () => {
+  const dashes = (): string[] =>
+    find('.sketch-stroke').map((path) => getComputedStyle(path).strokeDasharray);
+
+  it.each(['gh-input-group', 'gh-input-otp', 'gh-native-select'])('%s', async (tag) => {
+    const field = await render(`<${tag} label="Field">10</${tag}>`);
+    await vi.waitFor(() => expect(dashes().length).toBeGreaterThan(0));
+    expect(new Set(dashes())).toEqual(new Set(['none']));
+    field.toggleAttribute('invalid', true);
+    await vi.waitFor(() => expect(dashes()).not.toContain('none'));
+  });
 });

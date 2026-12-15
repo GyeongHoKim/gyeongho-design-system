@@ -17,6 +17,8 @@ export interface SketchSurfaceProps {
   strokeColor: string;
   /** Outline width in px (a border-width token). */
   strokeWidth: number;
+  /** Outline dash pattern (spacing tokens). Omit for a continuous line. */
+  strokeDasharray?: string;
   /** Fill color (a `sys`/`comp` color token). Omit for outline-only shapes. */
   fillColor?: string;
   /** Whether `fillPaths` are filled regions or stroked lines. */
@@ -82,6 +84,7 @@ export function SketchSurface({
   height,
   strokeColor,
   strokeWidth,
+  strokeDasharray,
   fillColor,
   fillRendering = 'fill',
   fillStrokeWidth = 1,
@@ -159,6 +162,7 @@ export function SketchSurface({
           fill="none"
           stroke={strokeColor}
           strokeWidth={strokeWidth}
+          strokeDasharray={strokeDasharray}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

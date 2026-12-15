@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { invalidStroke } from '../forced-colors.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './icon.js';
@@ -45,6 +46,12 @@ export class GhNativeSelect extends SketchyBase {
 
       :host([invalid]) {
         color: var(--comp-nativeSelect-stroke-danger);
+      }
+
+      @media (forced-colors: active) {
+        :host([invalid]) .sketch-stroke {
+          ${invalidStroke}
+        }
       }
 
       .label {

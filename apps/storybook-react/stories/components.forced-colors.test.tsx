@@ -16,6 +16,8 @@ import { Combobox } from '@ghds/react/combobox';
 import { Command } from '@ghds/react/command';
 import { ContextMenu } from '@ghds/react/context-menu';
 import { Input } from '@ghds/react/input';
+import { InputGroup, InputGroupInput } from '@ghds/react/input-group';
+import { InputOTP } from '@ghds/react/input-otp';
 import { Marker } from '@ghds/react/marker';
 import { Menu } from '@ghds/react/menu';
 import { Menubar } from '@ghds/react/menubar';
@@ -297,4 +299,30 @@ it('the Chart legend keeps the series colours', async () => {
   for (const swatch of swatches) {
     expect(fills).toContain(swatch);
   }
+});
+
+describe('an invalid field without a message differs from a valid one', () => {
+  const group = (invalid: boolean): ReactNode => (
+    <InputGroup invalid={invalid}>
+      <InputGroupInput aria-label="Amount" />
+    </InputGroup>
+  );
+  const otp = (invalid: boolean): ReactNode => (
+    <InputOTP length={1} invalid={invalid} aria-label="Code" />
+  );
+  const dashes = (): string[] =>
+    [...host.querySelectorAll('svg path')]
+      .map((path) => getComputedStyle(path))
+      .filter((style) => style.stroke !== 'none')
+      .map((style) => style.strokeDasharray);
+
+  it.each([
+    ['InputGroup', group],
+    ['InputOTP', otp],
+  ] as const)('%s', async (_name, field) => {
+    await render(field(false));
+    expect(new Set(dashes())).toEqual(new Set(['none']));
+    root.render(field(true));
+    await vi.waitFor(() => expect(dashes()).not.toContain('none'));
+  });
 });

@@ -70,8 +70,10 @@ document.documentElement.removeAttribute('data-theme');        // follow OS
 ## High contrast mode (CSS)
 
 `@ghds/tokens/css` also maps the colour tokens to CSS system colours under
-`@media (forced-colors: active)`, for both themes. Overrides on `:root` or
-`[data-theme]` do not apply in that mode.
+`@media (forced-colors: active)`, for both themes. There it replaces `--sys-color-*`
+overrides on a plain `:root` or `[data-theme]` selector. Overrides of `--comp-*`
+colours, and overrides on a more specific selector, stay. Put those inside
+`@media (forced-colors: none)`, so they do not replace the user's colours.
 
 ## Scripts
 

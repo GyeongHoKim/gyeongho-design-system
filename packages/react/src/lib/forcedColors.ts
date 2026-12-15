@@ -34,3 +34,10 @@ export const highlightedSelectedRowStyle: CSSProperties = {
   outline: `${RING_WIDTH} solid currentColor`,
   outlineOffset: `calc(-2 * ${RING_WIDTH})`,
 };
+
+/**
+ * Dashes for the outline of an invalid field that has no error text. The danger colour
+ * is the colour of every other outline there, so the dashes tell the two apart. They
+ * would show in normal mode, so use them with `useForcedColors`.
+ */
+export const invalidStrokeDasharray = `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`;
