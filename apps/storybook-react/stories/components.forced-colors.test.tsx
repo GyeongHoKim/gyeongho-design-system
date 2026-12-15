@@ -323,6 +323,9 @@ describe('an invalid field without a message differs from a valid one', () => {
     await render(field(false));
     expect(new Set(dashes())).toEqual(new Set(['none']));
     root.render(field(true));
-    await vi.waitFor(() => expect(dashes()).not.toContain('none'));
+    await vi.waitFor(() => {
+      expect(dashes().length).toBeGreaterThan(0);
+      expect(dashes()).not.toContain('none');
+    });
   });
 });

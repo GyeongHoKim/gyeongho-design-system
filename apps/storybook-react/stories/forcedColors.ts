@@ -87,3 +87,18 @@ export function ringColor(element: Element): string | null {
     outlineStyle !== 'none' && Number.parseFloat(outlineWidth) > 0 && isPainted(outlineColor);
   return shows ? outlineColor : null;
 }
+
+/**
+ * Whether the dashes of a dashed outline show on `path`. A hand-drawn outline is
+ * many short paths and the pattern restarts on each, so a dash has to end before
+ * the path does. Round caps lengthen each dash by the stroke width.
+ */
+export function showsDashes(path: SVGGeometryElement): boolean {
+  const style = getComputedStyle(path);
+  if (style.strokeDasharray === 'none') {
+    return false;
+  }
+  const [dash = 0, gap = dash] = style.strokeDasharray.split(/[\s,]+/).map(Number.parseFloat);
+  const caps = style.strokeLinecap === 'butt' ? 0 : Number.parseFloat(style.strokeWidth);
+  return dash + caps < path.getTotalLength() && gap > caps;
+}

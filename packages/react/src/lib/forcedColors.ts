@@ -39,5 +39,8 @@ export const highlightedSelectedRowStyle: CSSProperties = {
  * Dashes for the outline of an invalid field that has no error text. The danger colour
  * is the colour of every other outline there, so the dashes tell the two apart. They
  * would show in normal mode, so use them with `useForcedColors`.
+ *
+ * They are as long as the stroke is wide, and `SketchSurface` gives dashes flat ends, so
+ * they also show on the short arcs of a rounded corner, as in `@ghds/web-components`.
  */
-export const invalidStrokeDasharray = `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`;
+export const invalidStrokeDasharray = tokens.sys.border.width.default;

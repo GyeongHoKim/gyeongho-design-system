@@ -30,7 +30,12 @@ export const highlightedRow = css`
  * For the outline of an invalid field that has no error text. The danger colour is the
  * colour of every other outline there, so dashes tell the two apart. They would show in
  * normal mode, so use this inside `@media (forced-colors: active)`.
+ *
+ * A rounded corner is many arcs a few px long, and the pattern restarts on each, so the
+ * dashes are as long as the stroke is wide and have flat ends. Longer or round-capped
+ * dashes close up there, and a round cell would look solid.
  */
 export const invalidStroke = css`
-  stroke-dasharray: var(--sys-spacing-xs) var(--sys-spacing-sm);
+  stroke-dasharray: var(--sys-border-width-default);
+  stroke-linecap: butt;
 `;

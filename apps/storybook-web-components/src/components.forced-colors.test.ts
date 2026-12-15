@@ -34,6 +34,7 @@ import {
   paintsOutsidePalette,
   rendered,
   ringColor,
+  showsDashes,
   systemColor,
   textLostOnBackplate,
 } from './forcedColors';
@@ -231,6 +232,21 @@ describe('an invalid field without a message differs from a valid one', () => {
     await vi.waitFor(() => expect(dashes().length).toBeGreaterThan(0));
     expect(new Set(dashes())).toEqual(new Set(['none']));
     field.toggleAttribute('invalid', true);
-    await vi.waitFor(() => expect(dashes()).not.toContain('none'));
+    await vi.waitFor(() => {
+      expect(dashes().length).toBeGreaterThan(0);
+      expect(dashes()).not.toContain('none');
+    });
+  });
+
+  it('gh-input-otp with round cells', async () => {
+    await render(
+      '<gh-input-otp length="1" label="Code" invalid style="--comp-inputOtp-size: 24px; --comp-inputOtp-radius: 9999px"></gh-input-otp>',
+    );
+    // A round cell is all short arcs; skip the paths too short to carry a dash.
+    const arcs = (find('.sketch-stroke') as unknown as SVGGeometryElement[]).filter(
+      (path) => path.getTotalLength() > Number.parseFloat(getComputedStyle(path).strokeWidth),
+    );
+    expect(arcs.length).toBeGreaterThan(0);
+    expect(arcs.filter((path) => !showsDashes(path))).toEqual([]);
   });
 });
