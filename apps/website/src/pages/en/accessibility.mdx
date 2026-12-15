@@ -66,9 +66,10 @@ do anything.
 - `primary` and `danger` both use the user's accent colour, and so do the `Badge` variants other
   than `neutral`. Say what a control does, or what a status means, in its text.
 - `Chart` keeps its series colours, so the series stay apart.
-- Put your own `--sys-*` colour overrides on a plain `:root` or `[data-theme]` selector, and the
-  user's colours replace them. Colour overrides of `--comp-*`, or on any other selector, stay: put
-  them inside `@media (forced-colors: none)`.
+- Put your own colour overrides inside `@media (forced-colors: none)`. Outside it, some of them
+  stay and replace the user's colours: most `--comp-*` overrides, and any override on a selector
+  more specific than `:root` or `[data-theme]`. Overrides of `--sys-color-bg-overlay` and
+  `--sys-color-chart-*` can stay outside, because those tokens keep their colour in this mode.
 
 ## Screen Reader Testing Checklist
 

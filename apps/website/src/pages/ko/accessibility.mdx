@@ -65,9 +65,10 @@ import { withBase } from '../../lib/withBase';
 - `primary`와 `danger`는 모두 사용자의 강조색을 써요. `neutral`을 뺀 `Badge` 변형도 마찬가지예요.
   컨트롤이 하는 일이나 상태의 뜻은 글자로 알려 주세요.
 - `Chart`는 계열을 구분할 수 있도록 계열 색을 그대로 써요.
-- 직접 만든 `--sys-*` 색 재정의는 `:root`나 `[data-theme]` 선택자에 그대로 두세요. 그러면 사용자의
-  색이 대신 나와요. `--comp-*` 색 재정의나 다른 선택자에 둔 색 재정의는 그대로 남으니
-  `@media (forced-colors: none)` 안에 넣으세요.
+- 직접 만든 색 재정의는 `@media (forced-colors: none)` 안에 넣으세요. 밖에 두면 일부가 남아서
+  사용자의 색을 가려요. 대부분의 `--comp-*` 재정의와 `:root`나 `[data-theme]`보다 구체적인
+  선택자에 둔 재정의가 그래요. `--sys-color-bg-overlay`와 `--sys-color-chart-*`는 이 모드에서도
+  색을 그대로 쓰니 그 재정의는 밖에 두어도 돼요.
 
 ## 스크린 리더 테스트 체크리스트
 
