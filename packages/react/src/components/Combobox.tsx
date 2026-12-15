@@ -19,8 +19,14 @@ import {
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import {
+  highlightedRowStyle,
+  highlightedSelectedRowStyle,
+  onFillStyle,
+} from '../lib/forcedColors.js';
 import { isComposing } from '../lib/isComposing.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import {
@@ -175,6 +181,7 @@ export function Combobox({
     }
   }, [disabled, dismiss]);
 
+  const forcedColors = useForcedColors();
   const enabledFiltered = filtered.filter((o) => !o.disabled);
   const highlightedOption =
     enabledFiltered.find((o) => o.value === activeValue) ?? enabledFiltered[0];
@@ -379,12 +386,22 @@ export function Combobox({
               padding: `${combobox.padding.vertical} ${combobox.padding.horizontal}`,
               borderRadius: combobox.radius,
               cursor: option.disabled ? 'not-allowed' : 'pointer',
-              color: option.disabled ? c.option.text.disabled : c.text.value,
+              color: option.disabled
+                ? c.option.text.disabled
+                : selected
+                  ? c.option.text.selected
+                  : c.text.value,
               background: selected
                 ? c.option.bg.selected
                 : highlighted
                   ? c.option.bg.hover
                   : 'transparent',
+              ...(selected && !option.disabled ? onFillStyle : {}),
+              ...(highlighted
+                ? selected && forcedColors
+                  ? highlightedSelectedRowStyle
+                  : highlightedRowStyle
+                : {}),
             };
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the input (aria-activedescendant); options are pointer targets only

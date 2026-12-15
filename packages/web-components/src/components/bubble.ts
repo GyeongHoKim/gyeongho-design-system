@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Who sent the message a `<gh-bubble>` holds. */
@@ -48,6 +49,7 @@ export class GhBubble extends SketchyBase {
       }
 
       :host([variant='sent']) .bubble {
+        ${onFill}
         background: var(--comp-bubble-bg-sent);
         color: var(--comp-bubble-stroke-sent);
       }

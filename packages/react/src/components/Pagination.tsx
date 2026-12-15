@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { onFillStyle } from '../lib/forcedColors.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -135,6 +136,7 @@ function PageButton({
     border: 'none',
     background: 'transparent',
     color: text,
+    ...(selected && !disabled ? onFillStyle : {}),
     cursor: disabled ? 'not-allowed' : 'pointer',
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,

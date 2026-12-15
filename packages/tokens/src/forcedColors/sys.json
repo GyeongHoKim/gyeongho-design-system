@@ -1,0 +1,192 @@
+{
+  "sys": {
+    "color": {
+      "$type": "color",
+      "$description": "Semantic colours in forced colors mode, for both themes. `bg.overlay` and `chart.*` keep their theme colour.",
+      "bg": {
+        "canvas": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "surface": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "muted": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "subtle": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "primary": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "active": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "disabled": {
+            "$value": "{ref.systemColor.grayText}"
+          }
+        },
+        "danger": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "active": {
+            "$value": "{ref.systemColor.highlight}"
+          }
+        },
+        "success": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          }
+        },
+        "warning": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          }
+        },
+        "info": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          }
+        },
+        "tip": {
+          "default": {
+            "$value": "{ref.systemColor.highlight}"
+          },
+          "hover": {
+            "$value": "{ref.systemColor.highlight}"
+          }
+        }
+      },
+      "text": {
+        "primary": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "secondary": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "disabled": {
+          "$value": "{ref.systemColor.grayText}"
+        },
+        "link": {
+          "$value": "{ref.systemColor.linkText}"
+        },
+        "danger": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "onPrimary": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "onDanger": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "onSuccess": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "onWarning": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "onInfo": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "onTip": {
+          "$value": "{ref.systemColor.highlightText}"
+        }
+      },
+      "border": {
+        "default": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "strong": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "subtle": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "focus": {
+          "$value": "{ref.systemColor.highlight}"
+        },
+        "danger": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "info": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "tip": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "warning": {
+          "$value": "{ref.systemColor.canvasText}"
+        }
+      },
+      "icon": {
+        "default": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "muted": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "onPrimary": {
+          "$value": "{ref.systemColor.highlightText}"
+        },
+        "info": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "tip": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "warning": {
+          "$value": "{ref.systemColor.canvasText}"
+        }
+      },
+      "paper": {
+        "neutral": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "primary": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "success": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "warning": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "danger": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "info": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "lined": {
+          "$value": "{ref.systemColor.canvas}"
+        },
+        "rule": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "margin": {
+          "$value": "{ref.systemColor.canvasText}"
+        },
+        "tape": {
+          "$value": "{ref.systemColor.canvas}"
+        }
+      }
+    }
+  }
+}

@@ -7,11 +7,11 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // A fresh object per project: vitest writes the project name into each
 // instance, so a shared object would give both projects the same name.
-const browser = () => ({
+const browser = (context = {}) => ({
   enabled: true,
   provider: 'playwright',
   headless: true,
-  instances: [{ browser: 'chromium' as const }],
+  instances: [{ browser: 'chromium' as const, context }],
 });
 
 export default defineConfig({
@@ -37,6 +37,16 @@ export default defineConfig({
           name: 'a11y-tree',
           browser: browser(),
           include: ['src/**/*.browser.test.ts'],
+        },
+      },
+      {
+        // High contrast mode is a setting of the browser context, which a story
+        // cannot change (GHD-137). `colorScheme` picks the emulated palette: in the
+        // dark one no two text colours are the same.
+        test: {
+          name: 'forced-colors',
+          browser: browser({ forcedColors: 'active', colorScheme: 'dark' }),
+          include: ['src/**/*.forced-colors.test.ts'],
         },
       },
     ],

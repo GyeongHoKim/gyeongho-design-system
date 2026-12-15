@@ -378,7 +378,7 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // The React Native search field also draws its value on the listbox.
   { fg: 'combobox.text.value', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'combobox.text.value', bg: 'combobox.option.bg.hover', min: 4.5 },
-  { fg: 'combobox.text.value', bg: 'combobox.option.bg.selected', min: 4.5 },
+  { fg: 'combobox.option.text.selected', bg: 'combobox.option.bg.selected', min: 4.5 },
   { fg: 'combobox.text.empty', bg: 'combobox.listbox.bg', min: 4.5 },
   { fg: 'toast.text.title', bg: 'toast.bg', min: 4.5 },
   { fg: 'modal.text.title', bg: 'modal.panel.bg', min: 4.5 },

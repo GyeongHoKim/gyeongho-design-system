@@ -49,6 +49,7 @@
         },
         "text": {
           "$type": "color",
+          "selected": { "$value": "{sys.color.text.primary}" },
           "disabled": { "$value": "{sys.color.text.disabled}" }
         }
       },

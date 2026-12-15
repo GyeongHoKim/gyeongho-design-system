@@ -58,6 +58,21 @@ const Button = styled.button`
 
 Before starting work on a component, confirm the required tokens exist in `@ghds/tokens`. If they are missing, add them in a separate changeset before the component changeset.
 
+### High contrast mode (forced colors)
+
+The tokens already follow the user's palette there (see `packages/tokens/AGENTS.md`). Three things are
+left to a component, all in `src/lib/forcedColors.ts`:
+
+- A label on an accent fill (`Highlight`) needs `onFillStyle`. Without it the browser draws the label on a
+  plate in the page colour, where it cannot be seen.
+- A row that only its background marks as highlighted needs `highlightedRowStyle`, because the browser removes the
+  background.
+- A state that only the danger outline shows needs `invalidStrokeDasharray`, because every outline has the
+  same colour there.
+
+Add a case to `apps/storybook-react/stories/components.forced-colors.test.tsx`. It runs in Chromium with forced colors on, as part of
+`pnpm test:storybook`.
+
 ---
 
 ## Testing

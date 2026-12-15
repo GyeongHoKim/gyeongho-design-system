@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
@@ -151,6 +152,7 @@ export class GhCalendar extends SketchyBase {
       .day.selected {
         background: var(--comp-calendar-cell-selected);
         color: var(--comp-calendar-cell-selectedText);
+        ${onFill}
       }
 
       .day:focus-visible {

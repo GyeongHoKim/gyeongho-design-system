@@ -1,5 +1,6 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
+import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useInlineSketch } from '../hooks/useInlineSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
@@ -37,7 +38,7 @@ const SURFACE_STYLE: CSSProperties = {
  * with no outline box, matching `gh-marker` — so the words stay readable
  * through the scribble, including text that wraps across lines. The highlight
  * colour comes from `@ghds/tokens` (`comp.marker.*`); the text colour is
- * inherited, never set.
+ * inherited, except in high contrast mode.
  */
 export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
   { variant = 'default', children, style, ...rest },
@@ -55,6 +56,7 @@ export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
     hachureAngle: tokens.sys.sketch.hachureAngle,
   });
 
+  const forcedColors = useForcedColors();
   const ref = mergeRefs(sketchRef, forwardedRef);
   const color = c.color[variant];
 
@@ -62,10 +64,20 @@ export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
     ...sketchHostStyle,
     display: 'inline',
     background: 'transparent',
-    color: 'inherit',
+    // In high contrast mode browsers replace an inherited colour on a <mark> with their
+    // own, which can be unreadable; they keep a colour that is set (GHD-137).
+    color: forcedColors ? cssVars.sys.color.text.primary : 'inherit',
+    forcedColorAdjust: 'auto',
     // A little horizontal breathing room so the scribble overshoots the glyphs.
     padding: `0 ${tokens.sys.spacing.xs}`,
     ...style,
+  };
+
+  const wordsStyle: CSSProperties = {
+    position: 'relative',
+    // The strokes have the user's accent colour in high contrast mode, which the text
+    // need not be readable on, so they show around the words only.
+    ...(forcedColors ? { background: cssVars.sys.color.bg.canvas } : {}),
   };
 
   return (
@@ -90,7 +102,7 @@ export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
           />
         ))}
       </svg>
-      <span style={{ position: 'relative' }}>{children}</span>
+      <span style={wordsStyle}>{children}</span>
     </mark>
   );
 });

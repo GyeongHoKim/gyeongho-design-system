@@ -3,6 +3,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -40,6 +41,7 @@ export class GhToggle extends SketchyBase {
 
       :host([pressed]) {
         --ghds-sketch-fill-color: var(--comp-toggle-bg-pressed);
+        ${onFill}
       }
 
       :host([disabled]) {

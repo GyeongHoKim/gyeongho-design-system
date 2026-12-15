@@ -8,8 +8,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { invalidStrokeDasharray } from '../lib/forcedColors.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -98,6 +100,7 @@ function OtpCell({
   onKeyDown,
   onPaste,
 }: OtpCellProps) {
+  const forcedColors = useForcedColors();
   const {
     ref: sketchRef,
     drawable,
@@ -144,6 +147,7 @@ function OtpCell({
         height={size.height}
         strokeColor={resolveStroke(active, filled, invalid)}
         strokeWidth={STROKE_WIDTH}
+        strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
         fillColor={disabled ? c.cell.bg.disabled : c.cell.bg.default}
         fillRendering="fill"
       />

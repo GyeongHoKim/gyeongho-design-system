@@ -1,0 +1,64 @@
+{
+  "comp": {
+    "$type": "color",
+    "$description": "Component colours whose normal alias does not work in forced colors mode.",
+    "button": {
+      "bg": {
+        "primary": {
+          "disabled": {
+            "$value": "{sys.color.bg.surface}",
+            "$description": "The disabled label is GrayText, so the fill cannot be GrayText too."
+          }
+        }
+      }
+    },
+    "combobox": {
+      "option": {
+        "bg": {
+          "selected": {
+            "$value": "{sys.color.bg.primary.default}"
+          }
+        },
+        "text": {
+          "selected": {
+            "$value": "{sys.color.text.onPrimary}"
+          }
+        }
+      }
+    },
+    "switch": {
+      "$description": "A disabled Switch draws a grey thumb on the page colour, so the thumb shows in both states.",
+      "thumb": {
+        "color": {
+          "disabled": {
+            "$value": "{sys.color.text.disabled}"
+          }
+        }
+      },
+      "bg": {
+        "on": {
+          "disabled": {
+            "$value": "{sys.color.bg.surface}"
+          }
+        }
+      }
+    },
+    "marker": {
+      "$description": "The light paper tones would all be the page colour, which hides the highlight.",
+      "color": {
+        "default": {
+          "$value": "{sys.color.bg.primary.default}"
+        },
+        "success": {
+          "$value": "{sys.color.bg.primary.default}"
+        },
+        "info": {
+          "$value": "{sys.color.bg.primary.default}"
+        },
+        "danger": {
+          "$value": "{sys.color.bg.primary.default}"
+        }
+      }
+    }
+  }
+}

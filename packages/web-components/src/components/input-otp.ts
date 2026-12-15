@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, LitElement, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { invalidStroke } from '../forced-colors.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -60,6 +61,12 @@ export class GhInputOtpCell extends SketchyBase {
 
       :host([state='danger']) {
         color: var(--comp-inputOtp-stroke-danger);
+      }
+
+      @media (forced-colors: active) {
+        :host([state='danger']) .sketch-stroke {
+          ${invalidStroke}
+        }
       }
 
       :host([disabled]) {

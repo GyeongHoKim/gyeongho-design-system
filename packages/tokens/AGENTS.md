@@ -179,6 +179,22 @@ an enabled foreground such as `comp.button.text.primary` with a `*.disabled` bac
 
 When you add a component token that draws on another component token, add the pairing here.
 
+## Forced colors (high contrast mode)
+
+Browsers repaint text and backgrounds in forced colors mode, but not SVG `fill` and `stroke`, which
+draw every GHDS outline and fill. `src/forcedColors/{ref,sys,comp}.json` therefore gives the colour
+tokens a CSS system colour, and the build adds it to `variables.css` as the last block,
+`@media (forced-colors: active)`. It applies to both themes and goes to the CSS output only: not to
+JS, React Native, JSON or Penpot.
+
+- The tiers hold here too: `ref.systemColor.*` → `sys` → `comp`.
+- A new `sys.color.*` token needs an entry in `src/forcedColors/sys.json`. `bg.overlay` and `chart.*`
+  are the only ones that keep their colour.
+- Add a `comp` entry only where the normal alias does not work, for example where a fill and the
+  foreground on it would get the same colour.
+- Pair foregrounds and fills as the palette does: `HighlightText` on `Highlight`; `CanvasText`,
+  `GrayText` and `LinkText` on `Canvas`. `test/forced-colors.test.ts` checks this.
+
 ## Status accents and `tip`
 
 - `tip` is its own semantic role with its own hue (`ref.palette.purple`), never a recoloured

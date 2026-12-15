@@ -245,6 +245,8 @@ export function Chart({
                   height: '0.75rem',
                   borderRadius: tokens.sys.radius.sm,
                   background: seriesColor(si),
+                  // The series keep their colours in high contrast mode, so the key does too.
+                  forcedColorAdjust: 'none',
                 }}
               />
               {s.name}

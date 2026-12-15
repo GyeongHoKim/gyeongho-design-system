@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { invalidStroke } from '../forced-colors.js';
 import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -94,6 +95,12 @@ export class GhInputGroup extends SketchyBase {
 
       :host([invalid]) {
         color: var(--comp-inputGroup-stroke-danger);
+      }
+
+      @media (forced-colors: active) {
+        :host([invalid]) .sketch-stroke {
+          ${invalidStroke}
+        }
       }
 
       .group {

@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { onFillStyle } from '../lib/forcedColors.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 
@@ -297,6 +298,7 @@ export function Calendar({
                   outline:
                     isToday && !isSelected ? `${STROKE_WIDTH}px solid ${c.cell.today}` : 'none',
                   outlineOffset: `-${STROKE_WIDTH}px`,
+                  ...(isSelected ? onFillStyle : {}),
                   opacity: isDisabled ? 0.4 : 1,
                   cursor: isDisabled ? 'not-allowed' : 'pointer',
                   fontFamily: tokens.sys.typography.body.fontFamily,
