@@ -39,6 +39,7 @@ export class GhSpinner extends SketchyBase {
       }
 
       .spinner {
+        display: block;
         position: relative;
         width: 100%;
         height: 100%;
