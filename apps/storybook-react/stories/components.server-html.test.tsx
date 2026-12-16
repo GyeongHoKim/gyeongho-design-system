@@ -4,7 +4,11 @@
  * one until then. Runs in normal and in high contrast mode (see vitest.config.ts).
  */
 import '@ghds/tokens/css';
+import { Badge } from '@ghds/react/badge';
+import { Bubble } from '@ghds/react/bubble';
 import { Button } from '@ghds/react/button';
+import { Pagination } from '@ghds/react/pagination';
+import { Toggle } from '@ghds/react/toggle';
 import type { ReactNode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -34,6 +38,28 @@ const cases: [name: string, node: ReactNode][] = [
     <Button key="0" asChild>
       <a href="/docs/">Get started</a>
     </Button>,
+  ],
+  ...(['neutral', 'primary', 'success', 'warning', 'danger', 'info'] as const).map(
+    (variant): [string, ReactNode] => [
+      `Badge ${variant}`,
+      <Badge key="0" variant={variant}>
+        New
+      </Badge>,
+    ],
+  ),
+  ['Bubble received', <Bubble key="0">Hello</Bubble>],
+  [
+    'Bubble sent',
+    <Bubble key="0" variant="sent">
+      Hello
+    </Bubble>,
+  ],
+  ['Pagination', <Pagination key="0" count={3} page={2} />],
+  [
+    'Toggle pressed',
+    <Toggle key="0" defaultPressed>
+      Bold
+    </Toggle>,
   ],
 ];
 

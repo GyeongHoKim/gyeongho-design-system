@@ -141,6 +141,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
         strokeWidth={STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
+        placeholderRadius={0}
       />
       <span
         style={{
