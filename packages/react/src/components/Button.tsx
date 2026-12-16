@@ -196,6 +196,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       strokeWidth={STROKE_WIDTH}
       fillColor={colors.fill}
       fillRendering="fill"
+      placeholderRadius={0}
     />
   );
 

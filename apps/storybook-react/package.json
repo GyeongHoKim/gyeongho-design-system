@@ -7,7 +7,7 @@
     "dev": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
     "test": "vitest run --config vitest.unit.config.ts",
-    "test-storybook": "vitest --project=storybook --project=forced-colors",
+    "test-storybook": "vitest --project=storybook --project=forced-colors --project=server-html",
     "vrt:capture": "storycap --serverCmd \"http-server storybook-static -p 9001 -s\" http://localhost:9001 -o .reg/images -f -e \"**/Long List\" \"**/Dialog In Low Window\" --disableCssAnimation --puppeteerLaunchConfig \"{\\\"args\\\":[\\\"--no-sandbox\\\",\\\"--disable-setuid-sandbox\\\",\\\"--disable-dev-shm-usage\\\",\\\"--force-prefers-reduced-motion\\\"]}\"",
     "vrt": "reg-suit run",
     "clean": "rm -rf storybook-static .turbo node_modules/.cache .reg",

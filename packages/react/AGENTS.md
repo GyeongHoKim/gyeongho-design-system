@@ -73,6 +73,15 @@ left to a component, all in `src/lib/forcedColors.ts`:
 Add a case to `apps/storybook-react/stories/components.forced-colors.test.tsx`. It runs in Chromium with forced colors on, as part of
 `pnpm test:storybook`.
 
+### Server-rendered HTML
+
+A sketch needs a measured box, so server-rendered HTML has no hand-drawn fill until React hydrates. A label
+that can be read only on that fill (such as white on the primary colour) would be invisible. Give its
+`SketchSurface` a `placeholderRadius`: it paints a plain box in the fill colour until the sketch replaces it.
+
+Add a case to `apps/storybook-react/stories/components.server-html.test.tsx`. It also runs as part of
+`pnpm test:storybook`, in normal and in high contrast mode.
+
 ---
 
 ## Testing
