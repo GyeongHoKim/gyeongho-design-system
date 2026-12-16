@@ -33,4 +33,18 @@ describe('gh-date-picker in Chromium (GHD-139)', () => {
     expect(layer).toBeGreaterThanOrEqual(0);
     expect(layer).toBeLessThan(stack.indexOf(fill));
   });
+
+  // The outline colour is too faint for an icon; React uses the text colour too.
+  it.each(['light', 'dark'])('draws the calendar icon in the text colour (%s)', async (theme) => {
+    document.body.innerHTML = `<div data-theme="${theme}"><gh-date-picker label="Due date" value="2026-12-16"></gh-date-picker></div>`;
+    const root = document.querySelector('gh-date-picker')?.shadowRoot as ShadowRoot;
+    const input = await vi.waitFor(() => {
+      expect(root.querySelector('gh-icon')).not.toBeNull();
+      return root.querySelector('input') as HTMLInputElement;
+    });
+    const color = () => getComputedStyle(root.querySelector('gh-icon') as Element).color;
+    expect(color()).toBe(getComputedStyle(input).color);
+    input.focus();
+    expect(color()).toBe(getComputedStyle(input).color);
+  });
 });

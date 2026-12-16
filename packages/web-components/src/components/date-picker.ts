@@ -82,7 +82,7 @@ export class GhDatePicker extends SketchyBase {
         padding: 0;
         border: none;
         background: transparent;
-        color: inherit;
+        color: var(--comp-datePicker-text);
         cursor: pointer;
       }
 
