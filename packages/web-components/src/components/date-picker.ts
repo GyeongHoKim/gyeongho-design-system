@@ -54,6 +54,12 @@ export class GhDatePicker extends SketchyBase {
         padding: var(--comp-datePicker-padding-vertical) var(--comp-datePicker-padding-horizontal);
       }
 
+      /* Above the sketch, whose background is opaque. */
+      input,
+      .trigger {
+        position: relative;
+      }
+
       input {
         border: none;
         outline: none;
@@ -76,7 +82,7 @@ export class GhDatePicker extends SketchyBase {
         padding: 0;
         border: none;
         background: transparent;
-        color: inherit;
+        color: var(--comp-datePicker-text);
         cursor: pointer;
       }
 

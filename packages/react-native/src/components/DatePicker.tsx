@@ -112,7 +112,7 @@ export function DatePicker({
           >
             {value ? formatDate(value) : placeholder}
           </Text>
-          <Icon name="calendar" size="sm" color={theme.colors.datePickerFieldStrokeDefault} />
+          <Icon name="calendar" size="sm" color={theme.colors.datePickerText} />
         </Box>
       </Pressable>
       <Modal

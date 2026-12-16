@@ -4,6 +4,7 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
@@ -33,6 +34,24 @@ describe('DatePicker', () => {
     renderWithTheme(<DatePicker label="Due" disabled testID="dp" />, darkTheme);
     fireEvent.click(screen.getByTestId('dp'));
     expect(screen.queryByText(/2026/)).toBeNull();
+  });
+});
+
+// The outline colour is too faint for an icon; React and Web Components use the text colour.
+describe.each([
+  ['light', lightTheme],
+  ['dark', darkTheme],
+] as const)('DatePicker icon colour, %s theme (GHD-139)', (_themeName, theme) => {
+  it.each([
+    ['no value', undefined],
+    ['a value', new Date(2026, 6, 1)],
+  ])('uses the text colour with %s', (_name, value) => {
+    renderWithTheme(<DatePicker label="Due" value={value} testID="dp" />, theme);
+    const paths = screen.getByTestId('dp').querySelectorAll('svg[viewBox="0 0 24 24"] path');
+    const strokes = Array.from(paths, (path) => path.getAttribute('stroke'));
+    expect(new Set(strokes.filter((stroke) => stroke !== null && stroke !== 'none'))).toEqual(
+      new Set([theme.colors.datePickerText]),
+    );
   });
 });
 
