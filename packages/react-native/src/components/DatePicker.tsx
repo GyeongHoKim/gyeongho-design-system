@@ -1,5 +1,5 @@
 import { useTheme } from '@shopify/restyle';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
@@ -73,7 +73,17 @@ export function DatePicker({
     textColor = value ? theme.colors.datePickerTextValue : theme.colors.datePickerTextPlaceholder;
   }
 
+  // A field disabled while open closes, so no date can be picked (GHD-145).
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
+
   const handleSelect = (date: Date) => {
+    if (disabled) {
+      return;
+    }
     onChange?.(date);
     setOpen(false);
   };

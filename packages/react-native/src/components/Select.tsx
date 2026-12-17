@@ -1,5 +1,12 @@
 import { useTheme } from '@shopify/restyle';
-import { type ComponentPropsWithRef, type ComponentType, useId, useRef, useState } from 'react';
+import {
+  type ComponentPropsWithRef,
+  type ComponentType,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import {
   type LayoutChangeEvent,
   Platform,
@@ -173,11 +180,27 @@ export function Select({
     triggerTextColor = theme.colors.selectTriggerTextPlaceholder;
   }
 
+  // A select disabled while open closes, so no option can be chosen. The panel
+  // opens only once the trigger is measured, so a press still waiting for that
+  // is dropped too (GHD-145).
+  const openRequest = useRef(0);
+  useEffect(() => {
+    if (disabled) {
+      openRequest.current += 1;
+      setOpen(false);
+    }
+  }, [disabled]);
+
   const handleOpen = () => {
     if (disabled) {
       return;
     }
+    openRequest.current += 1;
+    const request = openRequest.current;
     triggerRef.current?.measureInWindow((x, y, width, height) => {
+      if (request !== openRequest.current) {
+        return;
+      }
       setAnchor({ top: y, left: x, width, height });
       setContentHeight(0);
       initialFocusPending.current = Platform.OS === 'web';
@@ -272,7 +295,7 @@ export function Select({
   };
 
   const handleSelect = (option: SelectOption) => {
-    if (option.disabled) {
+    if (disabled || option.disabled) {
       return;
     }
     onValueChange?.(option.value);

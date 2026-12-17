@@ -211,6 +211,9 @@ export function Select({
 
   const handleSelect = useCallback(
     (optionValue: string) => {
+      if (disabled) {
+        return;
+      }
       if (!isControlled) {
         setInternalValue(optionValue);
       }
@@ -218,8 +221,15 @@ export function Select({
       setOpen(false);
       triggerRef.current?.focus();
     },
-    [isControlled, onValueChange],
+    [disabled, isControlled, onValueChange],
   );
+
+  // A select disabled while open closes, so no option can be chosen (GHD-145).
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
 
   const handleHighlight = useCallback((optionValue: string) => {
     setHighlightedValue(optionValue);

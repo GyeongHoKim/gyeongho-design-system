@@ -260,4 +260,44 @@ describe('Select', () => {
       expect(trigger).toHaveAttribute('aria-activedescendant', banana.id);
     });
   });
+
+  describe('disabling while open (GHD-145)', () => {
+    it('closes the list, so no option can be chosen', async () => {
+      const { rerender } = render(<Fruits />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+      rerender(<Fruits disabled />);
+      expect(screen.getByRole('combobox')).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('option')).toBeNull();
+    });
+
+    // The disabled state can arrive while a click is on its way to the option.
+    it('ignores an option clicked as the field becomes disabled', async () => {
+      const onValueChange = vi.fn();
+      const { rerender } = render(<Fruits onValueChange={onValueChange} />);
+      await userEvent.click(screen.getByRole('combobox'));
+      const banana = screen.getByRole('option', { name: 'Banana' });
+      document.addEventListener(
+        'click',
+        () => rerender(<Fruits onValueChange={onValueChange} disabled />),
+        {
+          capture: true,
+          once: true,
+        },
+      );
+      // Not `fireEvent`: it would hold the disabled render back until the click is over.
+      banana.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('stays closed when re-enabled', async () => {
+      const { rerender } = render(<Fruits />);
+      await userEvent.click(screen.getByRole('combobox'));
+      rerender(<Fruits disabled />);
+      rerender(<Fruits />);
+      expect(screen.queryByRole('option')).toBeNull();
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    });
+  });
 });
