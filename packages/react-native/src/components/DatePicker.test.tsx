@@ -37,6 +37,42 @@ describe('DatePicker', () => {
   });
 });
 
+describe('DatePicker disabled while open (GHD-145)', () => {
+  const value = new Date(2026, 6, 1);
+
+  it('closes the calendar, so no date can be picked', () => {
+    const { rerender } = renderWithTheme(<DatePicker label="Due" value={value} testID="dp" />);
+    fireEvent.click(screen.getByTestId('dp'));
+    expect(screen.getByTestId('dp-calendar')).toBeInTheDocument();
+    rerender(<DatePicker label="Due" value={value} testID="dp" disabled />);
+    expect(screen.getByTestId('dp')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('dp-calendar')).toBeNull();
+  });
+
+  // The disabled state can arrive while a click is on its way to the day.
+  it('ignores a day clicked as the field becomes disabled', () => {
+    const onChange = vi.fn();
+    const field = (disabled: boolean) => (
+      <DatePicker label="Due" value={value} onChange={onChange} testID="dp" disabled={disabled} />
+    );
+    const { rerender } = renderWithTheme(field(false));
+    fireEvent.click(screen.getByTestId('dp'));
+    const day = screen.getByLabelText(new Date(2026, 6, 20).toDateString());
+    document.addEventListener('click', () => rerender(field(true)), { capture: true, once: true });
+    // Not `fireEvent`: it would hold the disabled render back until the click is over.
+    day.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('stays closed when re-enabled', () => {
+    const { rerender } = renderWithTheme(<DatePicker label="Due" value={value} testID="dp" />);
+    fireEvent.click(screen.getByTestId('dp'));
+    rerender(<DatePicker label="Due" value={value} testID="dp" disabled />);
+    rerender(<DatePicker label="Due" value={value} testID="dp" />);
+    expect(screen.queryByTestId('dp-calendar')).toBeNull();
+  });
+});
+
 // The outline colour is too faint for an icon; React and Web Components use the text colour.
 describe.each([
   ['light', lightTheme],

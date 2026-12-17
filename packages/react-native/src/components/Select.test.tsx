@@ -614,6 +614,65 @@ describe('Select', () => {
   });
 });
 
+describe('Select disabled while open (GHD-145)', () => {
+  const select = (disabled: boolean) => (
+    <Select label="Fruit" options={FRUIT_OPTIONS} disabled={disabled} />
+  );
+  const trigger = () => screen.getByRole('combobox', { hidden: true });
+
+  it('closes the panel, so no option can be chosen, and stays closed when re-enabled', async () => {
+    const { rerender } = renderWithTheme(select(false));
+    fireEvent.click(trigger());
+    await waitForOpen(trigger());
+    rerender(select(true));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('option')).toBeNull();
+    rerender(select(false));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  // The panel opens only once the trigger is measured, which can end after the Select is disabled.
+  it('does not open when it is disabled while the trigger is measured', async () => {
+    const { rerender } = renderWithTheme(select(false));
+    fireEvent.click(trigger());
+    rerender(select(true));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    rerender(select(false));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not open when it is also re-enabled before the measurement ends', async () => {
+    const { rerender } = renderWithTheme(select(false));
+    fireEvent.click(trigger());
+    rerender(select(true));
+    rerender(select(false));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  // The disabled state can arrive while a click is on its way to the option.
+  it('ignores an option clicked as the field becomes disabled', async () => {
+    const onValueChange = vi.fn();
+    const field = (disabled: boolean) => (
+      <Select
+        label="Fruit"
+        options={FRUIT_OPTIONS}
+        onValueChange={onValueChange}
+        disabled={disabled}
+      />
+    );
+    const { rerender } = renderWithTheme(field(false));
+    fireEvent.click(trigger());
+    await waitForOpen(trigger());
+    const banana = screen.getByRole('option', { name: 'Banana' });
+    document.addEventListener('click', () => rerender(field(true)), { capture: true, once: true });
+    // Not `fireEvent`: it would hold the disabled render back until the click is over.
+    banana.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
 /**
  * The focusable brackets react-native-web's Modal focus trap puts before and
  * after the Modal. Tab past the last element focuses the trailing one, and the
