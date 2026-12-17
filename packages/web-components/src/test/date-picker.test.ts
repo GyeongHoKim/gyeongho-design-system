@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { GhCalendar } from '../components/calendar.js';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
@@ -154,6 +155,62 @@ describe('gh-date-picker', () => {
           '--comp-datePicker-text-disabled',
         ),
       ).toBe(true);
+    });
+  });
+
+  describe('disabling while open (GHD-145)', () => {
+    const isOpen = (el: GhDatePicker) =>
+      el.shadowRoot?.querySelector('.popover')?.classList.contains('open');
+    const expanded = (el: GhDatePicker) =>
+      el.shadowRoot?.querySelector('.trigger')?.getAttribute('aria-expanded');
+    const mountOpen = async (value = '') => {
+      const el = await mount(Object.assign(new GhDatePicker(), { value }));
+      (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
+      await el.updateComplete;
+      expect(isOpen(el)).toBe(true);
+      return el;
+    };
+
+    it('closes the calendar and stays closed when re-enabled', async () => {
+      const el = await mountOpen();
+      el.disabled = true;
+      await el.updateComplete;
+      expect(isOpen(el)).toBe(false);
+      expect(expanded(el)).toBe('false');
+      el.disabled = false;
+      await el.updateComplete;
+      expect(isOpen(el)).toBe(false);
+    });
+
+    it('ignores a day clicked before the calendar closes', async () => {
+      const el = await mountOpen('2024-06-01');
+      const change = vi.fn();
+      el.addEventListener('change', change);
+      const calendar = el.shadowRoot?.querySelector('gh-calendar') as GhCalendar;
+      await calendar.updateComplete;
+      const day = [...(calendar.shadowRoot?.querySelectorAll('button') ?? [])].find(
+        (button) => button.textContent?.trim() === '10',
+      ) as HTMLButtonElement;
+      el.disabled = true;
+      day.click();
+      await el.updateComplete;
+      expect(el.value).toBe('2024-06-01');
+      expect(change).not.toHaveBeenCalled();
+      // The calendar selects the day itself, so it must go back to the field's date.
+      expect(calendar.value).toBe('2024-06-01');
+    });
+
+    it('does not position a calendar that was disabled before it was shown', async () => {
+      const el = await mount(new GhDatePicker());
+      const listen = vi.spyOn(window, 'addEventListener');
+      (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
+      el.disabled = true;
+      await el.updateComplete;
+      await new Promise((resolve) => setTimeout(resolve));
+      const events = listen.mock.calls.map(([type]) => type);
+      listen.mockRestore();
+      expect(isOpen(el)).toBe(false);
+      expect(events).not.toContain('resize');
     });
   });
 });

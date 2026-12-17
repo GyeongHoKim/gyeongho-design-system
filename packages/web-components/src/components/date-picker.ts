@@ -4,6 +4,7 @@ import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import './calendar.js';
@@ -184,6 +185,11 @@ export class GhDatePicker extends SketchyBase {
     this.open = true;
     document.addEventListener('pointerdown', this.onOutsidePointerDown);
     await this.updateComplete;
+    // Disabled in the meantime, so there is nothing to position.
+    if (!this.open) {
+      return;
+    }
+    this.cleanupAutoUpdate?.();
     const field = this.fieldEl;
     const popover = this.popoverEl;
     if (field && popover) {
@@ -212,6 +218,9 @@ export class GhDatePicker extends SketchyBase {
   }
 
   private readonly onCalendarSelect = (event: Event): void => {
+    if (this.disabled) {
+      return;
+    }
     this.value = (event as CustomEvent<string>).detail;
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
     this.close();
@@ -223,6 +232,14 @@ export class GhDatePicker extends SketchyBase {
       this.close();
     }
   };
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // A field disabled while open closes, so no date can be picked (GHD-145).
+    if (changed.has('disabled') && this.disabled) {
+      this.close();
+    }
+  }
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has('value') || changed.has('disabled')) {
@@ -300,7 +317,8 @@ export class GhDatePicker extends SketchyBase {
         </button>
       </div>
       <div class=${this.open ? 'popover open' : 'popover'} id=${popoverId} @keydown=${this.onKeydown}>
-        <gh-calendar .value=${this.value} @select=${this.onCalendarSelect}></gh-calendar>
+        <!-- live(): the calendar sets its own value, which a disabled field does not take. -->
+        <gh-calendar .value=${live(this.value)} @select=${this.onCalendarSelect}></gh-calendar>
       </div>`;
   }
 }

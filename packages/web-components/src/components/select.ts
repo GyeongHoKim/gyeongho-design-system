@@ -275,6 +275,9 @@ export class GhSelect extends SketchyBase {
   }
 
   private readonly handleOptionSelect = (event: Event): void => {
+    if (this.disabled) {
+      return;
+    }
     const { value: nextValue } = (event as CustomEvent<{ value: string }>).detail;
     this.selectValue(nextValue);
   };
@@ -449,6 +452,14 @@ export class GhSelect extends SketchyBase {
     document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
     this.stopPositioning();
     super.disconnectedCallback();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    // A select disabled while open closes, so no option can be chosen (GHD-145).
+    if (changed.has('disabled') && this.disabled) {
+      this.open = false;
+    }
   }
 
   protected override updated(changed: PropertyValues): void {

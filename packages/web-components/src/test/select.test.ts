@@ -260,4 +260,36 @@ describe('gh-select', () => {
     expect(control?.getAttribute('aria-label')).toBe('Team role');
     expect(control?.hasAttribute('aria-description')).toBe(false);
   });
+
+  describe('disabling while open (GHD-145)', () => {
+    const mountOpen = async () => {
+      const el = await mountSelect();
+      trigger(el).click();
+      await el.updateComplete;
+      expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
+      return el;
+    };
+
+    it('closes the list and stays closed when re-enabled', async () => {
+      const el = await mountOpen();
+      el.disabled = true;
+      await el.updateComplete;
+      expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
+      el.disabled = false;
+      await el.updateComplete;
+      expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('ignores an option chosen before the list closes', async () => {
+      const el = await mountOpen();
+      const change = vi.fn();
+      el.addEventListener('change', change);
+      el.disabled = true;
+      (el.shadowRoot?.querySelector('[id$="-option-banana"]') as HTMLElement).click();
+      await el.updateComplete;
+      expect(el.value).toBe('');
+      expect(change).not.toHaveBeenCalled();
+    });
+  });
 });
