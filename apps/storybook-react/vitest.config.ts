@@ -39,7 +39,16 @@ export default defineConfig({
         test: {
           name: 'forced-colors',
           browser: browser({ forcedColors: 'active', colorScheme: 'dark' }),
-          include: ['stories/**/*.forced-colors.test.tsx'],
+          include: ['stories/**/*.forced-colors.test.tsx', 'stories/**/*.server-html.test.tsx'],
+        },
+      },
+      {
+        // The HTML a server sends, before React hydrates it (GHD-141).
+        plugins: [react()],
+        test: {
+          name: 'server-html',
+          browser: browser(),
+          include: ['stories/**/*.server-html.test.tsx'],
         },
       },
     ],

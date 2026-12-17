@@ -33,6 +33,9 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
   { variant = 'neutral', children, style, ...rest },
   forwardedRef,
 ) {
+  // A caller `style.borderRadius` reshapes the pill, as on Card (GHD-89).
+  const radius = outlineRadius(style?.borderRadius, badge.radius);
+
   const {
     ref: sketchRef,
     drawable,
@@ -42,8 +45,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
     roughness: badge.sketch.roughness,
     bowing: badge.sketch.bowing,
     inset: INSET,
-    // A caller `style.borderRadius` reshapes the pill, as on Card (GHD-89).
-    radius: outlineRadius(style?.borderRadius, badge.radius),
+    radius,
   });
 
   const ref = mergeRefs(sketchRef, forwardedRef);
@@ -77,6 +79,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
         strokeWidth={STROKE_WIDTH}
         fillColor={c.bg[variant]}
         fillRendering="fill"
+        placeholderRadius={radius}
       />
       <span style={{ position: 'relative' }}>{children}</span>
     </span>

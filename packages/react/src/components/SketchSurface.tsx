@@ -8,7 +8,7 @@ import { type CSSProperties, type JSX, useCallback, useRef } from 'react';
 export type FillRendering = 'fill' | 'stroke';
 
 export interface SketchSurfaceProps {
-  /** IR from `useSketch`; renders nothing while `null`. */
+  /** IR from `useSketch`; while `null`, only the {@link placeholderRadius} box renders. */
   drawable: SketchDrawable | null;
   /** Measured box used for the SVG viewBox. */
   width: number;
@@ -27,6 +27,12 @@ export interface SketchSurfaceProps {
   fillStrokeWidth?: number;
   /** Shadow-layer color (a muted token). Drawn only when `shadowPaths` exist. */
   shadowColor?: string;
+  /**
+   * Paints a plain box in `fillColor` until the sketch is drawn, with this corner
+   * radius (px). For a label that can be read only on the fill: the sketch needs a
+   * measured box, so server-rendered HTML does not have it yet (GHD-141).
+   */
+  placeholderRadius?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -89,6 +95,7 @@ export function SketchSurface({
   fillRendering = 'fill',
   fillStrokeWidth = 1,
   shadowColor,
+  placeholderRadius,
   className,
   style,
 }: SketchSurfaceProps): JSX.Element | null {
@@ -106,7 +113,23 @@ export function SketchSurface({
   }, []);
 
   if (drawable === null || width <= 0 || height <= 0) {
-    return null;
+    if (placeholderRadius === undefined || fillColor === undefined) {
+      return null;
+    }
+    return (
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          // The sketch keeps the same distance, so that its outline is not clipped.
+          inset: strokeWidth,
+          zIndex: BASE_STYLE.zIndex,
+          pointerEvents: 'none',
+          background: fillColor,
+          borderRadius: placeholderRadius,
+        }}
+      />
+    );
   }
 
   const fillAsRegion = fillRendering === 'fill';

@@ -5,5 +5,10 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": [".storybook/**/*.ts", ".storybook/**/*.tsx", "stories/**/*.forced-colors.test.tsx"]
+  "include": [
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx",
+    "stories/**/*.forced-colors.test.tsx",
+    "stories/**/*.server-html.test.tsx"
+  ]
 }

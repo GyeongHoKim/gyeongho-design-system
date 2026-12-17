@@ -160,6 +160,7 @@ function PageButton({
         strokeWidth={STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
+        placeholderRadius={0}
       />
       <span style={{ position: 'relative', display: 'inline-flex' }}>{children}</span>
     </button>

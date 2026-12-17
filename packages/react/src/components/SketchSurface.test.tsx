@@ -60,3 +60,41 @@ describe('SketchSurface sketch-fill host marker', () => {
     expect(getByTestId('host')).not.toHaveAttribute(SKETCH_FILL_HOST_ATTRIBUTE);
   });
 });
+
+// GHD-141: server-rendered HTML has no sketch, as nothing is measured there.
+describe('SketchSurface placeholder', () => {
+  const surface = { width: 0, height: 0, strokeColor: 'black', strokeWidth: 2, fillColor: 'red' };
+
+  it('paints a plain box in the fill colour until the sketch is drawn', () => {
+    const { container, rerender } = render(
+      <SketchSurface {...surface} drawable={null} placeholderRadius={4} />,
+    );
+    const box = container.firstElementChild;
+    expect(box).toHaveAttribute('aria-hidden', 'true');
+    expect(box).toHaveStyle({ background: 'red', borderRadius: '4px', inset: '2px' });
+
+    rerender(
+      <SketchSurface
+        {...surface}
+        drawable={DRAWABLE}
+        width={10}
+        height={10}
+        placeholderRadius={4}
+      />,
+    );
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild?.tagName).toBe('svg');
+  });
+
+  it('paints nothing for an outline-only shape', () => {
+    const { container } = render(
+      <SketchSurface {...surface} drawable={null} fillColor={undefined} placeholderRadius={0} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('paints nothing unless the component asks for it', () => {
+    const { container } = render(<SketchSurface {...surface} drawable={null} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});

@@ -71,6 +71,7 @@ export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
         strokeWidth={STROKE_WIDTH}
         fillColor={c.bg[variant]}
         fillRendering="fill"
+        placeholderRadius={0}
       />
       <span style={{ position: 'relative' }}>{children}</span>
     </div>
