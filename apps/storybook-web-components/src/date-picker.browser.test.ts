@@ -47,4 +47,36 @@ describe('gh-date-picker in Chromium (GHD-139)', () => {
     input.focus();
     expect(color()).toBe(getComputedStyle(input).color);
   });
+
+  // The host used to fade instead, unlike the other fields (GHD-144).
+  it.each(['light', 'dark'])(
+    'shows a disabled field in the disabled colours (%s)',
+    async (theme) => {
+      document.body.innerHTML = `<div data-theme="${theme}"><gh-date-picker label="Due date" disabled></gh-date-picker></div>`;
+      const host = document.querySelector('gh-date-picker') as HTMLElement;
+      const root = host.shadowRoot as ShadowRoot;
+      const fill = await vi.waitFor(() => {
+        expect(root.querySelector('.sketch-fill')).not.toBeNull();
+        expect(root.querySelector('gh-icon')).not.toBeNull();
+        return root.querySelector('.sketch-fill') as SVGPathElement;
+      });
+      /** What a token resolves to in this theme, in the format of a computed colour. */
+      const token = (name: string) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${name})`;
+        host.parentElement?.append(probe);
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      };
+      const input = root.querySelector('input') as HTMLInputElement;
+      const textColor = token('--comp-datePicker-text-disabled');
+      expect(getComputedStyle(input).color).toBe(textColor);
+      expect(getComputedStyle(input, '::placeholder').color).toBe(textColor);
+      expect(getComputedStyle(root.querySelector('gh-icon') as Element).color).toBe(textColor);
+      expect(getComputedStyle(fill).fill).toBe(token('--comp-datePicker-field-bg-disabled'));
+      expect(getComputedStyle(host).color).toBe(token('--comp-datePicker-field-stroke-disabled'));
+      expect(getComputedStyle(host).opacity).toBe('1');
+    },
+  );
 });

@@ -63,6 +63,10 @@ stylesheet together with them.
 - CSS overrides of the DatePicker colors: set the new custom property.
   - Before: `gh-date-picker { --comp-datePicker-field-bg: var(--sys-color-bg-surface); }`
   - After: `gh-date-picker { --comp-datePicker-field-bg-default: var(--sys-color-bg-surface); }`
+- A disabled DatePicker now uses `comp.datePicker.field.{bg,stroke}.disabled` and
+  `comp.datePicker.text.disabled`. A `gh-date-picker` no longer fades with
+  `--sys-opacity-disabled`, so an override of that property no longer reaches it;
+  set the disabled custom properties instead.
 
 #### `@ghds/tokens` 0.18.0, `@ghds/react` 0.14.0, `@ghds/web-components` 0.15.0, `@ghds/react-native` 0.16.0 — Combobox token paths (GHD-110)
 

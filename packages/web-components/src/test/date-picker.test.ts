@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
-import { cssTextOf, declares, paintsWithFullOpacity } from './css-rules.js';
+import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-date-picker', () => {
@@ -109,6 +109,51 @@ describe('gh-date-picker', () => {
       expect(declares(css, '.sketch-fill', 'fill', '--comp-datePicker-field-bg-default')).toBe(
         true,
       );
+    });
+  });
+
+  // React and React Native use the disabled tokens, like every other field;
+  // gh-date-picker used to fade the host instead.
+  describe('disabled (GHD-144)', () => {
+    const css = cssTextOf(GhDatePicker.styles);
+
+    it('does not fade the host with opacity', () => {
+      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+    });
+
+    it('outlines the field with --comp-datePicker-field-stroke-disabled', () => {
+      expect(
+        declares(css, ':host([disabled])', 'color', '--comp-datePicker-field-stroke-disabled'),
+      ).toBe(true);
+    });
+
+    it('fills the field with --comp-datePicker-field-bg-disabled', () => {
+      expect(
+        declares(
+          css,
+          ':host([disabled]) .sketch-fill',
+          'fill',
+          '--comp-datePicker-field-bg-disabled',
+        ),
+      ).toBe(true);
+    });
+
+    it.each(['input:disabled', '.trigger:disabled'])(
+      'paints `%s` with --comp-datePicker-text-disabled',
+      (selector) => {
+        expect(declares(css, selector, 'color', '--comp-datePicker-text-disabled')).toBe(true);
+        expect(ruleBodies(css, selector).join('')).toMatch(/cursor:\s*not-allowed/);
+      },
+    );
+
+    it('paints `input:disabled::placeholder` with --comp-datePicker-text-disabled', () => {
+      expect(
+        paintsWithFullOpacity(
+          css,
+          'input:disabled::placeholder',
+          '--comp-datePicker-text-disabled',
+        ),
+      ).toBe(true);
     });
   });
 });

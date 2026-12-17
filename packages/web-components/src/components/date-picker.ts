@@ -41,8 +41,9 @@ export class GhDatePicker extends SketchyBase {
         color: var(--comp-datePicker-field-stroke-focus);
       }
 
+      /* Disabled tokens, like gh-combobox and gh-input, not a faded host (GHD-144). */
       :host([disabled]) {
-        opacity: var(--sys-opacity-disabled, 0.5);
+        color: var(--comp-datePicker-field-stroke-disabled);
       }
 
       .field {
@@ -76,6 +77,17 @@ export class GhDatePicker extends SketchyBase {
         opacity: 1;
       }
 
+      input:disabled {
+        color: var(--comp-datePicker-text-disabled);
+        cursor: not-allowed;
+      }
+
+      /* A disabled field is exempt from contrast minimums, so its placeholder takes the disabled text colour. */
+      input:disabled::placeholder {
+        color: var(--comp-datePicker-text-disabled);
+        opacity: 1;
+      }
+
       .trigger {
         display: inline-flex;
         align-items: center;
@@ -84,6 +96,11 @@ export class GhDatePicker extends SketchyBase {
         background: transparent;
         color: var(--comp-datePicker-text-value);
         cursor: pointer;
+      }
+
+      .trigger:disabled {
+        color: var(--comp-datePicker-text-disabled);
+        cursor: not-allowed;
       }
 
       .popover {
@@ -101,6 +118,10 @@ export class GhDatePicker extends SketchyBase {
       .sketch-fill {
         fill: var(--comp-datePicker-field-bg-default);
         stroke: none;
+      }
+
+      :host([disabled]) .sketch-fill {
+        fill: var(--comp-datePicker-field-bg-disabled);
       }
     `,
   ];
