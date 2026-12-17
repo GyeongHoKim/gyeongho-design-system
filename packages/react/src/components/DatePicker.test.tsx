@@ -96,4 +96,68 @@ describe('DatePicker', () => {
       expect(sketchPaints('stroke')).toContain(c.field.stroke.default);
     });
   });
+
+  describe('disabling while open (GHD-145)', () => {
+    const trigger = () => screen.getByRole('button', { name: 'Due date' });
+
+    it('closes the calendar, so no date can be picked', async () => {
+      const { rerender } = render(<DatePicker label="Due date" />);
+      await userEvent.click(trigger());
+      expect(screen.getByRole('grid')).toBeInTheDocument();
+      rerender(<DatePicker label="Due date" disabled />);
+      expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.queryByRole('grid')).toBeNull();
+    });
+
+    // The disabled state can arrive while a click is on its way to the day.
+    it('ignores a day clicked as the field becomes disabled', async () => {
+      const june = new Date(2026, 5, 10);
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <DatePicker label="Due date" defaultValue={june} onChange={onChange} />,
+      );
+      await userEvent.click(trigger());
+      const day = screen.getByRole('button', { name: 'Mon Jun 15 2026' });
+      document.addEventListener(
+        'click',
+        () =>
+          rerender(
+            <DatePicker label="Due date" defaultValue={june} onChange={onChange} disabled />,
+          ),
+        {
+          capture: true,
+          once: true,
+        },
+      );
+      // Not `fireEvent`: it would hold the disabled render back until the click is over.
+      day.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    // The calendar keeps its own selection while the field has no date.
+    it('does not leave the ignored day selected in the calendar', async () => {
+      const { rerender } = render(<DatePicker label="Due date" />);
+      await userEvent.click(trigger());
+      const day = screen.getByRole('button', { name: new Date().toDateString() });
+      document.addEventListener('click', () => rerender(<DatePicker label="Due date" disabled />), {
+        capture: true,
+        once: true,
+      });
+      day.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      rerender(<DatePicker label="Due date" />);
+      await userEvent.click(trigger());
+      expect(screen.getByRole('grid')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { pressed: true })).toBeNull();
+    });
+
+    it('stays closed when re-enabled', async () => {
+      const { rerender } = render(<DatePicker label="Due date" />);
+      await userEvent.click(trigger());
+      rerender(<DatePicker label="Due date" disabled />);
+      rerender(<DatePicker label="Due date" />);
+      expect(screen.queryByRole('grid')).toBeNull();
+      await userEvent.click(trigger());
+      expect(screen.getByRole('grid')).toBeInTheDocument();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { type CSSProperties, useId, useState } from 'react';
+import { type CSSProperties, useEffect, useId, useState } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
@@ -78,6 +78,13 @@ export function DatePicker({
     inset: INSET,
   });
 
+  // A field disabled while open closes, so no date can be picked (GHD-145).
+  useEffect(() => {
+    if (disabled) {
+      setOpen(false);
+    }
+  }, [disabled]);
+
   const handleSelect = (date: Date) => {
     if (!isControlled) {
       setInternalValue(date);
@@ -149,7 +156,9 @@ export function DatePicker({
           value={selected}
           defaultMonth={selected}
           onSelect={handleSelect}
-          isDateDisabled={isDateDisabled}
+          // Stops a click that arrives as the field becomes disabled. Not in `handleSelect`:
+          // the calendar has already stored the date by then while `value` is undefined.
+          isDateDisabled={disabled ? () => true : isDateDisabled}
           aria-label={label ?? 'Choose a date'}
         />
       </Popover>
