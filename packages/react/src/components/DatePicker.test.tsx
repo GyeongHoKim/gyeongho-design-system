@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
@@ -44,5 +44,56 @@ describe('DatePicker', () => {
     expect(
       screen.getByRole('button').closest<HTMLElement>('[style*="min-width"]')?.style.minWidth,
     ).toBe(tokens.comp.datePicker.field.minWidth);
+  });
+
+  describe('disabled (GHD-144)', () => {
+    const c = cssVars.comp.datePicker;
+    const trigger = () => screen.getByRole('button');
+    const sketchPaints = (attribute: 'fill' | 'stroke') =>
+      [...trigger().querySelectorAll('svg path')].map((path) => path.getAttribute(attribute));
+
+    it.each([
+      ['the placeholder', undefined, 'Pick a day'],
+      ['the value', new Date(2026, 5, 15), 'Jun 15, 2026'],
+    ])('paints %s with comp.datePicker.text.disabled', (_name, value, text) => {
+      render(
+        <DatePicker
+          label="Due date"
+          placeholder="Pick a day"
+          value={value}
+          format={() => 'Jun 15, 2026'}
+          disabled
+        />,
+      );
+      // The calendar icon takes the colour of the trigger, so both must change.
+      expect(trigger().style.color).toBe(c.text.disabled);
+      expect(getComputedStyle(screen.getByText(text)).color).toBe(
+        getComputedStyle(trigger()).color,
+      );
+    });
+
+    it('fills and outlines the field with the disabled tokens', () => {
+      render(<DatePicker label="Due date" disabled />);
+      expect(sketchPaints('fill')).toContain(c.field.bg.disabled);
+      expect(sketchPaints('stroke')).toContain(c.field.stroke.disabled);
+      expect(sketchPaints('fill')).not.toContain(c.field.bg.default);
+      expect(sketchPaints('stroke')).not.toContain(c.field.stroke.default);
+    });
+
+    it('drops the focus outline when it becomes disabled while focused', () => {
+      const { rerender } = render(<DatePicker label="Due date" />);
+      act(() => trigger().focus());
+      expect(sketchPaints('stroke')).toContain(c.field.stroke.focus);
+      rerender(<DatePicker label="Due date" disabled />);
+      expect(sketchPaints('stroke')).toContain(c.field.stroke.disabled);
+      expect(sketchPaints('stroke')).not.toContain(c.field.stroke.focus);
+    });
+
+    it('uses the enabled tokens when not disabled', () => {
+      render(<DatePicker label="Due date" value={new Date(2026, 5, 15)} />);
+      expect(trigger().style.color).toBe(c.text.value);
+      expect(sketchPaints('fill')).toContain(c.field.bg.default);
+      expect(sketchPaints('stroke')).toContain(c.field.stroke.default);
+    });
   });
 });

@@ -33,6 +33,13 @@ const c = cssVars.comp.datePicker;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
 
+function resolveStroke(focused: boolean, disabled: boolean): string {
+  if (disabled) {
+    return c.field.stroke.disabled;
+  }
+  return focused ? c.field.stroke.focus : c.field.stroke.default;
+}
+
 function defaultFormat(date: Date): string {
   return date.toLocaleDateString();
 }
@@ -91,7 +98,7 @@ export function DatePicker({
     border: 'none',
     outline: 'none',
     background: 'transparent',
-    color: c.text.value,
+    color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'pointer',
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
@@ -112,12 +119,17 @@ export function DatePicker({
         drawable={drawable}
         width={size.width}
         height={size.height}
-        strokeColor={focused ? c.field.stroke.focus : c.field.stroke.default}
+        strokeColor={resolveStroke(focused, disabled)}
         strokeWidth={STROKE_WIDTH}
-        fillColor={c.field.bg.default}
+        fillColor={disabled ? c.field.bg.disabled : c.field.bg.default}
         fillRendering="fill"
       />
-      <span style={{ position: 'relative', color: selected ? undefined : c.text.placeholder }}>
+      <span
+        style={{
+          position: 'relative',
+          color: selected || disabled ? undefined : c.text.placeholder,
+        }}
+      >
         {selected ? format(selected) : placeholder}
       </span>
       <Icon name="calendar" size="sm" style={{ position: 'relative' }} />
