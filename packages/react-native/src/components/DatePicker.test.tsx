@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
@@ -50,8 +50,81 @@ describe.each([
     const paths = screen.getByTestId('dp').querySelectorAll('svg[viewBox="0 0 24 24"] path');
     const strokes = Array.from(paths, (path) => path.getAttribute('stroke'));
     expect(new Set(strokes.filter((stroke) => stroke !== null && stroke !== 'none'))).toEqual(
-      new Set([theme.colors.datePickerText]),
+      new Set([theme.colors.datePickerTextValue]),
     );
+  });
+});
+
+/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
+function rgb(hex: string): string {
+  const n = Number.parseInt(hex.slice(1, 7), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+
+/** Give the field a size so its sketch outline is drawn. */
+function layout() {
+  act(() => {
+    const node = screen.getByTestId('dp') as HTMLElement & {
+      __reactLayoutHandler?: (e: unknown) => void;
+    };
+    node.__reactLayoutHandler?.({
+      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
+    });
+  });
+}
+
+/** The field's background, the stroke colours of its outline and its icon, and its text colour. */
+function fieldColors(text: string) {
+  const field = screen.getByTestId('dp');
+  const strokes = (selector: string) =>
+    Array.from(field.querySelectorAll(selector), (path) => path.getAttribute('stroke')).filter(
+      (stroke) => stroke !== null && stroke !== 'none',
+    );
+  return {
+    bg: getComputedStyle(field.firstElementChild as HTMLElement).backgroundColor,
+    outline: [...new Set(strokes('svg:not([viewBox="0 0 24 24"]) path'))],
+    icon: [...new Set(strokes('svg[viewBox="0 0 24 24"] path'))],
+    text: getComputedStyle(screen.getByText(text)).color,
+  };
+}
+
+// The field looked the same enabled and disabled.
+describe.each([
+  ['light', lightTheme],
+  ['dark', darkTheme],
+] as const)('DatePicker field colours, %s theme (GHD-144)', (_themeName, theme) => {
+  const { colors } = theme;
+
+  it.each([
+    ['no value', undefined],
+    ['a value', new Date(2026, 6, 1)],
+  ])('uses the disabled tokens with %s', (_name, value) => {
+    renderWithTheme(
+      <DatePicker label="Due" placeholder="Pick a day" value={value} testID="dp" disabled />,
+      theme,
+    );
+    layout();
+    // The field formats the date for the locale of the machine.
+    const text =
+      value?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ??
+      'Pick a day';
+    expect(fieldColors(text)).toEqual({
+      bg: rgb(colors.datePickerFieldBgDisabled),
+      outline: [colors.datePickerFieldStrokeDisabled],
+      icon: [colors.datePickerTextDisabled],
+      text: rgb(colors.datePickerTextDisabled),
+    });
+  });
+
+  it('uses the enabled tokens when not disabled', () => {
+    renderWithTheme(<DatePicker label="Due" placeholder="Pick a day" testID="dp" />, theme);
+    layout();
+    expect(fieldColors('Pick a day')).toEqual({
+      bg: rgb(colors.datePickerFieldBgDefault),
+      outline: [colors.datePickerFieldStrokeDefault],
+      icon: [colors.datePickerTextValue],
+      text: rgb(colors.datePickerTextPlaceholder),
+    });
   });
 });
 

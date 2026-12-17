@@ -38,6 +38,36 @@ When you ship a breaking change:
 
 ### `@ghds/tokens` / `@ghds/react` / `@ghds/web-components` / `@ghds/react-native`
 
+#### `@ghds/tokens` 0.19.0, `@ghds/react` 0.15.0, `@ghds/web-components` 0.16.0, `@ghds/react-native` 0.17.0 — DatePicker token paths (GHD-144)
+
+`comp.datePicker` now has the same structure as Combobox, Input and Select, so it
+can hold disabled tokens. Three token paths are renamed, which also renames their
+CSS custom properties and two React Native theme colors. React and Web Components
+read only the new custom properties, so upgrade `@ghds/tokens` and import its new
+stylesheet together with them.
+
+**Migration**
+
+- Upgrade `@ghds/tokens` with the component packages, and import the new
+  `@ghds/tokens` CSS. A 0.18 stylesheet lacks the new custom properties:
+  `gh-date-picker` loses its fill and text colors, and the React DatePicker falls
+  back to the light colors in the dark theme.
+- Tokens, CSS custom properties and React Native theme colors:
+
+  | Before | After |
+  | --- | --- |
+  | `comp.datePicker.field.bg` · `--comp-datePicker-field-bg` · `datePickerFieldBg` | `comp.datePicker.field.bg.default` · `--comp-datePicker-field-bg-default` · `datePickerFieldBgDefault` |
+  | `comp.datePicker.text` · `--comp-datePicker-text` · `datePickerText` | `comp.datePicker.text.value` · `--comp-datePicker-text-value` · `datePickerTextValue` |
+  | `comp.datePicker.placeholder` · `--comp-datePicker-placeholder` | `comp.datePicker.text.placeholder` · `--comp-datePicker-text-placeholder` (the theme color `datePickerTextPlaceholder` keeps its name) |
+
+- CSS overrides of the DatePicker colors: set the new custom property.
+  - Before: `gh-date-picker { --comp-datePicker-field-bg: var(--sys-color-bg-surface); }`
+  - After: `gh-date-picker { --comp-datePicker-field-bg-default: var(--sys-color-bg-surface); }`
+- A disabled DatePicker now uses `comp.datePicker.field.{bg,stroke}.disabled` and
+  `comp.datePicker.text.disabled`. A `gh-date-picker` no longer fades with
+  `--sys-opacity-disabled`, so an override of that property no longer reaches it;
+  set the disabled custom properties instead.
+
 #### `@ghds/tokens` 0.18.0, `@ghds/react` 0.14.0, `@ghds/web-components` 0.15.0, `@ghds/react-native` 0.16.0 — Combobox token paths (GHD-110)
 
 `comp.combobox` now has the same structure as Input and Select, so it can hold

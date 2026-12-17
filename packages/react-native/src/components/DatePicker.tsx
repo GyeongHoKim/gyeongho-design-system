@@ -61,10 +61,17 @@ export function DatePicker({
     radius: theme.borderRadii.md,
   });
 
-  const strokeColor =
-    focused && !disabled
+  let strokeColor: string;
+  let textColor: string;
+  if (disabled) {
+    strokeColor = theme.colors.datePickerFieldStrokeDisabled;
+    textColor = theme.colors.datePickerTextDisabled;
+  } else {
+    strokeColor = focused
       ? theme.colors.datePickerFieldStrokeFocus
       : theme.colors.datePickerFieldStrokeDefault;
+    textColor = value ? theme.colors.datePickerTextValue : theme.colors.datePickerTextPlaceholder;
+  }
 
   const handleSelect = (date: Date) => {
     onChange?.(date);
@@ -95,7 +102,7 @@ export function DatePicker({
           borderRadius="md"
           paddingHorizontal="md"
           paddingVertical="sm"
-          backgroundColor="datePickerFieldBg"
+          backgroundColor={disabled ? 'datePickerFieldBgDisabled' : 'datePickerFieldBgDefault'}
         >
           <SketchBackground
             drawable={drawable}
@@ -105,14 +112,20 @@ export function DatePicker({
           />
           <Text
             style={{
-              color: value ? theme.colors.datePickerText : theme.colors.datePickerTextPlaceholder,
+              color: textColor,
               fontFamily: theme.textVariants.body.fontFamily,
               fontSize: theme.textVariants.body.fontSize,
             }}
           >
             {value ? formatDate(value) : placeholder}
           </Text>
-          <Icon name="calendar" size="sm" color={theme.colors.datePickerText} />
+          <Icon
+            name="calendar"
+            size="sm"
+            color={
+              disabled ? theme.colors.datePickerTextDisabled : theme.colors.datePickerTextValue
+            }
+          />
         </Box>
       </Pressable>
       <Modal

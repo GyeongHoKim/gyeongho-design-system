@@ -37,7 +37,10 @@ export const WithValue: Story = {
   render: (args) => <StatefulDatePicker {...args} value={new Date()} />,
 };
 
+/** A disabled field uses the comp.datePicker disabled tokens on every platform (GHD-144). */
 export const Disabled: Story = { args: { disabled: true } };
+
+export const DisabledWithValue: Story = { args: { value: new Date(), disabled: true } };
 
 /** The open calendar panel, so the a11y check covers it (GHD-117). */
 export const Open: Story = {

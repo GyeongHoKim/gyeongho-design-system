@@ -516,11 +516,14 @@ function buildTheme(t: Tokens) {
     calendarCellToday: t.comp.calendar.cell.today,
 
     // comp.datePicker colors
-    datePickerFieldBg: t.comp.datePicker.field.bg,
+    datePickerFieldBgDefault: t.comp.datePicker.field.bg.default,
+    datePickerFieldBgDisabled: t.comp.datePicker.field.bg.disabled,
     datePickerFieldStrokeDefault: t.comp.datePicker.field.stroke.default,
     datePickerFieldStrokeFocus: t.comp.datePicker.field.stroke.focus,
-    datePickerText: t.comp.datePicker.text,
-    datePickerTextPlaceholder: t.comp.datePicker.placeholder,
+    datePickerFieldStrokeDisabled: t.comp.datePicker.field.stroke.disabled,
+    datePickerTextValue: t.comp.datePicker.text.value,
+    datePickerTextPlaceholder: t.comp.datePicker.text.placeholder,
+    datePickerTextDisabled: t.comp.datePicker.text.disabled,
 
     // comp.sidebar colors
     sidebarBg: t.comp.sidebar.bg,

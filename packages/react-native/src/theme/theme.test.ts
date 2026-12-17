@@ -143,6 +143,23 @@ describe('GHDS Restyle theme', () => {
     }
   });
 
+  it('derives every datePicker color from its comp token, in both themes (GHD-144)', () => {
+    const keys = [
+      ['datePickerFieldBgDefault', (t: RnTokens) => t.comp.datePicker.field.bg.default],
+      ['datePickerFieldBgDisabled', (t: RnTokens) => t.comp.datePicker.field.bg.disabled],
+      ['datePickerFieldStrokeDefault', (t: RnTokens) => t.comp.datePicker.field.stroke.default],
+      ['datePickerFieldStrokeFocus', (t: RnTokens) => t.comp.datePicker.field.stroke.focus],
+      ['datePickerFieldStrokeDisabled', (t: RnTokens) => t.comp.datePicker.field.stroke.disabled],
+      ['datePickerTextValue', (t: RnTokens) => t.comp.datePicker.text.value],
+      ['datePickerTextPlaceholder', (t: RnTokens) => t.comp.datePicker.text.placeholder],
+      ['datePickerTextDisabled', (t: RnTokens) => t.comp.datePicker.text.disabled],
+    ] as const;
+    for (const [key, token] of keys) {
+      expect(lightTheme.colors[key], key).toBe(token(lightTokens));
+      expect(darkTheme.colors[key], key).toBe(token(darkTokens));
+    }
+  });
+
   it('derives checkbox/radio/switch colors and sketch params from their own comp tokens', () => {
     expect(lightTheme.colors.checkboxBgCheckedDefault).toBe(
       lightTokens.comp.checkbox.bg.checked.default,
