@@ -170,8 +170,9 @@ checks these in `COMP_PAIRS` (`test/validate.test.ts`) in both themes, on top of
   Native Combobox search field sits on `comp.combobox.listbox.bg`, and an enabled input can sit
   on a disabled `comp.inputGroup.bg.disabled`). A placeholder is text, so never paint it with a
   `*.disabled` token while the field is enabled. A disabled Input, Textarea or InputGroup input
-  paints its placeholder with its `text.disabled` token and is exempt; so does a disabled
-  Combobox, with `comp.combobox.text.disabled` (GHD-110).
+  paints its placeholder with its `text.disabled` token and is exempt; so do a disabled
+  Combobox, with `comp.combobox.text.disabled` (GHD-110), and a disabled DatePicker, with
+  `comp.datePicker.text.disabled` (GHD-144).
 
 Disabled pairings are exempt from contrast minimums (WCAG 1.4.3 / 1.4.11) and are **not**
 validated: a disabled control uses its own `text.disabled` / `*.disabled` tokens, so never pair

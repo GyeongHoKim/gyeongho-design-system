@@ -91,7 +91,7 @@ export function DatePicker({
     border: 'none',
     outline: 'none',
     background: 'transparent',
-    color: c.text,
+    color: c.text.value,
     cursor: disabled ? 'not-allowed' : 'pointer',
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
@@ -114,10 +114,10 @@ export function DatePicker({
         height={size.height}
         strokeColor={focused ? c.field.stroke.focus : c.field.stroke.default}
         strokeWidth={STROKE_WIDTH}
-        fillColor={c.field.bg}
+        fillColor={c.field.bg.default}
         fillRendering="fill"
       />
-      <span style={{ position: 'relative', color: selected ? undefined : c.placeholder }}>
+      <span style={{ position: 'relative', color: selected ? undefined : c.text.placeholder }}>
         {selected ? format(selected) : placeholder}
       </span>
       <Icon name="calendar" size="sm" style={{ position: 'relative' }} />

@@ -50,7 +50,7 @@ describe.each([
     const paths = screen.getByTestId('dp').querySelectorAll('svg[viewBox="0 0 24 24"] path');
     const strokes = Array.from(paths, (path) => path.getAttribute('stroke'));
     expect(new Set(strokes.filter((stroke) => stroke !== null && stroke !== 'none'))).toEqual(
-      new Set([theme.colors.datePickerText]),
+      new Set([theme.colors.datePickerTextValue]),
     );
   });
 });

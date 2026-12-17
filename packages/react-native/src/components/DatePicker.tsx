@@ -95,7 +95,7 @@ export function DatePicker({
           borderRadius="md"
           paddingHorizontal="md"
           paddingVertical="sm"
-          backgroundColor="datePickerFieldBg"
+          backgroundColor="datePickerFieldBgDefault"
         >
           <SketchBackground
             drawable={drawable}
@@ -105,14 +105,16 @@ export function DatePicker({
           />
           <Text
             style={{
-              color: value ? theme.colors.datePickerText : theme.colors.datePickerTextPlaceholder,
+              color: value
+                ? theme.colors.datePickerTextValue
+                : theme.colors.datePickerTextPlaceholder,
               fontFamily: theme.textVariants.body.fontFamily,
               fontSize: theme.textVariants.body.fontSize,
             }}
           >
             {value ? formatDate(value) : placeholder}
           </Text>
-          <Icon name="calendar" size="sm" color={theme.colors.datePickerText} />
+          <Icon name="calendar" size="sm" color={theme.colors.datePickerTextValue} />
         </Box>
       </Pressable>
       <Modal

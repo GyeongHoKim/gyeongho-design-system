@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
+import { cssTextOf, declares, paintsWithFullOpacity } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-date-picker', () => {
@@ -89,5 +90,25 @@ describe('gh-date-picker', () => {
     await el.updateComplete;
     expect(control?.getAttribute('aria-label')).toBe('Team role');
     expect(control?.hasAttribute('aria-description')).toBe(false);
+  });
+
+  describe('enabled colours', () => {
+    const css = cssTextOf(GhDatePicker.styles);
+
+    it.each(['input', '.trigger'])('paints `%s` with --comp-datePicker-text-value', (selector) => {
+      expect(declares(css, selector, 'color', '--comp-datePicker-text-value')).toBe(true);
+    });
+
+    it('paints the placeholder with --comp-datePicker-text-placeholder', () => {
+      expect(
+        paintsWithFullOpacity(css, 'input::placeholder', '--comp-datePicker-text-placeholder'),
+      ).toBe(true);
+    });
+
+    it('fills the field with --comp-datePicker-field-bg-default', () => {
+      expect(declares(css, '.sketch-fill', 'fill', '--comp-datePicker-field-bg-default')).toBe(
+        true,
+      );
+    });
   });
 });

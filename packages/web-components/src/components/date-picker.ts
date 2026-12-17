@@ -64,7 +64,7 @@ export class GhDatePicker extends SketchyBase {
         border: none;
         outline: none;
         background: transparent;
-        color: var(--comp-datePicker-text);
+        color: var(--comp-datePicker-text-value);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
         cursor: pointer;
@@ -72,7 +72,7 @@ export class GhDatePicker extends SketchyBase {
 
       /* Token placeholder colour, as the React and RN DatePickers use (GHD-106). */
       input::placeholder {
-        color: var(--comp-datePicker-placeholder);
+        color: var(--comp-datePicker-text-placeholder);
         opacity: 1;
       }
 
@@ -82,7 +82,7 @@ export class GhDatePicker extends SketchyBase {
         padding: 0;
         border: none;
         background: transparent;
-        color: var(--comp-datePicker-text);
+        color: var(--comp-datePicker-text-value);
         cursor: pointer;
       }
 
@@ -99,7 +99,7 @@ export class GhDatePicker extends SketchyBase {
       }
 
       .sketch-fill {
-        fill: var(--comp-datePicker-field-bg);
+        fill: var(--comp-datePicker-field-bg-default);
         stroke: none;
       }
     `,

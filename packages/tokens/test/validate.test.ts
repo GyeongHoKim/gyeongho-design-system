@@ -343,7 +343,7 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // the Calendar surface (disabled dates use text.disabled and are exempt).
   { fg: 'calendar.text.default', bg: 'calendar.bg', min: 4.5 },
   { fg: 'calendar.text.muted', bg: 'calendar.bg', min: 4.5 },
-  { fg: 'datePicker.placeholder', bg: 'datePicker.field.bg', min: 4.5 },
+  { fg: 'datePicker.text.placeholder', bg: 'datePicker.field.bg.default', min: 4.5 },
   // GHD-106: text drawn on a sketch fill. axe-core cannot see the fill (it
   // mis-orders the fill's negative-z SVG behind the page background), so the
   // React Storybook measures text on a sketch fill against the fill itself, and
@@ -355,7 +355,7 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
   // Menu and NavigationMenu triggers both draw comp.menu.trigger.
   { fg: 'menu.trigger.text.default', bg: 'menu.trigger.bg.default', min: 4.5 },
   { fg: 'inputOtp.text.value', bg: 'inputOtp.cell.bg.default', min: 4.5 },
-  { fg: 'datePicker.text', bg: 'datePicker.field.bg', min: 4.5 },
+  { fg: 'datePicker.text.value', bg: 'datePicker.field.bg.default', min: 4.5 },
   { fg: 'badge.text.neutral', bg: 'badge.bg.neutral', min: 4.5 },
   { fg: 'badge.text.primary', bg: 'badge.bg.primary', min: 4.5 },
   { fg: 'badge.text.success', bg: 'badge.bg.success', min: 4.5 },

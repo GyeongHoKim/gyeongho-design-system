@@ -3,19 +3,33 @@
     "datePicker": {
       "$description": "Tier 3 component tokens for the hand-drawn DatePicker (field + popover calendar). References sys only.",
       "field": {
-        "bg": { "$type": "color", "$value": "{sys.color.bg.surface}" },
+        "bg": {
+          "$type": "color",
+          "default": { "$value": "{sys.color.bg.surface}" },
+          "disabled": { "$value": "{sys.color.bg.muted}" }
+        },
         "stroke": {
           "$type": "color",
           "default": { "$value": "{sys.color.border.default}" },
-          "focus": { "$value": "{sys.color.border.focus}" }
+          "focus": { "$value": "{sys.color.border.focus}" },
+          "disabled": { "$value": "{sys.color.border.subtle}" }
         },
         "minWidth": { "$type": "dimension", "$value": "{sys.field.minWidth}" }
       },
-      "text": { "$type": "color", "$value": "{sys.color.text.primary}" },
-      "placeholder": {
+      "text": {
         "$type": "color",
-        "$description": "Placeholder shown before a date is picked. Text, so it must meet 4.5:1 on the field (GHD-106).",
-        "$value": "{sys.color.text.secondary}"
+        "value": {
+          "$description": "The picked date and the calendar icon.",
+          "$value": "{sys.color.text.primary}"
+        },
+        "placeholder": {
+          "$description": "Placeholder shown before a date is picked. Text, so it must meet 4.5:1 on the field (GHD-106).",
+          "$value": "{sys.color.text.secondary}"
+        },
+        "disabled": {
+          "$description": "Value, placeholder and calendar icon of a disabled field. Disabled text is exempt from contrast minimums (GHD-144).",
+          "$value": "{sys.color.text.disabled}"
+        }
       },
       "radius": { "$type": "dimension", "$value": "{sys.radius.md}" },
       "padding": {

@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { DatePicker } from './DatePicker.js';
 
 describe('DatePicker', () => {
@@ -14,7 +15,7 @@ describe('DatePicker', () => {
   it('paints the placeholder with the placeholder token, not a faded text colour (GHD-106)', () => {
     render(<DatePicker label="Due date" placeholder="Pick a day" />);
     const placeholder = screen.getByText('Pick a day');
-    expect(placeholder.style.color).toContain('--comp-datePicker-placeholder');
+    expect(placeholder.style.color).toBe(cssVars.comp.datePicker.text.placeholder);
     expect(placeholder.style.opacity).toBe('');
   });
 
