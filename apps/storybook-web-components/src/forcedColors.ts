@@ -88,6 +88,12 @@ export function ringColor(element: Element): string | null {
   return shows ? outlineColor : null;
 }
 
+/** How far the ring of `element` starts inside its border box, in px. */
+export function ringInset(element: Element): number {
+  const { outlineOffset, outlineWidth } = getComputedStyle(element);
+  return -Number.parseFloat(outlineOffset) - Number.parseFloat(outlineWidth);
+}
+
 /**
  * Whether the dashes of a dashed outline show on `path`. A hand-drawn outline is
  * many short paths and the pattern restarts on each, so a dash has to end before

@@ -17,7 +17,7 @@ export const onFill = css`
 `;
 
 /**
- * For the highlighted row of a list, which is marked by its background alone. The
+ * For a highlighted or selected row that is marked by its background alone. The
  * browser removes that background but paints a transparent outline in the text
  * colour, so the row gets a ring. Nothing shows in normal mode.
  */

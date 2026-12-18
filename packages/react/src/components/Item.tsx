@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -23,6 +24,25 @@ const item = tokens.comp.item;
 const c = cssVars.comp.item;
 const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
+
+/**
+ * Rings a selected row in high contrast mode, where the browser removes its background
+ * (GHD-142). It is a layer of its own because an inline outline on the row would replace
+ * the focus ring of a focusable row.
+ */
+const SELECTED_RING_STYLE: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  borderRadius: 'inherit',
+  pointerEvents: 'none',
+  ...highlightedRowStyle,
+};
+
+/** Keeps the ring clear of the hand-drawn border, which has the same colour there. */
+const OUTLINE_SELECTED_RING_STYLE: CSSProperties = {
+  ...SELECTED_RING_STYLE,
+  outlineOffset: `calc(-3 * ${tokens.sys.border.width.default} - ${tokens.sys.border.width.thin})`,
+};
 
 /**
  * A flexible list-row primitive: a horizontal band of optional leading media,
@@ -81,6 +101,12 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
           height={size.height}
           strokeColor={c.stroke.default}
           strokeWidth={STROKE_WIDTH}
+        />
+      )}
+      {selected && (
+        <span
+          aria-hidden="true"
+          style={outline ? OUTLINE_SELECTED_RING_STYLE : SELECTED_RING_STYLE}
         />
       )}
       {children}

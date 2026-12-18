@@ -3,6 +3,7 @@ import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Visual treatment of a `<gh-item>` row. */
@@ -49,6 +50,12 @@ export class GhItem extends SketchyBase {
 
       :host([selected]) .item {
         background: var(--comp-item-bg-selected);
+        ${highlightedRow}
+      }
+
+      /* Clear of the hand-drawn border, which has the colour of the ring in high contrast mode. */
+      :host([variant='outline'][selected]) .item {
+        outline-offset: calc(-3 * var(--sys-border-width-default) - var(--sys-border-width-thin));
       }
 
       .media {

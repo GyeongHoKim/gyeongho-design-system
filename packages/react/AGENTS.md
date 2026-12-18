@@ -65,8 +65,9 @@ left to a component, all in `src/lib/forcedColors.ts`:
 
 - A label on an accent fill (`Highlight`) needs `onFillStyle`. Without it the browser draws the label on a
   plate in the page colour, where it cannot be seen.
-- A row that only its background marks as highlighted needs `highlightedRowStyle`, because the browser removes the
-  background.
+- A row that only its background marks as highlighted or selected needs `highlightedRowStyle`, because the browser
+  removes the background. On a row that can take focus itself, put it on a layer inside the row, as `Item`
+  does: an inline outline replaces the focus ring.
 - A state that only the danger outline shows needs `invalidStrokeDasharray`, because every outline has the
   same colour there.
 
