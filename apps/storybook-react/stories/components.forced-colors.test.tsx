@@ -18,6 +18,7 @@ import { ContextMenu } from '@ghds/react/context-menu';
 import { Input } from '@ghds/react/input';
 import { InputGroup, InputGroupInput } from '@ghds/react/input-group';
 import { InputOTP } from '@ghds/react/input-otp';
+import { Item } from '@ghds/react/item';
 import { Marker } from '@ghds/react/marker';
 import { Menu } from '@ghds/react/menu';
 import { Menubar } from '@ghds/react/menubar';
@@ -35,6 +36,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   paintsOutsidePalette,
   ringColor,
+  ringInset,
   showsDashes,
   systemColor,
   textLostOnBackplate,
@@ -261,6 +263,50 @@ describe('lists show the highlighted and the selected item', () => {
     await userEvent.keyboard('{ArrowDown}');
     await vi.waitFor(() => expect(ringColor(byRole('menuitem', 'Banana'))).not.toBeNull());
     expect(ringColor(byRole('menuitem', 'Apple'))).toBeNull();
+  });
+});
+
+describe('a selected Item differs from the other rows', () => {
+  const rings = (): Element[] => [...host.querySelectorAll('*')].filter(ringColor);
+
+  it.each(['default', 'muted', 'outline'] as const)('%s', async (variant) => {
+    await render(<Item variant={variant}>Invoices</Item>, variant === 'outline');
+    expect(rings()).toEqual([]);
+
+    root.render(
+      <Item variant={variant} selected>
+        Invoices
+      </Item>,
+    );
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    expect(ringColor(rings()[0] as Element)).toBe(systemColor('CanvasText'));
+  });
+
+  it('the ring stays inside the hand-drawn border', async () => {
+    await render(
+      <Item variant="outline" selected>
+        Invoices
+      </Item>,
+    );
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    const border = getComputedStyle(host.querySelector('svg path') as Element);
+    // The border runs one stroke width in from the edge, and a gap keeps the two lines apart.
+    expect(ringInset(rings()[0] as Element)).toBeGreaterThan(
+      2 * Number.parseFloat(border.strokeWidth),
+    );
+  });
+
+  it('keeps the focus ring of a focusable row', async () => {
+    await render(
+      <Item selected tabIndex={0}>
+        Invoices
+      </Item>,
+      false,
+    );
+    await userEvent.tab();
+    const row = host.firstElementChild as HTMLElement;
+    expect(document.activeElement).toBe(row);
+    expect(getComputedStyle(row).outlineStyle).toBe('auto');
   });
 });
 

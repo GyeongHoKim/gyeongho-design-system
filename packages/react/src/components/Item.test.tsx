@@ -117,4 +117,16 @@ describe('Item', () => {
       expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
     },
   );
+
+  it('rings a selected row with an outline that only forced colors mode shows (GHD-142)', () => {
+    const { container, rerender } = render(<Item>x</Item>);
+    expect(container.querySelector('span')).toBeNull();
+
+    rerender(<Item selected>x</Item>);
+    const ring = container.querySelector('span') as HTMLElement;
+    expect(ring).toHaveAttribute('aria-hidden', 'true');
+    expect(ring.style.outline).toContain('transparent');
+    // An inline outline on the row itself would hide the focus ring.
+    expect((container.firstElementChild as HTMLElement).style.outline).toBe('');
+  });
 });
