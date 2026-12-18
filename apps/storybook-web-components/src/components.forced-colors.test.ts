@@ -18,6 +18,7 @@ import '@ghds/web-components/context-menu';
 import '@ghds/web-components/input';
 import '@ghds/web-components/input-group';
 import '@ghds/web-components/input-otp';
+import '@ghds/web-components/item';
 import '@ghds/web-components/marker';
 import '@ghds/web-components/menu';
 import '@ghds/web-components/native-select';
@@ -34,6 +35,7 @@ import {
   paintsOutsidePalette,
   rendered,
   ringColor,
+  ringInset,
   showsDashes,
   systemColor,
   textLostOnBackplate,
@@ -201,6 +203,38 @@ describe('lists show the highlighted and the selected item', () => {
     await userEvent.keyboard('{ArrowDown}');
     await vi.waitFor(() => expect(ringColor(row('menuitem', 'Banana'))).not.toBeNull());
     expect(ringColor(row('menuitem', 'Apple'))).toBeNull();
+  });
+});
+
+describe('a selected gh-item differs from the other rows', () => {
+  const rings = (): HTMLElement[] => find('*').filter(ringColor);
+
+  it.each(['default', 'muted', 'outline'])('%s', async (variant) => {
+    host.innerHTML = `<gh-item variant="${variant}">Invoices</gh-item>`;
+    await vi.waitFor(() => expect(find('.item')).toHaveLength(1));
+    expect(rings()).toEqual([]);
+
+    (host.firstElementChild as HTMLElement).toggleAttribute('selected', true);
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    expect(ringColor(rings()[0] as HTMLElement)).toBe(systemColor('CanvasText'));
+  });
+
+  it('the ring stays inside the hand-drawn border', async () => {
+    await render('<gh-item variant="outline" selected>Invoices</gh-item>');
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    const border = getComputedStyle(find('.sketch-stroke')[0] as HTMLElement);
+    // The border runs one stroke width in from the edge, and a gap keeps the two lines apart.
+    expect(ringInset(rings()[0] as HTMLElement)).toBeGreaterThan(
+      2 * Number.parseFloat(border.strokeWidth),
+    );
+  });
+
+  it('keeps the focus ring of a focusable row', async () => {
+    host.innerHTML = '<gh-item selected tabindex="0">Invoices</gh-item>';
+    const row = host.firstElementChild as HTMLElement;
+    await userEvent.tab();
+    expect(document.activeElement).toBe(row);
+    expect(getComputedStyle(row).outlineStyle).toBe('auto');
   });
 });
 
