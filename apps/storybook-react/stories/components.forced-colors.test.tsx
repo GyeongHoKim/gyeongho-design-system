@@ -310,6 +310,52 @@ describe('a selected Item differs from the other rows', () => {
   });
 });
 
+describe('a sticky or lined Card shows its edge', () => {
+  const rings = (): Element[] => [...host.querySelectorAll('*')].filter(ringColor);
+  const paper = (): HTMLElement => host.firstElementChild as HTMLElement;
+
+  it.each(['sticky', 'lined'] as const)('%s', async (variant) => {
+    await render(<Card variant={variant}>Card</Card>, false);
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    const edge = rings()[0] as Element;
+    expect(ringColor(edge)).toBe(systemColor('CanvasText'));
+    // The edge is drawn inside the paper, along its border.
+    expect(ringInset(edge)).toBe(0);
+    expect(edge.getBoundingClientRect().toJSON()).toEqual(paper().getBoundingClientRect().toJSON());
+  });
+
+  it('a plain card keeps its hand-drawn border alone', async () => {
+    await render(<Card>Card</Card>);
+    expect(rings()).toEqual([]);
+  });
+
+  it.each([
+    [
+      'a focusable card',
+      <Card key="tab" variant="sticky" tabIndex={0}>
+        Card
+      </Card>,
+    ],
+    [
+      'a link card',
+      <Card key="link" variant="lined" asChild>
+        <a href="#top">Docs</a>
+      </Card>,
+    ],
+  ])('the focus ring of %s sits outside the edge', async (_, card) => {
+    await render(card, false);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(paper());
+    await vi.waitFor(() => expect(rings()).toHaveLength(2));
+    const edge = rings().find((ring) => ring !== paper()) as Element;
+    expect(ringInset(edge)).toBe(0);
+    // A gap keeps the focus ring apart from the edge.
+    expect(ringInset(paper())).toBeLessThan(
+      -Number.parseFloat(getComputedStyle(edge).outlineWidth),
+    );
+  });
+});
+
 it('a focused Button shows a ring in the palette', async () => {
   await render(<Button>Save</Button>);
   await userEvent.tab();

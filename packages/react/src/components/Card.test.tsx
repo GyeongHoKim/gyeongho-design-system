@@ -163,7 +163,9 @@ describe('Card', () => {
           x
         </Card>,
       );
-      const tape = container.querySelector('span[aria-hidden="true"]') as HTMLElement;
+      const tape = container.querySelector(
+        'span[aria-hidden="true"]:not([data-card-edge])',
+      ) as HTMLElement;
       expect(tape).not.toBeNull();
       expect(tape.style.left).toBe('50%');
       expect(tape.style.top).toContain('var(--comp-card-fastener-tape-height');
@@ -214,7 +216,7 @@ describe('Card', () => {
 
     it('renders no mark by default', () => {
       const { container } = render(<Card variant="sticky">x</Card>);
-      expect(container.querySelector('span[aria-hidden="true"]')).toBeNull();
+      expect(container.querySelector('span[aria-hidden="true"]:not([data-card-edge])')).toBeNull();
     });
   });
 

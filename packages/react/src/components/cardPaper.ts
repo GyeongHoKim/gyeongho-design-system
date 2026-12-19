@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { paperEdgeStyle } from '../lib/forcedColors.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -70,6 +71,19 @@ export const linedMarginStyle: CSSProperties = {
   pointerEvents: 'none',
   // Under the in-flow content, above the paper (the lined root isolates its stacking).
   zIndex: -1,
+};
+
+/**
+ * Edge of a paper card in high contrast mode (GHD-143), where the browser drops
+ * the paper colour and the shadow. A layer of its own, as the card's focus ring
+ * is an outline on the root; it follows the folded corner and the tilt.
+ */
+export const paperEdgeLayerStyle: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  borderRadius: 'inherit',
+  pointerEvents: 'none',
+  ...paperEdgeStyle,
 };
 
 function linedPaper(): CSSProperties {

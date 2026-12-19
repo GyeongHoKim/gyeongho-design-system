@@ -27,6 +27,16 @@ export const highlightedRow = css`
 `;
 
 /**
+ * For a surface marked by its fill and shadow alone, such as a paper card. The
+ * browser removes both, but paints a transparent outline in the text colour, so
+ * the surface keeps its edge. Nothing shows in normal mode.
+ */
+export const paperEdge = css`
+  outline: var(--sys-border-width-default) solid transparent;
+  outline-offset: calc(-1 * var(--sys-border-width-default));
+`;
+
+/**
  * For the outline of an invalid field that has no error text. The danger colour is the
  * colour of every other outline there, so dashes tell the two apart. They would show in
  * normal mode, so use this inside `@media (forced-colors: active)`.

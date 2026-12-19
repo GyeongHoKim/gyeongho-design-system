@@ -60,7 +60,7 @@ Before starting work on a component, confirm the required tokens exist in `@ghds
 
 ### High contrast mode (forced colors)
 
-The tokens already follow the user's palette there (see `packages/tokens/AGENTS.md`). Three things are
+The tokens already follow the user's palette there (see `packages/tokens/AGENTS.md`). Four things are
 left to a component, all in `src/lib/forcedColors.ts`:
 
 - A label on an accent fill (`Highlight`) needs `onFillStyle`. Without it the browser draws the label on a
@@ -68,6 +68,8 @@ left to a component, all in `src/lib/forcedColors.ts`:
 - A row that only its background marks as highlighted or selected needs `highlightedRowStyle`, because the browser
   removes the background. On a row that can take focus itself, put it on a layer inside the row, as `Item`
   does: an inline outline replaces the focus ring.
+- A surface that only its fill and shadow set apart, such as paper, needs `paperEdgeStyle`, because the browser
+  removes both. Put it on a layer inside the surface, as `Card` does, so the surface keeps its focus ring.
 - A state that only the danger outline shows needs `invalidStrokeDasharray`, because every outline has the
   same colour there.
 

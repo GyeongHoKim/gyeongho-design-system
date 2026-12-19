@@ -238,6 +238,42 @@ describe('a selected gh-item differs from the other rows', () => {
   });
 });
 
+describe('a sticky or lined gh-card shows its edge', () => {
+  const rings = (): HTMLElement[] => find('*').filter(ringColor);
+  const paper = (): HTMLElement => find('.content')[0] as HTMLElement;
+
+  it.each(['sticky', 'lined'])('%s', async (variant) => {
+    host.innerHTML = `<gh-card variant="${variant}">Card</gh-card>`;
+    await vi.waitFor(() => expect(rings()).toHaveLength(1));
+    const edge = rings()[0] as HTMLElement;
+    expect(ringColor(edge)).toBe(systemColor('CanvasText'));
+    // The edge is drawn inside the paper, along its border.
+    expect(ringInset(edge)).toBe(0);
+    expect(edge.getBoundingClientRect().toJSON()).toEqual(paper().getBoundingClientRect().toJSON());
+  });
+
+  it('a plain card keeps its hand-drawn border alone', async () => {
+    await render('<gh-card>Card</gh-card>');
+    expect(rings()).toEqual([]);
+  });
+
+  it.each([
+    ['a focusable card', '<gh-card variant="sticky" tabindex="0">Card</gh-card>'],
+    ['a link card', '<gh-card variant="lined" href="#top">Docs</gh-card>'],
+  ])('the focus ring of %s sits outside the edge', async (_, markup) => {
+    host.innerHTML = markup;
+    await vi.waitFor(() => expect(find('.content')).toHaveLength(1));
+    await userEvent.tab();
+    await vi.waitFor(() => expect(rings()).toHaveLength(2));
+    const edge = rings().find((ring) => ring !== paper()) as HTMLElement;
+    expect(ringInset(edge)).toBe(0);
+    // A gap keeps the focus ring apart from the edge.
+    expect(ringInset(paper())).toBeLessThan(
+      -Number.parseFloat(getComputedStyle(edge).outlineWidth),
+    );
+  });
+});
+
 it('a focused gh-button shows a ring in the palette', async () => {
   await render('<gh-button>Save</gh-button>');
   await userEvent.tab();
