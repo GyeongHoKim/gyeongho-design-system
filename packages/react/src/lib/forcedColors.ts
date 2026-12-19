@@ -27,6 +27,16 @@ export const highlightedRowStyle: CSSProperties = {
 };
 
 /**
+ * For a surface marked by its fill and shadow alone, such as a paper Card. The
+ * browser removes both, but paints a transparent outline in the text colour, so
+ * the surface keeps its edge. Nothing shows in normal mode.
+ */
+export const paperEdgeStyle: CSSProperties = {
+  outline: `${RING_WIDTH} solid transparent`,
+  outlineOffset: `-${RING_WIDTH}`,
+};
+
+/**
  * For the highlighted row when it is also selected: a ring in the label colour, inside
  * the accent fill. It would show in normal mode, so use it with `useForcedColors`.
  */

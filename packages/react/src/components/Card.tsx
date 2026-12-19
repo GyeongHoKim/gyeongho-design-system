@@ -29,6 +29,7 @@ import {
   type CardVariant,
   cardBodyStyle,
   linedMarginStyle,
+  paperEdgeLayerStyle,
   paperStyle,
   tiltAngle,
 } from './cardPaper.js';
@@ -361,6 +362,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <span aria-hidden="true" data-card-margin-line="" style={linedMarginStyle} />
     ) : null;
 
+  // First, so a fastener lies over the edge as it lies over the paper.
+  const edge = paper ? (
+    <span aria-hidden="true" data-card-edge="" style={paperEdgeLayerStyle} />
+  ) : null;
+
   const stretch = useMemo<CardStretchValue>(
     () => ({ link: titleLink, ring: titleLink !== null && focusVisible, count: links.length }),
     [titleLink, focusVisible, links.length],
@@ -375,6 +381,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     // A non-link root (`<article>`) can hold a CardLink too.
     return provideLink(
       <Slot ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
+        {edge}
         {mark}
         {surface}
         <Slottable>{children}</Slottable>
@@ -387,6 +394,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   // switching `variant` never remounts the children (their state and focus survive).
   return (
     <div ref={paper ? paperRef : ref} style={rootStyle} {...rest} {...handlers}>
+      {edge}
       {mark}
       {surface}
       {provideLink(children)}
