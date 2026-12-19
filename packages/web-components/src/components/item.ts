@@ -26,7 +26,6 @@ export class GhItem extends SketchyBase {
     css`
       :host {
         display: block;
-        color: var(--comp-item-stroke-default);
       }
 
       .item {
@@ -42,6 +41,11 @@ export class GhItem extends SketchyBase {
         font-size: var(--sys-typography-body-fontSize);
         font-weight: var(--sys-typography-body-fontWeight);
         line-height: var(--sys-typography-body-lineHeight);
+      }
+
+      /* The outline paints in currentColor; .item holds the text colour. */
+      .item > .sketch {
+        color: var(--comp-item-stroke-default);
       }
 
       :host([variant='muted']) .item {
