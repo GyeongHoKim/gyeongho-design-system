@@ -5,6 +5,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from 'li
 import { customElement, property, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { paperEdge } from '../forced-colors.js';
 import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import {
@@ -301,6 +302,18 @@ export class GhCard extends SketchyBase {
         inline-size: var(--comp-card-lined-margin-width);
         background: var(--comp-card-lined-margin-color);
         pointer-events: none;
+      }
+
+      /* Edge of a paper card in high contrast mode (GHD-143), where the browser
+         drops the paper colour and the shadow. A layer of its own, as the focus
+         ring is an outline on .content; it follows the folded corner and the tilt.
+         Rendered first, so a fastener lies over the edge as it lies over the paper. */
+      .edge {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        ${paperEdge}
       }
 
       :host([variant='sticky'][tilt='left']) .content {
@@ -844,6 +857,11 @@ export class GhCard extends SketchyBase {
 
   protected override render(): unknown {
     const surface: TemplateResult = html`
+      ${
+        this.variant === 'sticky' || this.variant === 'lined'
+          ? html`<span class="edge" aria-hidden="true"></span>`
+          : nothing
+      }
       ${this.variant === 'sticky' || this.variant === 'lined' ? nothing : this.renderSketch()}
       ${this.renderFastener()}
       ${
