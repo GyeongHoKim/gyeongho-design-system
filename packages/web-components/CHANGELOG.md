@@ -1,5 +1,37 @@
 # @ghds/web-components
 
+## 0.16.0
+
+### Minor Changes
+
+- 19356a6: Add a `label` attribute on `gh-modal`, `gh-sheet` and `gh-drawer` that names the dialog when it has no `heading`; a `heading` wins over it (GHD-138).
+- b19a5aa: Show a disabled `gh-date-picker` with the disabled tokens (GHD-144). Before, the whole host faded to `--sys-opacity-disabled`, unlike the other `gh-*` fields. The field now uses `--comp-datePicker-field-bg-disabled` and `--comp-datePicker-field-stroke-disabled`, and its value, placeholder and calendar icon use `--comp-datePicker-text-disabled`, like a disabled `gh-combobox`. The cursor shows that the field cannot be used.
+
+  **Migration**
+
+  `gh-date-picker` now reads the renamed `@ghds/tokens` custom properties, so this is a breaking change for its CSS hooks.
+
+  - Upgrade `@ghds/tokens` and import its new stylesheet together with this release. With a 0.18 stylesheet `gh-date-picker` has no fill or text color from the tokens.
+  - Rename any CSS override of the DatePicker colors.
+    - Before: `gh-date-picker { --comp-datePicker-field-bg: …; --comp-datePicker-text: …; --comp-datePicker-placeholder: …; }`
+    - After: `gh-date-picker { --comp-datePicker-field-bg-default: …; --comp-datePicker-text-value: …; --comp-datePicker-text-placeholder: …; }`
+  - A disabled `gh-date-picker` no longer uses `--sys-opacity-disabled`. To change how it looks, set `--comp-datePicker-field-bg-disabled`, `--comp-datePicker-field-stroke-disabled` and `--comp-datePicker-text-disabled`.
+
+  See `MIGRATIONS.md` (GHD-144).
+
+### Patch Changes
+
+- cfccc3f: Controls are readable in high contrast mode (`forced-colors: active`): labels on filled controls, the highlighted and selected item of a list, and `gh-marker` text no longer disappear, and an invalid `gh-input-group`, `gh-input-otp` or `gh-native-select` has a dashed outline. Normal mode looks the same (GHD-137).
+- 5e22a0a: `gh-date-picker` shows its value, placeholder and calendar icon, which its hand-drawn background covered. The icon uses the text colour, as in React, instead of the faint outline colour (GHD-139).
+- f27a1dd: `gh-spinner` is visible: its ring was drawn in a box of zero size (GHD-140).
+- c083431: A selected `gh-item` has a ring in high contrast mode (`forced-colors: active`), where the browser removes its background and it looked like every other row. Normal mode looks the same (GHD-142).
+- 3b7c7e6: A `sticky` or `lined` `gh-card` shows its edge in high contrast mode (`forced-colors: active`). The browser removes the paper colour and the shadow there, so the card had no visible edge. Normal mode looks the same (GHD-143).
+- 2d2162d: `gh-date-picker` and `gh-select`: close the calendar or the list when the field becomes disabled while it is open, as `gh-combobox` does. Before, it stayed open and a date or an option could still be chosen (GHD-145).
+- 6fc93bb: `gh-item` draws its `outline` border in `comp.item.stroke.default`, as React and React Native do. Before, it took the title colour, so the border was as strong as the text (GHD-146).
+- Updated dependencies [f9f8bad]
+- Updated dependencies [3316df1]
+  - @ghds/tokens@0.19.0
+
 ## 0.15.0
 
 ### Minor Changes
