@@ -105,7 +105,9 @@ DETERMINISTIC_SEED_GLOBAL                    // the globalThis key setForcedSeed
 ```
 
 Renderers call `forcedSeed()` before falling back to a random per-instance
-seed, and Storybook/test hosts call `setForcedSeed()` so snapshots don't change
+seed. Unit tests pin a seed with `setForcedSeed()`. The Storybook previews
+write the `DETERMINISTIC_SEED_GLOBAL` key on `globalThis` directly when a
+browser-automation tool drives the page, so visual snapshots don't change
 between runs. `@ghds/icons` uses `linearizePath` in its tests to reject
 malformed icon paths. Renaming or removing any of them needs a changeset, the
 same as for the shape functions.
