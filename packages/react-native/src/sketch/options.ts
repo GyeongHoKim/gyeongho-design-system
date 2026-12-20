@@ -1,6 +1,7 @@
 import {
   ellipse,
   forcedSeed,
+  line,
   rectangle,
   roundedRectangle,
   type SketchDrawable,
@@ -94,6 +95,25 @@ export function buildOutline(
   return radius > 0
     ? roundedRectangle(inset, inset, width, height, radius, options)
     : rectangle(inset, inset, width, height, options);
+}
+
+/**
+ * A single sketchy line through the middle of the measured box, running along
+ * `axis` from edge to edge. Separators and resize handles draw with this.
+ * Returns `null` until the box has been measured.
+ */
+export function sketchMidline(
+  size: Size,
+  axis: 'horizontal' | 'vertical',
+  options: SketchOptions,
+): SketchDrawable | null {
+  const { width, height } = size;
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+  return axis === 'vertical'
+    ? line(width / 2, 0, width / 2, height, options)
+    : line(0, height / 2, width, height / 2, options);
 }
 
 let seedCounter = 0;

@@ -1,4 +1,3 @@
-import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
 import {
   Children,
@@ -11,8 +10,9 @@ import {
   useState,
 } from 'react';
 import { PanResponder, type StyleProp, type ViewStyle } from 'react-native';
+import { sketchMidline } from '../sketch/options.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
@@ -112,26 +112,18 @@ export function ResizableHandle({
   const theme = useTheme<Theme>();
   const horizontal = __direction === 'horizontal';
 
-  const { onLayout, size, seed } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.resizableSketch.roughness,
-    bowing: theme.resizableSketch.bowing,
-  });
+  const { onLayout, size, seed } = useMeasuredSeed();
 
-  const drawable = useMemo<SketchDrawable | null>(() => {
-    const { width, height } = size;
-    if (width <= 0 || height <= 0) {
-      return null;
-    }
-    const options = {
-      roughness: theme.resizableSketch.roughness,
-      bowing: theme.resizableSketch.bowing,
-      seed,
-    };
-    return horizontal
-      ? line(width / 2, 0, width / 2, height, options)
-      : line(0, height / 2, width, height / 2, options);
-  }, [size, horizontal, seed, theme.resizableSketch.roughness, theme.resizableSketch.bowing]);
+  // Panels laid out side by side are divided by a vertical line.
+  const drawable = useMemo(
+    () =>
+      sketchMidline(size, horizontal ? 'vertical' : 'horizontal', {
+        roughness: theme.resizableSketch.roughness,
+        bowing: theme.resizableSketch.bowing,
+        seed,
+      }),
+    [size, horizontal, seed, theme.resizableSketch.roughness, theme.resizableSketch.bowing],
+  );
 
   const panResponder = useMemo(
     () =>

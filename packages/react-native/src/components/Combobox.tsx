@@ -61,22 +61,18 @@ export function Combobox({
   // On the web, closing returns the focus to the trigger (GHD-122).
   const returnFocus = useReturnFocusOnDismiss(open, triggerRef);
 
-  const { onLayout, size, drawable } = useSketch({
+  const sketchParams = {
     inset: theme.borderWidths.default,
     roughness: theme.comboboxSketch.roughness,
     bowing: theme.comboboxSketch.bowing,
     radius: theme.borderRadii.md,
-  });
+  };
+  const { onLayout, size, drawable } = useSketch(sketchParams);
   const {
     onLayout: onPanelLayout,
     size: panelSize,
     drawable: panelDrawable,
-  } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.comboboxSketch.roughness,
-    bowing: theme.comboboxSketch.bowing,
-    radius: theme.borderRadii.md,
-  });
+  } = useSketch(sketchParams);
 
   const selectedOption = options.find((option) => option.value === value);
 

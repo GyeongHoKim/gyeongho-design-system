@@ -1,9 +1,9 @@
-import { line } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useRef, useState } from 'react';
-import { type LayoutChangeEvent, View } from 'react-native';
-import { makeSeed } from '../sketch/options.js';
+import { useMemo } from 'react';
+import { View } from 'react-native';
+import { sketchMidline } from '../sketch/options.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Orientation of a {@link Separator}. */
@@ -35,38 +35,20 @@ export function Separator({
   testID,
 }: SeparatorProps) {
   const theme = useTheme<Theme>();
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const seedRef = useRef<number | null>(null);
-  if (seedRef.current === null) {
-    seedRef.current = makeSeed();
-  }
-  const seed = seedRef.current;
+  const { onLayout, size, seed } = useMeasuredSeed();
 
   const isVertical = orientation === 'vertical';
   const thickness = theme.borderWidths.default;
 
-  const onLayout = (event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
-  };
-
-  const drawable = useMemo(() => {
-    if (size.width <= 0 || size.height <= 0) {
-      return null;
-    }
-    const mid = isVertical ? size.width / 2 : size.height / 2;
-    return isVertical
-      ? line(mid, 0, mid, size.height, {
-          roughness: theme.sketch.roughness,
-          bowing: theme.sketch.bowing,
-          seed,
-        })
-      : line(0, mid, size.width, mid, {
-          roughness: theme.sketch.roughness,
-          bowing: theme.sketch.bowing,
-          seed,
-        });
-  }, [size, isVertical, seed, theme.sketch.roughness, theme.sketch.bowing]);
+  const drawable = useMemo(
+    () =>
+      sketchMidline(size, orientation, {
+        roughness: theme.sketch.roughness,
+        bowing: theme.sketch.bowing,
+        seed,
+      }),
+    [size, orientation, seed, theme.sketch.roughness, theme.sketch.bowing],
+  );
 
   return (
     <View

@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { type GestureResponderEvent, PanResponder } from 'react-native';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
@@ -86,13 +86,16 @@ export function Slider({
   // while still announcing the raw, out-of-range number.
   const currentValue = Math.min(max, Math.max(min, rawValue));
 
-  const { onLayout, size, seed } = useSketch({
-    shape: 'rectangle',
-    inset: theme.borderWidths.default,
-    roughness: theme.sliderSketch.roughness,
-    bowing: theme.sliderSketch.bowing,
-    fillStyle: 'solid',
-  });
+  const { onLayout, size, seed } = useMeasuredSeed();
+  const sketchOptions = useMemo(
+    () => ({
+      roughness: theme.sliderSketch.roughness,
+      bowing: theme.sliderSketch.bowing,
+      seed,
+      fillStyle: 'solid' as const,
+    }),
+    [theme.sliderSketch.roughness, theme.sliderSketch.bowing, seed],
+  );
 
   const thumbSize = theme.sliderDimensions.thumbSize;
   const trackHeight = theme.sliderDimensions.trackHeight;
@@ -110,65 +113,23 @@ export function Slider({
     if (railWidth <= 0 || size.height <= 0) {
       return null;
     }
-    return rectangle(railX, railY, railWidth, railHeight, {
-      roughness: theme.sliderSketch.roughness,
-      bowing: theme.sliderSketch.bowing,
-      seed,
-      fillStyle: 'solid',
-    });
-  }, [
-    railX,
-    railY,
-    railWidth,
-    railHeight,
-    size.height,
-    seed,
-    theme.sliderSketch.roughness,
-    theme.sliderSketch.bowing,
-  ]);
+    return rectangle(railX, railY, railWidth, railHeight, sketchOptions);
+  }, [railX, railY, railWidth, railHeight, size.height, sketchOptions]);
 
   const fill = useMemo(() => {
     const fillWidth = Math.max(0, Math.min(railWidth, thumbCenterX - railX));
     if (fillWidth <= 0 || size.height <= 0) {
       return null;
     }
-    return rectangle(railX, railY, fillWidth, railHeight, {
-      roughness: theme.sliderSketch.roughness,
-      bowing: theme.sliderSketch.bowing,
-      seed,
-      fillStyle: 'solid',
-    });
-  }, [
-    railX,
-    railY,
-    railWidth,
-    railHeight,
-    thumbCenterX,
-    size.height,
-    seed,
-    theme.sliderSketch.roughness,
-    theme.sliderSketch.bowing,
-  ]);
+    return rectangle(railX, railY, fillWidth, railHeight, sketchOptions);
+  }, [railX, railY, railWidth, railHeight, thumbCenterX, size.height, sketchOptions]);
 
   const thumb = useMemo(() => {
     if (size.width <= 0 || size.height <= 0) {
       return null;
     }
-    return ellipse(thumbX, thumbY, thumbSize, thumbSize, {
-      roughness: theme.sliderSketch.roughness,
-      bowing: theme.sliderSketch.bowing,
-      seed,
-      fillStyle: 'solid',
-    });
-  }, [
-    thumbX,
-    thumbY,
-    thumbSize,
-    size,
-    seed,
-    theme.sliderSketch.roughness,
-    theme.sliderSketch.bowing,
-  ]);
+    return ellipse(thumbX, thumbY, thumbSize, thumbSize, sketchOptions);
+  }, [thumbX, thumbY, thumbSize, size, sketchOptions]);
 
   const railStroke = disabled
     ? theme.colors.sliderStrokeDisabled
