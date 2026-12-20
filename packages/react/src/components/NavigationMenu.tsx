@@ -48,8 +48,12 @@ const entryKey = (item: NavigationMenuItem) => item.label;
 export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMenuProps) {
   const baseId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const triggersRef = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
+  // The pointer enters a trigger before it clicks, and a touch tap fires mouseenter too,
+  // so a click right after a hover opened the panel must keep it open.
+  const openedByHoverRef = useRef(false);
 
   const { refs, floatingStyles } = useAnchoredFloating({
     open: openIndex !== null,
@@ -57,7 +61,19 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
   });
   useAnchorToOpenTrigger(refs.setReference, triggersRef, openIndex);
 
-  useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
+  // A press on a trigger is left to its click handler, which toggles the panel.
+  useClickOutside([listRef, panelRef], openIndex !== null, () => setOpenIndex(null));
+
+  const openPanel = (index: number, byHover = false) => {
+    openedByHoverRef.current = byHover;
+    setOpenIndex(index);
+  };
+
+  const handleTriggerClick = (index: number) => {
+    const openedByHover = openedByHoverRef.current;
+    openedByHoverRef.current = false;
+    setOpenIndex(openIndex === index && !openedByHover ? null : index);
+  };
 
   const openLinks = openIndex !== null ? (items[openIndex]?.links ?? []) : [];
   const entryKeys = itemKeys(items, entryKey);
@@ -66,7 +82,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      setOpenIndex(index);
+      openPanel(index);
     } else if (event.key === 'Escape') {
       setOpenIndex(null);
     }
@@ -115,6 +131,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
   return (
     <nav aria-label={ariaLabel} style={navStyle}>
       <ul
+        ref={listRef}
         style={{
           display: 'flex',
           gap: tokens.sys.spacing.xs,
@@ -135,8 +152,8 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
                 aria-haspopup="menu"
                 aria-expanded={openIndex === index}
                 style={entryStyle(item.active ?? false)}
-                onClick={() => setOpenIndex((prev) => (prev === index ? null : index))}
-                onMouseEnter={() => setOpenIndex(index)}
+                onClick={() => handleTriggerClick(index)}
+                onMouseEnter={() => openIndex !== index && openPanel(index, true)}
                 onKeyDown={(event) => handleTriggerKeyDown(event, index)}
               >
                 {item.label}

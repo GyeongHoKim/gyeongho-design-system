@@ -53,6 +53,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   const [focusedTrigger, setFocusedTrigger] = useState(0);
   const [activeItem, setActiveItem] = useState(0);
 
+  const barRef = useRef<HTMLDivElement>(null);
   const triggersRef = useRef<(HTMLButtonElement | null)[]>([]);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -76,7 +77,8 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     }
   };
 
-  useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
+  // A press on a trigger is left to its click handler, which toggles the menu.
+  useClickOutside([barRef, panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const currentItems = openIndex !== null ? (menus[openIndex]?.items ?? []) : [];
   const triggerKeys = itemKeys(menus, (menu) => menu.label);
@@ -198,7 +200,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
 
   return (
     <>
-      <div role="menubar" aria-label={ariaLabel} style={barStyle}>
+      <div ref={barRef} role="menubar" aria-label={ariaLabel} style={barStyle}>
         {menus.map((menu, index) => {
           const triggerStyle: CSSProperties = {
             padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,

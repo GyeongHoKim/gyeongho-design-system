@@ -158,6 +158,14 @@ describe('Menubar', () => {
     expect(trigger('File')).not.toHaveFocus();
   });
 
+  it('closes when its open trigger is clicked again', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    await userEvent.click(trigger('File'));
+    await userEvent.click(trigger('File'));
+    expect(trigger('File')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('closes on a pointer press outside the menu', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
     await userEvent.click(trigger('File'));

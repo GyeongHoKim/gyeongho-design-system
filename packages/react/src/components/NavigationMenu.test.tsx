@@ -39,6 +39,22 @@ describe('NavigationMenu', () => {
     );
   });
 
+  it('closes when its open trigger is clicked again', async () => {
+    render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+    await userEvent.click(productsTrigger());
+    await userEvent.click(productsTrigger());
+    expect(productsTrigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('keeps the panel open when the click follows the hover that opened it', async () => {
+    render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+    await userEvent.hover(productsTrigger());
+    expect(productsTrigger()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(productsTrigger());
+    expect(productsTrigger()).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('renders a link description under its label', async () => {
     render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
     await userEvent.click(productsTrigger());
