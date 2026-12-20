@@ -69,6 +69,11 @@ two attributes onto its inner control in `render()`. Add a row to
 `gh-button` and `gh-toggle` are form-associated too but keep their own form code: the button
 forwards a different list of host ARIA, and the toggle forwards none.
 
+A group whose `disabled` should reach the controls slotted into it, as `gh-input-group`,
+`gh-checkbox-group` and `gh-radio-group` do, creates a `SlottedDisabledController`
+(`src/slotted-disabled.ts`) with a selector for those controls. A `<fieldset disabled>` in the
+shadow root does not reach slotted elements.
+
 ### Popups — `anchorPanel` and `OutsidePressController`
 
 A panel that hangs below its trigger and follows it while the page scrolls is placed with

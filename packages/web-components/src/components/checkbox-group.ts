@@ -1,13 +1,11 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { SlottedDisabledController } from '../slotted-disabled.js';
 
 /**
- * `<gh-checkbox-group>` — a presentational grouping wrapper for slotted
- * `<gh-checkbox>` elements. Unlike `<gh-radio-group>`, checkboxes are
- * independently selectable, so this element does not manage shared state or
- * mutual exclusivity — it only provides layout and an accessible group name
- * (via `<fieldset>`/`<legend>`). Each slotted `<gh-checkbox>` manages its own
- * `checked`/`name`/`value`.
+ * `<gh-checkbox-group>` lays out slotted `<gh-checkbox>` elements under a
+ * `<fieldset>` and `<legend>`, which name the group. Each checkbox keeps its own
+ * `checked`, `name` and `value`; the group shares no selection state.
  */
 @customElement('gh-checkbox-group')
 export class GhCheckboxGroup extends LitElement {
@@ -34,12 +32,15 @@ export class GhCheckboxGroup extends LitElement {
   /** Direction to stack slotted checkboxes. */
   @property({ type: String, reflect: true }) layout: 'row' | 'column' = 'column';
   /**
-   * Disables every slotted `<gh-checkbox>`. Reflected onto the internal
-   * `<fieldset>` — the browser's native fieldset-disabling algorithm cascades
-   * `disabled` to form-associated descendants (via `formDisabledCallback`),
-   * so no manual propagation into slotted children is needed.
+   * Disables every `<gh-checkbox>` slotted directly into the group. Enabling the
+   * group again leaves a `disabled` the consumer set on a checkbox in place.
    */
   @property({ type: Boolean, reflect: true }) disabled = false;
+
+  constructor() {
+    super();
+    new SlottedDisabledController(this, 'gh-checkbox');
+  }
 
   protected override render(): unknown {
     return html`<fieldset ?disabled=${this.disabled}>

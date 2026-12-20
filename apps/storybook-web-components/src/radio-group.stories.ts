@@ -1,7 +1,9 @@
+import type { GhRadio } from '@ghds/web-components/radio';
 import type { Meta, StoryObj } from '@storybook/web-components';
 import '@ghds/web-components/radio-group';
 import '@ghds/web-components/radio';
 import { html } from 'lit';
+import { expect, userEvent } from 'storybook/test';
 
 interface RadioGroupArgs {
   label: string;
@@ -27,10 +29,30 @@ const meta: Meta<RadioGroupArgs> = {
 };
 
 export default meta;
+/** The native input that takes a click on the control's box. */
+function requireInput(control: Element): HTMLInputElement {
+  const input = control.shadowRoot?.querySelector('input');
+  if (!input) {
+    throw new Error('input not rendered');
+  }
+  return input;
+}
+
 type Story = StoryObj<RadioGroupArgs>;
 
 export const Default: Story = {};
 
 export const Row: Story = { args: { layout: 'row' } };
 
-export const Disabled: Story = { args: { disabled: true } };
+/** `disabled` on the group alone disables every slotted `<gh-radio>`. */
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvasElement }) => {
+    for (const radio of canvasElement.querySelectorAll<GhRadio>('gh-radio')) {
+      await expect(radio.matches(':disabled')).toBe(true);
+      const checked = radio.checked;
+      await userEvent.click(requireInput(radio), { pointerEventsCheck: 0 });
+      await expect(radio.checked).toBe(checked);
+    }
+  },
+};
