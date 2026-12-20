@@ -80,7 +80,8 @@ pnpm --filter @ghds/core check-types
 ## Testing
 
 Every helper has a Vitest suite next to it (`src/*.test.ts`), run in Node with
-no DOM. The suites in `src/dom/` start with `// @vitest-environment jsdom` to get
-one. jsdom does no layout, so they give elements their boxes by hand. Test the
-helper here once. A platform package tests the component that
-uses it, through roles, names and events, and does not repeat these cases.
+no DOM. A suite in `src/dom/` that needs a document starts with
+`// @vitest-environment jsdom`. jsdom does no layout, so those suites give
+elements their boxes by hand. Test the helper here once. A platform package
+tests the component that uses it, through roles, names and events, and does not
+repeat these cases.
