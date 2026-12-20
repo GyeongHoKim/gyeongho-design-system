@@ -60,14 +60,20 @@ by without depending on the reflected attribute. Set a state with `setCustomStat
 ### Form controls — `FormControlBase`
 
 A form control whose inner element takes the host's `aria-label` and `aria-description` extends
-`FormControlBase` (`src/form-control.ts`) instead of `SketchyBase`. It makes the element
-form-associated, attaches `internals`, provides `form` and `formDisabledCallback`, and re-renders
-when either attribute changes. The subclass declares its own `disabled` property and binds those
-two attributes onto its inner control in `render()`. Add a row to
+`FormControlBase` (`src/form-control.ts`) instead of `SketchyBase`. It re-renders when either
+attribute changes, and the subclass binds them onto its inner control in `render()`. Add a row to
 `src/test/form-control-contract.test.ts` for a new control.
 
-`gh-button` and `gh-toggle` are form-associated too but keep their own form code: the button
-forwards a different list of host ARIA, and the toggle forwards none.
+`FormControlBase` builds on `FormAssociatedBase`, which makes the element form-associated,
+attaches `internals` and provides `form` and `formDisabledCallback`. `gh-toggle` extends
+`FormAssociatedBase` directly because it forwards no host ARIA. `gh-button` keeps its own form code
+because it forwards a different list.
+
+The subclass declares its own `disabled` property. A disabled `<fieldset>` sets the separate
+`formDisabled` state and leaves `disabled` alone: a control with its own `disabled` attribute
+stays disabled, so the browser would never call back to enable it. Read `isDisabled` to block
+input and to bind the inner control's `disabled`, and style the disabled look with
+`:host(:disabled)`, which matches for either reason.
 
 A group whose `disabled` should reach the controls slotted into it, as `gh-input-group`,
 `gh-checkbox-group` and `gh-radio-group` do, creates a `SlottedDisabledController`
