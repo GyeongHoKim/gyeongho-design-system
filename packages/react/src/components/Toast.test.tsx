@@ -1,8 +1,10 @@
+import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity, type ReactNode, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '../test/matchMedia.js';
 import { Toast, Toaster, toast } from './Toast.js';
 
 // `showEditor(true)` mounts MaybeEditor and MaybeNotifier, so a test can move
@@ -143,6 +145,7 @@ afterEach(() => {
     showEditor(false);
   });
   for (const host of shadowHosts.splice(0)) host.remove();
+  vi.unstubAllGlobals();
 });
 
 describe('Toast (presentational)', () => {
@@ -239,6 +242,38 @@ describe('toast() + Toaster', () => {
     });
     await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByText('Closable')).toBeNull();
+  });
+
+  describe('enter motion', () => {
+    // The element that fades in: the closest one around the toast with an opacity.
+    function enterLayer(text: string) {
+      return screen.getByText(text).closest<HTMLElement>('[style*="opacity"]');
+    }
+    const { duration, easing } = tokens.sys.animation;
+
+    it('fades and slides a toast in with the sys.animation tokens', () => {
+      render(<Toaster />);
+      act(() => {
+        track(toast('Hello', { duration: 0 }));
+      });
+      const layer = enterLayer('Hello');
+      expect(layer?.style.opacity).toBe('1');
+      expect(layer?.style.transform).toBe('translateY(0)');
+      expect(layer?.style.transition).toBe(
+        `opacity ${duration.normal} ${easing.enter}, transform ${duration.normal} ${easing.enter}`,
+      );
+    });
+
+    it('shows a toast without a transition under reduced motion', () => {
+      stubMatchMedia(true);
+      render(<Toaster />);
+      act(() => {
+        track(toast('Hello', { duration: 0 }));
+      });
+      const layer = enterLayer('Hello');
+      expect(layer?.style.opacity).toBe('1');
+      expect(layer?.style.transition).toBe('');
+    });
   });
 
   it('renders nothing on the server without a warning', async () => {

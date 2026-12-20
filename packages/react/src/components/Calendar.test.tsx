@@ -1,3 +1,4 @@
+import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -101,5 +102,13 @@ describe('Calendar', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Sat Jun 20 2026' }));
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('dims a disabled day with sys.opacity.disabled', () => {
+    render(<Calendar defaultMonth={JUNE_2026} isDateDisabled={(d) => d.getDate() === 20} />);
+    expect(screen.getByRole('button', { name: 'Sat Jun 20 2026' }).style.opacity).toBe(
+      String(tokens.sys.opacity.disabled),
+    );
+    expect(screen.getByRole('button', { name: 'Fri Jun 19 2026' }).style.opacity).toBe('1');
   });
 });
