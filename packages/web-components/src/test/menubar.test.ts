@@ -36,8 +36,11 @@ function triggerOf(menu: GhMenu): HTMLButtonElement {
   return trigger;
 }
 
-function menuitemsOf(menu: GhMenu): HTMLElement[] {
-  return Array.from(menu.shadowRoot?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+function menuitemNamed(menu: GhMenu, name: string): HTMLElement {
+  const items = menu.shadowRoot?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [];
+  const item = Array.from(items).find((el) => el.textContent?.trim() === name);
+  if (!item) throw new Error(`expected a menuitem named ${name}`);
+  return item;
 }
 
 async function openFirstMenu(bar: GhMenubar): Promise<GhMenu> {
@@ -83,11 +86,11 @@ describe('gh-menubar', () => {
     const handler = vi.fn();
     el.addEventListener('menu-select', handler);
     const menu = await openFirstMenu(el);
-    const item = menuitemsOf(menu)[1];
-    item?.dispatchEvent(pointerdown());
+    const item = menuitemNamed(menu, 'Open');
+    item.dispatchEvent(pointerdown());
     await menu.updateComplete;
     expect(triggerOf(menu).getAttribute('aria-expanded')).toBe('true');
-    item?.click();
+    item.click();
     await el.updateComplete;
     expect(eventDetails<GhMenubarSelectDetail>(handler)).toEqual([{ menu: 'File', value: 'open' }]);
   });
