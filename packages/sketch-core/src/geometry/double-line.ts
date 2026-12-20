@@ -4,9 +4,8 @@ import { offset, roughnessGain } from './offset.js';
 
 /**
  * One perturbed cubic Bézier approximating the segment (x1,y1)→(x2,y2).
- * `overlay` = the second pass, with smaller jitter so the two strokes nearly
- * meet — the "drawn twice by hand" effect. `len`/`g` are precomputed once per
- * edge by {@link doubleLine}; they are identical across both passes.
+ * `overlay` marks the second pass, which jitters less so the two strokes
+ * nearly meet, like a line drawn twice by hand.
  */
 function singleStroke(
   x1: number,
@@ -54,9 +53,8 @@ function singleStroke(
 
 /**
  * The core sketchy stroke: one edge → two perturbed curves. Each returned
- * `Op[]` serializes to its own `d` string (so one edge = two `strokePaths`).
- * `len`/`g` depend only on the endpoints, so they are computed once here and
- * shared by both passes.
+ * `Op[]` serializes to its own `d` string, so one edge gives two `strokePaths`.
+ * `len` and `g` depend only on the endpoints, so both passes share them.
  */
 export function doubleLine(
   x1: number,
@@ -74,11 +72,7 @@ export function doubleLine(
   ];
 }
 
-/**
- * One edge → its two stroke `d` strings. The single home of the "double-stroke
- * an edge, then serialize each pass" conversion — shared by {@link line},
- * polygon edges, and hachure fill lines so the conversion can never drift.
- */
+/** One edge → its two stroke `d` strings (see {@link doubleLine}). */
 export function doubleLinePaths(
   x1: number,
   y1: number,
@@ -92,9 +86,8 @@ export function doubleLinePaths(
 
 /**
  * Double-stroke every consecutive edge of a point list. When `closed`, the last
- * point is also joined back to the first. The shared home of "walk a polyline,
- * sketch each edge" — used by {@link polygon}, {@link path}, and shadow layers
- * so polygon/path strokes and their elevation offsets can never drift apart.
+ * point is also joined back to the first. Shapes draw their shadow layer with
+ * this too, so a shadow is stroked exactly like its outline.
  */
 export function polylinePaths(
   points: Point[],
