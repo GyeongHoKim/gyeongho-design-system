@@ -56,7 +56,7 @@ describe('Separator', () => {
 
   it('hides a decorative separator from assistive tech', () => {
     renderWithTheme(<Separator decorative testID="sep" />);
-    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.queryByRole('separator', { hidden: true })).toBeNull();
     expect(screen.getByTestId('sep')).toHaveAttribute('aria-hidden', 'true');
   });
 
