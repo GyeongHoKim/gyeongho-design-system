@@ -142,8 +142,8 @@ export function HoverCard({
   } as any);
 
   const cardStyle: CSSProperties = {
-    ...floatingStyles,
     ...sketchHostStyle,
+    ...floatingStyles,
     display: open ? 'block' : 'none',
     zIndex: tokens.sys.zIndex.overlay,
     boxSizing: 'border-box',

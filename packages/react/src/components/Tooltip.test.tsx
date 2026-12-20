@@ -1,6 +1,9 @@
+import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { Tooltip } from './Tooltip.js';
 
 describe('Tooltip', () => {
@@ -151,5 +154,27 @@ describe('Tooltip', () => {
     expect(trigger).toHaveAttribute('aria-describedby', screen.getByRole('tooltip').id);
     fireEvent.blur(trigger);
     expect(trigger).toHaveAttribute('aria-describedby', 'hint');
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('centres the bubble above the trigger, comp.tooltip.offset away', async () => {
+      render(
+        <Tooltip content="More info">
+          <button type="button">Help</button>
+        </Tooltip>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Help' });
+      stubBox(trigger, TRIGGER_BOX);
+      fireEvent.focus(trigger);
+      const { x, y, width } = TRIGGER_BOX;
+      await expectPanelAt(
+        screen.getByRole('tooltip'),
+        x + width / 2,
+        y - toPx(tokens.comp.tooltip.offset),
+      );
+    });
   });
 });

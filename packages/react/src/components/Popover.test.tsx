@@ -2,7 +2,9 @@ import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { Popover } from './Popover.js';
 
 describe('Popover', () => {
@@ -100,5 +102,38 @@ describe('Popover', () => {
     expect(screen.getByRole('dialog', { name: 'Details' }).style.minWidth).toBe(
       tokens.comp.popover.minWidth,
     );
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    const offset = toPx(tokens.comp.popover.offset);
+
+    async function openPanel(placement?: 'top-start') {
+      render(
+        <Popover
+          trigger={<button type="button">Open</button>}
+          aria-label="Details"
+          placement={placement}
+        >
+          <p>Panel content</p>
+        </Popover>,
+      );
+      const trigger = screen.getByRole('button', { name: 'Open' });
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      return screen.getByRole('dialog', { name: 'Details' });
+    }
+
+    it('centres the panel below the trigger, comp.popover.offset away', async () => {
+      const { x, y, width, height } = TRIGGER_BOX;
+      await expectPanelAt(await openPanel(), x + width / 2, y + height + offset);
+    });
+
+    it('follows the placement prop', async () => {
+      const { x, y } = TRIGGER_BOX;
+      await expectPanelAt(await openPanel('top-start'), x, y - offset);
+    });
   });
 });

@@ -149,8 +149,8 @@ export function Popover({
   };
 
   const panelStyle: CSSProperties = {
-    ...floatingStyles,
     ...sketchHostStyle,
+    ...floatingStyles,
     display: open ? 'block' : 'none',
     zIndex: tokens.sys.zIndex.overlay,
     boxSizing: 'border-box',

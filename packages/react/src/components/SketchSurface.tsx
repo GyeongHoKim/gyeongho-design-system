@@ -45,6 +45,8 @@ export interface SketchSurfaceProps {
  * opaque-background container (card, panel, section), hiding the sketch and,
  * for filled components, the light label (GHD-44). `position: relative` also
  * makes the absolutely-positioned surface size to the host's border box.
+ * A floating panel spreads its `floatingStyles` after this one, since the
+ * panel needs `position: fixed`, which contains the surface just as well.
  *
  * Exported so the requirement lives next to the `z-index: -1` it compensates
  * for, rather than being re-derived by each consumer.

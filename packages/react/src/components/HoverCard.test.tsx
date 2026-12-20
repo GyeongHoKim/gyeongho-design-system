@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { HoverCard } from './HoverCard.js';
 
 /** The card the trigger currently points at through `aria-describedby`. */
@@ -133,5 +135,24 @@ describe('HoverCard', () => {
     const trigger = screen.getByRole('button', { name: '@ghds' });
     fireEvent.focus(trigger);
     expect(describedCard(trigger)?.style.minWidth).toBe(tokens.comp.hoverCard.minWidth);
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('centres the card below the trigger, comp.hoverCard.offset away', async () => {
+      render(
+        <HoverCard trigger={<button type="button">@ghds</button>}>
+          <p>A design system.</p>
+        </HoverCard>,
+      );
+      const trigger = screen.getByRole('button', { name: '@ghds' });
+      stubBox(trigger, TRIGGER_BOX);
+      fireEvent.focus(trigger);
+      const card = await waitFor(() => describedCard(trigger) ?? expect.fail('card not open'));
+      const { x, y, width, height } = TRIGGER_BOX;
+      await expectPanelAt(card, x + width / 2, y + height + toPx(tokens.comp.hoverCard.offset));
+    });
   });
 });

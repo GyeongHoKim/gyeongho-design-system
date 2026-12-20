@@ -145,8 +145,8 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
   } as any);
 
   const bubbleStyle: CSSProperties = {
-    ...floatingStyles,
     ...sketchHostStyle,
+    ...floatingStyles,
     zIndex: tokens.sys.zIndex.tooltip,
     display: open ? 'block' : 'none',
     boxSizing: 'border-box',
