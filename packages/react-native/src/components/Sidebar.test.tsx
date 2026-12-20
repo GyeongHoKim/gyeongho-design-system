@@ -1,6 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { cssColor, darkTheme, lightTheme, renderWithTheme, textColorOf } from '../test-utils.js';
+import {
+  cssColor,
+  darkTheme,
+  iconStrokes,
+  lightTheme,
+  renderWithTheme,
+  textColorOf,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Sidebar, type SidebarSection } from './Sidebar.js';
 
@@ -66,6 +73,15 @@ describe('Sidebar', () => {
       expect(textColorOf('Home')).toBe(cssColor(theme.colors.sidebarItemActiveText));
       expect(textColorOf('Search')).toBe(cssColor(theme.colors.sidebarText));
       expect(textColorOf('Profile')).toBe(cssColor(theme.colors.textDisabled));
+    });
+
+    it('draws each item icon in its label colour', () => {
+      renderWithTheme(<Sidebar sections={SECTIONS} activeValue="home" testID="sb" />, theme);
+      expect(new Set(iconStrokes('sb-home'))).toEqual(
+        new Set([theme.colors.sidebarItemActiveText]),
+      );
+      expect(new Set(iconStrokes('sb-search'))).toEqual(new Set([theme.colors.sidebarText]));
+      expect(new Set(iconStrokes('sb-profile'))).toEqual(new Set([theme.colors.textDisabled]));
     });
 
     it('fills the active item with the active token', () => {

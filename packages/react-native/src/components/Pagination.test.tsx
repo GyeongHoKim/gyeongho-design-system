@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { cssColor, lightTheme, renderWithTheme } from '../test-utils.js';
+import { cssColor, darkTheme, iconStrokes, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Pagination, paginationRange } from './Pagination.js';
 
 describe('paginationRange', () => {
@@ -73,5 +73,20 @@ describe('Pagination', () => {
     for (const ellipsis of ellipses) {
       expect(ellipsis.closest('[aria-hidden="true"]')).not.toBeNull();
     }
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('draws a disabled arrow in the disabled text colour and an enabled one in the default', () => {
+      renderWithTheme(<Pagination count={5} page={1} />, theme);
+      expect(new Set(iconStrokes(button('Previous page')))).toEqual(
+        new Set([theme.colors.paginationItemTextDisabled]),
+      );
+      expect(new Set(iconStrokes(button('Next page')))).toEqual(
+        new Set([theme.colors.paginationItemTextDefault]),
+      );
+    });
   });
 });
