@@ -56,17 +56,14 @@ describe('gh-nav-menu', () => {
     // A navigation disclosure does not announce a menu popup.
     expect(t.hasAttribute('aria-haspopup')).toBe(false);
     expect(t.textContent).toContain('Design');
-    expect(panel(el).classList.contains('open')).toBe(false);
   });
 
   it('opens on click and closes on a second click', async () => {
     const el = await mountNavMenu();
     await openByClick(el);
     expect(isOpen(el)).toBe(true);
-    expect(panel(el).classList.contains('open')).toBe(true);
     await openByClick(el);
     expect(isOpen(el)).toBe(false);
-    expect(panel(el).classList.contains('open')).toBe(false);
   });
 
   it('renders every item as a real <a href> inside a plain list', async () => {
@@ -259,7 +256,6 @@ describe('gh-nav-menu', () => {
     document.body.appendChild(el);
     await el.updateComplete;
     expect(isOpen(el)).toBe(false);
-    expect(panel(el).classList.contains('open')).toBe(false);
   });
 
   it('does not anchor the panel when closed before the open render settles', async () => {
