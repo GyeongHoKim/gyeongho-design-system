@@ -71,7 +71,7 @@ export function CardFastenerMark({ kind, tone, cardAngle }: CardFastenerMarkProp
         strokeLinecap="round"
         style={{ stroke: f.pin.needle }}
       />
-      <circle cx="14" cy="11" r="10" style={{ fill: f.pin.color[tone] }} />
+      <circle cx={HEAD_X} cy={HEAD_Y} r="10" style={{ fill: f.pin.color[tone] }} />
       <circle
         cx="10.5"
         cy="7.5"

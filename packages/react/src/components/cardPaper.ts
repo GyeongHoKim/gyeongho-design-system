@@ -123,6 +123,11 @@ function stickyPaper(tone: CardTone): CSSProperties {
   };
 }
 
+/** Swings a lifted or tilted card from its top edge, where the fastener holds it. */
+export function fastenerPivotStyle(fastener: CardFastener): CSSProperties {
+  return fastener === 'none' ? {} : { transformOrigin: '50% 0' };
+}
+
 /**
  * Inline style for a `sticky` or `lined` paper card. Never sets `overflow`, so
  * fasteners can overhang the top edge.
@@ -133,6 +138,6 @@ export function paperStyle({ variant, tone, tilt, fastener }: PaperStyleOptions)
     position: 'relative',
     ...(variant === 'sticky' ? stickyPaper(tone) : linedPaper()),
     ...(tilt !== 'none' ? { transform: `rotate(${tiltAngle(variant, tilt)})` } : {}),
-    ...(fastener !== 'none' ? { transformOrigin: '50% 0' } : {}),
+    ...fastenerPivotStyle(fastener),
   };
 }
