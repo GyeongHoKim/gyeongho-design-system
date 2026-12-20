@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -31,7 +31,7 @@ function renderMeasuredTwoPane() {
     </ResizablePanelGroup>,
   );
   Object.defineProperty(groupRef.current, 'clientWidth', { value: 200 });
-  return { ...view, handle: screen.getByRole('separator') };
+  return { ...view, handle: within(view.container).getByRole('separator') };
 }
 
 describe('Resizable', () => {
@@ -155,6 +155,16 @@ describe('Resizable', () => {
       const { handle } = renderMeasuredTwoPane();
       pointer(handle, 'pointerdown', 100);
       pointer(handle, 'pointerdown', 100);
+      pointer(window, 'pointerup', 100);
+      expect(document.body.style.userSelect).toBe('text');
+    });
+
+    it('puts back the page text selection after drags in two groups overlap', () => {
+      document.body.style.userSelect = 'text';
+      const first = renderMeasuredTwoPane();
+      const second = renderMeasuredTwoPane();
+      pointer(first.handle, 'pointerdown', 100);
+      pointer(second.handle, 'pointerdown', 100);
       pointer(window, 'pointerup', 100);
       expect(document.body.style.userSelect).toBe('text');
     });
