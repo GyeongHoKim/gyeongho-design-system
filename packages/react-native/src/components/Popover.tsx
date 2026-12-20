@@ -1,12 +1,13 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type View } from 'react-native';
+import { type ReactNode, useEffect, useRef } from 'react';
+import { Pressable, type View } from 'react-native';
+import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
+import { useControllableState } from '../controllable.js';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
-import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal } from '../theme/primitives.js';
+import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Popover}. */
@@ -34,19 +35,10 @@ export interface PopoverProps {
   testID?: string;
 }
 
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * A hand-drawn popover: a floating panel anchored beneath a trigger. React
  * Native has no DOM overlay, so the panel is presented in a `Modal` (the same
  * portal pattern used by `Menu`/`Select`) positioned with `measureInWindow`.
- * The sketchy panel and all colours come from `@ghds/tokens` (`comp.popover.*`)
- * via the Restyle theme.
  */
 export function Popover({
   trigger,
@@ -59,11 +51,21 @@ export function Popover({
   testID,
 }: PopoverProps) {
   const theme = useTheme<Theme>();
-  const [internalOpen, setInternalOpen] = useState(false);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: false,
+    onChange: onOpenChange,
+  });
+  const { anchor, measure } = useAnchor();
   const triggerRef = useRef<View>(null);
 
-  const open = controlledOpen ?? internalOpen;
+  // A parent can open a controlled popover without a press, so measuring in
+  // the press handler would leave its panel at the top left of the window.
+  useEffect(() => {
+    if (open) {
+      measure(triggerRef.current);
+    }
+  }, [open, measure]);
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -72,21 +74,11 @@ export function Popover({
     radius: theme.borderRadii.md,
   });
 
-  const setOpen = (next: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
-  };
-
   const handleOpen = () => {
     if (disabled) {
       return;
     }
     setOpen(true);
-    triggerRef.current?.measureInWindow((x, y, width, height) => {
-      setAnchor({ x, y, width, height });
-    });
   };
 
   return (
@@ -105,52 +97,36 @@ export function Popover({
       >
         {trigger}
       </Pressable>
-      <Modal
+      <AnchoredOverlayModal
         visible={open}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-        accessibilityLabel={triggerLabel}
-        transparent
-        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-        // without a role. React and Web Components do not fade either (GHD-117).
-        animationType="none"
-        onRequestClose={() => setOpen(false)}
+        label={triggerLabel}
+        onClose={() => setOpen(false)}
+        scrimLabel="Close popover"
+        testID={testID}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpen(false)}
-          {...panelScrimProps('Close popover')}
-          testID={testID ? `${testID}-scrim` : undefined}
-        />
-        {open && (
-          <Box
-            onLayout={onLayout}
-            {...panelDialogProps(triggerLabel, { modal: false })}
-            backgroundColor="popoverBg"
-            paddingHorizontal="md"
-            paddingVertical="sm"
-            borderRadius="md"
-            style={{
-              position: 'absolute',
-              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-              left: anchor?.x ?? 0,
-              minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.popover),
-            }}
-          >
-            <SketchBackground
-              drawable={drawable}
-              size={size}
-              strokeColor={theme.colors.popoverStroke}
-              strokeWidth={theme.borderWidths.default}
-              shadowColor={theme.colors.borderSubtle}
-            />
-            {children}
-            {/* Touch screen readers have no Escape key (GHD-120). */}
-            {closeButton && (
-              <PanelCloseButton label="Close popover" onPress={() => setOpen(false)} />
-            )}
-          </Box>
-        )}
-      </Modal>
+        <Box
+          onLayout={onLayout}
+          {...panelDialogProps(triggerLabel, { modal: false })}
+          backgroundColor="popoverBg"
+          paddingHorizontal="md"
+          paddingVertical="sm"
+          borderRadius="md"
+          style={{
+            ...anchoredPanelPosition(anchor, theme.spacing.xs),
+            minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.popover),
+          }}
+        >
+          <SketchBackground
+            drawable={drawable}
+            size={size}
+            strokeColor={theme.colors.popoverStroke}
+            strokeWidth={theme.borderWidths.default}
+            shadowColor={theme.colors.borderSubtle}
+          />
+          {children}
+          {closeButton && <PanelCloseButton label="Close popover" onPress={() => setOpen(false)} />}
+        </Box>
+      </AnchoredOverlayModal>
     </>
   );
 }

@@ -36,9 +36,10 @@ describe('Textarea', () => {
 
   it('sets a minimum height derived from `rows` by default', () => {
     renderWithTheme(<Textarea label="Bio" testID="bio" rows={4} />);
-    const field = screen.getByTestId('bio') as HTMLTextAreaElement;
-    expect(field.style.height).not.toBe('');
-    expect(Number.parseFloat(field.style.height)).toBeGreaterThan(0);
+    const { lineHeight } = lightTheme.textVariants.body;
+    expect(screen.getByTestId('bio').style.height).toBe(
+      `${4 * lineHeight + lightTheme.spacing.sm * 2}px`,
+    );
   });
 
   it('grows to fit its content when autoResize is set', () => {

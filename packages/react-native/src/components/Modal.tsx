@@ -1,13 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { DialogPanelContent } from '../dialogPanel.js';
 import { panelDialogProps } from '../overlay.js';
-import { PanelCloseButton } from '../panelClose.js';
-import { PanelName } from '../panelName.js';
-import { panelScrimProps } from '../scrim.js';
+import { dialogScrimStyle, panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Modal}. */
@@ -37,9 +36,9 @@ export interface ModalProps {
 
 /**
  * A hand-drawn modal dialog. Built on React Native's `Modal` (which owns focus
- * containment, the hardware back button, and the top layer); the scrim and the
- * sketchy panel (`@ghds/sketch-core`) are token-driven (`comp.modal.*`). Exposed
- * as `role="dialog"` with `aria-modal`. Colours come from the Restyle theme.
+ * containment, the hardware back button, and the top layer), with a scrim and
+ * a sketchy panel (`@ghds/sketch-core`). Exposed as `role="dialog"` with
+ * `aria-modal`.
  */
 export function Modal({
   open,
@@ -59,21 +58,14 @@ export function Modal({
     bowing: theme.modalSketch.bowing,
   });
 
-  const scrimStyle = [
-    StyleSheet.absoluteFill,
-    { backgroundColor: theme.colors.modalScrimColor, opacity: theme.modalScrimOpacity },
-  ];
+  const scrimStyle = dialogScrimStyle(theme.colors.modalScrimColor, theme.modalScrimOpacity);
   const scrimTestID = testID ? `${testID}-scrim` : undefined;
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={name}
-      transparent
-      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-      // without a role. React and Web Components do not fade either (GHD-117).
-      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
@@ -104,23 +96,19 @@ export function Modal({
             strokeColor={theme.colors.modalPanelStroke}
             strokeWidth={theme.borderWidths.default}
           />
-          <PanelName title={title} label={accessibilityLabel} />
-          {title && (
-            <Text variant="title" color="modalTextTitle" marginBottom="md">
-              {title}
-            </Text>
-          )}
-          {typeof children === 'string' ? (
-            <Text variant="body" color="modalTextBody">
-              {children}
-            </Text>
-          ) : (
-            children
-          )}
-          {/* Touch screen readers have no Escape key (GHD-120). */}
-          {closeButton && <PanelCloseButton label="Close dialog" onPress={onClose} />}
+          <DialogPanelContent
+            title={title}
+            accessibilityLabel={accessibilityLabel}
+            closeButton={closeButton}
+            closeLabel="Close dialog"
+            onClose={onClose}
+            titleColor="modalTextTitle"
+            bodyColor="modalTextBody"
+          >
+            {children}
+          </DialogPanelContent>
         </Box>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

@@ -69,8 +69,7 @@ export function resolveFontFamily(
  * unregistered name falls back to the default face at the right weight; a
  * react-native-web app that registers the faces must give each `@font-face` a
  * matching `font-weight` descriptor (e.g. 700 for `Gaegu-Bold`), or the browser
- * synthesises bold on an already bold face. No design value is invented — only
- * the representation changes.
+ * synthesises bold on an already bold face.
  */
 export function toTextVariant(
   token: TypographyToken,
@@ -149,10 +148,20 @@ export interface CardTheme {
 }
 
 /**
- * Build a Restyle theme from a GHDS tokens object. Every value originates in
- * `@ghds/tokens` (`sys` + `comp` tiers only); nothing is hardcoded. Running
- * this for both the light and dark token sets yields two structurally identical
- * themes that the host app can swap via Restyle's `ThemeProvider`.
+ * Copy the roughness and bowing of a `comp.<name>.sketch` group. The return
+ * type is spelled out because an inferred one widens the token literals to
+ * `number`.
+ */
+const sketchOf = <S extends { roughness: number; bowing: number }>(
+  s: S,
+): { roughness: S['roughness']; bowing: S['bowing'] } => ({
+  roughness: s.roughness,
+  bowing: s.bowing,
+});
+
+/**
+ * Build a Restyle theme from a GHDS tokens object. The light and dark builds
+ * have the same shape, so an app can swap them in ThemeProvider.
  */
 function buildTheme(t: Tokens) {
   const colors = {
@@ -550,7 +559,7 @@ function buildTheme(t: Tokens) {
     itemTextTitle: t.comp.item.text.title,
     itemTextDescription: t.comp.item.text.description,
 
-    // comp.input / comp.textarea colors (placeholder, GHD-108)
+    // comp.input / comp.textarea colors
     inputTextPlaceholder: t.comp.input.text.placeholder,
     inputTextDisabled: t.comp.input.text.disabled,
     textareaTextPlaceholder: t.comp.textarea.text.placeholder,
@@ -651,12 +660,10 @@ function buildTheme(t: Tokens) {
       lg: t.sys.spacing.lg,
       xl: t.sys.spacing.xl,
       '2xl': t.sys.spacing['2xl'],
-      // comp.button padding (resolves to the same values as sys spacing, kept
-      // as named comp keys so Button consumes its own component tier tokens)
+      // Component padding/gap keys. Some equal a sys spacing step today, but
+      // each component reads its own comp token so it can be retargeted alone.
       buttonHorizontal: t.comp.button.padding.horizontal,
       buttonVertical: t.comp.button.padding.vertical,
-      // comp.item / comp.inputGroup padding + gap (named comp keys so each
-      // component consumes its own component-tier tokens, like Button above).
       itemHorizontal: t.comp.item.padding.horizontal,
       itemVertical: t.comp.item.padding.vertical,
       itemGap: t.comp.item.gap,
@@ -664,14 +671,16 @@ function buildTheme(t: Tokens) {
       inputGroupVertical: t.comp.inputGroup.padding.vertical,
       inputGroupGap: t.comp.inputGroup.gap,
       inputOtpGap: t.comp.inputOtp.gap,
+      buttonGroupGap: t.comp.buttonGroup.gap,
+      toggleHorizontal: t.comp.toggle.padding.horizontal,
+      toggleVertical: t.comp.toggle.padding.vertical,
+      toggleGroupGap: t.comp.toggleGroup.gap,
       carouselGap: t.comp.carousel.gap,
-      // comp.attachment / comp.bubble padding + gap (named comp keys).
       attachmentHorizontal: t.comp.attachment.padding.horizontal,
       attachmentVertical: t.comp.attachment.padding.vertical,
       attachmentGap: t.comp.attachment.gap,
       bubbleHorizontal: t.comp.bubble.padding.horizontal,
       bubbleVertical: t.comp.bubble.padding.vertical,
-      // comp.message row/content gaps and comp.messageScroller gap + padding.
       messageRowGap: t.comp.message.rowGap,
       messageGap: t.comp.message.gap,
       messageScrollerGap: t.comp.messageScroller.gap,
@@ -708,7 +717,7 @@ function buildTheme(t: Tokens) {
     },
     textVariants: {
       // Every Text resolves to text.primary unless it sets a colour, so text
-      // stays readable on the dark theme like React and web components (GHD-88).
+      // stays readable on the dark theme like React and web components.
       // `textPrimary` is only the built-in value: the field is typed as any
       // optional theme colour, so a custom `Theme` may use a colourless
       // variant or another colour as its defaults.
@@ -723,115 +732,82 @@ function buildTheme(t: Tokens) {
       caption: toTextVariant(t.sys.typography.caption),
       code: toTextVariant(t.sys.typography.code),
     },
-    // Sketch geometry parameters (design values from the `sketch` token group).
-    // Consumed by the sketch adapter, not by Restyle's style resolvers.
+    // Sketch geometry, read by the sketch adapter rather than by Restyle's style
+    // resolvers.
     sketch: {
       roughness: t.sys.sketch.roughness,
       bowing: t.sys.sketch.bowing,
       hachureGap: t.sys.sketch.hachureGap,
       hachureAngle: t.sys.sketch.hachureAngle,
     },
-    buttonSketch: {
-      roughness: t.comp.button.sketch.roughness,
-      bowing: t.comp.button.sketch.bowing,
-    },
-    checkboxSketch: {
-      roughness: t.comp.checkbox.sketch.roughness,
-      bowing: t.comp.checkbox.sketch.bowing,
-    },
-    radioSketch: {
-      roughness: t.comp.radio.sketch.roughness,
-      bowing: t.comp.radio.sketch.bowing,
-    },
-    switchSketch: {
-      roughness: t.comp.switch.sketch.roughness,
-      bowing: t.comp.switch.sketch.bowing,
-    },
     selectSketch: {
       roughness: t.comp.select.sketch.roughness,
       bowing: t.comp.select.sketch.bowing,
       elevation: t.comp.select.sketch.elevation,
     },
-    sliderSketch: {
-      roughness: t.comp.slider.sketch.roughness,
-      bowing: t.comp.slider.sketch.bowing,
-    },
-    badgeSketch: {
-      roughness: t.comp.badge.sketch.roughness,
-      bowing: t.comp.badge.sketch.bowing,
-    },
-    avatarSketch: {
-      roughness: t.comp.avatar.sketch.roughness,
-      bowing: t.comp.avatar.sketch.bowing,
-    },
-    spinnerSketch: {
-      roughness: t.comp.spinner.sketch.roughness,
-      bowing: t.comp.spinner.sketch.bowing,
-    },
-    // Spinner diameters + spin duration (ms), read directly from `comp.spinner`.
+    accordionSketch: sketchOf(t.comp.accordion.sketch),
+    alertDialogSketch: sketchOf(t.comp.alertDialog.sketch),
+    alertSketch: sketchOf(t.comp.alert.sketch),
+    attachmentSketch: sketchOf(t.comp.attachment.sketch),
+    avatarSketch: sketchOf(t.comp.avatar.sketch),
+    badgeSketch: sketchOf(t.comp.badge.sketch),
+    bubbleSketch: sketchOf(t.comp.bubble.sketch),
+    buttonSketch: sketchOf(t.comp.button.sketch),
+    calendarSketch: sketchOf(t.comp.calendar.sketch),
+    chartSketch: sketchOf(t.comp.chart.sketch),
+    checkboxSketch: sketchOf(t.comp.checkbox.sketch),
+    collapsibleSketch: sketchOf(t.comp.collapsible.sketch),
+    comboboxSketch: sketchOf(t.comp.combobox.sketch),
+    commandSketch: sketchOf(t.comp.command.sketch),
+    contextMenuSketch: sketchOf(t.comp.contextMenu.sketch),
+    datePickerSketch: sketchOf(t.comp.datePicker.sketch),
+    drawerSketch: sketchOf(t.comp.drawer.sketch),
+    hoverCardSketch: sketchOf(t.comp.hoverCard.sketch),
+    inputGroupSketch: sketchOf(t.comp.inputGroup.sketch),
+    inputOtpSketch: sketchOf(t.comp.inputOtp.sketch),
+    itemSketch: sketchOf(t.comp.item.sketch),
+    kbdSketch: sketchOf(t.comp.kbd.sketch),
+    markerSketch: sketchOf(t.comp.marker.sketch),
+    menubarSketch: sketchOf(t.comp.menubar.sketch),
+    menuSketch: sketchOf(t.comp.menu.sketch),
+    modalSketch: sketchOf(t.comp.modal.sketch),
+    nativeSelectSketch: sketchOf(t.comp.nativeSelect.sketch),
+    navigationMenuSketch: sketchOf(t.comp.navigationMenu.sketch),
+    paginationSketch: sketchOf(t.comp.pagination.sketch),
+    popoverSketch: sketchOf(t.comp.popover.sketch),
+    progressSketch: sketchOf(t.comp.progress.sketch),
+    radioSketch: sketchOf(t.comp.radio.sketch),
+    resizableSketch: sketchOf(t.comp.resizable.sketch),
+    scrollAreaSketch: sketchOf(t.comp.scrollArea.sketch),
+    sheetSketch: sketchOf(t.comp.sheet.sketch),
+    sidebarSketch: sketchOf(t.comp.sidebar.sketch),
+    skeletonSketch: sketchOf(t.comp.skeleton.sketch),
+    sliderSketch: sketchOf(t.comp.slider.sketch),
+    spinnerSketch: sketchOf(t.comp.spinner.sketch),
+    switchSketch: sketchOf(t.comp.switch.sketch),
+    tableSketch: sketchOf(t.comp.table.sketch),
+    tabsSketch: sketchOf(t.comp.tabs.sketch),
+    toastSketch: sketchOf(t.comp.toast.sketch),
+    toggleSketch: sketchOf(t.comp.toggle.sketch),
+    tooltipSketch: sketchOf(t.comp.tooltip.sketch),
+
+    // Component sizes, durations and stacking that Restyle has no scale for.
     spinnerSizes: {
       sm: t.comp.spinner.size.sm,
       md: t.comp.spinner.size.md,
       lg: t.comp.spinner.size.lg,
     },
     spinnerDuration: t.comp.spinner.duration,
-    progressSketch: {
-      roughness: t.comp.progress.sketch.roughness,
-      bowing: t.comp.progress.sketch.bowing,
-    },
     progressTrackHeight: t.comp.progress.track.height,
     progressDuration: t.comp.progress.duration,
-    skeletonSketch: {
-      roughness: t.comp.skeleton.sketch.roughness,
-      bowing: t.comp.skeleton.sketch.bowing,
-    },
-    tabsSketch: {
-      roughness: t.comp.tabs.sketch.roughness,
-      bowing: t.comp.tabs.sketch.bowing,
-    },
     tabsGap: t.comp.tabs.gap,
-    accordionSketch: {
-      roughness: t.comp.accordion.sketch.roughness,
-      bowing: t.comp.accordion.sketch.bowing,
-    },
     accordionGap: t.comp.accordion.gap,
-    tooltipSketch: {
-      roughness: t.comp.tooltip.sketch.roughness,
-      bowing: t.comp.tooltip.sketch.bowing,
-    },
-    menuSketch: {
-      roughness: t.comp.menu.sketch.roughness,
-      bowing: t.comp.menu.sketch.bowing,
-    },
-    modalSketch: {
-      roughness: t.comp.modal.sketch.roughness,
-      bowing: t.comp.modal.sketch.bowing,
-    },
-    tableSketch: {
-      roughness: t.comp.table.sketch.roughness,
-      bowing: t.comp.table.sketch.bowing,
-    },
-    alertSketch: {
-      roughness: t.comp.alert.sketch.roughness,
-      bowing: t.comp.alert.sketch.bowing,
-    },
-    toastSketch: {
-      roughness: t.comp.toast.sketch.roughness,
-      bowing: t.comp.toast.sketch.bowing,
-    },
-    // Stacking order of the Toaster region, above the page (GHD-124).
     toastZIndex: t.comp.toast.zIndex,
     modalScrimOpacity: t.comp.modal.scrim.opacity,
-    paginationSketch: {
-      roughness: t.comp.pagination.sketch.roughness,
-      bowing: t.comp.pagination.sketch.bowing,
-    },
     paginationSize: t.comp.pagination.size,
-    // Minimum widths of the floating overlay panels. Menu and Popover read
-    // their comp tokens (same values as React / Web Components). ContextMenu,
-    // NavigationMenu and HoverCard have always rendered wider on native than on
-    // the web, so they keep their native widths on the matching
-    // `sys.overlay.minWidth` step instead of their (web-sized) comp tokens.
+    // Menu and Popover read their comp tokens, as React and WC do. ContextMenu,
+    // NavigationMenu and HoverCard keep their wider native widths through
+    // sys.overlay.minWidth instead of their web-sized comp tokens.
     overlayMinWidths: {
       menu: t.comp.menu.panel.minWidth,
       popover: t.comp.popover.minWidth,
@@ -841,141 +817,26 @@ function buildTheme(t: Tokens) {
     },
     skeletonRadius: t.comp.skeleton.radius,
     skeletonDuration: t.comp.skeleton.duration,
-    // Dimmed opacity the pulse animates toward (sys.opacity.disabled).
+    // The opacity the skeleton pulse dims to.
     skeletonPulseMin: t.sys.opacity.disabled,
-    // Avatar diameters, read directly from `comp.avatar.size` (not the generic
-    // `spacing` scale) so a retarget of the avatar size tokens is picked up here.
     avatarSizes: {
       sm: t.comp.avatar.size.sm,
       md: t.comp.avatar.size.md,
       lg: t.comp.avatar.size.lg,
     },
-    // Slider's track height/thumb size, read directly from `comp.slider` (not
-    // the generic `spacing`/`iconSizes` scales) so a future retargeting of
-    // `comp.slider.track.height`/`thumb.size` to a different `sys` value is
-    // picked up here too, the same way React/Web Components read
-    // `tokens.comp.slider.*` directly rather than through a generic bridge.
     sliderDimensions: {
       trackHeight: t.comp.slider.track.height,
       thumbSize: t.comp.slider.thumb.size,
     },
-    // Sketch geometry for the shadcn-parity components. Each resolves to the
-    // component's own `comp.<name>.sketch.*` tokens (which alias `sys.sketch`).
-    kbdSketch: {
-      roughness: t.comp.kbd.sketch.roughness,
-      bowing: t.comp.kbd.sketch.bowing,
-    },
-    toggleSketch: {
-      roughness: t.comp.toggle.sketch.roughness,
-      bowing: t.comp.toggle.sketch.bowing,
-    },
-    popoverSketch: {
-      roughness: t.comp.popover.sketch.roughness,
-      bowing: t.comp.popover.sketch.bowing,
-    },
-    hoverCardSketch: {
-      roughness: t.comp.hoverCard.sketch.roughness,
-      bowing: t.comp.hoverCard.sketch.bowing,
-    },
-    collapsibleSketch: {
-      roughness: t.comp.collapsible.sketch.roughness,
-      bowing: t.comp.collapsible.sketch.bowing,
-    },
-    comboboxSketch: {
-      roughness: t.comp.combobox.sketch.roughness,
-      bowing: t.comp.combobox.sketch.bowing,
-    },
-    alertDialogSketch: {
-      roughness: t.comp.alertDialog.sketch.roughness,
-      bowing: t.comp.alertDialog.sketch.bowing,
-    },
-    sheetSketch: {
-      roughness: t.comp.sheet.sketch.roughness,
-      bowing: t.comp.sheet.sketch.bowing,
-    },
-    drawerSketch: {
-      roughness: t.comp.drawer.sketch.roughness,
-      bowing: t.comp.drawer.sketch.bowing,
-    },
-    contextMenuSketch: {
-      roughness: t.comp.contextMenu.sketch.roughness,
-      bowing: t.comp.contextMenu.sketch.bowing,
-    },
-    menubarSketch: {
-      roughness: t.comp.menubar.sketch.roughness,
-      bowing: t.comp.menubar.sketch.bowing,
-    },
-    navigationMenuSketch: {
-      roughness: t.comp.navigationMenu.sketch.roughness,
-      bowing: t.comp.navigationMenu.sketch.bowing,
-    },
-    commandSketch: {
-      roughness: t.comp.command.sketch.roughness,
-      bowing: t.comp.command.sketch.bowing,
-    },
-    calendarSketch: {
-      roughness: t.comp.calendar.sketch.roughness,
-      bowing: t.comp.calendar.sketch.bowing,
-    },
-    datePickerSketch: {
-      roughness: t.comp.datePicker.sketch.roughness,
-      bowing: t.comp.datePicker.sketch.bowing,
-    },
-    sidebarSketch: {
-      roughness: t.comp.sidebar.sketch.roughness,
-      bowing: t.comp.sidebar.sketch.bowing,
-    },
-    chartSketch: {
-      roughness: t.comp.chart.sketch.roughness,
-      bowing: t.comp.chart.sketch.bowing,
-    },
     chartStrokeWidth: t.comp.chart.stroke.width,
-    itemSketch: {
-      roughness: t.comp.item.sketch.roughness,
-      bowing: t.comp.item.sketch.bowing,
-    },
-    inputGroupSketch: {
-      roughness: t.comp.inputGroup.sketch.roughness,
-      bowing: t.comp.inputGroup.sketch.bowing,
-    },
-    inputOtpSketch: {
-      roughness: t.comp.inputOtp.sketch.roughness,
-      bowing: t.comp.inputOtp.sketch.bowing,
-    },
-    // Square OTP cell edge length, read directly from `comp.inputOtp.size`.
     inputOtpSize: t.comp.inputOtp.size,
-    // Carousel dot-indicator diameter, read directly from `comp.carousel`.
     carouselIndicatorSize: t.comp.carousel.indicatorSize,
-    markerSketch: {
-      roughness: t.comp.marker.sketch.roughness,
-      bowing: t.comp.marker.sketch.bowing,
-    },
-    attachmentSketch: {
-      roughness: t.comp.attachment.sketch.roughness,
-      bowing: t.comp.attachment.sketch.bowing,
-    },
-    bubbleSketch: {
-      roughness: t.comp.bubble.sketch.roughness,
-      bowing: t.comp.bubble.sketch.bowing,
-    },
-    scrollAreaSketch: {
-      roughness: t.comp.scrollArea.sketch.roughness,
-      bowing: t.comp.scrollArea.sketch.bowing,
-    },
-    // ScrollArea scrollbar thickness token (RN cannot theme the native
-    // scrollbar; kept for parity with the web build).
+    // RN cannot theme the native scrollbar; kept for parity with the web build.
     scrollAreaSize: t.comp.scrollArea.size,
-    nativeSelectSketch: {
-      roughness: t.comp.nativeSelect.sketch.roughness,
-      bowing: t.comp.nativeSelect.sketch.bowing,
-    },
-    resizableSketch: {
-      roughness: t.comp.resizable.sketch.roughness,
-      bowing: t.comp.resizable.sketch.bowing,
-    },
-    // Resizable handle thickness (px) — the sketch line stroke width + the
-    // handle's flex-basis along the split axis.
+    // Used as both the handle's sketch stroke width and its flex-basis along
+    // the split axis.
     resizableSize: t.comp.resizable.size,
+
     // Card paper variants, fasteners and tilt. Read as a whole group so a
     // custom theme can override any value (React Native has no CSS variables).
     card: {
@@ -984,9 +845,8 @@ function buildTheme(t: Tokens) {
       tilt: t.comp.card.tilt,
       fastener: t.comp.card.fastener,
     } satisfies CardTheme as CardTheme,
-    // Motion durations (ms) from `sys.animation.duration`. Consumed by the
-    // ad-hoc `Animated.timing` transitions (Toast entrance, Collapsible expand)
-    // so those durations stay token-driven rather than hardcoded.
+    // Durations (ms) for the hand-written Animated.timing transitions, such as
+    // the Toast entrance and the Collapsible expand.
     animationDuration: {
       fast: t.sys.animation.duration.fast,
       normal: t.sys.animation.duration.normal,

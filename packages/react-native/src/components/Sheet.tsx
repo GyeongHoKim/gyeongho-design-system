@@ -1,13 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import { Pressable, type ViewStyle } from 'react-native';
+import { DialogPanelContent } from '../dialogPanel.js';
 import { panelDialogProps } from '../overlay.js';
-import { PanelCloseButton } from '../panelClose.js';
-import { PanelName } from '../panelName.js';
-import { panelScrimProps } from '../scrim.js';
+import { dialogScrimStyle, panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Which edge a {@link Sheet} is anchored to. */
@@ -54,8 +53,7 @@ function panelLayout(side: SheetSide): ViewStyle {
 /**
  * A hand-drawn sheet: an edge-anchored side panel. Built on React Native's
  * `Modal` overlay (the same pattern as `Modal`/`AlertDialog`); the panel is
- * pinned to the chosen `side` and the scrim closes it. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.sheet.*`) via the Restyle theme.
+ * pinned to the chosen `side` and the scrim closes it.
  */
 export function Sheet({
   open,
@@ -76,22 +74,15 @@ export function Sheet({
   });
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={name}
-      transparent
-      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-      // without a role. React and Web Components do not fade either (GHD-117).
-      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
       <Pressable
-        style={[
-          StyleSheet.absoluteFill,
-          { backgroundColor: theme.colors.sheetScrim, opacity: theme.modalScrimOpacity },
-        ]}
+        style={dialogScrimStyle(theme.colors.sheetScrim, theme.modalScrimOpacity)}
         onPress={onClose}
         {...panelScrimProps()}
         testID={testID ? `${testID}-scrim` : undefined}
@@ -109,22 +100,18 @@ export function Sheet({
           strokeColor={theme.colors.sheetStroke}
           strokeWidth={theme.borderWidths.default}
         />
-        <PanelName title={title} label={accessibilityLabel} />
-        {title !== undefined && (
-          <Text variant="title" color="textPrimary" marginBottom="md">
-            {title}
-          </Text>
-        )}
-        {typeof children === 'string' ? (
-          <Text variant="body" color="textSecondary">
-            {children}
-          </Text>
-        ) : (
-          children
-        )}
-        {/* Touch screen readers have no Escape key (GHD-120). */}
-        {closeButton && <PanelCloseButton label="Close" onPress={onClose} />}
+        <DialogPanelContent
+          title={title}
+          accessibilityLabel={accessibilityLabel}
+          closeButton={closeButton}
+          closeLabel="Close"
+          onClose={onClose}
+          titleColor="textPrimary"
+          bodyColor="textSecondary"
+        >
+          {children}
+        </DialogPanelContent>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

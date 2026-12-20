@@ -1,6 +1,6 @@
-import { rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { line, rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
 import { describe, expect, it } from 'vitest';
-import { buildOutline, makeSeed, type SketchParams } from './options.js';
+import { buildOutline, makeSeed, type SketchParams, sketchMidline } from './options.js';
 
 const PARAMS: SketchParams = { roughness: 1.4, bowing: 2, seed: 42 };
 
@@ -137,5 +137,26 @@ describe('buildOutline (radius)', () => {
     expect(
       buildOutline('ellipse', { width: 120, height: 48 }, 2, { ...PARAMS, radius: 9999 }),
     ).toEqual(buildOutline('ellipse', { width: 120, height: 48 }, 2, PARAMS));
+  });
+});
+
+describe('sketchMidline', () => {
+  const options = { roughness: 1.4, bowing: 2, seed: 42 };
+
+  it('returns null before the box is measured', () => {
+    expect(sketchMidline({ width: 0, height: 0 }, 'horizontal', options)).toBeNull();
+    expect(sketchMidline({ width: 200, height: 0 }, 'vertical', options)).toBeNull();
+  });
+
+  it('runs a horizontal line across the middle of the box', () => {
+    expect(sketchMidline({ width: 200, height: 4 }, 'horizontal', options)).toEqual(
+      line(0, 2, 200, 2, options),
+    );
+  });
+
+  it('runs a vertical line down the middle of the box', () => {
+    expect(sketchMidline({ width: 4, height: 120 }, 'vertical', options)).toEqual(
+      line(2, 0, 2, 120, options),
+    );
   });
 });

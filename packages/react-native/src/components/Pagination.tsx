@@ -1,11 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { HIDDEN_FROM_ACCESSIBILITY } from '../a11y.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-import { Icon } from './Icon.js';
+import { Icon, IconColorContext } from './Icon.js';
 
 /** Props for {@link Pagination}. */
 export interface PaginationProps {
@@ -133,7 +134,9 @@ function PaginationItem({
           {children}
         </Text>
       ) : (
-        children
+        <IconColorContext.Provider value={theme.colors[textKey]}>
+          {children}
+        </IconColorContext.Provider>
       )}
     </Pressable>
   );
@@ -142,9 +145,7 @@ function PaginationItem({
 /**
  * A hand-drawn pager. Renders Previous/Next controls around a list of sketchy
  * page buttons, collapsing large ranges with an ellipsis. The current page is
- * filled and exposed via `accessibilityState.selected`. Colours, size, and
- * sketch parameters come from `@ghds/tokens` via the Restyle theme
- * (`comp.pagination.*`).
+ * filled and exposed via `accessibilityState.selected`.
  */
 export function Pagination({
   count,
@@ -154,7 +155,6 @@ export function Pagination({
   label = 'Pagination',
   testID,
 }: PaginationProps) {
-  const theme = useTheme<Theme>();
   const items = paginationRange(count, page, siblingCount);
   const go = (next: number) => {
     if (next >= 1 && next <= count && next !== page) {
@@ -172,15 +172,7 @@ export function Pagination({
     >
       <Box paddingRight="xs">
         <PaginationItem label="Previous page" disabled={page <= 1} onPress={() => go(page - 1)}>
-          <Icon
-            name="chevron-left"
-            size="sm"
-            color={
-              page <= 1
-                ? theme.colors.paginationItemTextDisabled
-                : theme.colors.paginationItemTextDefault
-            }
-          />
+          <Icon name="chevron-left" size="sm" />
         </PaginationItem>
       </Box>
       {items.map((item, index) =>
@@ -189,9 +181,7 @@ export function Pagination({
             // biome-ignore lint/suspicious/noArrayIndexKey: ellipsis positions are stable within a render
             key={`ellipsis-${index}`}
             paddingRight="xs"
-            aria-hidden={true}
-            accessibilityElementsHidden={true}
-            importantForAccessibility="no-hide-descendants"
+            {...HIDDEN_FROM_ACCESSIBILITY}
           >
             <Text variant="body" color="paginationItemTextDefault">
               …
@@ -210,15 +200,7 @@ export function Pagination({
         ),
       )}
       <PaginationItem label="Next page" disabled={page >= count} onPress={() => go(page + 1)}>
-        <Icon
-          name="chevron-right"
-          size="sm"
-          color={
-            page >= count
-              ? theme.colors.paginationItemTextDisabled
-              : theme.colors.paginationItemTextDefault
-          }
-        />
+        <Icon name="chevron-right" size="sm" />
       </PaginationItem>
     </Box>
   );

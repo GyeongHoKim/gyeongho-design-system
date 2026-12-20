@@ -44,9 +44,7 @@ export interface CardProps {
 
 /**
  * Hand-drawn surface container. The sketchy border (and optional offset
- * elevation shadow) come from `@ghds/sketch-core`; the surface background,
- * radius, padding and stroke color are all Restyle theme tokens from
- * `@ghds/tokens`.
+ * elevation shadow) come from `@ghds/sketch-core`.
  */
 export function Card({
   children,

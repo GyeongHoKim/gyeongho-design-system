@@ -1,19 +1,13 @@
 import type { IconName } from '@ghds/icons';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { animateUnlessReducedMotion } from '../motion.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text, TextColorReset } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
+import { useReturnFocusFromToasts } from '../toastFocus.js';
 import { Icon } from './Icon.js';
 
 /** Severity of a toast. */
@@ -59,8 +53,7 @@ const STROKE: Record<ToastVariant, ColorKey> = {
 
 // ---------------------------------------------------------------------------
 // Module-level store: a tiny emitter that any `Toaster` mounted in the tree
-// subscribes to, and the imperative `toast()` API writes to. This decouples
-// firing a toast from rendering it — callers never need a ref to the viewport.
+// subscribes to, and the imperative `toast()` API writes to.
 // ---------------------------------------------------------------------------
 
 type Listener = (toasts: ToastRecord[]) => void;
@@ -145,8 +138,7 @@ interface ToastApi {
 /**
  * Imperative toast API. Call `toast('Saved')` or `toast.success({ title, description })`
  * from anywhere; a mounted {@link Toaster} renders the result. Returns the new
- * toast's id (pass it to `toast.dismiss`). This is the breaking replacement for
- * the old single controlled `<Toast open …>`.
+ * toast's id (pass it to `toast.dismiss`).
  */
 export const toast: ToastApi = Object.assign(
   (input: string | ToastOptions): string => push(normalize(input)),
@@ -176,9 +168,9 @@ export interface ToastProps {
 
 /**
  * The per-item toast visual: a hand-drawn card with a variant icon, title/body
- * and a close button. It is presentational only — the {@link Toaster} owns the
- * queue, positioning and auto-dismiss. `danger` uses `role="alert"`; the rest
- * `role="status"`. Token-driven (`comp.toast.*`).
+ * and a close button. It only draws; the {@link Toaster} owns the queue,
+ * positioning and auto-dismiss. `danger` uses `role="alert"`; the rest
+ * `role="status"`.
  */
 export function Toast({ variant = 'info', title, description, onDismiss, testID }: ToastProps) {
   const theme = useTheme<Theme>();
@@ -245,26 +237,14 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const duration = theme.animationDuration.fast;
 
-  useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) {
-        return;
-      }
-      if (reduce) {
-        opacity.setValue(1);
-        return;
-      }
-      Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true }).start();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [opacity, duration]);
+  useEffect(
+    () => animateUnlessReducedMotion(opacity, 1, { duration, useNativeDriver: true }),
+    [opacity, duration],
+  );
 
   return (
     // The row spans the region, wider than the card on a wide screen; let
-    // touches beside the card through (GHD-124).
+    // touches beside the card through.
     <Animated.View style={[styles.passThrough, { opacity, width: '100%', alignItems: 'center' }]}>
       <Toast
         variant={record.variant}
@@ -277,144 +257,6 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   );
 }
 
-// The package builds without the DOM types; this is the part of it used here.
-interface FocusNode {
-  focus(): void;
-  readonly isConnected: boolean;
-  readonly ownerDocument?: FocusDocument | null;
-}
-interface FocusDocument extends FocusOutTarget {
-  readonly activeElement: FocusNode | null;
-  readonly body: unknown;
-}
-interface FocusOutTarget {
-  addEventListener(
-    type: 'focusout',
-    listener: (event: ComposedEvent) => void,
-    capture: boolean,
-  ): void;
-  removeEventListener(
-    type: 'focusout',
-    listener: (event: ComposedEvent) => void,
-    capture: boolean,
-  ): void;
-}
-interface ComposedEvent {
-  composedPath(): readonly unknown[];
-}
-interface ShadowRootLike extends FocusOutTarget {
-  readonly host?: { getRootNode(): unknown };
-}
-interface FocusRegion {
-  contains(node: unknown): boolean;
-  getRootNode(): unknown;
-}
-
-/** The page's `document` on the web, where react-native-web renders to the DOM. */
-function webDocument(): FocusDocument | undefined {
-  return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
-}
-
-/**
- * On the web, when the toast that has the focus goes away, its removed Dismiss
- * button takes the focus with it to `body`. Remembers where the focus came from
- * when it entered the toaster region and sends it back there, as the React and
- * Web Components toasters do. A toast never takes the focus itself (GHD-126).
- */
-function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
-  const region = useRef<View>(null);
-  const returnTo = useRef<FocusNode | null>(null);
-  // The element in the toasts that has (or last had) the focus.
-  const focused = useRef<FocusNode | null>(null);
-  // The element that lost the focus last, read from the composed path: a focus
-  // event's `relatedTarget` is retargeted to the host of a shadow root.
-  const lastBlurred = useRef<FocusNode | null>(null);
-
-  const inRegion = (node: unknown) =>
-    node != null && ((region.current as unknown as FocusRegion | null)?.contains(node) ?? false);
-
-  // A move inside one shadow root stops at that root, so every shadow root the
-  // region sits in is watched as well as the document.
-  const mounted = toasts.length > 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `inRegion` reads only refs; `mounted` re-reads the region's root.
-  useEffect(() => {
-    const doc = webDocument();
-    if (!doc) {
-      return;
-    }
-    const onFocusOut = (event: ComposedEvent) => {
-      const node = event.composedPath()[0];
-      if (node != null && !inRegion(node)) {
-        lastBlurred.current = node as FocusNode;
-      }
-    };
-    const targets: FocusOutTarget[] = [doc];
-    let root = (region.current as unknown as FocusRegion | null)?.getRootNode() as
-      | ShadowRootLike
-      | undefined;
-    while (root != null && root !== doc) {
-      targets.push(root);
-      // A shadow root has a host; a document (an iframe's) ends the walk.
-      root = root.host?.getRootNode() as ShadowRootLike | undefined;
-    }
-    for (const target of targets) {
-      target.addEventListener('focusout', onFocusOut, true);
-    }
-    return () => {
-      for (const target of targets) {
-        target.removeEventListener('focusout', onFocusOut, true);
-      }
-    };
-  }, [mounted]);
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after every change to the toasts.
-  useEffect(() => {
-    const doc = webDocument();
-    // Only when the element that had the focus was removed with its toast.
-    if (!doc || !focused.current || focused.current.isConnected) {
-      return;
-    }
-    const target = returnTo.current;
-    // The document the toaster renders into, which may be an iframe's.
-    const owner = focused.current.ownerDocument ?? doc;
-    focused.current = null;
-    returnTo.current = null;
-    const active = owner.activeElement;
-    // The focus may have moved on in the same commit (an input's autoFocus).
-    // jsdom keeps a removed element as the active element.
-    const lost = active === null || active === owner.body || !active.isConnected;
-    if (lost && target?.isConnected) {
-      target.focus();
-    }
-  }, [toasts]);
-
-  if (Platform.OS !== 'web') {
-    return { region, focusProps: {} };
-  }
-  // react-native-web passes these React focus events (which bubble) to the DOM.
-  const focusProps = {
-    onFocus: (event: { relatedTarget: unknown; target: unknown }) => {
-      if (!inRegion(event.relatedTarget)) {
-        returnTo.current = event.relatedTarget == null ? null : lastBlurred.current;
-      }
-      focused.current = event.target as FocusNode;
-    },
-    onBlur: (event: { relatedTarget: unknown; target: unknown }) => {
-      if (inRegion(event.relatedTarget)) {
-        return;
-      }
-      // Left for the page, or blurred on a toast that is still there (a click
-      // on a part of the page that takes no focus). A button removed with its
-      // toast is no longer in the document.
-      if (event.relatedTarget != null || (event.target as FocusNode).isConnected) {
-        focused.current = null;
-        returnTo.current = null;
-      }
-    },
-  } as Readonly<Record<never, never>>;
-  return { region, focusProps };
-}
-
 /**
  * The toast viewport. Mount one `Toaster` near the root of the app; it
  * subscribes to the module-level store and stacks the active toasts at the top
@@ -422,7 +264,7 @@ function useReturnFocusFromToasts(toasts: readonly ToastRecord[]) {
  * Also exported as `ToastProvider`.
  *
  * Like the React and Web Components toasters it is not modal: the focus stays
- * where it was, and touches and clicks outside a toast reach the app (GHD-124).
+ * where it was, and touches and clicks outside a toast reach the app.
  * Mount it as the last child of the app's root view:
  *
  * - On iOS and Android the region is positioned absolutely in the view that
@@ -457,7 +299,7 @@ export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) 
           styles.passThrough,
           {
             // Not a react-native `Modal`: that covers the app, traps the focus and,
-            // on the web, takes every click (GHD-124). `passThrough` lets
+            // on the web, takes every click. `passThrough` lets
             // touches outside the toasts through to the app.
             position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as ViewStyle['position'],
             left: 0,
@@ -485,5 +327,5 @@ const styles = StyleSheet.create({
   passThrough: { pointerEvents: 'box-none' },
 });
 
-/** Alias for {@link Toaster} — the provider you mount once in the tree. */
+/** Alias for {@link Toaster}, the provider you mount once in the tree. */
 export const ToastProvider = Toaster;

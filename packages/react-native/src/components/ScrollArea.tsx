@@ -48,7 +48,7 @@ export function ScrollArea({
   });
 
   // `focusable` makes each scroll region a keyboard tab stop (react-native-web maps it
-  // to `tabIndex="0"`), so keyboard users can scroll it (WCAG 2.1.1, GHD-106).
+  // to `tabIndex="0"`), so keyboard users can scroll it (WCAG 2.1.1).
   const inner = both ? (
     <ScrollView accessibilityLabel={accessibilityLabel} focusable>
       <ScrollView horizontal focusable>

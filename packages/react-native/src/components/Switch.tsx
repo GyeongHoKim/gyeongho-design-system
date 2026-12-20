@@ -1,7 +1,8 @@
 import { ellipse } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Pressable, type ViewStyle } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -9,7 +10,7 @@ import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Switch}. */
 export interface SwitchProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** Controlled checked state. */
   checked?: boolean;
@@ -40,9 +41,11 @@ export function Switch({
   testID,
 }: SwitchProps) {
   const theme = useTheme<Theme>();
-  const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
-
-  const isChecked = checked ?? internalChecked;
+  const [isChecked, setChecked] = useControllableState({
+    value: checked,
+    defaultValue: defaultChecked ?? false,
+    onChange: onCheckedChange,
+  });
 
   const { onLayout, size, drawable, seed } = useSketch({
     shape: 'rectangle',
@@ -89,7 +92,7 @@ export function Switch({
       ? theme.colors.switchStrokeChecked
       : theme.colors.switchStrokeDefault;
   // The thumb follows the state like the track: a thumb that contrasts with the
-  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
+  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1.
   const thumbColor = disabled
     ? theme.colors.switchThumbColorDisabled
     : isChecked
@@ -100,11 +103,7 @@ export function Switch({
     if (disabled) {
       return;
     }
-    const next = !isChecked;
-    if (checked === undefined) {
-      setInternalChecked(next);
-    }
-    onCheckedChange?.(next);
+    setChecked(!isChecked);
   };
 
   return (
@@ -115,9 +114,7 @@ export function Switch({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: isChecked, disabled }}
-      // `accessibilityState.checked` has no React Native Web equivalent
-      // mapping (unlike `disabled`, which RNW derives `aria-disabled` from) —
-      // `aria-checked` must be set directly for the web target.
+      // react-native-web ignores accessibilityState.checked; set aria-checked for the web.
       aria-checked={isChecked}
       style={CONTAINER_STYLE}
     >

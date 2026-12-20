@@ -27,8 +27,7 @@ export interface MenubarProps {
  * A hand-drawn menubar. On the desktop web build the menus align in a fixed
  * horizontal bar; on a narrow touch screen that bar is a **horizontally
  * scrollable** strip of `Menu` triggers, each opening its own dropdown (reusing
- * the `Menu` component and its `Modal` panel). Colours come from `@ghds/tokens`
- * (`comp.menubar.*` + `comp.menu.*`).
+ * the `Menu` component and its `Modal` panel).
  */
 export function Menubar({ menus, onSelect, accessibilityLabel, testID }: MenubarProps) {
   const theme = useTheme<Theme>();

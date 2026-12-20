@@ -69,8 +69,7 @@ function SelectBox({
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: indeterminate ? 'mixed' : checked }}
-      // react-native-web drops `accessibilityState`; a checkbox must expose its
-      // state, so set `aria-checked` for the web target (GHD-106).
+      // react-native-web drops accessibilityState; set aria-checked for the web.
       aria-checked={indeterminate ? 'mixed' : checked}
       accessibilityLabel={label}
       style={{ paddingVertical: theme.spacing.sm, paddingHorizontal: theme.spacing.md }}
@@ -100,9 +99,7 @@ function SelectBox({
  * built from flex `Box`es (React Native has no `<table>`), with sortable headers
  * and optional row selection. Controlled: emits `onSortChange` /
  * `onSelectionChange` and renders `rows` as given. Sort is exposed on web via
- * `role="columnheader"`; arrow/`aria-sort` is a documented web gap. Colours and
- * sketch parameters come from `@ghds/tokens` via the Restyle theme
- * (`comp.table.*`).
+ * `role="columnheader"`; arrow/`aria-sort` is a documented web gap.
  */
 export function Table({
   columns,
@@ -171,7 +168,7 @@ export function Table({
         }}
       >
         {/* A row may only own cells, so the checkbox sits in a header cell, as the
-            React Table's <th> does (GHD-106). */}
+            React Table's <th> does. */}
         {selectable && (
           <Box role="columnheader">
             <SelectBox

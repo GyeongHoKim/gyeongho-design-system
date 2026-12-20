@@ -1,11 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
+import type { WebOnlyProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
-import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** A leaf link within a {@link NavigationMenuItem}. */
@@ -42,20 +43,20 @@ export interface NavigationMenuProps {
  * `aria-current="page"`, as the Web Components menu does; `aria-selected` is
  * not allowed on a link, button or menu item. iOS and Android have no "current"
  * state, so they announce it as selected; `false` is explicit so that TalkBack
- * announces "unselected" when the value moves on (GHD-125).
+ * announces "unselected" when the value moves on.
  */
-function currentProps(active: boolean): Readonly<Record<never, never>> {
+function currentProps(active: boolean): WebOnlyProps {
   if (Platform.OS !== 'web') {
-    return { 'aria-selected': active } as Readonly<Record<never, never>>;
+    return { 'aria-selected': active } as WebOnlyProps;
   }
-  return (active ? { 'aria-current': 'page' } : {}) as Readonly<Record<never, never>>;
+  return (active ? { 'aria-current': 'page' } : {}) as WebOnlyProps;
 }
 
 /**
  * Enter on a web link: react-native-web leaves it to the browser, which follows
- * an `href`. These links have none, only `onSelect` (GHD-125).
+ * an `href`. These links have none, only `onSelect`.
  */
-function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
+function linkKeyProps(onActivate: () => void): WebOnlyProps {
   if (Platform.OS !== 'web') {
     return {};
   }
@@ -65,14 +66,7 @@ function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
         onActivate();
       }
     },
-  } as Readonly<Record<never, never>>;
-}
-
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+  } as WebOnlyProps;
 }
 
 /**
@@ -83,8 +77,7 @@ interface Anchor {
  *
  * Like the React and Web Components menus, the bar is a `navigation` landmark
  * with a list of entries: an entry with `links` is a button that opens a menu,
- * any other entry is a link (GHD-125). Colours come from
- * `@ghds/tokens` (`comp.navigationMenu.*`) via the Restyle theme.
+ * any other entry is a link.
  */
 export function NavigationMenu({
   items,
@@ -95,7 +88,7 @@ export function NavigationMenu({
 }: NavigationMenuProps) {
   const theme = useTheme<Theme>();
   const [openValue, setOpenValue] = useState<string | null>(null);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const { anchor, measure } = useAnchor();
   const triggerRefs = useRef<Record<string, View | null>>({});
 
   const { onLayout, size, drawable } = useSketch({
@@ -110,9 +103,7 @@ export function NavigationMenu({
   const handleTrigger = (item: NavigationMenuItem) => {
     if (item.links && item.links.length > 0) {
       setOpenValue(item.value);
-      triggerRefs.current[item.value]?.measureInWindow((x, y, width, height) => {
-        setAnchor({ x, y, width, height });
-      });
+      measure(triggerRefs.current[item.value]);
     } else {
       onSelect?.(item.value);
     }
@@ -171,34 +162,22 @@ export function NavigationMenu({
           })}
         </View>
       </ScrollView>
-      <Modal
+      <AnchoredOverlayModal
         visible={openItem !== null}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
-        accessibilityLabel={openItem?.label}
-        transparent
-        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-        // without a role. React and Web Components do not fade either (GHD-117).
-        animationType="none"
-        onRequestClose={() => setOpenValue(null)}
+        label={openItem?.label}
+        onClose={() => setOpenValue(null)}
+        testID={testID}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpenValue(null)}
-          {...panelScrimProps()}
-          testID={testID ? `${testID}-scrim` : undefined}
-        />
         {openItem !== null && (
           // The panel holds the menu and, after it, the close button: a menu
-          // contains only its items (GHD-120).
+          // contains only its items.
           <Box
             onLayout={onLayout}
             backgroundColor="navigationMenuBg"
             padding="sm"
             borderRadius="md"
             style={{
-              position: 'absolute',
-              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-              left: anchor?.x ?? 0,
+              ...anchoredPanelPosition(anchor, theme.spacing.xs),
               minWidth: theme.overlayMinWidths.navigationMenu,
               maxWidth: theme.spacing['2xl'] * 6,
             }}
@@ -234,11 +213,10 @@ export function NavigationMenu({
                 </Pressable>
               ))}
             </Box>
-            {/* Touch screen readers have no Escape key (GHD-120). */}
             <PanelCloseButton label="Close" onPress={() => setOpenValue(null)} />
           </Box>
         )}
-      </Modal>
+      </AnchoredOverlayModal>
     </>
   );
 }

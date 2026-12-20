@@ -14,9 +14,8 @@ export interface KbdProps {
 
 /**
  * A hand-drawn keyboard key hint. The sketchy outline comes from
- * `@ghds/sketch-core` (rendered with `react-native-svg`); background, text
- * colour, radius and padding are all `comp.kbd` tokens from `@ghds/tokens` via
- * the Restyle theme. Exposed to assistive tech as text.
+ * `@ghds/sketch-core` (rendered with `react-native-svg`). Exposed to assistive
+ * tech as text.
  */
 export function Kbd({ children, testID }: KbdProps) {
   const theme = useTheme<Theme>();

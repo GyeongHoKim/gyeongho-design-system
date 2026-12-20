@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { fireLayoutAll, lightTheme, outlineStrokes, renderWithTheme } from '../test-utils.js';
 import { InputOTP } from './InputOTP.js';
 
 describe('InputOTP', () => {
@@ -57,9 +57,13 @@ describe('InputOTP', () => {
     expect(screen.getByTestId('otp-0')).toHaveAttribute('readonly');
   });
 
-  it('renders the invalid state without error', () => {
-    renderWithTheme(<InputOTP length={4} invalid testID="otp" />);
-    expect(screen.getByTestId('otp-0')).toBeInTheDocument();
+  it('outlines every cell in the danger stroke when invalid, even the focused one', () => {
+    const { container } = renderWithTheme(<InputOTP length={4} invalid testID="otp" />);
+    fireEvent.focus(screen.getByTestId('otp-0'));
+    fireLayoutAll(container, { width: 40, height: 40 });
+    expect(new Set(outlineStrokes(container))).toEqual(
+      new Set([lightTheme.colors.inputOtpStrokeDanger]),
+    );
   });
 
   it('masks characters when mask is set', () => {

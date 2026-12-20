@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { Button } from './Button.js';
 import { ButtonGroup } from './ButtonGroup.js';
 
@@ -25,14 +25,24 @@ describe('ButtonGroup', () => {
     expect(screen.getByTestId('grp')).toHaveAttribute('aria-label', 'Actions');
   });
 
-  it('renders a column orientation in dark theme', () => {
+  it.each(['row', 'column'] as const)('lays its buttons out in a %s', (orientation) => {
     renderWithTheme(
-      <ButtonGroup orientation="column" testID="grp">
+      <ButtonGroup orientation={orientation} testID="grp">
         <Button label="One" />
         <Button label="Two" />
       </ButtonGroup>,
       darkTheme,
     );
-    expect(screen.getByTestId('grp')).toBeInTheDocument();
+    expect(getComputedStyle(screen.getByTestId('grp')).flexDirection).toBe(orientation);
+  });
+
+  it('spaces its buttons by buttonGroupGap', () => {
+    renderWithSpacing(
+      <ButtonGroup accessibilityLabel="Actions">
+        <Button label="Save" />
+      </ButtonGroup>,
+      { buttonGroupGap: 5 },
+    );
+    expect(getComputedStyle(screen.getByRole('toolbar', { name: 'Actions' })).gap).toBe('5px');
   });
 });

@@ -1,7 +1,13 @@
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
-import { lightTheme } from '../theme/theme.js';
+import {
+  darkTheme,
+  fireLayout,
+  fireLayoutAll,
+  lightTheme,
+  outlineStrokes,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Chart, type ChartDatum } from './Chart.js';
 
 // Surface the native-only `accessible` prop, which react-native-web drops (GHD-87).
@@ -51,10 +57,17 @@ describe('Chart', () => {
     expect(chart).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('renders a line chart in dark theme', () => {
-    renderWithTheme(<Chart type="line" data={DATA} series={3} testID="chart" />, darkTheme);
-    expect(screen.getByTestId('chart')).toBeInTheDocument();
-    expect(screen.getByText('Feb')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('draws a line in the chosen series colour over the axis colour', () => {
+      renderWithTheme(<Chart type="line" data={DATA} series={3} testID="chart" />, theme);
+      fireLayoutAll(screen.getByTestId('chart'), { width: 300, height: 160 });
+      expect(new Set(outlineStrokes('chart'))).toEqual(
+        new Set([theme.colors.chartAxis, theme.colors.chartSeries3]),
+      );
+    });
   });
 
   it('renders without error for empty data', () => {
@@ -62,20 +75,34 @@ describe('Chart', () => {
     expect(screen.getByTestId('chart')).toBeInTheDocument();
   });
 
+  it('shows every label when two data points share one', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      renderWithTheme(
+        <Chart
+          type="bar"
+          data={[
+            { label: 'Q1', value: 4 },
+            { label: 'Q1', value: 6 },
+          ]}
+          testID="chart"
+        />,
+      );
+      expect(screen.getAllByText('Q1')).toHaveLength(2);
+      // React reports a duplicate key on console.error.
+      expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
   // Bars use sketch-core's `solid` fill, whose closed rings must be painted as
   // regions, as the React Chart does; stroking them leaves hollow bars (GHD-96).
   it('paints bars as solid regions in the series color', () => {
     const { container } = renderWithTheme(<Chart type="bar" data={DATA} testID="chart" />);
-    act(() => {
-      // jsdom never lays out: fire react-native-web's stored onLayout handler
-      // on the plot view, the chart's first child.
-      const plot = screen.getByTestId('chart').firstElementChild as HTMLElement & {
-        __reactLayoutHandler?: (e: unknown) => void;
-      };
-      plot.__reactLayoutHandler?.({
-        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 160 } },
-      });
-    });
+    // The plot view, the chart's first child, is the one that measures itself.
+    const plot = screen.getByTestId('chart').firstElementChild as HTMLElement;
+    fireLayout(plot, { width: 300, height: 160 });
     const paths = Array.from(container.querySelectorAll('svg path'));
     // Precondition: the layout fired and the chart drew its marks.
     expect(paths.length).toBeGreaterThan(0);

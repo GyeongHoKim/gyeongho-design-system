@@ -40,41 +40,48 @@ export function panelDialogProps(
     : { role: 'dialog', accessibilityLabel: label };
 }
 
-/** The props {@link disabledItemFocusProps} returns: none, or no `tabindex`. */
-export type DisabledItemFocusProps = Readonly<Record<never, never>>;
+/**
+ * Props that React Native's types reject where they are spread, mostly
+ * attributes that react-native-web passes to the DOM, such as `tabIndex: null`
+ * or `aria-current`. The empty record lets them spread onto any view.
+ */
+export type WebOnlyProps = Readonly<Record<never, never>>;
 
 /**
  * Props that take a disabled item in a `Modal` panel out of focus on the web
  * (GHD-119, GHD-117).
  *
  * react-native-web gives a disabled Pressable `tabindex="-1"`, and its Modal
- * focus trap focuses any element whose `focus()` succeeds, so a disabled item
- * got the focus when the panel opened, if it came first, or when Tab wrapped
- * onto it. react-native-web leaves out `tabindex` for a value other than 0 or
- * -1, so this passes `null`. The item stays `aria-disabled`. iOS and Android
- * already skip a disabled item.
+ * focus trap focuses any element whose `focus()` succeeds, including one with
+ * `tabindex="-1"`. That would put the focus on a disabled item when the panel
+ * opens with it first, or when Tab wraps onto it. react-native-web leaves out
+ * `tabindex` for a value other than 0 or -1, so this passes `null`. The item
+ * stays `aria-disabled`. iOS and Android already skip a disabled item.
  *
  * @param disabled  Whether the item is disabled.
  */
-export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps {
+export function disabledItemFocusProps(disabled = false): WebOnlyProps {
   if (Platform.OS === 'web' && disabled) {
-    return { tabIndex: null } as unknown as DisabledItemFocusProps;
+    return { tabIndex: null } as unknown as WebOnlyProps;
   }
   return {};
 }
 
-// The package builds without the DOM types; this is the part of it used here.
-interface FocusTarget {
+// The package builds without the DOM types; these are the parts of them that
+// the focus helpers use.
+/** An element that can take the focus. */
+export interface FocusTarget {
   focus(): void;
   readonly isConnected: boolean;
 }
-interface FocusDocument {
+/** A document, as far as the focus helpers read it. */
+export interface FocusDocument {
   readonly activeElement: FocusTarget | null;
   readonly body: unknown;
 }
 
 /** The page's `document` on the web, where react-native-web renders to the DOM. */
-function webDocument(): FocusDocument | undefined {
+export function webDocument(): FocusDocument | undefined {
   return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
 }
 
@@ -82,7 +89,7 @@ function webDocument(): FocusDocument | undefined {
  * Focus `target` if the focus was lost: it is on no element, on `body`, or on an
  * element no longer in the document (jsdom keeps a removed element focused).
  */
-function returnFocus(doc: FocusDocument, target: FocusTarget): void {
+export function returnFocus(doc: FocusDocument, target: FocusTarget): void {
   const active = doc.activeElement;
   if (target.isConnected && (active === null || active === doc.body || !active.isConnected)) {
     target.focus();

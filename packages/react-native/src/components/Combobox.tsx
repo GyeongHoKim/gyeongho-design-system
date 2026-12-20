@@ -7,7 +7,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import type { SelectOption } from './Select.js';
@@ -39,7 +39,6 @@ export interface ComboboxProps {
  * `Modal` panel (the same portal pattern as `Select`) with a `TextInput` filter
  * and the matching options. It reuses `Select`'s `SelectOption` shape and panel
  * treatment; the addition over `Select` is the case-insensitive label filter.
- * Colours and sketch parameters come from `@ghds/tokens` (`comp.combobox.*`).
  */
 export function Combobox({
   label,
@@ -58,25 +57,21 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const triggerRef = useRef<View>(null);
-  // On the web, closing returns the focus to the trigger (GHD-122).
+  // On the web, closing returns the focus to the trigger.
   const returnFocus = useReturnFocusOnDismiss(open, triggerRef);
 
-  const { onLayout, size, drawable } = useSketch({
+  const sketchParams = {
     inset: theme.borderWidths.default,
     roughness: theme.comboboxSketch.roughness,
     bowing: theme.comboboxSketch.bowing,
     radius: theme.borderRadii.md,
-  });
+  };
+  const { onLayout, size, drawable } = useSketch(sketchParams);
   const {
     onLayout: onPanelLayout,
     size: panelSize,
     drawable: panelDrawable,
-  } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.comboboxSketch.roughness,
-    bowing: theme.comboboxSketch.bowing,
-    radius: theme.borderRadii.md,
-  });
+  } = useSketch(sketchParams);
 
   const selectedOption = options.find((option) => option.value === value);
 
@@ -165,13 +160,7 @@ export function Combobox({
             strokeColor={triggerStrokeColor}
             strokeWidth={theme.borderWidths.default}
           />
-          <Text
-            style={{
-              color: triggerTextColor,
-              fontFamily: theme.textVariants.body.fontFamily,
-              fontSize: theme.textVariants.body.fontSize,
-            }}
-          >
+          <Text variant="body" style={{ color: triggerTextColor }}>
             {selectedOption?.label ?? placeholder}
           </Text>
           <Icon
@@ -181,15 +170,10 @@ export function Combobox({
           />
         </Box>
       </Pressable>
-      {/* No fade, like Select and the React and Web Components listboxes. While
-          react-native-web fades a Modal out, it leaves `aria-modal` without a
-          role on the overlay (GHD-113). */}
-      <Modal
+      <PortalModal
         visible={open}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-113).
+        // react-native-web makes the overlay the dialog; this names it.
         accessibilityLabel={label}
-        transparent
-        animationType="none"
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
         onDismiss={returnFocus}
@@ -277,12 +261,11 @@ export function Combobox({
                       }}
                     >
                       <Text
+                        variant="body"
                         style={{
                           color: option.disabled
                             ? theme.colors.comboboxOptionTextDisabled
                             : theme.colors.comboboxTextValue,
-                          fontFamily: theme.textVariants.body.fontFamily,
-                          fontSize: theme.textVariants.body.fontSize,
                         }}
                       >
                         {option.label}
@@ -292,11 +275,10 @@ export function Combobox({
                 })
               )}
             </ScrollView>
-            {/* Touch screen readers have no Escape key (GHD-120). */}
             <PanelCloseButton label="Close" onPress={() => setOpen(false)} />
           </Box>
         </Box>
-      </Modal>
+      </PortalModal>
     </Box>
   );
 }

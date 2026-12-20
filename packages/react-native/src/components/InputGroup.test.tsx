@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { fireLayout, outlineStrokes, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './InputGroup.js';
 
@@ -41,13 +41,20 @@ describe('InputGroup', () => {
     expect(screen.getByTestId('field')).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it('renders the invalid state without error', () => {
+  it('outlines an invalid group in the danger stroke, even while focused', () => {
     renderWithTheme(
-      <InputGroup invalid testID="invalid-group">
+      <InputGroup invalid testID="group">
         <InputGroupInput placeholder="name" testID="field" />
       </InputGroup>,
     );
-    expect(screen.getByTestId('invalid-group')).toBeInTheDocument();
+    fireLayout('group', { width: 240, height: 40 });
+    expect(new Set(outlineStrokes('group'))).toEqual(
+      new Set([lightTheme.colors.inputGroupStrokeDanger]),
+    );
+    fireEvent.focus(screen.getByTestId('field'));
+    expect(new Set(outlineStrokes('group'))).toEqual(
+      new Set([lightTheme.colors.inputGroupStrokeDanger]),
+    );
   });
 
   // react-native-web gives React Native's `position: relative` default to View

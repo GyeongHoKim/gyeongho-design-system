@@ -4,9 +4,12 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Popover } from './Popover.js';
@@ -32,6 +35,23 @@ describe('Popover', () => {
     expect(screen.getByText('Panel body')).toBeInTheDocument();
   });
 
+  it('places the panel below the trigger, at least as wide as it', async () => {
+    renderWithTheme(
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} testID="pop">
+        <Text>Panel body</Text>
+      </Popover>,
+    );
+    const width = lightTheme.overlayMinWidths.popover + 40;
+    stubWindowRect(screen.getByTestId('pop'), { x: 24, y: 100, width, height: 32 });
+    fireEvent.click(screen.getByTestId('pop'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByText('Panel body')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${width}px`);
+    });
+  });
+
   it('reports open state via onOpenChange', () => {
     const onOpenChange = vi.fn();
     renderWithTheme(
@@ -46,6 +66,45 @@ describe('Popover', () => {
     );
     fireEvent.click(screen.getByTestId('pop'));
     expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it('stays closed under a controlled open={false} until the parent opens it', () => {
+    const onOpenChange = vi.fn();
+    const popover = (open: boolean) => (
+      <Popover
+        triggerLabel="More"
+        trigger={<Text>More</Text>}
+        open={open}
+        onOpenChange={onOpenChange}
+        testID="pop"
+      >
+        <Text>Panel body</Text>
+      </Popover>
+    );
+    const { rerender } = renderWithTheme(popover(false));
+    fireEvent.click(screen.getByTestId('pop'));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId('pop')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Panel body')).toBeNull();
+    rerender(popover(true));
+    expect(screen.getByTestId('pop')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Panel body')).toBeInTheDocument();
+  });
+
+  it('places the panel below the trigger when the parent opens it', async () => {
+    const popover = (open: boolean) => (
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} open={open} testID="pop">
+        <Text>Panel body</Text>
+      </Popover>
+    );
+    const { rerender } = renderWithTheme(popover(false));
+    stubWindowRect(screen.getByTestId('pop'), { x: 24, y: 100, width: 80, height: 32 });
+    rerender(popover(true));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByText('Panel body')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+    });
   });
 
   it('does not open when disabled (dark theme)', () => {

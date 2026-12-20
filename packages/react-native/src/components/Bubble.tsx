@@ -22,12 +22,11 @@ export interface BubbleProps {
 }
 
 /**
- * A hand-drawn chat bubble. The sketchy rounded box (outline + solid fill) comes
- * from `@ghds/sketch-core`; colour, padding, radius and sketch parameters come
- * from `@ghds/tokens` (`comp.bubble.*`) via the Restyle theme. Sent bubbles use
- * the on-primary text colour over the primary fill; received bubbles use the
- * primary text colour over the muted fill. Alignment within a conversation is
- * the caller's concern (see {@link Message}); the bubble only paints itself.
+ * A hand-drawn chat bubble. The sketchy rounded box (outline + solid fill)
+ * comes from `@ghds/sketch-core`. Sent bubbles use the on-primary text colour
+ * over the primary fill; received bubbles use the primary text colour over the
+ * muted fill. Alignment within a conversation is the caller's concern (see
+ * {@link Message}); the bubble only paints itself.
  */
 export function Bubble({ variant = 'received', children, testID }: BubbleProps) {
   const theme = useTheme<Theme>();

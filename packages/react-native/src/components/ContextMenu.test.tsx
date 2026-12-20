@@ -1,13 +1,18 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   longPress,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { ContextMenu, type ContextMenuAction } from './ContextMenu.js';
@@ -30,12 +35,82 @@ describe('ContextMenu', () => {
     expect(screen.queryByText('Copy')).toBeNull();
   });
 
-  it('renders in dark theme', () => {
+  it('places the menu below the trigger', async () => {
     renderWithTheme(
       <ContextMenu triggerLabel="Row" trigger={<Text>Row</Text>} items={ACTIONS} testID="cm" />,
-      darkTheme,
     );
-    expect(screen.getByTestId('cm')).toBeInTheDocument();
+    stubWindowRect(screen.getByTestId('cm'), { x: 24, y: 100, width: 200, height: 32 });
+    longPress(screen.getByTestId('cm'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${lightTheme.overlayMinWidths.contextMenu}px`);
+    });
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints plain, destructive and disabled actions in their tokens', () => {
+      renderWithTheme(
+        <ContextMenu
+          triggerLabel="Row"
+          trigger={<Text>Row</Text>}
+          items={[
+            ...ACTIONS,
+            { value: 'share', label: 'Share', disabled: true },
+            { value: 'purge', label: 'Purge', destructive: true, disabled: true },
+          ]}
+          testID="cm"
+        />,
+        theme,
+      );
+      longPress(screen.getByTestId('cm'));
+      expect(textColorOf('Copy')).toBe(cssColor(theme.colors.contextMenuText));
+      expect(textColorOf('Delete')).toBe(cssColor(theme.colors.contextMenuItemDanger));
+      expect(textColorOf('Share')).toBe(cssColor(theme.colors.textDisabled));
+      expect(textColorOf('Purge')).toBe(cssColor(theme.colors.textDisabled));
+    });
+  });
+
+  describe('under the dark theme', () => {
+    const openMenu = (items: ContextMenuAction[], onSelect = vi.fn()) => {
+      renderWithTheme(
+        <ContextMenu
+          triggerLabel="Row"
+          trigger={<Text>Row</Text>}
+          items={items}
+          onSelect={onSelect}
+          testID="cm"
+        />,
+        darkTheme,
+      );
+      longPress(screen.getByRole('button', { name: 'Row' }));
+      return onSelect;
+    };
+
+    it('expands the trigger on long-press', () => {
+      openMenu(ACTIONS);
+      expect(screen.getByRole('button', { name: 'Row' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('calls onSelect with the chosen action and closes', () => {
+      const onSelect = openMenu(ACTIONS);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copy' }));
+      expect(onSelect).toHaveBeenCalledWith('copy');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(modalOverlay()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Row' })).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('ignores a disabled action and stays open', () => {
+      const onSelect = openMenu([{ value: 'share', label: 'Share', disabled: true }, ...ACTIONS]);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu', { name: 'Row' })).toBeInTheDocument();
+    });
   });
 });
 

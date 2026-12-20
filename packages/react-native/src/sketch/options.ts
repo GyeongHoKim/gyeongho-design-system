@@ -1,6 +1,7 @@
 import {
   ellipse,
   forcedSeed,
+  line,
   rectangle,
   roundedRectangle,
   type SketchDrawable,
@@ -17,9 +18,9 @@ export interface Size {
 export type SketchShape = 'rectangle' | 'ellipse';
 
 /**
- * Geometry + sketch parameters for one outline. Every numeric value here is a
- * design value sourced from `@ghds/tokens` by the calling component — this
- * module only assembles them into a {@link SketchOptions} object.
+ * Geometry and sketch parameters for one outline. The calling component reads
+ * each value from the theme; this module only assembles them into a
+ * {@link SketchOptions} object.
  */
 export interface SketchParams {
   /** Point-jitter magnitude (`sketch.roughness` token). */
@@ -52,7 +53,7 @@ const MIN_DIMENSION = 1;
  * `shape` selects the sketch-core primitive (`'rectangle'` | `'ellipse'`) used
  * to trace the outline; a rectangle with `params.radius > 0` gets arc corners
  * (`roundedRectangle`).
- * The shape is inset by `inset` px on every side so the (token-driven) stroke
+ * The shape is inset by `inset` px on every side so the stroke
  * width is not clipped at the component's bounds. Returns `null` when the
  * component has not been measured yet (or is degenerate), so the renderer can
  * skip drawing until a real size arrives from `onLayout`.
@@ -94,6 +95,24 @@ export function buildOutline(
   return radius > 0
     ? roundedRectangle(inset, inset, width, height, radius, options)
     : rectangle(inset, inset, width, height, options);
+}
+
+/**
+ * A single sketchy line through the middle of the measured box, running along
+ * `axis` from edge to edge. Returns `null` until the box has been measured.
+ */
+export function sketchMidline(
+  size: Size,
+  axis: 'horizontal' | 'vertical',
+  options: SketchOptions,
+): SketchDrawable | null {
+  const { width, height } = size;
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+  return axis === 'vertical'
+    ? line(width / 2, 0, width / 2, height, options)
+    : line(0, height / 2, width, height / 2, options);
 }
 
 let seedCounter = 0;

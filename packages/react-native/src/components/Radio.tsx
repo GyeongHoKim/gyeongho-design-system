@@ -10,7 +10,7 @@ import { RadioGroupContext } from './RadioGroup.js';
 
 /** Props for {@link Radio}. */
 export interface RadioProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** This radio's own value — required, since a radio must identify itself within a group. */
   value: string;
@@ -99,9 +99,7 @@ export function Radio({
       accessibilityRole="radio"
       accessibilityLabel={label}
       accessibilityState={{ checked: isChecked, disabled: isDisabled }}
-      // `accessibilityState.checked` has no React Native Web equivalent
-      // mapping (unlike `disabled`, which RNW derives `aria-disabled` from) —
-      // `aria-checked` must be set directly for the web target.
+      // react-native-web ignores accessibilityState.checked; set aria-checked for the web.
       aria-checked={isChecked}
       style={CONTAINER_STYLE}
     >

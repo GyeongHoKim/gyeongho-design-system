@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Pressable, View } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -100,8 +101,7 @@ function AccordionItemView({ item, open, onToggle }: AccordionItemViewProps) {
  * A hand-drawn accordion (disclosure pattern). Each section is a sketchy box
  * (`@ghds/sketch-core`, rendered with `react-native-svg`) with a header
  * (`accessibilityState.expanded`) and collapsible content. `type="single"`
- * keeps at most one open; `"multiple"` allows many. Colours and sketch
- * parameters come from `@ghds/tokens` via the Restyle theme (`comp.accordion.*`).
+ * keeps at most one open; `"multiple"` allows many.
  */
 export function Accordion({
   items,
@@ -112,15 +112,11 @@ export function Accordion({
   testID,
 }: AccordionProps) {
   const theme = useTheme<Theme>();
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const open = value ?? internalValue;
-
-  const setOpen = (next: string[]) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
+  const [open, setOpen] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
 
   const toggle = (itemValue: string) => {
     const isOpen = open.includes(itemValue);

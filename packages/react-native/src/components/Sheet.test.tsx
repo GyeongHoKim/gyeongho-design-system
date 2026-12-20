@@ -1,12 +1,17 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
+  overlayHtml,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Sheet } from './Sheet.js';
@@ -33,14 +38,34 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a bottom sheet in dark theme', () => {
-    renderWithTheme(
-      <Sheet open onClose={() => {}} side="bottom" title="Filters">
-        <Text>Body</Text>
-      </Sheet>,
-      darkTheme,
-    );
-    expect(screen.getByText('Filters')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the title and plain-text content in the text tokens', () => {
+      renderWithTheme(
+        <Sheet open onClose={() => {}} side="bottom" title="Filters">
+          Body
+        </Sheet>,
+        theme,
+      );
+      expect(textColorOf('Filters')).toBe(cssColor(theme.colors.textPrimary));
+      expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
+
+    it('fills the scrim with the sheetScrim token', () => {
+      renderWithTheme(
+        <Sheet open onClose={() => {}} title="Filters" testID="sheet">
+          Body
+        </Sheet>,
+        theme,
+      );
+      expectScrimFill(
+        screen.getByTestId('sheet-scrim'),
+        theme.colors.sheetScrim,
+        theme.modalScrimOpacity,
+      );
+    });
   });
 });
 
@@ -63,6 +88,17 @@ describe('Sheet overlay on the web (GHD-117)', () => {
       </Sheet>,
     );
     expectNamedOverlay('Quick actions');
+  });
+
+  // The name already skips an empty title, so the panel shows no empty heading either.
+  it('renders an empty title as no title', () => {
+    const overlayWith = (title?: string) =>
+      overlayHtml(
+        <Sheet open onClose={() => {}} title={title} accessibilityLabel="Quick actions">
+          Body
+        </Sheet>,
+      );
+    expect(overlayWith('')).toBe(overlayWith(undefined));
   });
 
   it('keeps the visible title as the name when accessibilityLabel is also set (GHD-138)', () => {

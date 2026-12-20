@@ -1,7 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { Text } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import {
+  cssColor,
+  fireLayout,
+  lightTheme,
+  outlineStrokes,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from './Item.js';
 
 describe('Item', () => {
@@ -26,27 +32,40 @@ describe('Item', () => {
     expect(screen.getByText('action')).toBeInTheDocument();
   });
 
-  it('renders the outline variant without error', () => {
+  it('outlines only the outline variant', () => {
     renderWithTheme(
-      <Item variant="outline" testID="outlined">
-        <ItemContent>
+      <>
+        <Item variant="outline" testID="outlined">
           <ItemTitle>Outlined</ItemTitle>
-        </ItemContent>
-      </Item>,
+        </Item>
+        <Item testID="plain">
+          <ItemTitle>Plain</ItemTitle>
+        </Item>
+      </>,
     );
-    expect(screen.getByTestId('outlined')).toBeInTheDocument();
-    expect(screen.getByText('Outlined')).toBeInTheDocument();
+    fireLayout('outlined', { width: 240, height: 48 });
+    fireLayout('plain', { width: 240, height: 48 });
+    expect(new Set(outlineStrokes('outlined'))).toEqual(
+      new Set([lightTheme.colors.itemStrokeDefault]),
+    );
+    expect(outlineStrokes('plain')).toEqual([]);
   });
 
-  it('renders the muted and selected states without error', () => {
+  it.each([
+    ['a muted row', { variant: 'muted' }, lightTheme.colors.itemBgHover],
+    ['a selected row', { selected: true }, lightTheme.colors.itemBgSelected],
+    [
+      'a selected muted row',
+      { variant: 'muted', selected: true },
+      lightTheme.colors.itemBgSelected,
+    ],
+  ] as const)('fills %s with its background token', (_name, props, color) => {
     renderWithTheme(
-      <Item variant="muted" selected testID="active">
-        <ItemContent>
-          <ItemTitle>Selected</ItemTitle>
-        </ItemContent>
+      <Item {...props} testID="row">
+        <ItemTitle>Row</ItemTitle>
       </Item>,
     );
-    expect(screen.getByTestId('active')).toBeInTheDocument();
+    expect(getComputedStyle(screen.getByTestId('row')).backgroundColor).toBe(cssColor(color));
   });
 
   it('is exposed as a button and fires onPress when pressable', () => {

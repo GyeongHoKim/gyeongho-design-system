@@ -1,9 +1,9 @@
 import { useTheme } from '@shopify/restyle';
-import { Pressable, StyleSheet } from 'react-native';
-import { hiddenScrimProps } from '../scrim.js';
+import { Pressable } from 'react-native';
+import { dialogScrimStyle, hiddenScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Button } from './Button.js';
 
@@ -32,10 +32,9 @@ export interface AlertDialogProps {
 /**
  * A hand-drawn alert dialog: a confirmation modal with a title, description and
  * an explicit cancel + confirm action pair. Built on React Native's `Modal`
- * (focus containment, hardware back, top layer) — the same overlay pattern as
- * `Modal` — and exposed as `role="alertdialog"`. Unlike `Modal`, tapping the
- * scrim cancels but the dialog always presents a decision. Colours come from
- * `@ghds/tokens` (`comp.alertDialog.*`).
+ * (focus containment, hardware back, top layer) and exposed as
+ * `role="alertdialog"`. Tapping the scrim cancels, the same as the Cancel
+ * button.
  */
 export function AlertDialog({
   open,
@@ -60,23 +59,16 @@ export function AlertDialog({
     : theme.colors.alertDialogStroke;
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={title}
-      transparent
-      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-      // without a role. React and Web Components do not fade either (GHD-117).
-      animationType="none"
       onRequestClose={onCancel}
       testID={testID}
     >
       <Box flex={1} alignItems="center" justifyContent="center" padding="lg">
         <Pressable
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.alertDialogScrim, opacity: theme.modalScrimOpacity },
-          ]}
+          style={dialogScrimStyle(theme.colors.alertDialogScrim, theme.modalScrimOpacity)}
           onPress={onCancel}
           {...hiddenScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
@@ -120,6 +112,6 @@ export function AlertDialog({
           </Box>
         </Box>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

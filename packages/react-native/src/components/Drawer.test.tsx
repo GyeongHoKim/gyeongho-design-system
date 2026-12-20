@@ -1,12 +1,17 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
+  overlayHtml,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Drawer } from './Drawer.js';
@@ -33,14 +38,34 @@ describe('Drawer', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders in dark theme', () => {
-    renderWithTheme(
-      <Drawer open onClose={() => {}} title="Menu">
-        <Text>Body</Text>
-      </Drawer>,
-      darkTheme,
-    );
-    expect(screen.getByText('Menu')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the title and plain-text content in the text tokens', () => {
+      renderWithTheme(
+        <Drawer open onClose={() => {}} title="Menu">
+          Body
+        </Drawer>,
+        theme,
+      );
+      expect(textColorOf('Menu')).toBe(cssColor(theme.colors.textPrimary));
+      expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
+
+    it('fills the scrim with the drawerScrim token', () => {
+      renderWithTheme(
+        <Drawer open onClose={() => {}} title="Menu" testID="drawer">
+          Body
+        </Drawer>,
+        theme,
+      );
+      expectScrimFill(
+        screen.getByTestId('drawer-scrim'),
+        theme.colors.drawerScrim,
+        theme.modalScrimOpacity,
+      );
+    });
   });
 });
 
@@ -63,6 +88,17 @@ describe('Drawer overlay on the web (GHD-117)', () => {
       </Drawer>,
     );
     expectNamedOverlay('Quick actions');
+  });
+
+  // The name already skips an empty title, so the panel shows no empty heading either.
+  it('renders an empty title as no title', () => {
+    const overlayWith = (title?: string) =>
+      overlayHtml(
+        <Drawer open onClose={() => {}} title={title} accessibilityLabel="Quick actions">
+          Body
+        </Drawer>,
+      );
+    expect(overlayWith('')).toBe(overlayWith(undefined));
   });
 
   it('keeps the visible title as the name when accessibilityLabel is also set (GHD-138)', () => {

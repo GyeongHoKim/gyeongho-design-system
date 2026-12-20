@@ -16,7 +16,7 @@ export interface LabelProps {
 /**
  * A form label. Renders `sys.typography.label` text in the `comp.label` colour;
  * pass `nativeID` and reference it from the field's `aria-labelledby` to
- * associate the two. All values come from `@ghds/tokens` via the Restyle theme.
+ * associate the two.
  */
 export function Label({ children, nativeID, disabled = false, testID }: LabelProps) {
   return (

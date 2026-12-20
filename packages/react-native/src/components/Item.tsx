@@ -34,9 +34,7 @@ export interface ItemProps {
  * {@link ItemMedia}, {@link ItemContent}, {@link ItemTitle},
  * {@link ItemDescription} and {@link ItemActions}.
  *
- * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`; all
- * colours, spacing and sketch parameters come from `@ghds/tokens`
- * (`comp.item.*`) via the Restyle theme.
+ * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`.
  */
 export function Item({
   variant = 'default',

@@ -14,9 +14,9 @@ export interface NativeSelectItem {
   /** Value reported to `onValueChange` when chosen. */
   value: string;
   /**
-   * Whether the option can be picked. Defaults to `true`. Note: React Native's
-   * native picker has no per-item disabled state, so a disabled option is only
-   * dimmed (via its text colour), not made unselectable — unlike the web build.
+   * Whether the option can be picked. Defaults to `true`. The native picker
+   * cannot grey an option out, so a disabled option is dimmed; picking it emits
+   * nothing, so a controlled value snaps back.
    */
   enabled?: boolean;
 }
@@ -44,13 +44,9 @@ export interface NativeSelectProps {
 }
 
 /**
- * A hand-drawn wrapper around the platform picker (`@react-native-picker/picker`).
- * Unlike {@link Select} (a fully custom sketch listbox), this keeps the native
- * wheel/dropdown — better on touch devices and for long option lists — and only
- * restyles the closed control with a sketchy box. Every colour, padding, radius
- * and sketch parameter comes from `@ghds/tokens` (`comp.nativeSelect.*`) via the
- * Restyle theme; the stroke reflects error/focus/default state, mirroring the
- * web build's `resolveStroke`.
+ * Wraps the platform picker (`@react-native-picker/picker`) and only restyles
+ * the closed control. Prefer it on touch devices and for long lists; use
+ * {@link Select} for a fully drawn listbox.
  */
 export function NativeSelect({
   items,
@@ -131,8 +127,7 @@ export function NativeSelect({
             disabled ? theme.colors.nativeSelectIconDisabled : theme.colors.nativeSelectIconDefault
           }
           onValueChange={(value) => {
-            // The native picker has no per-item disabled state, so guard here:
-            // never emit a value whose item is explicitly disabled.
+            // The native picker lets a disabled option be picked.
             if (items.find((item) => item.value === value)?.enabled === false) {
               return;
             }

@@ -25,9 +25,8 @@ export interface BreadcrumbProps {
 
 /**
  * A breadcrumb navigation trail. Renders a horizontal row of links separated by
- * hand-drawn chevrons; the last item is the current page. Colours and typography
- * come from `@ghds/tokens` via the Restyle theme (`comp.breadcrumb.*`). React
- * Native has no `href`, so navigation is delegated to the `onSelect` callback.
+ * hand-drawn chevrons; the last item is the current page. React Native has no
+ * `href`, so navigation is delegated to the `onSelect` callback.
  */
 export function Breadcrumb({ items, label = 'Breadcrumb', onSelect, testID }: BreadcrumbProps) {
   const theme = useTheme<Theme>();

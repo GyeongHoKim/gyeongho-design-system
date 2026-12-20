@@ -1,11 +1,11 @@
 import { useTheme } from '@shopify/restyle';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { Pressable } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
+import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-import { IconColorContext } from './Icon.js';
+import { ToggleFace, useToggleSketch } from '../toggleFace.js';
 
 /** Selection mode of a {@link ToggleGroup}. */
 export type ToggleGroupType = 'single' | 'multiple';
@@ -57,8 +57,7 @@ export interface ToggleGroupItemProps {
 /**
  * A hand-drawn set of toggle buttons that share selection state via React
  * context (the same group pattern as `CheckboxGroup`/`RadioGroup`). `type`
- * chooses single- or multiple-selection. Colours, radius and sketch parameters
- * come from `@ghds/tokens` (`comp.toggle.*` + `comp.toggleGroup.*`).
+ * chooses single- or multiple-selection.
  */
 export function ToggleGroup({
   type = 'single',
@@ -71,38 +70,38 @@ export function ToggleGroup({
   children,
   testID,
 }: ToggleGroupProps) {
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const selected = value ?? internalValue;
+  const [selected, setSelected] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
 
-  const contextValue = useMemo<ToggleGroupContextValue>(() => {
-    const setValue = (next: string[]) => {
-      if (value === undefined) {
-        setInternalValue(next);
-      }
-      onValueChange?.(next);
-    };
-    return {
+  const contextValue = useMemo<ToggleGroupContextValue>(
+    () => ({
       value: selected,
       disabled,
       toggle: (itemValue: string) => {
         const isSelected = selected.includes(itemValue);
         if (type === 'single') {
-          setValue(isSelected ? [] : [itemValue]);
+          setSelected(isSelected ? [] : [itemValue]);
         } else {
-          setValue(isSelected ? selected.filter((v) => v !== itemValue) : [...selected, itemValue]);
+          setSelected(
+            isSelected ? selected.filter((v) => v !== itemValue) : [...selected, itemValue],
+          );
         }
       },
-    };
-  }, [selected, disabled, type, value, onValueChange]);
+    }),
+    [selected, disabled, type, setSelected],
+  );
 
   return (
     <Box
       flexDirection={orientation}
       // Rows wrap instead of overflowing narrow screens.
       flexWrap={orientation === 'row' ? 'wrap' : 'nowrap'}
-      gap="xs"
+      gap="toggleGroupGap"
       alignSelf="flex-start"
-      accessibilityRole={type === 'single' ? 'radiogroup' : 'toolbar'}
+      role="group"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
@@ -128,16 +127,9 @@ export function ToggleGroupItem({
   const disabled = itemDisabled || group.disabled;
   const isSelected = group.value.includes(value);
 
-  const { onLayout, size, drawable } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.toggleSketch.roughness,
-    bowing: theme.toggleSketch.bowing,
-    fillStyle: 'solid',
-  });
+  const { onLayout, size, drawable } = useToggleSketch();
 
   const backgroundHex = isSelected ? theme.colors.toggleBgPressed : theme.colors.toggleBgDefault;
-
-  const textColor = disabled ? 'textDisabled' : isSelected ? 'toggleTextPressed' : 'toggleText';
 
   return (
     <Pressable
@@ -157,22 +149,9 @@ export function ToggleGroupItem({
         fillColor={backgroundHex}
         strokeWidth={theme.borderWidths.default}
       />
-      <Box
-        flexDirection="row"
-        alignItems="center"
-        gap="xs"
-        paddingHorizontal="md"
-        paddingVertical="sm"
-        backgroundColor="transparent"
-      >
-        {/* A leading Icon follows the label colour, like `currentColor`. */}
-        <IconColorContext.Provider value={theme.colors[textColor]}>
-          {children}
-        </IconColorContext.Provider>
-        <Text variant="label" color={textColor}>
-          {label}
-        </Text>
-      </Box>
+      <ToggleFace label={label} selected={isSelected} disabled={disabled}>
+        {children}
+      </ToggleFace>
     </Pressable>
   );
 }

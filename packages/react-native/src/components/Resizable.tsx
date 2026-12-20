@@ -1,4 +1,3 @@
-import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
 import {
   Children,
@@ -11,8 +10,9 @@ import {
   useState,
 } from 'react';
 import { PanResponder, type StyleProp, type ViewStyle } from 'react-native';
+import { sketchMidline } from '../sketch/options.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
@@ -112,36 +112,32 @@ export function ResizableHandle({
   const theme = useTheme<Theme>();
   const horizontal = __direction === 'horizontal';
 
-  const { onLayout, size, seed } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.resizableSketch.roughness,
-    bowing: theme.resizableSketch.bowing,
-  });
+  const { onLayout, size, seed } = useMeasuredSeed();
 
-  const drawable = useMemo<SketchDrawable | null>(() => {
-    const { width, height } = size;
-    if (width <= 0 || height <= 0) {
-      return null;
-    }
-    const options = {
-      roughness: theme.resizableSketch.roughness,
-      bowing: theme.resizableSketch.bowing,
-      seed,
-    };
-    return horizontal
-      ? line(width / 2, 0, width / 2, height, options)
-      : line(0, height / 2, width, height / 2, options);
-  }, [size, horizontal, seed, theme.resizableSketch.roughness, theme.resizableSketch.bowing]);
-
-  const panResponder = useMemo(
+  // Panels laid out side by side are divided by a vertical line.
+  const drawable = useMemo(
     () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => __onDragStart?.(),
-        onPanResponderMove: (_event, gesture) => __onDrag?.(horizontal ? gesture.dx : gesture.dy),
+      sketchMidline(size, horizontal ? 'vertical' : 'horizontal', {
+        roughness: theme.resizableSketch.roughness,
+        bowing: theme.resizableSketch.bowing,
+        seed,
       }),
-    [__onDragStart, __onDrag, horizontal],
+    [size, horizontal, seed, theme.resizableSketch.roughness, theme.resizableSketch.bowing],
+  );
+
+  // A PanResponder adds each move to a running dx it keeps inside itself, and
+  // the group re-renders on every move. Build it once and let it read the
+  // latest props from a ref, or each move would start counting from zero.
+  const latest = useRef({ __onDragStart, __onDrag, horizontal });
+  latest.current = { __onDragStart, __onDrag, horizontal };
+  const [panResponder] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => latest.current.__onDragStart?.(),
+      onPanResponderMove: (_event, gesture) =>
+        latest.current.__onDrag?.(latest.current.horizontal ? gesture.dx : gesture.dy),
+    }),
   );
 
   return (
@@ -151,19 +147,18 @@ export function ResizableHandle({
       justifyContent="center"
       testID={testID}
       // iOS only focuses a View, and offers its adjust actions, when it is
-      // `accessible` (GHD-87).
+      // `accessible`.
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(__valueNow ?? 0) }}
-      // react-native-web does not map the nested `accessibilityValue` object to
-      // the flat `aria-value*` DOM props (same gap the Slider documents), so set
-      // them directly for the web target.
+      // react-native-web drops the nested accessibilityValue; set the flat
+      // aria-value* props for the web.
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(__valueNow ?? 0)}
-      // Screen-reader adjust actions (VoiceOver/TalkBack) for the adjustable
-      // role — the non-touch path to resizing, since there is no arrow-key UI.
+      // VoiceOver and TalkBack adjust actions: with no arrow-key support, the
+      // only way to resize without dragging.
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'increment') {
@@ -217,11 +212,11 @@ function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; m
 }
 
 /**
- * A hand-drawn resizable split view built on `PanResponder` — no third-party
- * engine. Lay out {@link ResizablePanel}s separated by {@link ResizableHandle}s;
- * dragging a handle redistributes space between its two neighbours. Sizes are
- * percentages of the group, measured via `onLayout`. (Touch-drag only — there
- * is no arrow-key adjustment, unlike the keyboard-operable web build.)
+ * A hand-drawn resizable split view built on `PanResponder`. Lay out
+ * {@link ResizablePanel}s separated by {@link ResizableHandle}s; dragging a
+ * handle redistributes space between its two neighbours. Sizes are percentages
+ * of the group, measured via `onLayout`. Unlike the web builds, there is no
+ * arrow-key adjustment.
  */
 export function ResizablePanelGroup({
   direction,
