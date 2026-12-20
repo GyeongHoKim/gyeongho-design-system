@@ -1,3 +1,4 @@
+import { lightTokens } from '@ghds/tokens/rn';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
@@ -80,5 +81,14 @@ describe('Toggle', () => {
       </Toggle>,
     );
     expect(new Set(iconStrokes('ico'))).toEqual(new Set(['#123456']));
+  });
+
+  it('pads the label with the comp.toggle padding tokens', () => {
+    renderWithTheme(<Toggle label="Bold" />);
+    // The label sits directly in the padded face, so its parent carries the padding.
+    const face = screen.getByText('Bold').parentElement as HTMLElement;
+    const { padding } = lightTokens.comp.toggle;
+    expect(getComputedStyle(face).paddingLeft).toBe(`${padding.horizontal}px`);
+    expect(getComputedStyle(face).paddingTop).toBe(`${padding.vertical}px`);
   });
 });

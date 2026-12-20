@@ -1,3 +1,4 @@
+import { lightTokens } from '@ghds/tokens/rn';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, renderWithTheme } from '../test-utils.js';
@@ -124,5 +125,20 @@ describe('ToggleGroup', () => {
     );
     expect(left).toHaveAttribute('aria-pressed', 'false');
     expect(center).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('spaces items by comp.toggleGroup.gap and pads them like a Toggle', () => {
+    renderWithTheme(
+      <ToggleGroup accessibilityLabel="Align" testID="grp">
+        <ToggleGroupItem value="left" label="Left" />
+      </ToggleGroup>,
+    );
+    expect(getComputedStyle(screen.getByTestId('grp')).gap).toBe(
+      `${lightTokens.comp.toggleGroup.gap}px`,
+    );
+    const face = screen.getByText('Left').parentElement as HTMLElement;
+    const { padding } = lightTokens.comp.toggle;
+    expect(getComputedStyle(face).paddingLeft).toBe(`${padding.horizontal}px`);
+    expect(getComputedStyle(face).paddingTop).toBe(`${padding.vertical}px`);
   });
 });
