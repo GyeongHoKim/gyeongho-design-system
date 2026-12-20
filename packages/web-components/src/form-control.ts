@@ -10,9 +10,10 @@ export abstract class FormAssociatedBase extends SketchyBase {
   abstract disabled: boolean;
 
   /**
-   * Set while a disabled `<fieldset>` around the control disables it. It is kept
-   * apart from `disabled` because a control with its own `disabled` attribute
-   * stays disabled, so the browser would never call back to enable it again.
+   * Whether the browser counts the control as disabled, through its own
+   * `disabled` or a disabled `<fieldset>` around it. The callback must not write
+   * `disabled`: the browser keeps a control with that attribute disabled, so it
+   * would never call back to enable it when the fieldset is enabled.
    */
   @state() protected formDisabled = false;
 
@@ -23,7 +24,10 @@ export abstract class FormAssociatedBase extends SketchyBase {
     return this.internals.form;
   }
 
-  /** Whether the control ignores the user, through its own `disabled` or a fieldset's. */
+  /**
+   * Whether the control ignores the user. It reads `disabled` as well because the
+   * browser calls back only once the attribute is reflected, after this render.
+   */
   protected get isDisabled(): boolean {
     return this.disabled || this.formDisabled;
   }

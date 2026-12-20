@@ -69,11 +69,12 @@ attaches `internals` and provides `form` and `formDisabledCallback`. `gh-toggle`
 `FormAssociatedBase` directly because it forwards no host ARIA. `gh-button` keeps its own form code
 because it forwards a different list.
 
-The subclass declares its own `disabled` property. A disabled `<fieldset>` sets the separate
-`formDisabled` state and leaves `disabled` alone: a control with its own `disabled` attribute
-stays disabled, so the browser would never call back to enable it. Read `isDisabled` to block
-input and to bind the inner control's `disabled`, and style the disabled look with
-`:host(:disabled)`, which matches for either reason.
+The subclass declares its own `disabled` property. `formDisabledCallback` sets the separate
+`formDisabled` state, which follows the browser: it is true for the control's own `disabled` or a
+disabled `<fieldset>` around it. The callback never writes `disabled`, because a control with that
+attribute stays disabled and the browser would not call back to enable it when the fieldset is
+enabled. Read `isDisabled` to block input and to bind the inner control's `disabled`, and style the
+disabled look with `:host(:disabled)`, which matches for either reason.
 
 A group whose `disabled` should reach the controls slotted into it, as `gh-input-group`,
 `gh-checkbox-group` and `gh-radio-group` do, creates a `SlottedDisabledController`
