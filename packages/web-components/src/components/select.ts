@@ -391,6 +391,7 @@ export class GhSelect extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
+    this.open = false;
     this.stopPositioning();
     this.typeahead.reset();
     super.disconnectedCallback();

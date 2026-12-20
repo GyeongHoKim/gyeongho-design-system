@@ -350,6 +350,7 @@ export class GhCombobox extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
+    this.closeList();
     this.stopPositioning();
     super.disconnectedCallback();
   }

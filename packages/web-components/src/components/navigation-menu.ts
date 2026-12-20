@@ -209,7 +209,7 @@ export class GhNavigationMenu extends SketchyBase {
   }
 
   override disconnectedCallback(): void {
-    this.cleanupAutoUpdate?.();
+    this.close();
     super.disconnectedCallback();
   }
 
@@ -217,6 +217,9 @@ export class GhNavigationMenu extends SketchyBase {
     this.activeIndex = index;
     this.outsidePress.listen();
     await this.updateComplete;
+    if (this.activeIndex !== index || !this.isConnected) {
+      return;
+    }
     const panel = this.panelEl;
     if (panel) {
       this.cleanupAutoUpdate?.();

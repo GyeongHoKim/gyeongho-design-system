@@ -117,6 +117,7 @@ export class GhContextMenu extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.removeEventListener('contextmenu', this.onContextMenu);
+    this.close();
     super.disconnectedCallback();
   }
 
@@ -132,6 +133,9 @@ export class GhContextMenu extends SketchyBase {
     this.activeIndex = index;
     this.outsidePress.listen();
     await this.updateComplete;
+    if (!this.open || !this.isConnected) {
+      return;
+    }
     const panel = this.panelEl;
     if (panel) {
       const reference = {

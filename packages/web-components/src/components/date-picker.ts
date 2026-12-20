@@ -156,7 +156,7 @@ export class GhDatePicker extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
-    this.cleanupAutoUpdate?.();
+    this.close();
     super.disconnectedCallback();
   }
 
@@ -171,8 +171,8 @@ export class GhDatePicker extends FormControlBase {
     this.open = true;
     this.outsidePress.listen();
     await this.updateComplete;
-    // Disabled in the meantime, so there is nothing to position.
-    if (!this.open) {
+    // Closed or removed in the meantime, so there is nothing to position.
+    if (!this.open || !this.isConnected) {
       return;
     }
     this.cleanupAutoUpdate?.();

@@ -81,6 +81,12 @@ A popup that closes on a press outside it creates an `OutsidePressController`
 also stops when the host leaves the document. The popup still owns its open state, its autoUpdate
 cleanup and where focus goes on close.
 
+A popup closes when it leaves the document, firing no event and moving no focus, because nothing
+starts its listener or positioning again when it comes back. An open method that awaits
+`updateComplete` returns after the await unless the popup is still open and connected, or it would
+anchor a panel that nobody stops. `src/test/popup-reconnect.test.ts` checks both; add a row there
+for a new popup.
+
 A popup that opens on hover or focus, such as `gh-tooltip` or `gh-hover-card`, creates a
 `HoverRevealController` (`src/hover-reveal.ts`) with its `delay`, `reveal` and `dismiss`. The
 controller owns the hover timer and the pointer, focus and Escape listeners on the host.
