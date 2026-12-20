@@ -117,7 +117,8 @@ type LayoutHandler = (event: { nativeEvent: { layout: Required<LayoutBox> } }) =
 
 // react-native-web keeps a View's onLayout handler on its DOM node and calls it
 // from a ResizeObserver. The stub in vitest.setup.ts never calls back, so tests
-// call the stored handler themselves.
+// call the stored handler themselves. The property exists on every View, set
+// to undefined when the View has no onLayout.
 function layoutHandlerOf(element: Element): LayoutHandler | undefined {
   const handler = (element as Element & { __reactLayoutHandler?: unknown }).__reactLayoutHandler;
   return typeof handler === 'function' ? (handler as LayoutHandler) : undefined;
@@ -147,9 +148,15 @@ export function fireLayout(target: HTMLElement | string, box: LayoutBox): void {
  * a handler, for components whose measured view has no testID.
  */
 export function fireLayoutAll(container: HTMLElement, box: LayoutBox): void {
+  const handlers = Array.from(container.querySelectorAll('*'))
+    .map(layoutHandlerOf)
+    .filter((handler) => handler !== undefined);
+  if (handlers.length === 0) {
+    throw new Error('fireLayoutAll: no element in the container has an onLayout handler');
+  }
   act(() => {
-    for (const element of Array.from(container.querySelectorAll('*'))) {
-      layoutHandlerOf(element)?.(layoutEvent(box));
+    for (const handler of handlers) {
+      handler(layoutEvent(box));
     }
   });
 }
@@ -158,6 +165,10 @@ export function fireLayoutAll(container: HTMLElement, box: LayoutBox): void {
 export function cssColor(color: string): string {
   const probe = document.createElement('span');
   probe.style.color = color;
+  // An unparsable colour reads back as '', which would match an element with no colour.
+  if (probe.style.color === '') {
+    throw new Error(`cssColor: ${color} is not a CSS colour`);
+  }
   return probe.style.color;
 }
 

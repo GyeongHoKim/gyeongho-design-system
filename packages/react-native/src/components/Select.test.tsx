@@ -407,7 +407,6 @@ describe('Select', () => {
     /** The scroll container that holds the options. */
     function scroller(): HTMLElement {
       let node = content().parentElement;
-      // react-native-web sets the property on every View, to undefined without onLayout.
       while (node && !hasLayoutHandler(node)) {
         node = node.parentElement;
       }
