@@ -122,7 +122,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
     display: openIndex !== null ? 'flex' : 'none',
     flexDirection: 'column',
     gap: tokens.sys.spacing.xs,
-    zIndex: tokens.sys.zIndex.dropdown,
+    zIndex: navigationMenu.panel.zIndex,
     minWidth: navigationMenu.panel.minWidth,
     boxSizing: 'border-box',
     padding: navigationMenu.padding,

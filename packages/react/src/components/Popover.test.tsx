@@ -70,4 +70,16 @@ describe('Popover', () => {
         ?.style.minWidth,
     ).toBe(tokens.comp.popover.minWidth);
   });
+
+  it('stacks the panel on the comp.popover.zIndex layer', async () => {
+    render(
+      <Popover trigger={<button type="button">Open</button>} aria-label="Details">
+        <button type="button">Action</button>
+      </Popover>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('dialog', { name: 'Details' }).style.zIndex).toBe(
+      String(tokens.comp.popover.zIndex),
+    );
+  });
 });

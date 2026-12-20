@@ -47,4 +47,12 @@ describe('NavigationMenu', () => {
         .closest<HTMLElement>('[style*="min-width"]')?.style.minWidth,
     ).toBe(tokens.comp.navigationMenu.panel.minWidth);
   });
+
+  it('stacks the dropdown panel on the comp.navigationMenu.panel.zIndex layer', async () => {
+    render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+    await userEvent.click(screen.getByRole('button', { name: /Products/ }));
+    expect(screen.getByRole('menu').style.zIndex).toBe(
+      String(tokens.comp.navigationMenu.panel.zIndex),
+    );
+  });
 });

@@ -144,7 +144,7 @@ export function HoverCard({
     ...floatingStyles,
     ...sketchHostStyle,
     display: open ? 'block' : 'none',
-    zIndex: tokens.sys.zIndex.overlay,
+    zIndex: hoverCard.zIndex,
     boxSizing: 'border-box',
     minWidth: hoverCard.minWidth,
     maxWidth: '20rem',

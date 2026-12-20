@@ -43,4 +43,17 @@ describe('HoverCard', () => {
         .minWidth,
     ).toBe(tokens.comp.hoverCard.minWidth);
   });
+
+  it('stacks the card on the comp.hoverCard.zIndex layer', async () => {
+    render(
+      <HoverCard trigger={<button type="button">@ghds</button>}>
+        <p>A design system.</p>
+      </HoverCard>,
+    );
+    const trigger = screen.getByRole('button', { name: '@ghds' });
+    trigger.focus();
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-describedby'));
+    const card = document.getElementById(trigger.getAttribute('aria-describedby') ?? '');
+    expect(card?.style.zIndex).toBe(String(tokens.comp.hoverCard.zIndex));
+  });
 });
