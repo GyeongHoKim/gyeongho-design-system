@@ -56,6 +56,8 @@ export class GhResizableGroup extends LitElement {
 
   private sizes: number[] = [];
   private readonly handleBefore = new Map<GhResizableHandle, number>();
+  /** Set while a drag is in progress. */
+  private endDrag?: () => void;
 
   private get horizontal(): boolean {
     return this.direction !== 'vertical';
@@ -70,6 +72,8 @@ export class GhResizableGroup extends LitElement {
   override disconnectedCallback(): void {
     this.removeEventListener(HANDLE_POINTERDOWN_EVENT, this.handlePointerDown);
     this.removeEventListener(HANDLE_KEY_EVENT, this.handleResizeKey);
+    // A drag in progress would otherwise leave text selection off for the whole page.
+    this.endDrag?.();
     super.disconnectedCallback();
   }
 
@@ -168,20 +172,27 @@ export class GhResizableGroup extends LitElement {
     }
     const extent = this.horizontal ? group.clientWidth : group.clientHeight;
     const startPos = this.horizontal ? event.detail.clientX : event.detail.clientY;
+    // A second pointer can press a handle before the first one lets go.
+    this.endDrag?.();
     const startSizes = [...this.sizes];
     const onMove = (moveEvent: PointerEvent): void => {
       const pos = this.horizontal ? moveEvent.clientX : moveEvent.clientY;
       const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
       this.resizePair(before, startSizes, deltaPct);
     };
-    const onUp = (): void => {
+    const previousUserSelect = document.body.style.userSelect;
+    const endDrag = (): void => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      document.body.style.userSelect = '';
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+      document.body.style.userSelect = previousUserSelect;
+      this.endDrag = undefined;
     };
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
     document.body.style.userSelect = 'none';
+    this.endDrag = endDrag;
   };
 
   private readonly handleResizeKey = (event: CustomEvent<ResizeKeyDetail>): void => {

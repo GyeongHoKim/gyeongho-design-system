@@ -71,7 +71,10 @@ function handle(el: GhResizableGroup): GhResizableHandle {
 }
 
 describe('gh-resizable', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    document.body.style.userSelect = '';
+  });
 
   it('registers the group, panel and handle elements', () => {
     expect(customElements.get('gh-resizable-group')).toBe(GhResizableGroup);
@@ -174,6 +177,42 @@ describe('gh-resizable', () => {
     window.dispatchEvent(pointer('pointermove', 300));
     await settled(el);
     expect(flexBases(el)).toEqual(['60%', '40%']);
+  });
+
+  it('ends the drag when the browser cancels the pointer', async () => {
+    document.body.style.userSelect = 'text';
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    window.dispatchEvent(pointer('pointercancel', 200));
+    expect(document.body.style.userSelect).toBe('text');
+    window.dispatchEvent(pointer('pointermove', 300));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['50%', '50%']);
+  });
+
+  it('gives the page back its text selection after a second press during a drag', async () => {
+    document.body.style.userSelect = 'text';
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    window.dispatchEvent(pointer('pointerup', 200));
+    expect(document.body.style.userSelect).toBe('text');
+  });
+
+  it('ends the drag when the group is removed mid-drag', async () => {
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    el.remove();
+    expect(document.body.style.userSelect).toBe('');
+    window.dispatchEvent(pointer('pointermove', 300));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['50%', '50%']);
   });
 
   it('draws the sketch divider line once measured', async () => {
