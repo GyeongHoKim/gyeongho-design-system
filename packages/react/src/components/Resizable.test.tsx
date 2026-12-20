@@ -169,6 +169,16 @@ describe('Resizable', () => {
       expect(document.body.style.userSelect).toBe('text');
     });
 
+    it('ends the drag when the browser cancels the pointer', () => {
+      document.body.style.userSelect = 'text';
+      const { handle } = renderMeasuredTwoPane();
+      pointer(handle, 'pointerdown', 100);
+      pointer(window, 'pointercancel', 100);
+      expect(document.body.style.userSelect).toBe('text');
+      pointer(window, 'pointermove', 140);
+      expect(handle).toHaveAttribute('aria-valuenow', '50');
+    });
+
     it('ends the drag when the group unmounts in the middle of it', () => {
       document.body.style.userSelect = 'text';
       const { handle, unmount } = renderMeasuredTwoPane();
