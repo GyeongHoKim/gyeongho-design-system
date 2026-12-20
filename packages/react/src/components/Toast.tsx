@@ -217,7 +217,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     gap: toast_.gap,
     boxSizing: 'border-box',
     width: '100%',
-    maxWidth: '24rem',
+    maxWidth: toast_.maxWidth,
     padding: toast_.padding,
     color: c.text.body,
     ...textStyle('body'),
