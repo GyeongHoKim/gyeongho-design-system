@@ -37,12 +37,14 @@ describe('anchorPanel', () => {
     expect(target.style.maxHeight).not.toBe('');
   });
 
-  it('calls onPositioned after each move', async () => {
-    const onPositioned = vi.fn();
-    const stop = anchorPanel(reference(120), panel(), { offset: 6, onPositioned });
+  it('calls onPositioned once the panel has moved', async () => {
+    const target = panel();
+    const onPositioned = vi.fn(() => target.style.top);
+    const stop = anchorPanel(reference(120), target, { offset: 6, onPositioned });
     await positioned();
     stop();
-    expect(onPositioned).toHaveBeenCalled();
+    // A sketch redrawn from the callback has to see the new box.
+    expect(onPositioned).toHaveReturnedWith('6px');
   });
 
   it('gives a menu panel the menu offset', async () => {
