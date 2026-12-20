@@ -1,10 +1,10 @@
+import { toPx } from '@ghds/core';
 import type { SketchOptions } from '@ghds/sketch-core';
 import { ellipse, line, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type SVGTemplateResult, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { toPx } from '../units.js';
 
 /** One data series. */
 export interface GhChartSeries {

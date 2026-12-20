@@ -1,7 +1,7 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { anchorMenuPanel, anchorPanel } from '../floating.js';
-import { toPx } from '../units.js';
 import { cleanup } from './fixture.js';
 
 /** A reference box at the origin. jsdom's viewport has no height, so a taller box would flip the panel. */

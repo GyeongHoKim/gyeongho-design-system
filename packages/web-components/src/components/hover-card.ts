@@ -1,11 +1,11 @@
 import { computePosition, flip, offset, shift } from '@floating-ui/dom';
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { HoverRevealController } from '../hover-reveal.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 
 /**
  * `<gh-hover-card>` — a hand-drawn hover card.

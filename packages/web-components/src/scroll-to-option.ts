@@ -1,4 +1,4 @@
-import { toPx } from './units.js';
+import { toPx } from '@ghds/core';
 
 /** How far `list` must scroll to show `row`: negative is up, positive is down, 0 is in view. */
 function distanceTo(list: HTMLElement, row: Element): number {

@@ -413,6 +413,7 @@
   },
   "dependencies": {
     "@floating-ui/dom": "^1.7.6",
+    "@ghds/core": "workspace:*",
     "@ghds/icons": "workspace:*",
     "@ghds/sketch-core": "workspace:*",
     "@ghds/tokens": "workspace:*",

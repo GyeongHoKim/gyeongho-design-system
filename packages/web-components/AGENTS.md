@@ -103,12 +103,16 @@ A popup that opens on hover or focus, such as `gh-tooltip` or `gh-hover-card`, c
 `HoverRevealController` (`src/hover-reveal.ts`) with its `delay`, `reveal` and `dismiss`. The
 controller owns the hover timer and the pointer, focus and Escape listeners on the host.
 
-### Menus and lists — `src/roving.ts`
+### Menus and lists — `@ghds/core`
 
 A menu or list that moves its highlight with the arrow keys gets the next index from
-`enabledIndexes` and `nextEnabledIndex`, which skip disabled items and wrap. A list that jumps to
-an option as the user types keeps a `createTypeahead(500)` and looks the result up with
+`enabledIndexes` and `stepWrapped` in `@ghds/core`, which skip disabled items and wrap. A list that
+jumps to an option as the user types keeps a `createTypeahead(500)` and looks the result up with
 `findTypeaheadMatch`. Each component still handles Escape, Tab and Enter itself.
+
+Logic that does not touch the DOM and that the React or React Native package needs too, such as
+`paginationRange`, `sanitizeOtp`, the resizable panel math and `toPx`, lives in `@ghds/core`. Import
+it from there instead of copying it into `src/`.
 
 ### Navigation links — `src/current-path.ts`
 

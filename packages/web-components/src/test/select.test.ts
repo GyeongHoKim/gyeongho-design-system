@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelect } from '../components/select.js';
 import '../components/select-listbox.js';
 import '../components/form-field.js';
-import { toPx } from '../units.js';
+import { toPx } from '@ghds/core';
 import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount, pointerDown, press, setSize, settle } from './fixture.js';
 

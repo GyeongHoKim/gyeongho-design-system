@@ -1,3 +1,4 @@
+import { initialPanelSizes, panelBounds, resizePair } from '@ghds/core';
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import {
@@ -11,10 +12,6 @@ import {
 import { GhResizablePanel } from './resizable-panel.js';
 import './resizable-handle.js';
 import './resizable-panel.js';
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /**
  * `<gh-resizable-group>` — a hand-drawn resizable split view built on pointer
@@ -106,10 +103,7 @@ export class GhResizableGroup extends LitElement {
       return;
     }
     if (this.sizes.length !== panels.length) {
-      const even = 100 / panels.length;
-      const raw = panels.map((panel) => panel.defaultSize ?? even);
-      const total = raw.reduce((sum, value) => sum + value, 0);
-      this.sizes = total > 0 ? raw.map((value) => (value / total) * 100) : raw;
+      this.sizes = initialPanelSizes(panels.map((panel) => panel.defaultSize));
     }
     this.apply(items);
   };
@@ -134,30 +128,13 @@ export class GhResizableGroup extends LitElement {
     }
   }
 
-  private resizePair(before: number, startSizes: number[], deltaPct: number): void {
-    const panels = this.panels;
-    const a = before;
-    const b = before + 1;
-    const sizeA = startSizes[a];
-    const sizeB = startSizes[b];
-    const panelA = panels[a];
-    const panelB = panels[b];
-    if (a < 0 || b >= startSizes.length || sizeA === undefined || sizeB === undefined) {
-      return;
+  private resize(before: number, startSizes: number[], deltaPct: number): void {
+    const bounds = this.panels.map((panel) => panelBounds(panel));
+    const next = resizePair(startSizes, before, deltaPct, bounds);
+    if (next) {
+      this.sizes = next;
+      this.apply(this.items);
     }
-    if (!panelA || !panelB) {
-      return;
-    }
-    const pairTotal = sizeA + sizeB;
-    let nextA = clamp(sizeA + deltaPct, panelA.minSize, panelA.maxSize);
-    // Keep the pair's combined size constant, then re-clamp against B.
-    const nextB = clamp(pairTotal - nextA, panelB.minSize, panelB.maxSize);
-    nextA = pairTotal - nextB;
-    const next = [...startSizes];
-    next[a] = nextA;
-    next[b] = nextB;
-    this.sizes = next;
-    this.apply(this.items);
   }
 
   private readonly handlePointerDown = (event: CustomEvent<PointerDownDetail>): void => {
@@ -178,7 +155,7 @@ export class GhResizableGroup extends LitElement {
     const onMove = (moveEvent: PointerEvent): void => {
       const pos = this.horizontal ? moveEvent.clientX : moveEvent.clientY;
       const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
-      this.resizePair(before, startSizes, deltaPct);
+      this.resize(before, startSizes, deltaPct);
     };
     const previousUserSelect = document.body.style.userSelect;
     const endDrag = (): void => {
@@ -201,7 +178,7 @@ export class GhResizableGroup extends LitElement {
     if (before === undefined) {
       return;
     }
-    this.resizePair(before, this.sizes, event.detail.delta);
+    this.resize(before, this.sizes, event.detail.delta);
   };
 
   protected override render(): unknown {

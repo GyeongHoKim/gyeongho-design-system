@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -7,7 +8,6 @@ import { anchorPanel } from '../floating.js';
 import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 
 /** A leaf navigation link. */
 export interface GhNavigationLink {

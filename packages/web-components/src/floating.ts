@@ -1,6 +1,6 @@
 import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
-import { toPx } from './units.js';
 
 export interface AnchorPanelOptions {
   /** Gap between the reference and the panel, in px. */

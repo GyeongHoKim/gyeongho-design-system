@@ -1,10 +1,10 @@
+import { toPx } from '@ghds/core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { toPx } from '../units.js';
 
 const INSET = toPx(tokens.sys.border.width.default);
 /** Width fraction of the sweeping segment while indeterminate. */

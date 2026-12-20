@@ -1,6 +1,6 @@
+import { enabledIndexes, stepWrapped } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import type { GhMenu, GhMenuItem } from './menu.js';
 import './menu.js';
 
@@ -69,7 +69,10 @@ export class GhMenubar extends LitElement {
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    menus[nextEnabledIndex(enabledIndexes(menus), current, direction)]?.focus();
+    const next = stepWrapped(enabledIndexes(menus), current, direction, 'fromEnds');
+    if (next !== undefined) {
+      menus[next]?.focus();
+    }
   };
 
   private readonly onSelect =

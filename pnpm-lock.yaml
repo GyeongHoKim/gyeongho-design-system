@@ -640,6 +640,9 @@ importers:
       '@floating-ui/dom':
         specifier: ^1.7.6
         version: 1.7.6
+      '@ghds/core':
+        specifier: workspace:*
+        version: link:../core
       '@ghds/icons':
         specifier: workspace:*
         version: link:../icons

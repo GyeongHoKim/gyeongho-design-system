@@ -1,10 +1,10 @@
+import { enabledIndexes, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { syncModalDialog } from '../dialog.js';
 import { highlightedRow } from '../forced-colors.js';
 import { isComposing } from '../is-composing.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
@@ -222,7 +222,8 @@ export class GhCommand extends SketchyBase {
   private moveHighlight(direction: 1 | -1): void {
     const filtered = this.filtered;
     const current = filtered.findIndex((item) => item.value === this.highlightedValue);
-    const next = filtered[nextEnabledIndex(enabledIndexes(filtered), current, direction)];
+    const index = stepWrapped(enabledIndexes(filtered), current, direction, 'fromEnds');
+    const next = index === undefined ? undefined : filtered[index];
     if (next) {
       this.highlightedValue = next.value;
       this.showOption(next.value);

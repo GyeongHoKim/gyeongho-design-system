@@ -1,9 +1,9 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { TOAST_DEFAULT_DURATION } from '../toast-defaults.js';
 import './icon.js';
 
 /** Severity of a `<gh-toast>`. */

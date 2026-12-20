@@ -1,13 +1,12 @@
 import { computePosition, flip, shift } from '@floating-ui/dom';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped, toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
 import { OutsidePressController } from '../outside-press.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 import type { GhMenuItem } from './menu.js';
 
 export type { GhMenuItem };
@@ -125,7 +124,7 @@ export class GhContextMenu extends SketchyBase {
     event.preventDefault();
     this.x = event.clientX;
     this.y = event.clientY;
-    void this.show(this.enabledIndexes[0] ?? 0);
+    void this.show(firstEnabled(this.enabledIndexes));
   };
 
   private async show(index: number): Promise<void> {
@@ -176,8 +175,8 @@ export class GhContextMenu extends SketchyBase {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const next = nextEnabledIndex(this.enabledIndexes, this.activeIndex, direction);
-    if (next !== -1) {
+    const next = stepWrapped(this.enabledIndexes, this.activeIndex, direction, 'fromEnds');
+    if (next !== undefined) {
       this.activeIndex = next;
       this.focusActive();
     }
@@ -194,8 +193,8 @@ export class GhContextMenu extends SketchyBase {
   }
 
   private readonly onPanelKeydown = (event: KeyboardEvent): void => {
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();

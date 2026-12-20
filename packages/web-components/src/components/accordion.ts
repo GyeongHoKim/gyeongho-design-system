@@ -1,6 +1,6 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { uniqueId } from '../unique-id.js';
 import type { GhAccordionItem } from './accordion-item.js';
 import './accordion-item.js';
@@ -87,16 +87,16 @@ export class GhAccordion extends LitElement {
     let next: number | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        next = nextEnabledIndex(positions, current, 1);
+        next = stepWrapped(positions, current, 1, 'stay');
         break;
       case 'ArrowUp':
-        next = nextEnabledIndex(positions, current, -1);
+        next = stepWrapped(positions, current, -1, 'stay');
         break;
       case 'Home':
-        next = positions[0];
+        next = firstEnabled(positions);
         break;
       case 'End':
-        next = positions[positions.length - 1];
+        next = lastEnabled(positions);
         break;
     }
     event.preventDefault();

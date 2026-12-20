@@ -1,7 +1,7 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhPopover } from '../components/popover.js';
-import { toPx } from '../units.js';
 import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, controlledBy, mount, pointerDown, settle } from './fixture.js';
 

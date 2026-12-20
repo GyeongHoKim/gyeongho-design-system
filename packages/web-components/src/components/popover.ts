@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -6,7 +7,6 @@ import { isComposing } from '../is-composing.js';
 import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 
 /**
  * `<gh-popover>` — a hand-drawn popover.

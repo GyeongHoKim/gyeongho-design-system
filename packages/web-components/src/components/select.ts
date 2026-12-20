@@ -1,10 +1,10 @@
+import { createTypeahead, findTypeaheadMatch, toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { OutsidePressController } from '../outside-press.js';
-import { createTypeahead, findTypeaheadMatch } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -14,7 +14,6 @@ import {
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 import './icon.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';

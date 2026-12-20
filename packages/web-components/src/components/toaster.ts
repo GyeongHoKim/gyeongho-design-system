@@ -1,7 +1,7 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
-import { TOAST_DEFAULT_DURATION } from '../toast-defaults.js';
 import { ToastFocusReturn } from '../toast-focus-return.js';
 import type { GhToastVariant } from './toast.js';
 import './toast.js';

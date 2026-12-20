@@ -1,47 +1,10 @@
+import { paginationRange } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import './icon.js';
 import './pagination-item.js';
 
-/**
- * Build the list of pages to show, collapsing large gaps to a single ellipsis.
- * Keeps the first and last page plus `siblingCount` pages around the current
- * one; a gap of exactly one page is filled with that page. Shows every page
- * when they fit without saving space via an ellipsis.
- */
-export function paginationRange(
-  count: number,
-  page: number,
-  siblingCount = 1,
-): (number | 'ellipsis')[] {
-  if (count < 1) {
-    return [];
-  }
-  const threshold = 2 * siblingCount + 5;
-  if (count <= threshold) {
-    return Array.from({ length: count }, (_, i) => i + 1);
-  }
-  const clamped = Math.min(Math.max(page, 1), count);
-  const pages = new Set<number>([1, count]);
-  for (let p = clamped - siblingCount; p <= clamped + siblingCount; p++) {
-    if (p >= 1 && p <= count) {
-      pages.add(p);
-    }
-  }
-  const sorted = [...pages].sort((a, b) => a - b);
-  const result: (number | 'ellipsis')[] = [];
-  let prev = 0;
-  for (const p of sorted) {
-    if (p - prev === 2) {
-      result.push(prev + 1);
-    } else if (p - prev > 2) {
-      result.push('ellipsis');
-    }
-    result.push(p);
-    prev = p;
-  }
-  return result;
-}
+export { paginationRange };
 
 /**
  * `<gh-pagination>` — a hand-drawn pager.

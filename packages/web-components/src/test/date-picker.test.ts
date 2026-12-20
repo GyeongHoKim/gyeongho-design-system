@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhCalendar } from '../components/calendar.js';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
-import { toPx } from '../units.js';
+import { toPx } from '@ghds/core';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
 import { cleanup, controlledBy, mount, press, settle } from './fixture.js';
 

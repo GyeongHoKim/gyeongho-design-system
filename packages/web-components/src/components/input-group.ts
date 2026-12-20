@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -7,7 +8,6 @@ import { invalidStroke } from '../forced-colors.js';
 import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { SlottedDisabledController } from '../slotted-disabled.js';
-import { toPx } from '../units.js';
 
 /**
  * The slotted placeholder rules of {@link GhInputGroup} as light-DOM rules, for

@@ -1,6 +1,6 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { uniqueId } from '../unique-id.js';
 import type { GhTab } from './tab.js';
 import './tab.js';
@@ -94,17 +94,17 @@ export class GhTabs extends LitElement {
     switch (event.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        next = nextEnabledIndex(positions, currentIndex, 1);
+        next = stepWrapped(positions, currentIndex, 1, 'stay');
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
-        next = nextEnabledIndex(positions, currentIndex, -1);
+        next = stepWrapped(positions, currentIndex, -1, 'stay');
         break;
       case 'Home':
-        next = positions[0];
+        next = firstEnabled(positions);
         break;
       case 'End':
-        next = positions[positions.length - 1];
+        next = lastEnabled(positions);
         break;
       default:
         return;

@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -17,7 +18,6 @@ import {
   slottedLink,
   titleLinks,
 } from '../slotted-link.js';
-import { toPx } from '../units.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 

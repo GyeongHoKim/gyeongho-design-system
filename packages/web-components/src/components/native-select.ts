@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -6,7 +7,6 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { toPx } from '../units.js';
 import './icon.js';
 
 /**

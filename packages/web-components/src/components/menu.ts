@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -5,7 +6,6 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { highlightedRow } from '../forced-colors.js';
 import { OutsidePressController } from '../outside-press.js';
-import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
@@ -205,8 +205,8 @@ export class GhMenu extends SketchyBase {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const next = nextEnabledIndex(this.enabledIndexes, this.activeIndex, direction);
-    if (next !== -1) {
+    const next = stepWrapped(this.enabledIndexes, this.activeIndex, direction, 'fromEnds');
+    if (next !== undefined) {
       this.activeIndex = next;
       this.focusActive();
     }
@@ -232,8 +232,8 @@ export class GhMenu extends SketchyBase {
     if (this.disabled) {
       return;
     }
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       void this.openMenu(first);
@@ -244,8 +244,8 @@ export class GhMenu extends SketchyBase {
   };
 
   private readonly onPanelKeydown = (event: KeyboardEvent): void => {
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -352,7 +352,7 @@ export class GhMenu extends SketchyBase {
         aria-expanded=${this.open ? 'true' : 'false'}
         aria-controls=${`${this.uid}-menu`}
         ?disabled=${this.disabled}
-        @click=${() => (this.open ? this.close(false) : this.openMenu(this.enabledIndexes[0] ?? 0))}
+        @click=${() => (this.open ? this.close(false) : this.openMenu(firstEnabled(this.enabledIndexes)))}
         @keydown=${this.onTriggerKeydown}
       >
         ${this.renderSketch()}

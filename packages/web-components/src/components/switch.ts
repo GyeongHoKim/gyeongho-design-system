@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
@@ -6,7 +7,6 @@ import { setCustomState } from '../custom-state.js';
 import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 
 /**
  * `<gh-switch>` — a hand-drawn toggle switch.

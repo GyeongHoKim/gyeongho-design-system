@@ -1,3 +1,4 @@
+import { type OtpMode, sanitizeOtp, toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -7,23 +8,12 @@ import { invalidStroke } from '../forced-colors.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
-import { toPx } from '../units.js';
 
 /** Which characters a `<gh-input-otp>` accepts. */
-export type GhInputOtpMode = 'numeric' | 'text';
+export type GhInputOtpMode = OtpMode;
 
 /** Visual state of a single OTP cell, driving its sketch stroke colour. */
 export type GhInputOtpCellState = 'default' | 'active' | 'filled' | 'danger';
-
-function isAllowed(char: string, mode: GhInputOtpMode): boolean {
-  return mode === 'numeric' ? /^[0-9]$/.test(char) : /^\S$/.test(char);
-}
-
-function sanitize(raw: string, mode: GhInputOtpMode): string {
-  return Array.from(raw)
-    .filter((ch) => isAllowed(ch, mode))
-    .join('');
-}
 
 /**
  * `<gh-input-otp-cell>` — the hand-drawn box behind a single OTP character.
@@ -184,7 +174,7 @@ export class GhInputOtp extends LitElement {
   private readonly groupId = uniqueId('gh-input-otp');
 
   private get current(): string {
-    return sanitize(this.value, this.mode).slice(0, this.length);
+    return sanitizeOtp(this.value, this.mode).slice(0, this.length);
   }
 
   private get inputs(): HTMLInputElement[] {
@@ -213,7 +203,7 @@ export class GhInputOtp extends LitElement {
     if (this.disabled) {
       return;
     }
-    const char = sanitize(raw, this.mode).slice(-1);
+    const char = sanitizeOtp(raw, this.mode).slice(-1);
     if (char === '') {
       return;
     }
@@ -266,7 +256,7 @@ export class GhInputOtp extends LitElement {
       return;
     }
     event.preventDefault();
-    const pasted = sanitize(event.clipboardData?.getData('text') ?? '', this.mode).slice(
+    const pasted = sanitizeOtp(event.clipboardData?.getData('text') ?? '', this.mode).slice(
       0,
       this.length,
     );

@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -5,7 +6,6 @@ import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { toPx } from '../units.js';
 
 /** Who sent the message a `<gh-bubble>` holds. */
 export type GhBubbleVariant = 'received' | 'sent';

@@ -1,3 +1,4 @@
+import { paginationRange as corePaginationRange } from '@ghds/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhPagination, paginationRange } from '../components/pagination.js';
 import type { GhPaginationItem } from '../components/pagination-item.js';
@@ -34,11 +35,8 @@ async function pagesAfterClicking(el: GhPagination, label: string): Promise<numb
 }
 
 describe('paginationRange', () => {
-  it('lists every page when the count fits', () => {
-    expect(paginationRange(5, 3)).toEqual([1, 2, 3, 4, 5]);
-  });
-  it('collapses large gaps to an ellipsis', () => {
-    expect(paginationRange(10, 5)).toEqual([1, 'ellipsis', 4, 5, 6, 'ellipsis', 10]);
+  it('is the @ghds/core helper', () => {
+    expect(paginationRange).toBe(corePaginationRange);
   });
 });
 
@@ -62,6 +60,22 @@ describe('gh-pagination', () => {
       'Page 3',
       'Page 4',
       'Page 5',
+      'Next page',
+    ]);
+  });
+
+  it('collapses distant pages to an ellipsis', async () => {
+    const el = await mountPagination(10, 5);
+    const labels = [...(el.shadowRoot?.querySelectorAll('gh-pagination-item') ?? [])].map((item) =>
+      item.getAttribute('label'),
+    );
+    expect(labels).toEqual([
+      'Previous page',
+      'Page 1',
+      'Page 4',
+      'Page 5',
+      'Page 6',
+      'Page 10',
       'Next page',
     ]);
   });
