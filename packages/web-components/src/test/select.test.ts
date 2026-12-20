@@ -199,6 +199,22 @@ describe('gh-select', () => {
     expect(activeDescendantId(el)).toContain('option-date');
   });
 
+  it('starts the typeahead search over after a pause', async () => {
+    vi.useFakeTimers();
+    try {
+      const el = await mountSelect();
+      const t = trigger(el);
+      press(t, 'ArrowDown');
+      press(t, 'd');
+      vi.advanceTimersByTime(500);
+      press(t, 'a');
+      await el.updateComplete;
+      expect(activeDescendantId(el)).toContain('option-apple');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('closes when clicking outside the trigger and panel', async () => {
     const el = await mountSelect();
     const outside = document.createElement('button');

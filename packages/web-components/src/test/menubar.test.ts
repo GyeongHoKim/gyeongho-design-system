@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhMenu } from '../components/menu.js';
 import type { GhMenubarSelectDetail } from '../components/menubar.js';
 import { GhMenubar } from '../components/menubar.js';
-import { cleanup, eventDetails, mount } from './fixture.js';
+import { cleanup, eventDetails, mount, press } from './fixture.js';
 import { internalsOf } from './internals.js';
 
 const MENUS = [
@@ -64,6 +64,22 @@ describe('gh-menubar', () => {
     const el = await mountBar();
     expect(internalsOf(el).role).toBe('menubar');
     expect(el.shadowRoot?.querySelectorAll('gh-menu').length).toBe(2);
+  });
+
+  it('moves focus between menu triggers with ArrowRight and ArrowLeft, wrapping', async () => {
+    const el = await mountBar();
+    const [file, edit] = [...(el.shadowRoot?.querySelectorAll<GhMenu>('gh-menu') ?? [])];
+    if (!file || !edit) throw new Error('expected two menus');
+    const focusedMenu = (): Element | null | undefined => el.shadowRoot?.activeElement;
+    triggerOf(file).focus();
+    const right = press(triggerOf(file), 'ArrowRight');
+    expect(right.defaultPrevented).toBe(true);
+    expect(focusedMenu()).toBe(edit);
+    expect(edit.shadowRoot?.activeElement).toBe(triggerOf(edit));
+    press(triggerOf(edit), 'ArrowRight');
+    expect(focusedMenu()).toBe(file);
+    press(triggerOf(file), 'ArrowLeft');
+    expect(focusedMenu()).toBe(edit);
   });
 
   it('re-emits child selections as menu-select', async () => {
