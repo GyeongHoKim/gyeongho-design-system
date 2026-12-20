@@ -116,8 +116,8 @@ interface FieldCase {
   renderField: (handlers: Pick<Handlers, 'onFocus' | 'onBlur'>) => ReactElement;
 }
 
-// These fields show focus by changing their sketch outline, so they wrap the
-// consumer's focus handlers the same way.
+// These fields have no hover state and show focus in their sketch outline
+// instead of a CSS ring, so they get a suite of their own.
 const fields: FieldCase[] = [
   {
     name: 'Input',
