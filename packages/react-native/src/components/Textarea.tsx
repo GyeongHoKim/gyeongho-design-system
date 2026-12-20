@@ -36,8 +36,8 @@ export interface TextareaProps {
 }
 
 /**
- * Hand-drawn multi-line text field. Focus and disabled change only the outline
- * colour; the outline's geometry and seed stay put, so it does not redraw.
+ * Hand-drawn multi-line text field. Focus and disabled change the outline's
+ * colour but not its geometry or seed, so it does not redraw.
  */
 export function Textarea({
   label,

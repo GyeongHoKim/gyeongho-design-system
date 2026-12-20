@@ -96,8 +96,8 @@ const FocusableScrollView = ScrollView as unknown as ComponentType<
 
 /**
  * Hand-drawn single-select dropdown. The panel is a `Modal` placed below the
- * trigger, or above it when there is more room there; its height is estimated
- * until the options lay out. As in React and Web Components, the panel is
+ * trigger, or above it when the list does not fit below and there is more room
+ * above; its height is estimated until the options lay out. As in React and Web Components, the panel is
  * capped at the space on its side, its options scroll, and opening scrolls the
  * focused option into view. The trigger is a combobox with `aria-expanded`. On
  * the web the panel is a listbox of options; iOS and Android keep menu and

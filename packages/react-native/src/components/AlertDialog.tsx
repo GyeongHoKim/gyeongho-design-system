@@ -33,8 +33,8 @@ export interface AlertDialogProps {
  * A hand-drawn alert dialog: a confirmation modal with a title, description and
  * an explicit cancel + confirm action pair. Built on React Native's `Modal`
  * (focus containment, hardware back, top layer) and exposed as
- * `role="alertdialog"`. Unlike the GHDS `Modal`, tapping the scrim cancels, but
- * the dialog always presents a decision.
+ * `role="alertdialog"`. Tapping the scrim cancels, the same as the Cancel
+ * button.
  */
 export function AlertDialog({
   open,

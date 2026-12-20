@@ -41,9 +41,9 @@ export const IconColorContext = createContext<string | undefined>(undefined);
 /**
  * A hand-drawn icon. The path geometry is the single source of truth in
  * `@ghds/icons`; it is sketched by `@ghds/sketch-core`, like the rest of GHDS,
- * and drawn with `react-native-svg`. The default colour comes from an enclosing
- * {@link IconColorContext}. The seed is derived from the icon name, so an icon
- * looks identical everywhere.
+ * and drawn with `react-native-svg`. Without a `color`, it takes the colour of
+ * an enclosing {@link IconColorContext}, or else `iconDefault`. The seed is
+ * derived from the icon name, so an icon looks identical everywhere.
  */
 export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
   const theme = useTheme<Theme>();
