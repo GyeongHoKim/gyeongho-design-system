@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
+import { fieldStrokeColor } from '../fieldStroke.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box } from '../theme/primitives.js';
@@ -53,14 +54,7 @@ export function Input({
     radius: theme.borderRadii.sm,
   });
 
-  let strokeColor: string;
-  if (disabled) {
-    strokeColor = theme.colors.borderSubtle;
-  } else if (focused) {
-    strokeColor = theme.colors.borderFocus;
-  } else {
-    strokeColor = theme.colors.borderDefault;
-  }
+  const strokeColor = fieldStrokeColor(theme, { disabled, focused });
 
   return (
     <Box

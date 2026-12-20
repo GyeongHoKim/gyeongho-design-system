@@ -5,6 +5,7 @@ import {
   TextInput,
   type TextInputContentSizeChangeEventData,
 } from 'react-native';
+import { fieldStrokeColor } from '../fieldStroke.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -35,13 +36,11 @@ export interface TextareaProps {
 }
 
 /**
- * Hand-drawn, multi-line text field. The sketchy outline comes from
- * `@ghds/sketch-core`; the border color reflects focus/disabled state using
- * `sys.color.border` tokens, and the text/placeholder colors and typography
- * come from the Restyle theme — the same generic fields `Input` already
- * consumes (no dedicated `comp.textarea` theme bridge needed). Focus only
- * swaps the stroke color — the geometry (and seed) stay fixed, so the outline
- * does not redraw.
+ * Hand-drawn, multi-line text field. The outline takes the same
+ * `sys.color.border` colours as `Input`. The placeholder colours come from
+ * `comp.textarea`, and the text colour and typography from the sys tokens.
+ * Focus changes only the stroke colour, so the outline keeps its shape and
+ * seed and does not redraw.
  */
 export function Textarea({
   label,
@@ -72,14 +71,7 @@ export function Textarea({
     radius: theme.borderRadii.sm,
   });
 
-  let strokeColor: string;
-  if (disabled) {
-    strokeColor = theme.colors.borderSubtle;
-  } else if (focused) {
-    strokeColor = theme.colors.borderFocus;
-  } else {
-    strokeColor = theme.colors.borderDefault;
-  }
+  const strokeColor = fieldStrokeColor(theme, { disabled, focused });
 
   const handleContentSizeChange = (
     event: NativeSyntheticEvent<TextInputContentSizeChangeEventData>,
