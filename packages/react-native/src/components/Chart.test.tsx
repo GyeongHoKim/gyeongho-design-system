@@ -75,6 +75,27 @@ describe('Chart', () => {
     expect(screen.getByTestId('chart')).toBeInTheDocument();
   });
 
+  it('shows every label when two data points share one', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      renderWithTheme(
+        <Chart
+          type="bar"
+          data={[
+            { label: 'Q1', value: 4 },
+            { label: 'Q1', value: 6 },
+          ]}
+          testID="chart"
+        />,
+      );
+      expect(screen.getAllByText('Q1')).toHaveLength(2);
+      // React reports a duplicate key on console.error.
+      expect(errors.mock.calls.flat().join(' ')).not.toContain('same key');
+    } finally {
+      errors.mockRestore();
+    }
+  });
+
   // Bars use sketch-core's `solid` fill, whose closed rings must be painted as
   // regions, as the React Chart does; stroking them leaves hollow bars (GHD-96).
   it('paints bars as solid regions in the series color', () => {

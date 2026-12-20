@@ -1,9 +1,9 @@
 import { line, path, rectangle, type SketchDrawable } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useRef, useState } from 'react';
-import { type LayoutChangeEvent, View } from 'react-native';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { makeSeed } from '../sketch/options.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
@@ -46,22 +46,13 @@ export interface ChartProps {
  */
 export function Chart({ type, data, series = 1, height, accessibilityLabel, testID }: ChartProps) {
   const theme = useTheme<Theme>();
-  const [width, setWidth] = useState(0);
-  const seedRef = useRef<number | null>(null);
-  if (seedRef.current === null) {
-    seedRef.current = makeSeed();
-  }
-  const seed = seedRef.current;
+  const { onLayout, size, seed } = useMeasuredSeed();
+  const { width } = size;
 
   const plotHeight = height ?? theme.spacing['2xl'] * 3;
   const inset = theme.borderWidths.default * 2;
   const strokeWidth = theme.chartStrokeWidth;
   const seriesColor = theme.colors[`chartSeries${series}` as const];
-
-  const onLayout = (event: LayoutChangeEvent) => {
-    const next = event.nativeEvent.layout.width;
-    setWidth((prev) => (prev === next ? prev : next));
-  };
 
   const { marks, baseline } = useMemo<{
     marks: { id: string; drawable: SketchDrawable }[];
@@ -126,9 +117,12 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
       <View onLayout={onLayout} style={{ width: '100%', height: plotHeight }}>
         {width > 0 && (
           <Svg width={width} height={plotHeight}>
-            {baseline?.strokePaths.map((d) => (
+            {/* A zero-length segment sketches to the same path data on both
+                passes, so the data cannot be the key (GHD-118). */}
+            {baseline?.strokePaths.map((d, i) => (
               <Path
-                key={`axis:${d}`}
+                // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                key={`axis-${i}`}
                 d={d}
                 stroke={theme.colors.chartAxis}
                 strokeWidth={strokeWidth}
@@ -139,18 +133,20 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
             {marks.flatMap((mark) => [
               // Bars use the `solid` fill: closed rings painted as regions,
               // as in the React Chart.
-              ...mark.drawable.fillPaths.map((d) => (
+              ...mark.drawable.fillPaths.map((d, i) => (
                 <Path
-                  key={`fill-${mark.id}:${d}`}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                  key={`fill-${mark.id}-${i}`}
                   d={d}
                   fill={seriesColor}
                   fillRule="evenodd"
                   stroke="none"
                 />
               )),
-              ...mark.drawable.strokePaths.map((d) => (
+              ...mark.drawable.strokePaths.map((d, i) => (
                 <Path
-                  key={`stroke-${mark.id}:${d}`}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                  key={`stroke-${mark.id}-${i}`}
                   d={d}
                   stroke={seriesColor}
                   strokeWidth={strokeWidth}
@@ -164,8 +160,13 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
         )}
       </View>
       <Box flexDirection="row" marginTop="xs">
-        {data.map((datum) => (
-          <Box key={datum.label} flex={1} alignItems="center">
+        {data.map((datum, i) => (
+          <Box
+            // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat, as the bar ids allow
+            key={`${datum.label}-${i}`}
+            flex={1}
+            alignItems="center"
+          >
             <Text variant="caption" color="chartText" numberOfLines={1}>
               {datum.label}
             </Text>
