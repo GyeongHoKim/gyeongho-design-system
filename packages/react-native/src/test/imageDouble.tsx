@@ -42,9 +42,9 @@ function ImageDouble(props: ImageDoubleProps) {
     },
     [],
   );
-  // On iOS an image is its own VoiceOver element unless `accessible` is false,
-  // and it is announced only with a label. Model that, so a test catches an
-  // image that would be read out next to the avatar's own name.
+  // Treat a labelled image as its own screen-reader element unless `accessible`
+  // is false. That is the strictest of the native rules, so a test catches an
+  // image that could be read out next to the avatar's own name.
   const exposed = props.accessible !== false && Boolean(props.accessibilityLabel);
   return createElement(View, {
     role: exposed ? 'img' : undefined,

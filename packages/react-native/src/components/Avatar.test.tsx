@@ -65,7 +65,7 @@ describe('Avatar', () => {
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it.each<AvatarSize>(['sm', 'md', 'lg'])('is %s tokens wide and tall', (size) => {
+  it.each<AvatarSize>(['sm', 'md', 'lg'])('sizes a %s avatar from its size token', (size) => {
     renderWithTheme(<Avatar name="Ada" size={size} testID="a" />);
     const avatar = screen.getByTestId('a');
     const dimension = `${lightTheme.avatarSizes[size]}px`;
