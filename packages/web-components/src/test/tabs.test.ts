@@ -1,23 +1,51 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhTab } from '../components/tab.js';
-import { GhTabs } from '../components/tabs.js';
-import { cleanup, eventDetails, mount } from './fixture.js';
+import { type GhTabItem, GhTabs } from '../components/tabs.js';
+import { cleanup, eventDetails, mount, nth, press } from './fixture.js';
 
-const ITEMS = [
+const ITEMS: GhTabItem[] = [
   { value: 'a', label: 'First', content: 'First panel' },
   { value: 'b', label: 'Second', content: 'Second panel' },
   { value: 'c', label: 'Third', content: 'Third panel' },
 ];
 
-async function mountTabs(): Promise<GhTabs> {
+async function mountTabs(props: Partial<Pick<GhTabs, 'items' | 'value'>> = {}): Promise<GhTabs> {
   const el = await mount(new GhTabs());
-  el.items = ITEMS;
-  await el.updateComplete;
-  // Wait for child gh-tab elements to render.
-  await Promise.all(
-    [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])].map((t) => (t as GhTab).updateComplete),
-  );
+  el.items = props.items ?? ITEMS;
+  if (props.value !== undefined) {
+    el.value = props.value;
+  }
+  await rendered(el);
   return el;
+}
+
+function tabsOf(el: GhTabs): GhTab[] {
+  return [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])];
+}
+
+async function rendered(el: GhTabs): Promise<void> {
+  await el.updateComplete;
+  await Promise.all(tabsOf(el).map((tab) => tab.updateComplete));
+}
+
+/** The value of each tab whose host reports `aria-selected="true"`. */
+function selectedValues(el: GhTabs): string[] {
+  return tabsOf(el)
+    .filter((tab) => tab.getAttribute('aria-selected') === 'true')
+    .map((tab) => tab.value);
+}
+
+/** Focus tab `index`, press `key` on it, and wait for the selection and focus to follow. */
+async function pressOnTab(el: GhTabs, index: number, key: string): Promise<void> {
+  const tab = nth(tabsOf(el), index);
+  tab.focus();
+  press(tab, key);
+  await rendered(el);
+}
+
+/** The value of the tab that holds focus inside gh-tabs. */
+function focusedValue(el: GhTabs): string | undefined {
+  return (el.shadowRoot?.activeElement as GhTab | null)?.value;
 }
 
 describe('gh-tabs', () => {
@@ -30,9 +58,8 @@ describe('gh-tabs', () => {
   it('renders a tablist and selects the first tab by default', async () => {
     const el = await mountTabs();
     expect(el.shadowRoot?.querySelector('[role="tablist"]')).not.toBeNull();
-    const tabs = el.shadowRoot?.querySelectorAll('gh-tab');
-    expect(tabs?.length).toBe(3);
-    expect((tabs?.[0] as GhTab).selected).toBe(true);
+    expect(tabsOf(el)).toHaveLength(3);
+    expect(selectedValues(el)).toEqual(['a']);
   });
 
   it('shows only the active panel', async () => {
@@ -46,24 +73,63 @@ describe('gh-tabs', () => {
     const el = await mountTabs();
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
-    (el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab).click();
+    nth(tabsOf(el), 1).click();
     expect(handler).toHaveBeenCalledTimes(1);
     expect(eventDetails<string>(handler)[0]).toBe('b');
   });
 
   it('moves selection with ArrowRight', async () => {
     const el = await mountTabs();
-    const tablist = el.shadowRoot?.querySelector('.tablist');
-    tablist?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
-    await el.updateComplete;
-    const tabs = el.shadowRoot?.querySelectorAll('gh-tab');
-    expect((tabs?.[1] as GhTab).selected).toBe(true);
+    await pressOnTab(el, 0, 'ArrowRight');
+    expect(selectedValues(el)).toEqual(['b']);
+    expect(focusedValue(el)).toBe('b');
+  });
+
+  it('wraps from the first tab to the last with ArrowLeft', async () => {
+    const el = await mountTabs();
+    await pressOnTab(el, 0, 'ArrowLeft');
+    expect(selectedValues(el)).toEqual(['c']);
+    expect(focusedValue(el)).toBe('c');
+  });
+
+  it('selects the last tab with End and the first with Home', async () => {
+    const el = await mountTabs();
+    await pressOnTab(el, 0, 'End');
+    expect(selectedValues(el)).toEqual(['c']);
+    await pressOnTab(el, 2, 'Home');
+    expect(selectedValues(el)).toEqual(['a']);
+  });
+
+  it('skips a disabled tab with ArrowRight', async () => {
+    const el = await mountTabs({
+      items: ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item)),
+    });
+    await pressOnTab(el, 0, 'ArrowRight');
+    expect(selectedValues(el)).toEqual(['c']);
+  });
+
+  it('advances from the focused tab when a controlled value is not synced back', async () => {
+    const el = await mountTabs({ value: 'a' });
+    const handler = vi.fn();
+    el.addEventListener('value-change', handler);
+    await pressOnTab(el, 0, 'ArrowRight');
+    expect(focusedValue(el)).toBe('b');
+    await pressOnTab(el, 1, 'ArrowRight');
+    expect(eventDetails<string>(handler)).toEqual(['b', 'c']);
+    expect(selectedValues(el)).toEqual(['a']);
+  });
+
+  it('selects the first enabled tab by default when the first is disabled', async () => {
+    const el = await mountTabs({
+      items: ITEMS.map((item) => (item.value === 'a' ? { ...item, disabled: true } : item)),
+    });
+    expect(selectedValues(el)).toEqual(['b']);
   });
 
   it('puts the tab semantics on the gh-tab host, in the same tree as its panel (GHD-106)', async () => {
     const el = await mountTabs();
     const root = el.shadowRoot as ShadowRoot;
-    const tabs = [...root.querySelectorAll('gh-tab')] as GhTab[];
+    const tabs = tabsOf(el);
     for (const [i, tab] of tabs.entries()) {
       expect(tab.getAttribute('role')).toBe('tab');
       expect(tab.getAttribute('aria-selected')).toBe(i === 0 ? 'true' : 'false');
@@ -79,7 +145,7 @@ describe('gh-tabs', () => {
 
   it('activates a focused tab with Enter and Space', async () => {
     const el = await mountTabs();
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const tabs = tabsOf(el);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
     tabs[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
@@ -90,7 +156,7 @@ describe('gh-tabs', () => {
 
   it('activates once per Space press, on release, like a native button', async () => {
     const el = await mountTabs();
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const tabs = tabsOf(el);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
     const down = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
@@ -104,7 +170,7 @@ describe('gh-tabs', () => {
 
   it('activates on Space release only the tab that received the press', async () => {
     const el = await mountTabs();
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const tabs = tabsOf(el);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
     // Space goes down on the first tab, focus moves on, Space comes up on the second.
@@ -119,10 +185,10 @@ describe('gh-tabs', () => {
 
   it('drops a pending Space press when the tab is disabled or a held Space only repeats', async () => {
     const el = await mountTabs();
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const tabs = tabsOf(el);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
-    const tab = tabs[1] as GhTab;
+    const tab = nth(tabs, 1);
     // A held Space whose first press landed elsewhere only repeats here.
     tab.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, repeat: true }));
     tab.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
@@ -139,7 +205,7 @@ describe('gh-tabs', () => {
 
   it('drops a pending Space press when the tab is disconnected', async () => {
     const el = await mountTabs();
-    const tab = el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab;
+    const tab = nth(tabsOf(el), 1);
     const parent = tab.parentNode as ParentNode & Node;
     const next = tab.nextSibling;
     const handler = vi.fn();
@@ -153,7 +219,7 @@ describe('gh-tabs', () => {
 
   it('does not activate on a key an ancestor canceled', async () => {
     const el = await mountTabs();
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
+    const tabs = tabsOf(el);
     const handler = vi.fn();
     el.addEventListener('value-change', handler);
     const cancel = (event: Event) => event.preventDefault();
@@ -185,12 +251,11 @@ describe('gh-tabs', () => {
   });
 
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
-    const el = await mount(new GhTabs());
-    el.items = [ITEMS[0], { ...ITEMS[1], disabled: true }, ITEMS[2]] as typeof ITEMS;
-    await el.updateComplete;
-    const tabs = [...(el.shadowRoot?.querySelectorAll('gh-tab') ?? [])] as GhTab[];
-    await Promise.all(tabs.map((t) => t.updateComplete));
-    const disabled = tabs[1] as GhTab;
+    const el = await mountTabs({
+      items: ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item)),
+    });
+    const tabs = tabsOf(el);
+    const disabled = nth(tabs, 1);
     expect(disabled.getAttribute('aria-disabled')).toBe('true');
     expect(disabled.tabIndex).toBe(-1);
     // No tabindex at all: a negative tabindex would still take focus on click,
@@ -204,7 +269,7 @@ describe('gh-tabs', () => {
 
   it('focusTab() focuses the host', async () => {
     const el = await mountTabs();
-    const tab = el.shadowRoot?.querySelectorAll('gh-tab')[0] as GhTab;
+    const tab = nth(tabsOf(el), 0);
     tab.focusTab();
     expect(el.shadowRoot?.activeElement).toBe(tab);
   });
