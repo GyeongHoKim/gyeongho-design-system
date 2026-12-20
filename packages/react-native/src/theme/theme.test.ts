@@ -1,9 +1,23 @@
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { darkTheme, lightTheme, resolveFontFamily, type Theme, toTextVariant } from './theme.js';
 
 /** Either theme's token object; their literal value types differ. */
 type RnTokens = typeof lightTokens | typeof darkTokens;
+type Comp = RnTokens['comp'];
+
+/**
+ * The `<name>Sketch` entry the theme should hold for every comp group that has
+ * one: its roughness and bowing. Select also carries an elevation, so it is
+ * checked on its own.
+ */
+type ExpectedComponentSketches = {
+  [C in Exclude<keyof Comp, 'select'> & string as `${C}Sketch` extends keyof Theme
+    ? `${C}Sketch`
+    : never]: Comp[C] extends { sketch: infer S extends { roughness: number; bowing: number } }
+    ? { roughness: S['roughness']; bowing: S['bowing'] }
+    : never;
+};
 
 describe('GHDS Restyle theme', () => {
   it('derives colors from sys/comp tokens (no hardcoded values)', () => {
@@ -176,6 +190,40 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.switchSketch.roughness).toBe(lightTokens.comp.switch.sketch.roughness);
   });
 
+  it.each([
+    ['light', lightTheme, lightTokens],
+    ['dark', darkTheme, darkTokens],
+  ] as const)('takes every <name>Sketch entry from comp.<name>.sketch (%s)', (_name, theme, t) => {
+    const compSketches = new Map<string, unknown>(
+      Object.entries(t.comp).flatMap(([name, group]) =>
+        'sketch' in group ? [[`${name}Sketch`, group.sketch] as const] : [],
+      ),
+    );
+    const themeSketches = Object.entries(theme).filter(([key]) => key.endsWith('Sketch'));
+    expect(themeSketches.map(([key]) => key)).toContain('buttonSketch');
+    for (const [key, value] of themeSketches) {
+      expect(value, key).toEqual(compSketches.get(key));
+    }
+  });
+
+  it('types every <name>Sketch entry as the literal roughness and bowing of its comp group', () => {
+    expectTypeOf<
+      Pick<Theme, keyof ExpectedComponentSketches>
+    >().toEqualTypeOf<ExpectedComponentSketches>();
+    expectTypeOf<Theme['selectSketch']>().toEqualTypeOf<{
+      roughness: Comp['select']['sketch']['roughness'];
+      bowing: Comp['select']['sketch']['bowing'];
+      elevation: Comp['select']['sketch']['elevation'];
+    }>();
+    // A sketch key with no comp group behind it would escape both checks above.
+    expectTypeOf<
+      Exclude<
+        Extract<keyof Theme, `${string}Sketch`>,
+        keyof ExpectedComponentSketches | 'selectSketch'
+      >
+    >().toBeNever();
+  });
+
   it('derives select colors and sketch params (incl. elevation) from comp.select tokens', () => {
     expect(lightTheme.colors.selectOptionBgSelected).toBe(
       lightTokens.comp.select.option.bg.selected,
@@ -192,7 +240,7 @@ describe('GHDS Restyle theme', () => {
     expect(overlayMinWidths.contextMenu).toBe(lightTokens.sys.overlay.minWidth.md);
     expect(overlayMinWidths.navigationMenu).toBe(lightTokens.sys.overlay.minWidth.xl);
     expect(overlayMinWidths.hoverCard).toBe(lightTokens.sys.overlay.minWidth.xl);
-    // Previously hardcoded as 160 and `spacing['2xl']` multiples.
+    // Pin the pixel values so a token change that resizes these panels shows up here.
     const step = lightTokens.sys.spacing['2xl'];
     expect(overlayMinWidths.menu).toBe(160);
     expect(overlayMinWidths.popover).toBe(step * 4);
