@@ -79,6 +79,6 @@ describe('gh-radio', () => {
     expect(el.shadowRoot?.querySelector('.dot')).toBeNull();
     select(el);
     await el.updateComplete;
-    expect(el.shadowRoot?.querySelector('.dot')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('.dot path')).not.toBeNull();
   });
 });
