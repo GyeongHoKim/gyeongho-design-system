@@ -84,11 +84,16 @@ describe('InputOTP', () => {
   it.each([
     ['default', { defaultValue: '1a2-345' }],
     ['controlled', { value: '1a2-345' }],
-  ])('drops characters the mode rejects from a %s value and keeps the first cells', (_, props) => {
-    render(<InputOTP length={4} aria-label="code" {...props} />);
+  ])('cleans a %s value and cuts it to length', async (_, props) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<InputOTP length={4} aria-label="code" onChange={onChange} {...props} />);
     for (const [index, digit] of ['1', '2', '3', '4'].entries()) {
       expect(screen.getByLabelText(`Digit ${index + 1}`)).toHaveValue(digit);
     }
+    await user.click(screen.getByLabelText('Digit 4'));
+    await user.keyboard('{Backspace}');
+    expect(onChange).toHaveBeenLastCalledWith('123');
   });
 
   it('moves between cells with the arrow keys, Home and End', async () => {
