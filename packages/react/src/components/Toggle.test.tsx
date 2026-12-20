@@ -1,3 +1,4 @@
+import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -44,6 +45,13 @@ describe('Toggle', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Bold' }));
     expect(onPressedChange).not.toHaveBeenCalled();
+  });
+
+  it('fades with sys.opacity.disabled when disabled', () => {
+    render(<Toggle disabled>Bold</Toggle>);
+    expect(screen.getByRole('button', { name: 'Bold' }).style.opacity).toBe(
+      String(tokens.sys.opacity.disabled),
+    );
   });
 
   it('fills with the hover token while hovered and unpressed', async () => {

@@ -94,7 +94,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     ...(isPressed ? onFillStyle : {}),
     ...textStyle('label', { weight: true }),
     ...focusRingStyle(focused, c.focus.ring),
-    opacity: disabled ? 0.5 : 1,
+    opacity: disabled ? tokens.sys.opacity.disabled : 1,
     ...style,
   };
 
