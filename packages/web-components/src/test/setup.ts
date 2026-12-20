@@ -1,9 +1,10 @@
 import { recordedInternals } from './internals.js';
 
 /**
- * jsdom has no `ResizeObserver`, and its `ElementInternals` throws on the ARIA
- * setters our components use, so both are stubbed here. Real form
- * participation is tested in the browser (Storybook interaction tests).
+ * jsdom has no `ResizeObserver` and no `<dialog>` showModal()/close(), and its
+ * `ElementInternals` throws on the ARIA setters our components use, so all
+ * three are stubbed here. Real form participation is tested in the browser
+ * (Storybook interaction tests).
  */
 
 class ResizeObserverStub implements ResizeObserver {
@@ -14,6 +15,17 @@ class ResizeObserverStub implements ResizeObserver {
 
 if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = ResizeObserverStub;
+}
+
+if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+}
+if (typeof HTMLDialogElement.prototype.close !== 'function') {
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
 }
 
 interface MutableValidity {
