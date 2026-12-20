@@ -2,6 +2,7 @@ import { createBox, createText, useResponsiveProp, useTheme } from '@shopify/res
 import {
   type ComponentProps,
   type ComponentPropsWithoutRef,
+  type ComponentType,
   createContext,
   createElement,
   type ForwardedRef,
@@ -14,6 +15,16 @@ import type { Theme } from './theme.js';
 
 /** Theme-aware layout primitive. All style props are typed against `Theme`. */
 export const Box = createBox<Theme>();
+
+/**
+ * {@link Box} with `onFocus` and `onBlur`. React Native types them only on
+ * `Pressable` and `TextInput`, but react-native-web passes them to the DOM for
+ * any host view, which is how a web build shows a focus ring on a plain view.
+ * Focus events bubble in React, so a handler here also hears its children.
+ */
+export const FocusableBox = Box as unknown as ComponentType<
+  ComponentProps<typeof Box> & { onFocus?: () => void; onBlur?: () => void }
+>;
 
 const RestyleText = createText<Theme>();
 

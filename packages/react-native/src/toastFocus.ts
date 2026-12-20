@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { Platform, type View } from 'react-native';
-import { type FocusDocument, type FocusTarget, returnFocus, webDocument } from './overlay.js';
+import {
+  type FocusDocument,
+  type FocusTarget,
+  returnFocus,
+  type WebOnlyProps,
+  webDocument,
+} from './overlay.js';
 
 // More of the DOM types than overlay.ts needs: the toaster listens for
 // `focusout` and walks up through shadow roots.
@@ -128,6 +134,6 @@ export function useReturnFocusFromToasts(toasts: readonly unknown[]) {
         returnTo.current = null;
       }
     },
-  } as Readonly<Record<never, never>>;
+  } as WebOnlyProps;
   return { region, focusProps };
 }

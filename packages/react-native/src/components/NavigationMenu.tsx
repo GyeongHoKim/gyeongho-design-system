@@ -2,6 +2,7 @@ import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
+import type { WebOnlyProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -44,18 +45,18 @@ export interface NavigationMenuProps {
  * state, so they announce it as selected; `false` is explicit so that TalkBack
  * announces "unselected" when the value moves on (GHD-125).
  */
-function currentProps(active: boolean): Readonly<Record<never, never>> {
+function currentProps(active: boolean): WebOnlyProps {
   if (Platform.OS !== 'web') {
-    return { 'aria-selected': active } as Readonly<Record<never, never>>;
+    return { 'aria-selected': active } as WebOnlyProps;
   }
-  return (active ? { 'aria-current': 'page' } : {}) as Readonly<Record<never, never>>;
+  return (active ? { 'aria-current': 'page' } : {}) as WebOnlyProps;
 }
 
 /**
  * Enter on a web link: react-native-web leaves it to the browser, which follows
  * an `href`. These links have none, only `onSelect` (GHD-125).
  */
-function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
+function linkKeyProps(onActivate: () => void): WebOnlyProps {
   if (Platform.OS !== 'web') {
     return {};
   }
@@ -65,7 +66,7 @@ function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
         onActivate();
       }
     },
-  } as Readonly<Record<never, never>>;
+  } as WebOnlyProps;
 }
 
 /**

@@ -1,31 +1,12 @@
 import { ellipse, rectangle } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import {
-  type ComponentProps,
-  type ComponentType,
-  useCallback,
-  useId,
-  useMemo,
-  useState,
-} from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import { type GestureResponderEvent, PanResponder } from 'react-native';
 import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useMeasuredSeed } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
+import { Box, FocusableBox, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-
-/**
- * `Box` (→ RN `View`) has no `onFocus`/`onBlur` in real React Native's types
- * (those exist on `Pressable`/`TextInput`, not plain `View`), but
- * react-native-web forwards them for any host component regardless
- * (confirmed directly against RNW's `forwardedProps.focusProps` list) — used
- * here to drive a visible focus ring on the web target now that the track is
- * a real keyboard tab-stop.
- */
-const FocusableBox = Box as unknown as ComponentType<
-  ComponentProps<typeof Box> & { onFocus?: () => void; onBlur?: () => void }
->;
 
 /** Props for {@link Slider}. */
 export interface SliderProps {

@@ -40,8 +40,12 @@ export function panelDialogProps(
     : { role: 'dialog', accessibilityLabel: label };
 }
 
-/** The props {@link disabledItemFocusProps} returns: none, or no `tabindex`. */
-export type DisabledItemFocusProps = Readonly<Record<never, never>>;
+/**
+ * Props that React Native's types reject where they are spread, mostly
+ * attributes that react-native-web passes to the DOM, such as `tabIndex: null`
+ * or `aria-current`. The empty record lets them spread onto any view.
+ */
+export type WebOnlyProps = Readonly<Record<never, never>>;
 
 /**
  * Props that take a disabled item in a `Modal` panel out of focus on the web
@@ -56,9 +60,9 @@ export type DisabledItemFocusProps = Readonly<Record<never, never>>;
  *
  * @param disabled  Whether the item is disabled.
  */
-export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps {
+export function disabledItemFocusProps(disabled = false): WebOnlyProps {
   if (Platform.OS === 'web' && disabled) {
-    return { tabIndex: null } as unknown as DisabledItemFocusProps;
+    return { tabIndex: null } as unknown as WebOnlyProps;
   }
   return {};
 }

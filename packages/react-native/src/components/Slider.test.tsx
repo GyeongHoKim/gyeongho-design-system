@@ -5,11 +5,15 @@ import { fireLayout, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Slider, type SliderProps } from './Slider.js';
 
 // react-native-web never calls onAccessibilityAction, so the Box double keeps
-// the handler for fireAccessibilityAction.
-vi.mock('../theme/primitives.js', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../theme/primitives.js')>()),
-  Box: (await import('../test/native-a11y.js')).NativeA11yBox,
-}));
+// the handler for fireAccessibilityAction. The slider track is a FocusableBox.
+vi.mock('../theme/primitives.js', async (importOriginal) => {
+  const { NativeA11yBox } = await import('../test/native-a11y.js');
+  return {
+    ...(await importOriginal<typeof import('../theme/primitives.js')>()),
+    Box: NativeA11yBox,
+    FocusableBox: NativeA11yBox,
+  };
+});
 
 describe('Slider', () => {
   it('renders its label with the adjustable role', () => {
