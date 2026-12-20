@@ -2,6 +2,7 @@ import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { HoverRevealController } from '../hover-reveal.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -62,70 +63,25 @@ export class GhTooltip extends SketchyBase {
   @property({ type: Number }) delay = Number.parseFloat(tokens.sys.animation.duration.slow);
   @property({ type: Boolean, reflect: true }) open = false;
 
-  private focused = false;
-
   @query('.bubble') private bubbleEl?: HTMLElement;
 
   private readonly tooltipId = uniqueId('gh-tooltip');
-  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    super();
+    new HoverRevealController(this, {
+      delay: () => this.delay,
+      reveal: () => void this.reveal(),
+      dismiss: () => this.dismiss(),
+    });
+  }
 
   // Measure the bubble (not the host) so the sketch sizes to the tip.
   protected override get frame(): HTMLElement {
     return this.bubbleEl ?? this;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.addEventListener('mouseenter', this.onEnter);
-    this.addEventListener('mouseleave', this.onLeave);
-    this.addEventListener('focusin', this.onFocus);
-    this.addEventListener('focusout', this.onBlur);
-    this.addEventListener('keydown', this.onKeydown);
-  }
-
-  override disconnectedCallback(): void {
-    this.removeEventListener('mouseenter', this.onEnter);
-    this.removeEventListener('mouseleave', this.onLeave);
-    this.removeEventListener('focusin', this.onFocus);
-    this.removeEventListener('focusout', this.onBlur);
-    this.removeEventListener('keydown', this.onKeydown);
-    this.clearTimer();
-    super.disconnectedCallback();
-  }
-
-  private clearTimer(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-  }
-
-  private readonly onEnter = (): void => {
-    this.clearTimer();
-    this.timer = setTimeout(() => this.reveal(), this.delay);
-  };
-  private readonly onFocus = (): void => {
-    this.focused = true;
-    void this.reveal();
-  };
-  private readonly onLeave = (): void => {
-    // Keep it open while the trigger holds focus.
-    if (!this.focused) {
-      this.dismiss();
-    }
-  };
-  private readonly onBlur = (): void => {
-    this.focused = false;
-    this.dismiss();
-  };
-  private readonly onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      this.dismiss();
-    }
-  };
-
   private async reveal(): Promise<void> {
-    this.clearTimer();
     this.open = true;
     // Link the slotted trigger to the bubble for assistive tech.
     const trigger = this.querySelector<HTMLElement>('*');
@@ -149,7 +105,6 @@ export class GhTooltip extends SketchyBase {
   }
 
   private dismiss(): void {
-    this.clearTimer();
     this.open = false;
     this.querySelector<HTMLElement>('*')?.removeAttribute('aria-describedby');
   }

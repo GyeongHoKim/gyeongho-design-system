@@ -81,6 +81,10 @@ A popup that closes on a press outside it creates an `OutsidePressController`
 also stops when the host leaves the document. The popup still owns its open state, its autoUpdate
 cleanup and where focus goes on close.
 
+A popup that opens on hover or focus, such as `gh-tooltip` or `gh-hover-card`, creates a
+`HoverRevealController` (`src/hover-reveal.ts`) with its `delay`, `reveal` and `dismiss`. The
+controller owns the hover timer and the pointer, focus and Escape listeners on the host.
+
 ### Dialogs — `SketchyDialog`
 
 A panel on a native modal `<dialog>` that closes on Escape and on a backdrop click extends

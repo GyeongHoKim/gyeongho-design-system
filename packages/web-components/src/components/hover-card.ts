@@ -2,6 +2,7 @@ import { computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { HoverRevealController } from '../hover-reveal.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -77,65 +78,22 @@ export class GhHoverCard extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private focused = false;
   private readonly panelId = uniqueId('gh-hover-card');
-  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    super();
+    new HoverRevealController(this, {
+      delay: () => this.delay,
+      reveal: () => void this.reveal(),
+      dismiss: () => this.dismiss(),
+    });
+  }
 
   protected override get frame(): HTMLElement {
     return this.panelEl ?? this;
   }
 
-  override connectedCallback(): void {
-    super.connectedCallback();
-    this.addEventListener('mouseenter', this.onEnter);
-    this.addEventListener('mouseleave', this.onLeave);
-    this.addEventListener('focusin', this.onFocus);
-    this.addEventListener('focusout', this.onBlur);
-    this.addEventListener('keydown', this.onKeydown);
-  }
-
-  override disconnectedCallback(): void {
-    this.removeEventListener('mouseenter', this.onEnter);
-    this.removeEventListener('mouseleave', this.onLeave);
-    this.removeEventListener('focusin', this.onFocus);
-    this.removeEventListener('focusout', this.onBlur);
-    this.removeEventListener('keydown', this.onKeydown);
-    this.clearTimer();
-    super.disconnectedCallback();
-  }
-
-  private clearTimer(): void {
-    if (this.timer) {
-      clearTimeout(this.timer);
-      this.timer = null;
-    }
-  }
-
-  private readonly onEnter = (): void => {
-    this.clearTimer();
-    this.timer = setTimeout(() => void this.reveal(), this.delay);
-  };
-  private readonly onFocus = (): void => {
-    this.focused = true;
-    void this.reveal();
-  };
-  private readonly onLeave = (): void => {
-    if (!this.focused) {
-      this.dismiss();
-    }
-  };
-  private readonly onBlur = (): void => {
-    this.focused = false;
-    this.dismiss();
-  };
-  private readonly onKeydown = (event: KeyboardEvent): void => {
-    if (event.key === 'Escape') {
-      this.dismiss();
-    }
-  };
-
   private async reveal(): Promise<void> {
-    this.clearTimer();
     this.open = true;
     this.triggerEl?.setAttribute('aria-describedby', this.panelId);
     await this.updateComplete;
@@ -158,7 +116,6 @@ export class GhHoverCard extends SketchyBase {
   }
 
   private dismiss(): void {
-    this.clearTimer();
     this.open = false;
     this.triggerEl?.removeAttribute('aria-describedby');
   }
