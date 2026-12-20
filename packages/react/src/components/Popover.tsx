@@ -26,6 +26,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
+import { FOCUSABLE } from '../lib/focusable.js';
 import { isComposing } from '../lib/isComposing.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
@@ -50,8 +51,6 @@ export interface PopoverProps {
 
 const popover = tokens.comp.popover;
 const c = cssVars.comp.popover;
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
  * A hand-drawn popover: a click-triggered floating panel positioned with
