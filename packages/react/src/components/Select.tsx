@@ -1,11 +1,3 @@
-import {
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  size as sizeMiddleware,
-  useFloating,
-} from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import {
@@ -21,6 +13,7 @@ import {
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
@@ -34,7 +27,6 @@ import {
 } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -112,10 +104,8 @@ function resolveOptionBg(selected: boolean, highlighted: boolean): string {
  * `aria-activedescendant` driving a roving highlight — DOM focus never
  * leaves the trigger button while the panel is open.
  *
- * Positioned via `@floating-ui/react-dom`'s `useFloating`, `position: fixed`
- * (no portal/reparenting) — this is clipped only by an ancestor that
- * establishes a new containing block (`transform`/`filter`/`contain`), an
- * accepted v1 limitation.
+ * The panel is `position: fixed` and is not portalled, so an ancestor with
+ * `transform`, `filter` or `contain` still clips it.
  */
 export function Select({
   value,
@@ -150,29 +140,10 @@ export function Select({
   const isControlled = value !== undefined;
   const currentValue = isControlled ? value : internalValue;
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    // The panel is always mounted (just hidden via `display:none` — see
-    // below) so `SelectOption` children can register on first render; without
-    // gating on `open`, `autoUpdate`'s scroll/resize listeners would run for
-    // this Select's entire mounted lifetime instead of only while it's open.
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(select.panel.offset)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-      sizeMiddleware({
-        padding: toPx(tokens.sys.spacing.sm),
-        apply({ rects, availableHeight, elements }) {
-          Object.assign(elements.floating.style, {
-            minWidth: `${rects.reference.width}px`,
-            maxHeight: `${availableHeight}px`,
-          });
-        },
-      }),
-    ],
+    offset: select.panel.offset,
+    fitToAnchor: true,
   });
 
   const {

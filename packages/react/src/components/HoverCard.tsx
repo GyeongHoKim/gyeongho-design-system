@@ -1,11 +1,4 @@
-import {
-  autoUpdate,
-  flip,
-  offset,
-  type Placement,
-  shift,
-  useFloating,
-} from '@floating-ui/react-dom';
+import type { Placement } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -18,12 +11,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface HoverCardProps {
@@ -71,16 +64,10 @@ export function HoverCard({
     [],
   );
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open,
     placement,
-    strategy: 'fixed',
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(hoverCard.offset)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-    ],
+    offset: hoverCard.offset,
   });
 
   const {

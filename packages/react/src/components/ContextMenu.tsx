@@ -1,4 +1,3 @@
-import { autoUpdate, flip, shift, useFloating } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -11,12 +10,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { toPx } from '../lib/units.js';
 
 /** One entry in a {@link ContextMenu}. */
 export interface ContextMenuItem {
@@ -65,13 +64,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   const firstEnabled = enabledIndexes[0] ?? 0;
   const lastEnabled = enabledIndexes[enabledIndexes.length - 1] ?? 0;
 
-  const { refs, floatingStyles } = useFloating({
-    open,
-    placement: 'right-start',
-    strategy: 'fixed',
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [flip(), shift({ padding: toPx(tokens.sys.spacing.sm) })],
-  });
+  const { refs, floatingStyles } = useAnchoredFloating({ open, placement: 'right-start' });
 
   // Position the menu against a zero-size virtual box at the pointer.
   const setVirtualReference = useCallback(() => {

@@ -1,4 +1,3 @@
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -9,12 +8,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating, useAnchorToOpenTrigger } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { toPx } from '../lib/units.js';
 import type { MenuItem } from './Menu.js';
 
 /** One top-level menu in a {@link Menubar}. */
@@ -52,24 +51,11 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open: openIndex !== null,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    whileElementsMounted: openIndex !== null ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(tokens.sys.spacing.xs)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-    ],
+    offset: tokens.sys.spacing.xs,
   });
-
-  // Anchor the shared dropdown to whichever trigger is open.
-  useEffect(() => {
-    if (openIndex !== null) {
-      refs.setReference(triggersRef.current[openIndex] ?? null);
-    }
-  }, [openIndex, refs]);
+  useAnchorToOpenTrigger(refs.setReference, triggersRef, openIndex);
 
   const openMenu = (index: number) => {
     setOpenIndex(index);

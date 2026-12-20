@@ -8,9 +8,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useFieldId } from '../hooks/useFieldId.js';
-import { useMenuFloating } from '../hooks/useMenuFloating.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -82,7 +82,10 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     [items],
   );
 
-  const { refs, floatingStyles } = useMenuFloating(open);
+  const { refs, floatingStyles } = useAnchoredFloating({
+    open,
+    offset: menu.panel.offset,
+  });
 
   const {
     ref: sketchRef,
