@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
 const ITEMS: NavigationMenuItem[] = [
@@ -42,6 +43,31 @@ describe('NavigationMenu', () => {
     render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
     await userEvent.click(productsTrigger());
     expect(screen.getByRole('menuitem', { name: /Reports/ })).toHaveTextContent('Weekly summaries');
+  });
+
+  it('renders entries and links that share a label or href, with no duplicate keys', async () => {
+    const warnings = await duplicateKeyWarnings(async () => {
+      render(
+        <NavigationMenu
+          aria-label="Primary"
+          items={[
+            { label: 'Soon', href: '#' },
+            { label: 'Soon', href: '#' },
+            {
+              label: 'More',
+              links: [
+                { label: 'Draft', href: '#' },
+                { label: 'Draft', href: '#' },
+              ],
+            },
+          ]}
+        />,
+      );
+      expect(screen.getAllByRole('link', { name: 'Soon' })).toHaveLength(2);
+      await userEvent.click(screen.getByRole('button', { name: /More/ }));
+      expect(screen.getAllByRole('menuitem', { name: 'Draft' })).toHaveLength(2);
+    });
+    expect(warnings).toHaveLength(0);
   });
 
   it('opens the panel with ArrowDown on a trigger', async () => {

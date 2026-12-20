@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { NavMenu, type NavMenuItem } from './NavMenu.js';
 
 const ITEMS: NavMenuItem[] = [
@@ -155,8 +156,7 @@ describe('NavMenu', () => {
   });
 
   it('keeps entries that share an href (or href and label) distinct, with no duplicate keys', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
+    const warnings = await duplicateKeyWarnings(async () => {
       render(
         <NavMenu
           label="Design"
@@ -180,13 +180,8 @@ describe('NavMenu', () => {
       expect(thirds[1]).toHaveFocus();
       await userEvent.keyboard('{ArrowUp}');
       expect(thirds[0]).toHaveFocus();
-      const keyWarnings = errorSpy.mock.calls.filter((args) =>
-        args.some((arg) => typeof arg === 'string' && arg.includes('same key')),
-      );
-      expect(keyWarnings).toHaveLength(0);
-    } finally {
-      errorSpy.mockRestore();
-    }
+    });
+    expect(warnings).toHaveLength(0);
   });
 
   it('Tab moves through the links natively and closes once focus leaves', async () => {

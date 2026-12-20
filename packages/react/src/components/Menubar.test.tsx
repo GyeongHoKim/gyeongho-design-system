@@ -4,6 +4,7 @@ import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { Menubar, type MenubarMenu } from './Menubar.js';
 
 const MENUS: MenubarMenu[] = [
@@ -44,6 +45,22 @@ describe('Menubar', () => {
     expect(screen.getByRole('menuitem', { name: 'Open' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Open' }));
     expect(onSelect).toHaveBeenCalledWith('open');
+  });
+
+  it('renders menus that share a label, with no duplicate keys', async () => {
+    const warnings = await duplicateKeyWarnings(() => {
+      render(
+        <Menubar
+          aria-label="Main"
+          menus={[
+            { label: 'Tools', items: [{ value: 'a', label: 'A' }] },
+            { label: 'Tools', items: [{ value: 'b', label: 'B' }] },
+          ]}
+        />,
+      );
+      expect(screen.getAllByRole('menuitem', { name: 'Tools' })).toHaveLength(2);
+    });
+    expect(warnings).toHaveLength(0);
   });
 
   it('moves focus between triggers with arrow keys (roving tabindex)', async () => {

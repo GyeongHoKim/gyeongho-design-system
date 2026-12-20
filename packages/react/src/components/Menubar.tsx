@@ -13,6 +13,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { itemKeys } from '../lib/itemKeys.js';
 import { enabledIndexes, stepWrapped } from '../lib/roving.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import type { MenuItem } from './Menu.js';
@@ -20,6 +21,10 @@ import type { MenuItem } from './Menu.js';
 /** One top-level menu in a {@link Menubar}. */
 export interface MenubarMenu {
   label: string;
+  /**
+   * Every item is an action that calls `onSelect`. Menubar ignores `href`,
+   * as the web-components and React Native menubars do.
+   */
   items: MenuItem[];
 }
 
@@ -74,6 +79,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const currentItems = openIndex !== null ? (menus[openIndex]?.items ?? []) : [];
+  const triggerKeys = itemKeys(menus, (menu) => menu.label);
   const enabledItems = useMemo(() => enabledIndexes(currentItems), [currentItems]);
 
   useEffect(() => {
@@ -207,7 +213,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
           };
           return (
             <button
-              key={menu.label}
+              key={triggerKeys[index]}
               ref={(el) => {
                 triggersRef.current[index] = el;
               }}

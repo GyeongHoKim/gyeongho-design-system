@@ -4,6 +4,7 @@ import { useAnchoredFloating, useAnchorToOpenTrigger } from '../hooks/useAnchore
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
+import { itemKeys } from '../lib/itemKeys.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 
@@ -35,6 +36,9 @@ export interface NavigationMenuProps {
 const navigationMenu = tokens.comp.navigationMenu;
 const c = cssVars.comp.navigationMenu;
 
+const entryKey = (item: NavigationMenuItem) => item.label;
+const linkKey = (link: NavigationMenuLink) => `${link.href}\u0000${link.label}`;
+
 /**
  * A hand-drawn navigation menu: a `<nav>` of top-level entries. A plain entry
  * renders an `<a>`; an entry with `links` renders a disclosure button that
@@ -57,6 +61,8 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
   useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const openLinks = openIndex !== null ? (items[openIndex]?.links ?? []) : [];
+  const entryKeys = itemKeys(items, entryKey);
+  const linkKeys = itemKeys(openLinks, linkKey);
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
@@ -119,7 +125,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
         }}
       >
         {items.map((item, index) => (
-          <li key={item.label} onMouseLeave={() => openIndex === index && setOpenIndex(null)}>
+          <li key={entryKeys[index]} onMouseLeave={() => openIndex === index && setOpenIndex(null)}>
             {item.links ? (
               <button
                 ref={(el) => {
@@ -167,9 +173,9 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
           }
         }}
       >
-        {openLinks.map((link) => (
+        {openLinks.map((link, index) => (
           <a
-            key={link.href}
+            key={linkKeys[index]}
             href={link.href}
             role="menuitem"
             style={{
