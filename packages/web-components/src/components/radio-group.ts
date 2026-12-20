@@ -1,18 +1,21 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { SlottedDisabledController } from '../slotted-disabled.js';
 import type { GhRadio } from './radio.js';
 
+// Matched by tag name: importing GhRadio as a value would register gh-radio
+// in every bundle that only uses the group.
+function isCheckedRadio(node: unknown): node is GhRadio {
+  return node instanceof HTMLElement && node.tagName === 'GH-RADIO' && (node as GhRadio).checked;
+}
+
 /**
- * `<gh-radio-group>` — enforces mutual exclusivity among slotted `<gh-radio>`
- * elements. Unlike native same-`name` `<input type="radio">`, the platform
- * gives form-associated custom elements no automatic radio-group behavior —
- * this element unchecks every sibling when one becomes checked, whether that
- * happened via a user click (a bubbling `change` event, handled
- * synchronously) or a consumer setting `.checked`/`checked` programmatically
- * (no `change` event fires, so a `MutationObserver` on the reflected
- * `checked` attribute catches it instead). It does **not** propagate `name`
- * onto slotted children (Light DOM has no context-like propagation
- * mechanism) — repeat `name` on each `<gh-radio>` explicitly.
+ * `<gh-radio-group>` keeps one `<gh-radio>` per `name` checked inside it. The
+ * platform gives form-associated custom elements no radio grouping, so the
+ * group unchecks the others itself. A click reaches it as a bubbling `change`
+ * event; setting `checked` in code fires no event, so a `MutationObserver` on
+ * the reflected `checked` attribute covers that case. The group does not pass
+ * `name` down to its radios: repeat it on each `<gh-radio>`.
  */
 @customElement('gh-radio-group')
 export class GhRadioGroup extends LitElement {
@@ -39,28 +42,29 @@ export class GhRadioGroup extends LitElement {
   /** Direction to stack slotted radios. */
   @property({ type: String, reflect: true }) layout: 'row' | 'column' = 'column';
   /**
-   * Disables every slotted `<gh-radio>`. Reflected onto the internal
-   * `<fieldset>` — the browser's native fieldset-disabling algorithm cascades
-   * `disabled` to form-associated descendants (via `formDisabledCallback`),
-   * so no manual propagation into slotted children is needed.
+   * Disables every `<gh-radio>` slotted directly into the group. Enabling the
+   * group again leaves a `disabled` the consumer set on a radio in place.
    */
   @property({ type: Boolean, reflect: true }) disabled = false;
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  private readonly handleSlotChange = (event: Event): void => {
-    const target = event.target as GhRadio;
-    if (target.tagName === 'GH-RADIO' && target.checked) {
-      this.uncheckSiblings(target);
+  constructor() {
+    super();
+    new SlottedDisabledController(this, 'gh-radio');
+  }
+
+  private readonly handleRadioChange = (event: Event): void => {
+    if (isCheckedRadio(event.target)) {
+      this.uncheckSiblings(event.target);
     }
   };
 
   // Catches `checked` being set programmatically (property or attribute),
   // which reflects the attribute but never dispatches a `change` event.
   private readonly observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      const target = mutation.target as GhRadio;
-      if (target.tagName === 'GH-RADIO' && target.checked) {
+    for (const { target } of mutations) {
+      if (isCheckedRadio(target)) {
         this.uncheckSiblings(target);
       }
     }
@@ -76,13 +80,13 @@ export class GhRadioGroup extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener('change', this.handleSlotChange);
+    this.addEventListener('change', this.handleRadioChange);
     this.observer.observe(this, { attributes: true, attributeFilter: ['checked'], subtree: true });
     this.internals.role = 'radiogroup';
   }
 
   override disconnectedCallback(): void {
-    this.removeEventListener('change', this.handleSlotChange);
+    this.removeEventListener('change', this.handleRadioChange);
     this.observer.disconnect();
     super.disconnectedCallback();
   }

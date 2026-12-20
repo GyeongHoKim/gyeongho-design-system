@@ -16,7 +16,8 @@
       "radius": { "$type": "dimension", "$value": "{sys.radius.md}" },
       "padding": { "$type": "dimension", "$value": "{sys.spacing.sm}" },
       "panel": {
-        "minWidth": { "$type": "dimension", "$value": "{sys.overlay.minWidth.lg}" }
+        "minWidth": { "$type": "dimension", "$value": "{sys.overlay.minWidth.lg}" },
+        "zIndex": { "$type": "number", "$value": "{sys.zIndex.dropdown}" }
       },
       "shadow": { "$type": "shadow", "$value": "{sys.shadow.md}" },
       "sketch": {

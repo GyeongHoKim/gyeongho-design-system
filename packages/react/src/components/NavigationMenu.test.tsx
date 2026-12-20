@@ -177,4 +177,12 @@ describe('NavigationMenu', () => {
       await expectPanelAt(screen.getByRole('menu'), docsBox.x, docsBox.y + docsBox.height + gap);
     });
   });
+
+  it('stacks the dropdown panel on the comp.navigationMenu.panel.zIndex layer', async () => {
+    render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+    await userEvent.click(screen.getByRole('button', { name: /Products/ }));
+    expect(screen.getByRole('menu').style.zIndex).toBe(
+      String(tokens.comp.navigationMenu.panel.zIndex),
+    );
+  });
 });

@@ -1,6 +1,4 @@
 import type { IconName } from '@ghds/icons';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -32,8 +30,8 @@ const DEFAULT_DISMISS_LABEL = 'Dismiss';
  * (`@ghds/sketch-core`) with a severity-coloured outline + icon and a slotted
  * message. `danger` exposes `role="alert"`; the rest `role="status"`. The
  * severity icon carries an accessible name (`variant-label`, localizable) so the
- * severity is announced even without a heading. Dispatches
- * a `dismiss` event from the optional close button. Token-driven (`comp.alert.*`).
+ * severity is announced even without a heading. Dispatches a `dismiss` event
+ * from the optional close button. Styled by the `comp.alert.*` tokens.
  */
 @customElement('gh-alert')
 export class GhAlert extends SketchyBase {
@@ -123,16 +121,8 @@ export class GhAlert extends SketchyBase {
     this.internals.role = this.variant === 'danger' ? 'alert' : 'status';
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.alert.sketch.roughness,
-      bowing: tokens.comp.alert.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.alert.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

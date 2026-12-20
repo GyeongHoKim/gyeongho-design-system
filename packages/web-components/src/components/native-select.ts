@@ -6,6 +6,7 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 import './icon.js';
 
 /**
@@ -21,10 +22,9 @@ import './icon.js';
  * ```
  *
  * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` over a
- * token-driven fill. The outline stroke uses `currentColor`: the host resolves
- * it to `comp.nativeSelect.stroke.default`, switches to the focus colour on
- * `:focus-within`, and to the danger colour when `invalid`. Every colour,
- * padding, radius and sketch parameter comes from `comp.nativeSelect.*` tokens.
+ * solid fill. The sketchy outline follows the field state: the focus colour on
+ * `:focus-within`, danger when `invalid`. Styled by the `comp.nativeSelect.*`
+ * tokens.
  */
 @customElement('gh-native-select')
 export class GhNativeSelect extends SketchyBase {
@@ -188,14 +188,11 @@ export class GhNativeSelect extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.nativeSelect.radius);
+    return toPx(tokens.comp.nativeSelect.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.nativeSelect.sketch.roughness,
-      bowing: tokens.comp.nativeSelect.sketch.bowing,
-    };
+    return tokens.comp.nativeSelect.sketch;
   }
 
   protected override render(): unknown {

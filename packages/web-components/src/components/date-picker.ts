@@ -1,16 +1,15 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { anchorPanel } from '../floating.js';
+import { FormControlBase } from '../form-control.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import './calendar.js';
 import './icon.js';
-
-let datePickerUid = 0;
 
 /**
  * `<gh-date-picker>` — a hand-drawn date field with a popover calendar.
@@ -18,13 +17,11 @@ let datePickerUid = 0;
  * A read-only `<input>` shows the selected ISO date; a trigger opens a floating
  * `<gh-calendar>` (reused) positioned with `@floating-ui/dom`. Selecting a day
  * sets `value` (ISO `YYYY-MM-DD`), dispatches `change`, and closes the popover;
- * Escape and outside pointer-down also close. Form-associated. Colours, padding
- * and sketch parameters come from `@ghds/tokens` (`comp.datePicker.*`).
+ * Escape and outside pointer-down also close. Form-associated. Styled by the
+ * `comp.datePicker.*` tokens.
  */
 @customElement('gh-date-picker')
-export class GhDatePicker extends SketchyBase {
-  static formAssociated = true;
-
+export class GhDatePicker extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -42,8 +39,8 @@ export class GhDatePicker extends SketchyBase {
         color: var(--comp-datePicker-field-stroke-focus);
       }
 
-      /* Disabled tokens, like gh-combobox and gh-input, not a faded host (GHD-144). */
-      :host([disabled]) {
+      /* Disabled tokens, as on gh-combobox and gh-input (GHD-144). */
+      :host(:disabled) {
         color: var(--comp-datePicker-field-stroke-disabled);
       }
 
@@ -108,7 +105,8 @@ export class GhDatePicker extends SketchyBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-dropdown));
+        /* The React DatePicker opens its calendar in a Popover, so this one shares its layer. */
+        z-index: var(--comp-popover-zIndex);
         display: none;
       }
 
@@ -121,7 +119,7 @@ export class GhDatePicker extends SketchyBase {
         stroke: none;
       }
 
-      :host([disabled]) .sketch-fill {
+      :host(:disabled) .sketch-fill {
         fill: var(--comp-datePicker-field-bg-disabled);
       }
     `,
@@ -133,7 +131,7 @@ export class GhDatePicker extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder shown when no date is selected. */
   @property({ type: String }) placeholder = 'Select a date';
-  /** Accessible label for the field. */
+  /** Accessible name for the field, used ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -143,17 +141,13 @@ export class GhDatePicker extends SketchyBase {
   @query('.field') private fieldEl!: HTMLElement;
   @query('.popover') private popoverEl?: HTMLElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly uid = `gh-date-picker-${datePickerUid++}`;
+  private readonly uid = uniqueId('gh-date-picker');
   private defaultValue = '';
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   protected override firstUpdated(): void {
@@ -163,19 +157,12 @@ export class GhDatePicker extends SketchyBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
-    this.cleanupAutoUpdate?.();
+    this.close();
     super.disconnectedCallback();
   }
 
-  private readonly onOutsidePointerDown = (event: PointerEvent): void => {
-    if (this.open && !event.composedPath().includes(this)) {
-      this.close();
-    }
-  };
-
   private toggle(): void {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.open ? this.close() : void this.show();
@@ -183,30 +170,17 @@ export class GhDatePicker extends SketchyBase {
 
   private async show(): Promise<void> {
     this.open = true;
-    document.addEventListener('pointerdown', this.onOutsidePointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
-    // Disabled in the meantime, so there is nothing to position.
-    if (!this.open) {
+    // Closed or removed in the meantime, so there is nothing to position.
+    if (!this.open || !this.isConnected) {
       return;
     }
     this.cleanupAutoUpdate?.();
     const field = this.fieldEl;
     const popover = this.popoverEl;
     if (field && popover) {
-      this.cleanupAutoUpdate = autoUpdate(field, popover, () => {
-        computePosition(field, popover, {
-          strategy: 'fixed',
-          placement: 'bottom-start',
-          middleware: [
-            offset(Number.parseFloat(tokens.sys.spacing.xs)),
-            flip(),
-            shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
-          ],
-        }).then(({ x, y }) => {
-          popover.style.left = `${x}px`;
-          popover.style.top = `${y}px`;
-        });
-      });
+      this.cleanupAutoUpdate = anchorPanel(field, popover, { offset: toPx(tokens.sys.spacing.xs) });
     }
   }
 
@@ -214,11 +188,11 @@ export class GhDatePicker extends SketchyBase {
     this.open = false;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
+    this.outsidePress.stop();
   }
 
   private readonly onCalendarSelect = (event: Event): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.value = (event as CustomEvent<string>).detail;
@@ -236,7 +210,7 @@ export class GhDatePicker extends SketchyBase {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     // A field disabled while open closes, so no date can be picked (GHD-145).
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.close();
     }
   }
@@ -251,40 +225,8 @@ export class GhDatePicker extends SketchyBase {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.datePicker.sketch.roughness,
-      bowing: tokens.comp.datePicker.sketch.bowing,
-      fillStyle: 'solid',
-    };
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
+    return { ...tokens.comp.datePicker.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {
@@ -298,7 +240,7 @@ export class GhDatePicker extends SketchyBase {
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder}
           .value=${this.value}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @click=${() => this.toggle()}
         />
         <!-- The disclosure state lives on the button: aria-expanded is not allowed on a
@@ -310,7 +252,7 @@ export class GhDatePicker extends SketchyBase {
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${popoverId}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @click=${() => this.toggle()}
         >
           <gh-icon name="calendar" size="sm" style="color: inherit"></gh-icon>

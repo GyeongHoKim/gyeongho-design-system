@@ -1,6 +1,21 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhPopover } from '../components/popover.js';
-import { cleanup, mount } from './fixture.js';
+import { toPx } from '../units.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, controlledBy, mount, pointerDown, settle } from './fixture.js';
+
+function trigger(el: GhPopover): HTMLButtonElement {
+  return el.shadowRoot?.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
+}
+
+async function mountOpen(): Promise<GhPopover> {
+  const el = await mount(new GhPopover());
+  trigger(el).click();
+  await el.updateComplete;
+  expect(el.open).toBe(true);
+  return el;
+}
 
 describe('gh-popover', () => {
   afterEach(cleanup);
@@ -61,12 +76,33 @@ describe('gh-popover', () => {
     },
   );
 
+  it('closes on a pointerdown outside and leaves focus where it was', async () => {
+    const el = await mountOpen();
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    pointerDown(outside);
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(document.activeElement).toBe(outside);
+  });
+
+  it('stays open on a pointerdown inside the panel', async () => {
+    const el = await mountOpen();
+    pointerDown(el.appendChild(document.createElement('input')));
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+  });
+
+  it('hangs the panel below its trigger by the popover offset', async () => {
+    const el = await mountOpen();
+    await settle(el);
+    // jsdom lays the trigger out as an empty box at the origin.
+    expect(controlledBy(el, trigger(el)).style.top).toBe(`${toPx(tokens.comp.popover.offset)}px`);
+  });
+
   it('sizes the panel from the --comp-popover-minWidth token', () => {
-    const cssText = ([GhPopover.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-popover-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhPopover.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-popover-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

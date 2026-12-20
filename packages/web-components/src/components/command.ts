@@ -1,12 +1,13 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { syncModalDialog } from '../dialog.js';
 import { highlightedRow } from '../forced-colors.js';
 import { isComposing } from '../is-composing.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One command-palette entry. */
 export interface GhCommandItem {
@@ -17,8 +18,6 @@ export interface GhCommandItem {
   disabled?: boolean;
 }
 
-let commandUid = 0;
-
 /**
  * `<gh-command>` — a hand-drawn command palette (searchable menu).
  *
@@ -26,8 +25,7 @@ let commandUid = 0;
  * layer. A search `<input role="combobox">` filters `items` (by label and
  * `keywords`) into a `role="listbox"`, optionally grouped. Arrow keys move the
  * highlight, Enter runs (dispatches a `command` `CustomEvent<string>`), Escape
- * closes (dispatches `close`). Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.command.*`).
+ * closes (dispatches `close`). Styled by the `comp.command.*` tokens.
  */
 @customElement('gh-command')
 export class GhCommand extends SketchyBase {
@@ -155,7 +153,7 @@ export class GhCommand extends SketchyBase {
   @query('dialog') private dialogEl?: HTMLDialogElement;
   @query('.search') private searchEl?: HTMLInputElement;
 
-  private readonly uid = `gh-command-${commandUid++}`;
+  private readonly uid = uniqueId('gh-command');
   private stopWatchingHeight?: () => void;
 
   protected override get frame(): HTMLElement {
@@ -192,7 +190,10 @@ export class GhCommand extends SketchyBase {
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has('open')) {
-      this.syncDialog();
+      if (syncModalDialog(this.dialogEl, this.open) === 'opened') {
+        this.measure();
+        this.updateComplete.then(() => this.searchEl?.focus());
+      }
       this.stopWatchingHeight?.();
       this.stopWatchingHeight = this.open
         ? watchListHeight(this.listElement, () => this.showOption(this.highlightedValue))
@@ -214,38 +215,18 @@ export class GhCommand extends SketchyBase {
     return this.renderRoot.querySelector('.list');
   }
 
-  /** Shows or closes the native dialog to match `open`. */
-  private syncDialog(): void {
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
-      this.measure();
-      this.updateComplete.then(() => this.searchEl?.focus());
-    } else if (!this.open && dialog.open) {
-      dialog.close();
-    }
-  }
-
   private requestClose(): void {
     this.dispatchEvent(new CustomEvent('close', { bubbles: true, composed: true }));
   }
 
   private moveHighlight(direction: 1 | -1): void {
-    const enabled = this.enabled();
-    if (enabled.length === 0) {
-      return;
+    const filtered = this.filtered;
+    const current = filtered.findIndex((item) => item.value === this.highlightedValue);
+    const next = filtered[nextEnabledIndex(enabledIndexes(filtered), current, direction)];
+    if (next) {
+      this.highlightedValue = next.value;
+      this.showOption(next.value);
     }
-    const currentIndex = enabled.findIndex((item) => item.value === this.highlightedValue);
-    const nextIndex = (currentIndex + direction + enabled.length) % enabled.length;
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
-    this.showOption(this.highlightedValue);
   }
 
   /** Scrolls the list to the option with this value. */
@@ -302,16 +283,8 @@ export class GhCommand extends SketchyBase {
     }
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.command.sketch.roughness,
-      bowing: tokens.comp.command.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.command.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

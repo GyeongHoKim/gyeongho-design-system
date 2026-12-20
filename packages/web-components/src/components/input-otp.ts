@@ -6,14 +6,14 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /** Which characters a `<gh-input-otp>` accepts. */
 export type GhInputOtpMode = 'numeric' | 'text';
 
 /** Visual state of a single OTP cell, driving its sketch stroke colour. */
 export type GhInputOtpCellState = 'default' | 'active' | 'filled' | 'danger';
-
-let inputOtpIdCounter = 0;
 
 function isAllowed(char: string, mode: GhInputOtpMode): boolean {
   return mode === 'numeric' ? /^[0-9]$/.test(char) : /^\S$/.test(char);
@@ -85,14 +85,11 @@ export class GhInputOtpCell extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.inputOtp.radius);
+    return toPx(tokens.comp.inputOtp.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.inputOtp.sketch.roughness,
-      bowing: tokens.comp.inputOtp.sketch.bowing,
-    };
+    return tokens.comp.inputOtp.sketch;
   }
 
   protected override render(): unknown {
@@ -103,9 +100,8 @@ export class GhInputOtpCell extends SketchyBase {
 /**
  * `<gh-input-otp>` — a hand-drawn one-time-code field: a row of single-character
  * cells backed by a left-filled string `value`. Each cell is its own sketchy box
- * (`<gh-input-otp-cell>`); the focused cell shows the active stroke, filled cells
- * a stronger stroke, and every colour, size and sketch parameter comes from
- * `comp.inputOtp.*` tokens.
+ * (`<gh-input-otp-cell>`); the focused cell shows the active stroke and filled
+ * cells a stronger one. Styled by the `comp.inputOtp.*` tokens.
  *
  * Entry is sequential: typing advances to the next cell, `Backspace` deletes the
  * last character, arrows/Home/End move between cells, and pasting distributes
@@ -185,7 +181,7 @@ export class GhInputOtp extends LitElement {
 
   @state() private focusedIndex = 0;
 
-  private readonly groupId = `gh-input-otp-${++inputOtpIdCounter}`;
+  private readonly groupId = uniqueId('gh-input-otp');
 
   private get current(): string {
     return sanitize(this.value, this.mode).slice(0, this.length);
@@ -291,13 +287,7 @@ export class GhInputOtp extends LitElement {
     return index < this.current.length ? 'filled' : 'default';
   }
 
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
+  /** Re-render when forwarded host ARIA changes (see {@link FORWARDED_ARIA}). */
   static override get observedAttributes(): string[] {
     // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
     return [...super.observedAttributes, ...FORWARDED_ARIA];

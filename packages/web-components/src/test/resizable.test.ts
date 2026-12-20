@@ -2,21 +2,56 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { GhResizableGroup } from '../components/resizable-group.js';
 import { GhResizableHandle } from '../components/resizable-handle.js';
 import { GhResizablePanel } from '../components/resizable-panel.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cleanup, mount, press, setSize } from './fixture.js';
 
-async function mountGroup(props: Partial<GhResizableGroup> = {}): Promise<GhResizableGroup> {
+/**
+ * Mount a group of two panels split by one handle. `panelAttrs` is raw
+ * attribute markup for panels A and B, e.g. `'min-size="40"'`.
+ */
+async function mountGroup(
+  props: Partial<GhResizableGroup> = {},
+  panelAttrs: [string, string] = ['', ''],
+): Promise<GhResizableGroup> {
   const el = new GhResizableGroup();
   el.innerHTML = `
-    <gh-resizable-panel>A</gh-resizable-panel>
+    <gh-resizable-panel ${panelAttrs[0]}>A</gh-resizable-panel>
     <gh-resizable-handle></gh-resizable-handle>
-    <gh-resizable-panel>B</gh-resizable-panel>
+    <gh-resizable-panel ${panelAttrs[1]}>B</gh-resizable-panel>
   `;
   Object.assign(el, props);
   await mount(el);
-  await el.updateComplete;
-  // Allow the slotchange-driven layout to settle.
-  await el.updateComplete;
+  await settled(el);
   return el;
+}
+
+/** Wait for the group and its handle to render the latest sizes. */
+async function settled(el: GhResizableGroup): Promise<void> {
+  await el.updateComplete;
+  await handle(el).updateComplete;
+}
+
+/** Press `key` on the handle and wait for the new sizes to render. */
+async function pressOnHandle(el: GhResizableGroup, key: string): Promise<void> {
+  press(handle(el), key);
+  await settled(el);
+}
+
+/** Give the group's layout box a width (jsdom reports zero) so drags map to percentages. */
+function stubGroupWidth(el: GhResizableGroup, width: number): void {
+  const box = el.shadowRoot?.querySelector('[part="group"]');
+  if (!box) {
+    throw new Error('missing group box');
+  }
+  Object.defineProperty(box, 'clientWidth', { value: width, configurable: true });
+}
+
+function pointer(type: string, clientX: number): MouseEvent {
+  // jsdom has no PointerEvent constructor; the handlers only read clientX/clientY.
+  return new MouseEvent(type, { clientX, bubbles: true, composed: true, cancelable: true });
+}
+
+function flexBases(el: GhResizableGroup): string[] {
+  return panels(el).map((panel) => panel.style.flexBasis);
 }
 
 function panels(el: GhResizableGroup): [GhResizablePanel, GhResizablePanel] {
@@ -36,7 +71,10 @@ function handle(el: GhResizableGroup): GhResizableHandle {
 }
 
 describe('gh-resizable', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    document.body.style.userSelect = '';
+  });
 
   it('registers the group, panel and handle elements', () => {
     expect(customElements.get('gh-resizable-group')).toBe(GhResizableGroup);
@@ -52,18 +90,9 @@ describe('gh-resizable', () => {
   });
 
   it('honours defaultSize, normalised to 100%', async () => {
-    const el = new GhResizableGroup();
-    el.innerHTML = `
-      <gh-resizable-panel default-size="30">A</gh-resizable-panel>
-      <gh-resizable-handle></gh-resizable-handle>
-      <gh-resizable-panel default-size="70">B</gh-resizable-panel>
-    `;
-    await mount(el);
-    await el.updateComplete;
-    await el.updateComplete;
-    const [a, b] = panels(el);
-    expect(a.style.flexBasis).toBe('30%');
-    expect(b.style.flexBasis).toBe('70%');
+    const el = await mountGroup({}, ['default-size="3"', 'default-size="7"']);
+    expect(flexBases(el)).toEqual(['30%', '70%']);
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('30');
   });
 
   it('exposes the handle as a focusable separator with live aria values', async () => {
@@ -101,36 +130,89 @@ describe('gh-resizable', () => {
 
   it('resizes the neighbouring pair on arrow-key press, keeping their sum constant', async () => {
     const el = await mountGroup();
-    handle(el).dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }),
-    );
-    await el.updateComplete;
-    const [a, b] = panels(el);
-    expect(a.style.flexBasis).toBe('55%');
-    expect(b.style.flexBasis).toBe('45%');
+    await pressOnHandle(el, 'ArrowRight');
+    expect(flexBases(el)).toEqual(['55%', '45%']);
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('55');
+    await pressOnHandle(el, 'ArrowLeft');
+    await pressOnHandle(el, 'ArrowLeft');
+    expect(flexBases(el)).toEqual(['45%', '55%']);
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('45');
+  });
+
+  it('resizes with ArrowDown and ArrowUp in a vertical group', async () => {
+    const el = await mountGroup({ direction: 'vertical' });
+    await pressOnHandle(el, 'ArrowRight');
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('50');
+    await pressOnHandle(el, 'ArrowDown');
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('55');
+    await pressOnHandle(el, 'ArrowUp');
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('50');
   });
 
   it('clamps a resize to the panel minSize/maxSize bounds', async () => {
-    const el = new GhResizableGroup();
-    el.innerHTML = `
-      <gh-resizable-panel min-size="40" max-size="60">A</gh-resizable-panel>
-      <gh-resizable-handle></gh-resizable-handle>
-      <gh-resizable-panel min-size="40" max-size="60">B</gh-resizable-panel>
-    `;
-    await mount(el);
-    await el.updateComplete;
-    await el.updateComplete;
-    const h = handle(el);
+    const bounds = 'min-size="40" max-size="60"';
+    const el = await mountGroup({}, [bounds, bounds]);
     // Three +5 steps would reach 65% without clamping; maxSize caps A at 60%.
     for (let i = 0; i < 3; i++) {
-      h.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true }),
-      );
-      await el.updateComplete;
+      await pressOnHandle(el, 'ArrowRight');
     }
-    const [a, b] = panels(el);
-    expect(a.style.flexBasis).toBe('60%');
-    expect(b.style.flexBasis).toBe('40%');
+    expect(flexBases(el)).toEqual(['60%', '40%']);
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('60');
+  });
+
+  it('resizes by dragging the handle, and stops when the pointer is released', async () => {
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+    // Text selection would follow the drag across the panels.
+    expect(document.body.style.userSelect).toBe('none');
+
+    window.dispatchEvent(pointer('pointermove', 240));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['60%', '40%']);
+    expect(handle(el).getAttribute('aria-valuenow')).toBe('60');
+
+    window.dispatchEvent(pointer('pointerup', 240));
+    expect(document.body.style.userSelect).toBe('');
+    window.dispatchEvent(pointer('pointermove', 300));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['60%', '40%']);
+  });
+
+  it('ends the drag when the browser cancels the pointer', async () => {
+    document.body.style.userSelect = 'text';
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    window.dispatchEvent(pointer('pointercancel', 200));
+    expect(document.body.style.userSelect).toBe('text');
+    window.dispatchEvent(pointer('pointermove', 300));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['50%', '50%']);
+  });
+
+  it('gives the page back its text selection after a second press during a drag', async () => {
+    document.body.style.userSelect = 'text';
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    window.dispatchEvent(pointer('pointerup', 200));
+    expect(document.body.style.userSelect).toBe('text');
+  });
+
+  it('ends the drag when the group is removed mid-drag', async () => {
+    const el = await mountGroup();
+    stubGroupWidth(el, 400);
+    handle(el).dispatchEvent(pointer('pointerdown', 200));
+
+    el.remove();
+    expect(document.body.style.userSelect).toBe('');
+    window.dispatchEvent(pointer('pointermove', 300));
+    await settled(el);
+    expect(flexBases(el)).toEqual(['50%', '50%']);
   });
 
   it('draws the sketch divider line once measured', async () => {

@@ -131,7 +131,7 @@ export function Popover({
     ...sketchHostStyle,
     ...floatingStyles,
     display: open ? 'block' : 'none',
-    zIndex: tokens.sys.zIndex.overlay,
+    zIndex: popover.zIndex,
     boxSizing: 'border-box',
     minWidth: popover.minWidth,
     maxWidth: '20rem',

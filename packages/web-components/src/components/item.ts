@@ -5,6 +5,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /** Visual treatment of a `<gh-item>` row. */
 export type GhItemVariant = 'default' | 'muted' | 'outline';
@@ -16,8 +17,8 @@ export type GhItemVariant = 'default' | 'muted' | 'outline';
  *
  * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`;
  * `'muted'` fills a subtle hover background; `'default'` is transparent. The
- * `selected` state fills the selected background. All colours, spacing and
- * sketch parameters come from `@ghds/tokens` (`comp.item.*`).
+ * `selected` state fills the selected background. Styled by the `comp.item.*`
+ * tokens.
  */
 @customElement('gh-item')
 export class GhItem extends SketchyBase {
@@ -123,14 +124,11 @@ export class GhItem extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.item.radius);
+    return toPx(tokens.comp.item.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.item.sketch.roughness,
-      bowing: tokens.comp.item.sketch.bowing,
-    };
+    return tokens.comp.item.sketch;
   }
 
   protected override render(): unknown {

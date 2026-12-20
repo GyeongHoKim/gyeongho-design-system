@@ -1,10 +1,12 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, svg } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { setCustomState } from '../custom-state.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 const DOT_INSET_RATIO = 0.25;
 
@@ -20,9 +22,7 @@ const DOT_INSET_RATIO = 0.25;
  * `<gh-radio-group>` wrapper (not this element) enforces it.
  */
 @customElement('gh-radio')
-export class GhRadio extends SketchyBase {
-  static formAssociated = true;
-
+export class GhRadio extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -47,7 +47,7 @@ export class GhRadio extends SketchyBase {
         color: var(--comp-radio-stroke-checked);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-radio-stroke-disabled);
         cursor: not-allowed;
       }
@@ -82,7 +82,7 @@ export class GhRadio extends SketchyBase {
         stroke-linecap: round;
       }
 
-      :host([disabled]) .dot path {
+      :host(:disabled) .dot path {
         fill: var(--comp-radio-dot-disabled);
         stroke: var(--comp-radio-dot-disabled);
       }
@@ -103,7 +103,7 @@ export class GhRadio extends SketchyBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-radio-text-disabled);
       }
     `,
@@ -123,8 +123,7 @@ export class GhRadio extends SketchyBase {
   @query('.ring') private ringEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly radioId = `gh-radio-${Math.random().toString(36).slice(2)}`;
+  private readonly radioId = uniqueId('gh-radio');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="radio" checked>` reset behavior.
   private defaultChecked = false;
@@ -138,29 +137,16 @@ export class GhRadio extends SketchyBase {
     this.defaultChecked = this.checked;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
     return ellipse(0, 0, width, height, options);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.radio.sketch.roughness,
-      bowing: tokens.comp.radio.sketch.bowing,
-    };
+    return tokens.comp.radio.sketch;
   }
 
   protected override updated(): void {
-    // `ElementInternals.states` (CustomStateSet) isn't implemented in every
-    // environment yet (e.g. jsdom) — guard so this degrades gracefully rather
-    // than throwing where it's unsupported.
-    this.internals.states?.delete('checked');
-    if (this.checked) {
-      this.internals.states?.add('checked');
-    }
+    setCustomState(this.internals, 'checked', this.checked);
     this.internals.setFormValue(this.checked ? this.value : null);
   }
 
@@ -174,16 +160,9 @@ export class GhRadio extends SketchyBase {
       inset,
       this.sketchWidth - inset * 2,
       this.sketchHeight - inset * 2,
-      {
-        roughness: tokens.comp.radio.sketch.roughness,
-        bowing: tokens.comp.radio.sketch.bowing,
-        seed: this.effectiveSeed,
-        fillStyle: 'solid',
-      },
+      this.sketchOptions({ fillStyle: 'solid' }),
     );
-    return html`<svg class="dot" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer('dot', drawable);
   }
 
   private readonly handleChange = (): void => {
@@ -195,31 +174,8 @@ export class GhRadio extends SketchyBase {
     this.checked = this.defaultChecked;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     this.checked = typeof state === 'string' && state === this.value;
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {
@@ -233,7 +189,7 @@ export class GhRadio extends SketchyBase {
           .checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @change=${this.handleChange}
         />
       </div>

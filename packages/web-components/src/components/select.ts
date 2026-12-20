@@ -1,17 +1,10 @@
-import {
-  autoUpdate,
-  computePosition,
-  flip,
-  offset,
-  shift,
-  size as sizeMiddleware,
-} from '@floating-ui/dom';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { anchorPanel } from '../floating.js';
+import { FormControlBase } from '../form-control.js';
+import { OutsidePressController } from '../outside-press.js';
+import { createTypeahead, findTypeaheadMatch } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -20,13 +13,14 @@ import {
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import './icon.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
 
-let selectIdCounter = 0;
 const TYPEAHEAD_RESET_MS = 500;
 
 /**
@@ -42,9 +36,7 @@ const TYPEAHEAD_RESET_MS = 500;
  * React's children composition can.
  */
 @customElement('gh-select')
-export class GhSelect extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSelect extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -69,7 +61,7 @@ export class GhSelect extends SketchyBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-select-trigger-text-label);
       }
 
       .trigger {
@@ -157,7 +149,7 @@ export class GhSelect extends SketchyBase {
   @property({ type: String }) name = '';
   /** Shown when nothing is selected. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -168,33 +160,23 @@ export class GhSelect extends SketchyBase {
   @query('.trigger') private triggerEl!: HTMLButtonElement;
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly selectId = `gh-select-${++selectIdCounter}`;
+  private readonly selectId = uniqueId('gh-select');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native reset behavior.
   private defaultValue = '';
   private cleanupAutoUpdate: (() => void) | undefined;
   private stopWatchingHeight?: () => void;
-  private readonly typeahead: {
-    buffer: string;
-    timeout: ReturnType<typeof setTimeout> | undefined;
-  } = {
-    buffer: '',
-    timeout: undefined,
-  };
+  private readonly outsidePress = new OutsidePressController(this, () => {
+    this.open = false;
+  });
+  private readonly typeahead = createTypeahead(TYPEAHEAD_RESET_MS);
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
+  // Picked by hand: comp.select.sketch also holds an elevation, which would
+  // give the trigger a drop shadow.
   protected override sketchParams(): SketchParams {
     return {
       roughness: tokens.comp.select.sketch.roughness,
@@ -275,7 +257,7 @@ export class GhSelect extends SketchyBase {
   }
 
   private readonly handleOptionSelect = (event: Event): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     const { value: nextValue } = (event as CustomEvent<{ value: string }>).detail;
@@ -287,7 +269,7 @@ export class GhSelect extends SketchyBase {
   };
 
   private readonly handleTriggerClick = (): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     if (this.open) {
@@ -297,18 +279,8 @@ export class GhSelect extends SketchyBase {
     }
   };
 
-  private readonly handleOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.open) {
-      return;
-    }
-    const path = event.composedPath();
-    if (!path.includes(this) && !path.includes(this.listboxEl)) {
-      this.open = false;
-    }
-  };
-
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     switch (event.key) {
@@ -368,16 +340,7 @@ export class GhSelect extends SketchyBase {
           if (!this.open) {
             this.openWithoutHighlight();
           }
-          this.typeahead.buffer += event.key.toLowerCase();
-          if (this.typeahead.timeout) {
-            clearTimeout(this.typeahead.timeout);
-          }
-          this.typeahead.timeout = setTimeout(() => {
-            this.typeahead.buffer = '';
-          }, TYPEAHEAD_RESET_MS);
-          const match = this.enabledOptions().find((option) =>
-            option.label.toLowerCase().startsWith(this.typeahead.buffer),
-          );
+          const match = findTypeaheadMatch(this.enabledOptions(), this.typeahead.push(event.key));
           if (match) {
             this.highlight(match.value);
           }
@@ -400,39 +363,18 @@ export class GhSelect extends SketchyBase {
   }
 
   private startPositioning(): void {
+    // A list that closes and opens again before the next render was never stopped.
+    this.stopPositioning();
     if (!this.triggerEl || !this.listboxEl) {
       return;
     }
-    const update = () => {
-      computePosition(this.triggerEl, this.listboxEl, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
-        middleware: [
-          offset(Number.parseFloat(tokens.comp.select.panel.offset)),
-          flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
-          sizeMiddleware({
-            padding: Number.parseFloat(tokens.sys.spacing.sm),
-            apply: ({ rects, availableHeight }) => {
-              Object.assign(this.listboxEl.style, {
-                minWidth: `${rects.reference.width}px`,
-                maxHeight: `${availableHeight}px`,
-              });
-            },
-          }),
-        ],
-      }).then(({ x, y }) => {
-        Object.assign(this.listboxEl.style, {
-          position: 'fixed',
-          left: `${x}px`,
-          top: `${y}px`,
-        });
-      });
-    };
     this.stopWatchingHeight = watchListHeight(this.listElement, () =>
       this.showOption(this.highlightedValue || this.value),
     );
-    this.cleanupAutoUpdate = autoUpdate(this.triggerEl, this.listboxEl, update);
+    this.cleanupAutoUpdate = anchorPanel(this.triggerEl, this.listboxEl, {
+      offset: toPx(tokens.comp.select.panel.offset),
+      matchReferenceWidth: true,
+    });
   }
 
   private stopPositioning(): void {
@@ -449,15 +391,16 @@ export class GhSelect extends SketchyBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
+    this.open = false;
     this.stopPositioning();
+    this.typeahead.reset();
     super.disconnectedCallback();
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     // A select disabled while open closes, so no option can be chosen (GHD-145).
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.open = false;
     }
   }
@@ -470,52 +413,23 @@ export class GhSelect extends SketchyBase {
       this.toggleAttribute('data-open', this.open);
       if (this.open) {
         this.startPositioning();
-        document.addEventListener('pointerdown', this.handleOutsidePointerDown);
+        this.outsidePress.listen();
       } else {
         this.stopPositioning();
-        document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
+        this.outsidePress.stop();
       }
     }
-    // No host-level `internals.role`/`ariaExpanded`/`ariaHasPopup` here — the
-    // real, fully-functional ARIA contract already lives on the inner
-    // `<button class="trigger">` (delegatesFocus makes it the actual
-    // interactive target). Duplicating role="combobox" on the host too would
-    // expose two nested combobox-role nodes for one visual control.
+    // The ARIA lives on the inner trigger button. A combobox role on the host
+    // too would put two nested comboboxes in the tree.
   }
-
-  // --- Form-associated lifecycle callbacks ---------------------------------
 
   formResetCallback(): void {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = state;
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the combobox trigger,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 
@@ -536,7 +450,7 @@ export class GhSelect extends SketchyBase {
         aria-labelledby=${this.label ? labelId : nothing}
         aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
         aria-description=${this.getAttribute('aria-description') || nothing}
-        ?disabled=${this.disabled}
+        ?disabled=${this.isDisabled}
         @click=${this.handleTriggerClick}
         @keydown=${this.handleKeyDown}
       >

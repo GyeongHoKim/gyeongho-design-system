@@ -69,6 +69,8 @@ describe('gh-input-group', () => {
     });
   });
 
+  // jsdom paints nothing; apps/storybook-web-components/src/placeholder.browser.test.ts
+  // checks the fallback colours in Chromium, with support reported as missing.
   describe('placeholder fallback for browsers without ::slotted()::placeholder (GHD-112)', () => {
     const fallbackStyles = (root: ParentNode = document): HTMLStyleElement[] => [
       ...root.querySelectorAll<HTMLStyleElement>('style[data-ghds-light-styles="gh-input-group"]'),

@@ -1,28 +1,25 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import './icon.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { setCustomState } from '../custom-state.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-checkbox>` — a hand-drawn checkbox.
  *
  * The sketchy box comes from `@ghds/sketch-core` (filled solid when checked
- * or indeterminate); the check/indeterminate mark reuses `<gh-icon>` rather
- * than inventing new glyph geometry. A real `<input type="checkbox">` in the
- * shadow DOM carries all native keyboard/click behavior; `ElementInternals`
- * bridges its boolean state to real `<form>` participation (form value present
- * only when checked, matching native `<input type="checkbox">` submission
- * semantics) and exposes `:state(checked)`/`:state(indeterminate)` for
- * consumers to style by.
+ * or indeterminate); the check and minus marks are `<gh-icon>`s. A real
+ * `<input type="checkbox">` in the shadow DOM carries all native keyboard/click
+ * behavior; `ElementInternals` bridges its boolean state to real `<form>`
+ * participation (form value present only when checked, matching native
+ * `<input type="checkbox">` submission semantics) and exposes
+ * `:state(checked)`/`:state(indeterminate)` for consumers to style by.
  */
 @customElement('gh-checkbox')
-export class GhCheckbox extends SketchyBase {
-  static formAssociated = true;
-
+export class GhCheckbox extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -60,17 +57,17 @@ export class GhCheckbox extends SketchyBase {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-default);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-checkbox-stroke-disabled);
         cursor: not-allowed;
       }
 
-      :host([disabled][checked]),
-      :host([disabled][indeterminate]) {
+      :host(:disabled[checked]),
+      :host(:disabled[indeterminate]) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-checked-disabled);
       }
 
-      :host([disabled]:not([checked]):not([indeterminate])) {
+      :host(:disabled:not([checked]):not([indeterminate])) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-disabled);
       }
 
@@ -119,7 +116,7 @@ export class GhCheckbox extends SketchyBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-checkbox-text-disabled);
       }
     `,
@@ -141,8 +138,7 @@ export class GhCheckbox extends SketchyBase {
   @query('.box') private boxEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly checkboxId = `gh-checkbox-${Math.random().toString(36).slice(2)}`;
+  private readonly checkboxId = uniqueId('gh-checkbox');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
   private defaultChecked = false;
@@ -151,20 +147,8 @@ export class GhCheckbox extends SketchyBase {
     return this.boxEl ?? this;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.checkbox.sketch.roughness,
-      bowing: tokens.comp.checkbox.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.checkbox.sketch, fillStyle: 'solid' };
   }
 
   protected override firstUpdated(): void {
@@ -192,17 +176,8 @@ export class GhCheckbox extends SketchyBase {
 
   private syncFormState(): void {
     this.internals.setFormValue(this.checked ? this.value : null);
-    // `ElementInternals.states` (CustomStateSet) isn't implemented in every
-    // environment yet (e.g. jsdom) — guard so this degrades gracefully rather
-    // than throwing where it's unsupported.
-    this.internals.states?.delete('checked');
-    this.internals.states?.delete('indeterminate');
-    if (this.checked) {
-      this.internals.states?.add('checked');
-    }
-    if (this.indeterminate) {
-      this.internals.states?.add('indeterminate');
-    }
+    setCustomState(this.internals, 'checked', this.checked);
+    setCustomState(this.internals, 'indeterminate', this.indeterminate);
   }
 
   private readonly handleChange = (): void => {
@@ -218,31 +193,8 @@ export class GhCheckbox extends SketchyBase {
     this.checked = this.defaultChecked;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     this.checked = typeof state === 'string';
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {
@@ -259,7 +211,7 @@ export class GhCheckbox extends SketchyBase {
           .checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @change=${this.handleChange}
         />
       </div>

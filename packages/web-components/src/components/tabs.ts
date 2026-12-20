@@ -1,5 +1,8 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
+import { uniqueId } from '../unique-id.js';
+import type { GhTab } from './tab.js';
 import './tab.js';
 
 /** One tab and its panel content. */
@@ -10,8 +13,6 @@ export interface GhTabItem {
   content?: string;
   disabled?: boolean;
 }
-
-let tabsUid = 0;
 
 /**
  * `<gh-tabs>` — a hand-drawn tabbed interface (WAI-ARIA Tabs pattern).
@@ -51,7 +52,7 @@ export class GhTabs extends LitElement {
 
   @state() private internalValue?: string;
 
-  private readonly uid = `gh-tabs-${tabsUid++}`;
+  private readonly uid = uniqueId('gh-tabs');
 
   private get current(): string | undefined {
     const requested = this.value ?? this.internalValue;
@@ -77,49 +78,46 @@ export class GhTabs extends LitElement {
   };
 
   private readonly handleKeydown = (event: KeyboardEvent): void => {
-    const enabled = this.items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled);
+    const positions = enabledIndexes(this.items);
     // Key navigation off the *focused* tab (not the selected one) so it advances
     // correctly even in controlled mode when `value` is not synced back.
-    const tabEls: Element[] = [...(this.shadowRoot?.querySelectorAll('gh-tab') ?? [])];
-    const active = this.shadowRoot?.activeElement ?? null;
-    const focusedIndex = active ? tabEls.indexOf(active) : -1;
+    const tabEls = [...this.renderRoot.querySelectorAll('gh-tab')];
+    const focusedIndex = tabEls.indexOf(this.shadowRoot?.activeElement as GhTab);
     const currentIndex =
       focusedIndex === -1
         ? this.items.findIndex((item) => item.value === this.current)
         : focusedIndex;
-    const pos = enabled.findIndex((x) => x.i === currentIndex);
-    if (pos === -1 || enabled.length === 0) {
+    if (!positions.includes(currentIndex)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = nextEnabledIndex(positions, currentIndex, 1);
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = nextEnabledIndex(positions, currentIndex, -1);
         break;
       case 'Home':
-        nextPos = 0;
+        next = positions[0];
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = positions[positions.length - 1];
         break;
       default:
         return;
     }
     event.preventDefault();
-    const next = enabled[nextPos];
-    if (!next) {
+    const index = next ?? -1;
+    const item = this.items[index];
+    if (!item) {
       return;
     }
-    this.select(next.item.value);
+    this.select(item.value);
     this.updateComplete.then(() => {
-      const tabEls = this.shadowRoot?.querySelectorAll('gh-tab');
-      const el = tabEls?.[next.i] as { focusTab?: () => void } | undefined;
-      el?.focusTab?.();
+      this.renderRoot.querySelectorAll('gh-tab')[index]?.focusTab();
     });
   };
 

@@ -12,10 +12,9 @@ export interface GhBreadcrumbItem {
  * `<gh-breadcrumb>` — a breadcrumb navigation trail.
  *
  * Renders a `<nav>` landmark wrapping an ordered list; the last item is the
- * current page (`aria-current="page"`, not a link). Colours, gap, and
- * typography are token-driven (`comp.breadcrumb.*`); separators are hand-drawn
+ * current page (`aria-current="page"`, not a link). Separators are hand-drawn
  * `<gh-icon>` chevrons. Activating a link dispatches a `select` `CustomEvent`
- * with `{ item, index }`.
+ * with `{ item, index }`. Styled by the `comp.breadcrumb.*` tokens.
  */
 @customElement('gh-breadcrumb')
 export class GhBreadcrumb extends LitElement {

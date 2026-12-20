@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhToggle } from '../components/toggle.js';
 import { GhToggleGroup } from '../components/toggle-group.js';
-import { cleanup, mount } from './fixture.js';
+import { cssTextOf } from './css-rules.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 const ITEMS = [
   { value: 'left', label: 'Left' },
@@ -27,8 +29,7 @@ describe('gh-toggle-group', () => {
 
   it('exposes group semantics and renders a toggle per item', async () => {
     const el = await mountGroup('single');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('group');
+    expect(internalsOf(el).role).toBe('group');
     expect(el.shadowRoot?.querySelectorAll('gh-toggle').length).toBe(3);
   });
 
@@ -39,10 +40,10 @@ describe('gh-toggle-group', () => {
     const toggles = el.shadowRoot?.querySelectorAll('gh-toggle');
     (toggles?.[0] as HTMLElement).shadowRoot?.querySelector('button')?.click();
     await el.updateComplete;
-    expect((handler.mock.calls.at(-1)?.[0] as CustomEvent<string[]>).detail).toEqual(['left']);
+    expect(eventDetails<string[]>(handler).at(-1)).toEqual(['left']);
     (toggles?.[1] as HTMLElement).shadowRoot?.querySelector('button')?.click();
     await el.updateComplete;
-    expect((handler.mock.calls.at(-1)?.[0] as CustomEvent<string[]>).detail).toEqual(['center']);
+    expect(eventDetails<string[]>(handler).at(-1)).toEqual(['center']);
   });
 
   describe('controlled value', () => {
@@ -83,10 +84,7 @@ describe('gh-toggle-group', () => {
   });
 
   it('wraps horizontal groups and keeps vertical groups in one column', () => {
-    const cssText = ([GhToggleGroup.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
+    const cssText = cssTextOf(GhToggleGroup.styles);
     expect(cssText).toMatch(/:host\s*\{[^}]*flex-wrap:\s*wrap/);
     expect(cssText).toMatch(/:host\(\[orientation='vertical'\]\)\s*\{[^}]*flex-wrap:\s*nowrap/);
   });
@@ -100,9 +98,6 @@ describe('gh-toggle-group', () => {
     await el.updateComplete;
     (toggles?.[2] as HTMLElement).shadowRoot?.querySelector('button')?.click();
     await el.updateComplete;
-    expect((handler.mock.calls.at(-1)?.[0] as CustomEvent<string[]>).detail).toEqual([
-      'left',
-      'right',
-    ]);
+    expect(eventDetails<string[]>(handler).at(-1)).toEqual(['left', 'right']);
   });
 });

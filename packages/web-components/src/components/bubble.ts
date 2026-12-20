@@ -5,6 +5,7 @@ import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /** Who sent the message a `<gh-bubble>` holds. */
 export type GhBubbleVariant = 'received' | 'sent';
@@ -12,11 +13,11 @@ export type GhBubbleVariant = 'received' | 'sent';
 /**
  * `<gh-bubble>` — a hand-drawn chat bubble.
  *
- * The sketchy rounded box (outline from `@ghds/sketch-core` over a token-driven
- * fill) frames slotted content. `'received'` (default) is a muted incoming
- * bubble; `'sent'` is a filled outgoing bubble in the primary colour. Alignment
- * within a conversation is the caller's concern (see `<gh-message>`); the bubble
- * only paints itself. Colours come from `comp.bubble.*` tokens.
+ * The sketchy rounded box (outline from `@ghds/sketch-core` over a solid fill)
+ * frames slotted content. `'received'` (default) is a muted incoming bubble;
+ * `'sent'` is a filled outgoing bubble in the primary colour. Alignment within a
+ * conversation is the caller's concern (see `<gh-message>`); the bubble only
+ * paints itself. Styled by the `comp.bubble.*` tokens.
  */
 @customElement('gh-bubble')
 export class GhBubble extends SketchyBase {
@@ -73,14 +74,11 @@ export class GhBubble extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.bubble.radius);
+    return toPx(tokens.comp.bubble.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.bubble.sketch.roughness,
-      bowing: tokens.comp.bubble.sketch.bowing,
-    };
+    return tokens.comp.bubble.sketch;
   }
 
   protected override render(): unknown {

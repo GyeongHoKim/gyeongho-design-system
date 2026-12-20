@@ -1,3 +1,5 @@
+import { toPx } from './units.js';
+
 /** How far `list` must scroll to show `row`: negative is up, positive is down, 0 is in view. */
 function distanceTo(list: HTMLElement, row: Element): number {
   // The browser measures boxes after `zoom` and `transform`, but scrolls before them.
@@ -5,8 +7,8 @@ function distanceTo(list: HTMLElement, row: Element): number {
   const scale = box.height / list.offsetHeight;
   const rowBox = row.getBoundingClientRect();
   const { paddingTop, paddingBottom } = getComputedStyle(list);
-  const visibleTop = Number.parseFloat(paddingTop) || 0;
-  const visibleBottom = list.clientHeight - (Number.parseFloat(paddingBottom) || 0);
+  const visibleTop = toPx(paddingTop);
+  const visibleBottom = list.clientHeight - toPx(paddingBottom);
   const top = (rowBox.top - box.top) / scale - list.clientTop - visibleTop;
   const bottom = top + visibleTop + rowBox.height / scale - visibleBottom;
   if (top < 0) {

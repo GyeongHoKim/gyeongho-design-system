@@ -1,5 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import type { GhMenu, GhMenuItem } from './menu.js';
 import './menu.js';
 
@@ -23,9 +24,8 @@ export interface GhMenubarSelectDetail {
  *
  * Renders a `role="menubar"` row of `<gh-menu>` dropdowns (reused). Arrow
  * Left/Right roves focus between the top-level triggers. Re-emits child menu
- * selections as a `menu-select` `CustomEvent<GhMenubarSelectDetail>`. Colours
- * and sketch parameters come from `@ghds/tokens` (`comp.menubar.*` /
- * `comp.menu.*`).
+ * selections as a `menu-select` `CustomEvent<GhMenubarSelectDetail>`. Styled
+ * by the `comp.menubar.*` and `comp.menu.*` tokens.
  */
 @customElement('gh-menubar')
 export class GhMenubar extends LitElement {
@@ -58,24 +58,18 @@ export class GhMenubar extends LitElement {
     this.internals.ariaLabel = this.label || null;
   }
 
-  private focusTrigger(menuEl: Element | null | undefined): void {
-    (menuEl as GhMenu | null)?.shadowRoot?.querySelector<HTMLElement>('.trigger')?.focus();
-  }
-
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       return;
     }
-    const triggers = [...(this.barEl?.querySelectorAll<GhMenu>('gh-menu') ?? [])];
-    const active = this.shadowRoot?.activeElement;
-    const current = triggers.indexOf(active as GhMenu);
-    if (current === -1 || triggers.length === 0) {
+    const menus = [...(this.barEl?.querySelectorAll('gh-menu') ?? [])];
+    const current = menus.indexOf(this.shadowRoot?.activeElement as GhMenu);
+    if (current === -1) {
       return;
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const next = (current + direction + triggers.length) % triggers.length;
-    this.focusTrigger(triggers[next]);
+    menus[nextEnabledIndex(enabledIndexes(menus), current, direction)]?.focus();
   };
 
   private readonly onSelect =

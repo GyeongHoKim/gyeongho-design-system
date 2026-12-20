@@ -18,8 +18,8 @@ export type GhToggleGroupOrientation = 'horizontal' | 'vertical';
  *
  * `type="single"` keeps at most one pressed; `"multiple"` allows many. Selection
  * is held in `value` (the pressed item values). Dispatches a `value-change`
- * `CustomEvent<string[]>`. Exposes `role="group"` with an optional label. Gap,
- * stroke and radius come from `@ghds/tokens` (`comp.toggleGroup.*`).
+ * `CustomEvent<string[]>`. Exposes `role="group"` with an optional label.
+ * Styled by the `comp.toggleGroup.*` tokens.
  */
 @customElement('gh-toggle-group')
 export class GhToggleGroup extends LitElement {

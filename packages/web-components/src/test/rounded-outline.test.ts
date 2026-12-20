@@ -9,8 +9,8 @@ import { GhInputOtpCell } from '../components/input-otp.js';
 import { GhItem } from '../components/item.js';
 import { GhNativeSelect } from '../components/native-select.js';
 import { GhSelectListbox } from '../components/select-listbox.js';
-import type { SketchParams, SketchyBase } from '../sketchy-base.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import type { SketchyBase } from '../sketchy-base.js';
+import { cleanup, mount, setSize, sketchParamsOf, strokePaths } from './fixture.js';
 
 // GHD-74: components whose background is rounded by a radius token must trace
 // their hand-drawn outline with the same radius, not a square rectangle.
@@ -74,15 +74,11 @@ describe('rounded sketch outlines (GHD-74)', () => {
       const el = await mount(create());
       el.seed = SEED;
       await setSize(el, WIDTH, HEIGHT);
-      const params = (el as unknown as { sketchParams(): SketchParams }).sketchParams();
       const expected = roundedRectangle(0, 0, WIDTH, HEIGHT, Number.parseFloat(radius), {
-        ...params,
+        ...sketchParamsOf(el),
         seed: SEED,
       });
-      const ds = [...(el.shadowRoot?.querySelectorAll('svg.sketch path.sketch-stroke') ?? [])].map(
-        (p) => p.getAttribute('d'),
-      );
-      expect(ds).toEqual(expected.strokePaths);
+      expect(strokePaths(el)).toEqual(expected.strokePaths);
     });
   }
 });

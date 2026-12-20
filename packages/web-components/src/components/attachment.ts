@@ -5,6 +5,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 import './icon.js';
 
 /**
@@ -12,9 +13,8 @@ import './icon.js';
  *
  * Shows an optional leading icon, a file `name` with optional `meta` (e.g. a
  * size), and, when `removable`, a close button that emits a `gh-remove`
- * `CustomEvent`. The sketchy box (outline from `@ghds/sketch-core` over a
- * token-driven fill) and every colour, padding, radius and sketch parameter come
- * from `comp.attachment.*` tokens.
+ * `CustomEvent`. The sketchy box is an outline from `@ghds/sketch-core` over a
+ * solid fill. Styled by the `comp.attachment.*` tokens.
  */
 @customElement('gh-attachment')
 export class GhAttachment extends SketchyBase {
@@ -107,14 +107,11 @@ export class GhAttachment extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.attachment.radius);
+    return toPx(tokens.comp.attachment.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.attachment.sketch.roughness,
-      bowing: tokens.comp.attachment.sketch.bowing,
-    };
+    return tokens.comp.attachment.sketch;
   }
 
   private readonly handleRemove = (): void => {

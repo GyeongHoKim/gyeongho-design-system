@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GhTooltip } from '../components/tooltip.js';
 import { cleanup, mount } from './fixture.js';
 
@@ -43,5 +43,92 @@ describe('gh-tooltip', () => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await el.updateComplete;
     expect(el.hasAttribute('open')).toBe(false);
+  });
+
+  it('stays open on mouseleave while the trigger has focus', async () => {
+    const el = await mountTooltip();
+    el.dispatchEvent(new FocusEvent('focusin'));
+    el.dispatchEvent(new MouseEvent('mouseleave'));
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+  });
+
+  it('closes on blur and unlinks the trigger', async () => {
+    const el = await mountTooltip();
+    el.dispatchEvent(new FocusEvent('focusin'));
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    el.dispatchEvent(new FocusEvent('focusout'));
+    await el.updateComplete;
+    expect(el.open).toBe(false);
+    expect(el.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  it("keeps the trigger's own aria-describedby", async () => {
+    const el = await mountTooltip();
+    const trigger = el.querySelector('button') as HTMLButtonElement;
+    trigger.setAttribute('aria-describedby', 'help-text');
+    el.dispatchEvent(new FocusEvent('focusin'));
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(trigger.getAttribute('aria-describedby')).toBe('help-text');
+    el.dispatchEvent(new FocusEvent('focusout'));
+    await el.updateComplete;
+    expect(trigger.getAttribute('aria-describedby')).toBe('help-text');
+  });
+
+  it('unlinks the trigger when removed while open', async () => {
+    const el = await mountTooltip();
+    el.dispatchEvent(new FocusEvent('focusin'));
+    await el.updateComplete;
+    el.remove();
+    expect(el.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false);
+  });
+
+  describe('hover', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('opens only after the delay', async () => {
+      const el = await mountTooltip();
+      el.delay = 200;
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      vi.advanceTimersByTime(199);
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+      vi.advanceTimersByTime(1);
+      await el.updateComplete;
+      expect(el.open).toBe(true);
+    });
+
+    it('does not open when the pointer leaves before the delay', async () => {
+      const el = await mountTooltip();
+      el.delay = 200;
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      el.dispatchEvent(new MouseEvent('mouseleave'));
+      vi.advanceTimersByTime(200);
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+    });
+
+    it('cancels a pending reveal on Escape', async () => {
+      const el = await mountTooltip();
+      el.delay = 200;
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(200);
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+    });
+
+    it('does not open after it is removed mid-delay', async () => {
+      const el = await mountTooltip();
+      el.delay = 200;
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      el.remove();
+      vi.advanceTimersByTime(200);
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+    });
   });
 });

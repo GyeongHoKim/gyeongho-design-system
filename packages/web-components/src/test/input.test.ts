@@ -1,9 +1,11 @@
+import { rectangle } from '@ghds/sketch-core';
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
 import { GhInput } from '../components/input.js';
 import '../components/form-field.js';
-import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
+import { cleanup, mount, setSize, strokePaths } from './fixture.js';
 
 function typeInto(el: GhInput, value: string): void {
   const input = el.shadowRoot?.querySelector('input');
@@ -368,6 +370,16 @@ describe('gh-input', () => {
     expect(el.validity.valueMissing).toBe(false);
   });
 
+  it('checks validity again once its fieldset is enabled', async () => {
+    const el = await mount(new GhInput());
+    el.required = true;
+    el.formDisabledCallback(true);
+    await el.updateComplete;
+    el.formDisabledCallback(false);
+    await el.updateComplete;
+    expect(el.validity.valueMissing).toBe(true);
+  });
+
   it('clears its value via the form reset callback', async () => {
     const el = await mount(new GhInput());
     typeInto(el, 'text');
@@ -375,13 +387,6 @@ describe('gh-input', () => {
     el.formResetCallback();
     await el.updateComplete;
     expect(el.value).toBe('');
-  });
-
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mount(new GhInput());
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
   });
 
   it('draws a sketchy outline once sized', async () => {
@@ -423,6 +428,42 @@ describe('gh-input', () => {
     expect(control?.getAttribute('aria-description')).toBe('Work address');
   });
 
+  describe('comp.input tokens', () => {
+    const css = cssTextOf(GhInput.styles);
+
+    it('outlines the field with --comp-input-stroke-default', () => {
+      expect(declares(css, ':host', 'color', '--comp-input-stroke-default')).toBe(true);
+    });
+
+    it('outlines the focused field with --comp-input-stroke-focus', () => {
+      expect(declares(css, ':host(:focus-within)', 'color', '--comp-input-stroke-focus')).toBe(
+        true,
+      );
+    });
+
+    it('pads the text with the vertical and horizontal padding tokens', () => {
+      expect(ruleBodies(css, 'input').join('\n')).toMatch(
+        /padding:\s*var\(--comp-input-padding-vertical\)\s+var\(--comp-input-padding-horizontal\)/,
+      );
+    });
+
+    it('paints the value with --comp-input-text-value', () => {
+      expect(declares(css, 'input', 'color', '--comp-input-text-value')).toBe(true);
+    });
+
+    it('spaces the label and the field with --comp-input-gap', () => {
+      expect(declares(css, '.field', 'gap', '--comp-input-gap')).toBe(true);
+    });
+
+    it('draws the outline with comp.input.sketch', async () => {
+      const el = await mount(new GhInput());
+      el.seed = 7;
+      await setSize(el, 220, 44);
+      const expected = rectangle(0, 0, 220, 44, { ...tokens.comp.input.sketch, seed: 7 });
+      expect(strokePaths(el)).toEqual(expected.strokePaths);
+    });
+  });
+
   describe('placeholder colour (GHD-108)', () => {
     const css = cssTextOf(GhInput.styles);
 
@@ -438,7 +479,7 @@ describe('gh-input', () => {
       ).toBe(true);
     });
 
-    it('no longer paints the placeholder with the disabled text colour while enabled', () => {
+    it('does not paint the enabled placeholder with the disabled text colour', () => {
       expect(css).not.toMatch(/(^|[}\s])input::placeholder\s*\{[^}]*--sys-color-text-disabled/);
     });
   });

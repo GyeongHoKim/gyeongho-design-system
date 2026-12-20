@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -9,14 +7,14 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { childLink, SlottedLinkController, slottedLink } from '../slotted-link.js';
 
 /** Host ARIA attributes copied verbatim onto the inner `<button>`/`<a>` (GHD-67). */
-const FORWARDED_ARIA = [
+const BUTTON_FORWARDED_ARIA = [
   'aria-label',
   'aria-expanded',
   'aria-pressed',
   'aria-haspopup',
   'aria-current',
 ] as const;
-type ForwardedAria = (typeof FORWARDED_ARIA)[number];
+type ButtonForwardedAria = (typeof BUTTON_FORWARDED_ARIA)[number];
 
 /** Host ID-reference ARIA attributes and the element-reflection property each maps to. */
 const FORWARDED_ARIA_REFS = [
@@ -38,9 +36,8 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * The visible box is a sketchy rectangle from `@ghds/sketch-core` (filled for
  * `primary`/`danger`, outline-only for `neutral` until hovered); a
  * real (focusable, keyboard-operable) `<button>` sits on top and owns the
- * semantics. Colors, padding and sketch roughness/bowing all come from
- * `comp.button.*` / `sys.*` tokens. Form-associated, so `type="submit"`/`"reset"`
- * drive the containing form.
+ * semantics. Form-associated, so `type="submit"`/`"reset"` drive the containing
+ * form. Styled by the `comp.button.*` tokens.
  *
  * Accessibility: the host is role-less and the inner `<button>`/`<a>` is the
  * single control in the accessibility tree. ARIA set on the host is forwarded
@@ -65,14 +62,15 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * the component renders no inner `<button>`/`<a>` and styles the slotted anchor
  * to fill the button. Whenever any child is an `<a href>` (even next to other
  * content), the button never wraps it in its own `<button>`/`<a>`, so controls
- * never nest, even with `href` set. The
- * consumer owns its `href`/`target`/`rel` and ARIA (host ARIA is not forwarded
- * to it). `disabled` cannot remove a light-DOM link, so, like React
- * `Button asChild`, it marks the anchor `aria-disabled="true"` and blocks
- * clicks, middle-clicks and Enter, but leaves it in the tab order so assistive
- * technology can still discover it. The anchor's own `aria-disabled` is
- * restored when the button is re-enabled. Blocking needs the upgraded
- * component: before JavaScript runs, the anchor navigates like any link.
+ * never nest, even with `href` set. The consumer owns the anchor's
+ * `href`/`target`/`rel` and ARIA (host ARIA is not forwarded to it).
+ *
+ * `disabled` cannot remove a light-DOM link, so, like React `Button asChild`,
+ * it marks the anchor `aria-disabled="true"` and blocks clicks, middle-clicks
+ * and Enter, but leaves it in the tab order so assistive technology can still
+ * discover it. The anchor's own `aria-disabled` is restored when the button is
+ * re-enabled. Blocking needs the upgraded component: before JavaScript runs,
+ * the anchor navigates like any link.
  */
 @customElement('gh-button')
 export class GhButton extends SketchyBase {
@@ -315,7 +313,7 @@ export class GhButton extends SketchyBase {
   static override get observedAttributes(): string[] {
     return [
       ...super.observedAttributes,
-      ...FORWARDED_ARIA,
+      ...BUTTON_FORWARDED_ARIA,
       ...FORWARDED_ARIA_REFS.map(([attribute]) => attribute),
     ];
   }
@@ -335,7 +333,7 @@ export class GhButton extends SketchyBase {
    * (or link) in the accessibility tree, and ARIA set on the host describes
    * that one control.
    */
-  private hostAria(name: ForwardedAria): string | undefined {
+  private hostAria(name: ButtonForwardedAria): string | undefined {
     return this.getAttribute(name) ?? undefined;
   }
 
@@ -365,18 +363,8 @@ export class GhButton extends SketchyBase {
     }
   }
 
-  /** Button box: a sketchy rectangle (outline + solid fill) filling the measured box. */
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
-  /** Roughness/bowing come from the button's own component tokens. */
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.button.sketch.roughness,
-      bowing: tokens.comp.button.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.button.sketch, fillStyle: 'solid' };
   }
 
   /** The form this button belongs to, like a native button's `form`. */

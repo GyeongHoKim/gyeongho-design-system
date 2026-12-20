@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCommand } from '../components/command.js';
 import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount, press } from './fixture.js';
 
 const ITEMS = [
   { value: 'new', label: 'New File', group: 'File', keywords: ['create'] },
@@ -26,6 +26,12 @@ describe('gh-command', () => {
 
   it('registers as a custom element', () => {
     expect(customElements.get('gh-command')).toBe(GhCommand);
+  });
+
+  it('moves focus to the search field when it opens', async () => {
+    const el = await mountPalette();
+    await el.updateComplete;
+    expect(el.shadowRoot?.activeElement).toBe(search(el));
   });
 
   it('renders a combobox search and grouped options', async () => {
@@ -56,8 +62,37 @@ describe('gh-command', () => {
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await el.updateComplete;
-    expect((command.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('open');
+    expect(eventDetails<string>(command)[0]).toBe('open');
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips a disabled command with the arrow keys and wraps at both ends', async () => {
+    const el = await mount(new GhCommand());
+    el.items = [
+      { value: 'new', label: 'New File' },
+      { value: 'open', label: 'Open File', disabled: true },
+      { value: 'settings', label: 'Settings' },
+    ];
+    el.open = true;
+    await el.updateComplete;
+    const highlighted = async (key: string): Promise<string | undefined> => {
+      press(search(el), key);
+      await el.updateComplete;
+      return el.shadowRoot?.querySelector('[aria-selected="true"]')?.textContent?.trim();
+    };
+    expect(await highlighted('ArrowDown')).toBe('Settings');
+    expect(await highlighted('ArrowDown')).toBe('New File');
+    expect(await highlighted('ArrowUp')).toBe('Settings');
+  });
+
+  it('leaves the highlight alone when every match is disabled', async () => {
+    const el = await mount(new GhCommand());
+    el.items = [{ value: 'new', label: 'New File', disabled: true }];
+    el.open = true;
+    await el.updateComplete;
+    press(search(el), 'ArrowDown');
+    await el.updateComplete;
+    expect(search(el).hasAttribute('aria-activedescendant')).toBe(false);
   });
 
   it.each([{ isComposing: true }, { keyCode: 229 }])(

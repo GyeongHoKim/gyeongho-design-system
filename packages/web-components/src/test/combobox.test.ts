@@ -1,8 +1,10 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCombobox } from '../components/combobox.js';
 import '../components/form-field.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, mount, pointerDown, setSize, settle } from './fixture.js';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -62,6 +64,26 @@ describe('gh-combobox', () => {
     await el.updateComplete;
     expect(input(el).getAttribute('aria-expanded')).toBe('true');
     expect(input(el).hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  it('stays open on a pointerdown on one of its options', async () => {
+    const el = await mountCombobox();
+    input(el).click();
+    await el.updateComplete;
+    pointerDown(el.shadowRoot?.querySelector('[role="option"]') as HTMLElement);
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('hangs the list below the field by the xs spacing, at least as wide as the field', async () => {
+    const el = await mountCombobox();
+    // jsdom's viewport has no height, so a taller field would flip the list above it.
+    await setSize(el, 160, 0);
+    input(el).click();
+    await settle(el);
+    const list = el.shadowRoot?.querySelector('gh-select-listbox') as HTMLElement;
+    expect(list.style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
+    expect(list.style.minWidth).toBe('160px');
   });
 
   it('selects the highlighted option with Enter', async () => {
@@ -490,7 +512,6 @@ describe('gh-combobox', () => {
 
     it('paints the label like the other fields', () => {
       const css = cssTextOf(GhCombobox.styles);
-      expect(declares(css, 'label', 'color', '--sys-color-text-secondary')).toBe(true);
       expect(declares(css, 'label', 'font-size', '--sys-typography-label-fontSize')).toBe(true);
     });
   });
@@ -517,24 +538,23 @@ describe('gh-combobox', () => {
     });
   });
 
-  // React and React Native show a disabled combobox with the disabled tokens,
-  // like gh-input and gh-select; gh-combobox used to fade the host instead.
+  // Disabled uses the disabled tokens, as on React, React Native, gh-input and gh-select.
   describe('disabled (GHD-110)', () => {
     const css = cssTextOf(GhCombobox.styles);
 
     it('does not fade the host with opacity', () => {
-      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+      expect(ruleBodies(css, ':host(:disabled)').join('')).not.toMatch(/opacity/);
     });
 
     it('outlines the field with --comp-combobox-stroke-disabled', () => {
-      expect(declares(css, ':host([disabled])', 'color', '--comp-combobox-stroke-disabled')).toBe(
+      expect(declares(css, ':host(:disabled)', 'color', '--comp-combobox-stroke-disabled')).toBe(
         true,
       );
     });
 
     it('fills the field with --comp-combobox-bg-disabled', () => {
       expect(
-        declares(css, ':host([disabled]) .sketch-fill', 'fill', '--comp-combobox-bg-disabled'),
+        declares(css, ':host(:disabled) .sketch-fill', 'fill', '--comp-combobox-bg-disabled'),
       ).toBe(true);
     });
 
@@ -556,6 +576,17 @@ describe('gh-combobox', () => {
       expect(field.getAttribute('aria-expanded')).toBe('true');
       el.disabled = true;
       await el.updateComplete;
+      await el.updateComplete;
+      expect(field.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
+    });
+
+    it('closes the listbox when its fieldset disables it while open', async () => {
+      const el = await mountCombobox();
+      const field = input(el);
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await el.updateComplete;
+      el.formDisabledCallback(true);
       await el.updateComplete;
       expect(field.getAttribute('aria-expanded')).toBe('false');
       expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);

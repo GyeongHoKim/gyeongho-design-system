@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhMenu, type GhMenuItem } from '../components/menu.js';
-import { cleanup, mount } from './fixture.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, eventDetails, mount, press, settle } from './fixture.js';
 
 const ITEMS = [
   { value: 'edit', label: 'Edit' },
@@ -30,6 +31,14 @@ describe('gh-menu', () => {
     expect(trigger?.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('moves focus to its trigger when focused', async () => {
+    const el = await mountMenu();
+    el.focus();
+    const trigger = el.shadowRoot?.querySelector('[aria-haspopup="menu"]');
+    expect(document.activeElement).toBe(el);
+    expect(el.shadowRoot?.activeElement).toBe(trigger);
+  });
+
   it('opens on click and renders menuitems', async () => {
     const el = await mountMenu();
     (el.shadowRoot?.querySelector('.trigger') as HTMLButtonElement).click();
@@ -46,8 +55,82 @@ describe('gh-menu', () => {
     el.addEventListener('select', handler);
     (el.shadowRoot?.querySelectorAll('[role="menuitem"]')[1] as HTMLElement).click();
     await el.updateComplete;
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('duplicate');
+    expect(eventDetails<string>(handler)[0]).toBe('duplicate');
     expect(el.shadowRoot?.querySelector('.trigger')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // The panel's own keys are covered for both menus in menu-panel-contract.test.ts.
+  describe('trigger keyboard', () => {
+    const EDGES_DISABLED: GhMenuItem[] = [
+      { value: 'edit', label: 'Edit', disabled: true },
+      { value: 'duplicate', label: 'Duplicate' },
+      { value: 'delete', label: 'Delete' },
+      { value: 'archive', label: 'Archive', disabled: true },
+    ];
+
+    async function mountWithTrigger(): Promise<{ el: GhMenu; trigger: HTMLButtonElement }> {
+      const el = await mount(Object.assign(new GhMenu(), { items: EDGES_DISABLED, label: 'Act' }));
+      const trigger = el.shadowRoot?.querySelector('.trigger') as HTMLButtonElement;
+      trigger.focus();
+      return { el, trigger };
+    }
+
+    const focusedLabel = (el: GhMenu) => el.shadowRoot?.activeElement?.textContent?.trim();
+
+    async function openWithArrowDown(): Promise<{ el: GhMenu; trigger: HTMLButtonElement }> {
+      const opened = await mountWithTrigger();
+      press(opened.trigger, 'ArrowDown');
+      await settle(opened.el);
+      expect(opened.trigger.getAttribute('aria-expanded')).toBe('true');
+      return opened;
+    }
+
+    it.each(['ArrowDown', 'Enter', ' '])(
+      '"%s" opens the menu on the first enabled item',
+      async (key) => {
+        const { el, trigger } = await mountWithTrigger();
+        const event = press(trigger, key);
+        await settle(el);
+        expect(event.defaultPrevented).toBe(true);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        expect(focusedLabel(el)).toBe('Duplicate');
+      },
+    );
+
+    it('ArrowUp opens the menu on the last enabled item', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      press(trigger, 'ArrowUp');
+      await settle(el);
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(focusedLabel(el)).toBe('Delete');
+    });
+
+    it('Escape closes the menu and returns focus to the trigger', async () => {
+      const { el, trigger } = await openWithArrowDown();
+      press(el.shadowRoot?.activeElement as HTMLElement, 'Escape');
+      await el.updateComplete;
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.activeElement).toBe(trigger);
+    });
+
+    it('Tab closes the menu and leaves focus to the browser', async () => {
+      const { el, trigger } = await openWithArrowDown();
+      const focused = el.shadowRoot?.activeElement as HTMLElement;
+      const tab = press(focused, 'Tab');
+      await el.updateComplete;
+      expect(tab.defaultPrevented).toBe(false);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.activeElement).toBe(focused);
+    });
+
+    it('ignores keys while disabled', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      el.disabled = true;
+      await el.updateComplete;
+      press(trigger, 'ArrowDown');
+      await settle(el);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   describe('link (href) items', () => {
@@ -138,7 +221,7 @@ describe('gh-menu', () => {
       const handler = vi.fn();
       el.addEventListener('select', handler);
       menuitems(el)[0]?.click();
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('edit');
+      expect(eventDetails<string>(handler)[0]).toBe('edit');
     });
 
     it('Enter on a focused href item is not preventDefault-ed and skips select', async () => {
@@ -195,7 +278,7 @@ describe('gh-menu', () => {
       const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
       edit?.dispatchEvent(enter);
       expect(enter.defaultPrevented).toBe(true);
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('edit');
+      expect(eventDetails<string>(handler)[0]).toBe('edit');
     });
 
     it('an item with an empty href is a plain action item', async () => {
@@ -213,16 +296,13 @@ describe('gh-menu', () => {
       const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
       item?.dispatchEvent(enter);
       expect(enter.defaultPrevented).toBe(true);
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('reload');
+      expect(eventDetails<string>(handler)[0]).toBe('reload');
     });
   });
 
   it('sizes the panel from the comp.menu.panel.minWidth token', () => {
-    const cssText = ([GhMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-menu-panel-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-menu-panel-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

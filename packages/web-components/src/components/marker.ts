@@ -1,4 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
@@ -13,9 +12,9 @@ export type GhMarkerVariant = 'default' | 'success' | 'info' | 'danger';
  * `<gh-marker>` — a hand-drawn highlighter.
  *
  * Wraps inline slotted text in a semantic `<mark>` and paints a sketchy hachure
- * scribble (`@ghds/sketch-core`) behind each line of it — a fill with no hard
- * box — so the words stay readable through the highlight, including text that
- * wraps across lines. The highlight colour comes from
+ * scribble (`@ghds/sketch-core`) behind each line of it, including text that
+ * wraps across lines. The scribble has no hard box, so the words stay readable
+ * through the highlight. The highlight colour comes from
  * `comp.marker.color.<variant>`; the text colour is inherited, never set.
  */
 @customElement('gh-marker')
@@ -136,16 +135,9 @@ export class GhMarker extends SketchyBase {
     }
   }
 
-  /** A hachure-filled rectangle with the outline box stripped — fill only. */
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    const drawable = rectangle(0, 0, width, height, options);
-    return { ...drawable, strokePaths: [] };
-  }
-
   protected override sketchParams(): SketchParams {
     return {
-      roughness: tokens.comp.marker.sketch.roughness,
-      bowing: tokens.comp.marker.sketch.bowing,
+      ...tokens.comp.marker.sketch,
       fillStyle: 'hachure',
       hachureGap: tokens.sys.sketch.hachureGap,
       hachureAngle: tokens.sys.sketch.hachureAngle,

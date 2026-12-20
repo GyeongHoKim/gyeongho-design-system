@@ -1,4 +1,5 @@
 import type { LitElement } from 'lit';
+import type { SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Append an element to the document body and wait for its first render. */
 export async function mount<T extends LitElement>(element: T): Promise<T> {
@@ -60,4 +61,64 @@ export async function setSize(element: Measurable, width: number, height: number
 export async function settle(element: LitElement): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 0));
   await element.updateComplete;
+}
+
+/** Wait until no update is pending, including one that `updated()` queued. */
+export async function updatesDone(element: LitElement): Promise<void> {
+  while (!(await element.updateComplete)) {}
+}
+
+/** The `d` of every sketch stroke path in an element's shadow root, in DOM order. */
+export function strokePaths(
+  element: Element,
+  selector = 'svg.sketch path.sketch-stroke',
+): string[] {
+  const paths = element.shadowRoot?.querySelectorAll(selector) ?? [];
+  return Array.from(paths, (path) => path.getAttribute('d') ?? '');
+}
+
+/**
+ * The options an element draws its sketch with, so a test can redraw the
+ * expected outline. `sketchParams` is protected; this is the one place tests
+ * call it.
+ */
+export function sketchParamsOf(element: SketchyBase): SketchParams {
+  return (element as unknown as { sketchParams(): SketchParams }).sketchParams();
+}
+
+/**
+ * Dispatch a keydown the way a real key press arrives: it bubbles out of
+ * shadow roots and can be cancelled. Returns the event so a test can check
+ * `defaultPrevented`.
+ */
+export function press(target: EventTarget, key: string, init?: KeyboardEventInit): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', {
+    key,
+    bubbles: true,
+    composed: true,
+    cancelable: true,
+    ...init,
+  });
+  target.dispatchEvent(event);
+  return event;
+}
+
+/** The `detail` of each `CustomEvent` a `vi.fn()` listener received, in call order. */
+export function eventDetails<T>(listener: { mock: { calls: unknown[][] } }): T[] {
+  return listener.mock.calls.map((call) => (call[0] as CustomEvent<T>).detail);
+}
+
+/** Dispatch a pointerdown that crosses shadow roots, as a real press does. */
+export function pointerDown(target: EventTarget): void {
+  target.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+}
+
+/** The element a control names in `aria-controls`, looked up in the host's shadow root. */
+export function controlledBy(host: Element, control: Element): HTMLElement {
+  const id = control.getAttribute('aria-controls');
+  const target = id ? host.shadowRoot?.getElementById(id) : null;
+  if (!(target instanceof HTMLElement)) {
+    throw new Error(`nothing in the shadow root has the id "${id}"`);
+  }
+  return target;
 }

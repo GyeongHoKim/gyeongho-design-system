@@ -1,11 +1,9 @@
+import { recordedInternals } from './internals.js';
+
 /**
- * Vitest setup for the jsdom environment.
- *
- * jsdom implements neither `ResizeObserver` (which `SketchyBase` observes on
- * connect) nor `ElementInternals` / `attachInternals` (used by the
- * form-associated `<gh-button>` and `<gh-input>`). Both are real browser APIs;
- * the lightweight stubs below let the component lifecycle run under Node so we
- * can unit-test behaviour. Real form participation is exercised in the browser
+ * jsdom has no `ResizeObserver` and no `<dialog>` showModal()/close(), and its
+ * `ElementInternals` throws on the ARIA setters our components use, so all
+ * three are stubbed here. Real form participation is tested in the browser
  * (Storybook interaction tests).
  */
 
@@ -19,6 +17,17 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   globalThis.ResizeObserver = ResizeObserverStub;
 }
 
+if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+}
+if (typeof HTMLDialogElement.prototype.close !== 'function') {
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
+}
+
 interface MutableValidity {
   valid: boolean;
   valueMissing: boolean;
@@ -29,6 +38,7 @@ class FakeElementInternals {
   role: string | null = null;
   ariaLabel: string | null = null;
   ariaDisabled: string | null = null;
+  readonly states = new Set<string>();
 
   private readonly validityState: MutableValidity = { valid: true, valueMissing: false };
 
@@ -50,8 +60,8 @@ class FakeElementInternals {
   }
 }
 
-// jsdom ships a partial `ElementInternals` whose ARIA setters (e.g. `role`)
-// throw; override unconditionally so the stub drives every test deterministically.
 HTMLElement.prototype.attachInternals = function attachInternals(this: HTMLElement) {
-  return new FakeElementInternals(this) as unknown as ElementInternals;
+  const internals = new FakeElementInternals(this) as unknown as ElementInternals;
+  recordedInternals.set(this, internals);
+  return internals;
 };

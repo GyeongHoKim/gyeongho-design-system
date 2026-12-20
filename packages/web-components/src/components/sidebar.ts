@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -11,10 +9,10 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * A `<nav>` region with `header`, default (navigation) and `footer` slots and a
  * built-in collapse toggle. `collapsed` narrows it to an icon rail and is
  * reflected so slotted content can restyle via `:host([collapsed])`; toggling
- * dispatches a `toggle` `CustomEvent<boolean>`. Expanded width comes from
- * `comp.sidebar.width` (override with the `--gh-sidebar-width` custom property).
- * The frame is a sketchy, solid box (`@ghds/sketch-core`). Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.sidebar.*`).
+ * dispatches a `toggle` `CustomEvent<boolean>`. Expanded, it is 16rem wide;
+ * override that with the `--gh-sidebar-width` custom property. The frame is a
+ * sketchy, solid box (`@ghds/sketch-core`). Styled by the `comp.sidebar.*`
+ * tokens.
  */
 @customElement('gh-sidebar')
 export class GhSidebar extends SketchyBase {
@@ -27,11 +25,8 @@ export class GhSidebar extends SketchyBase {
         box-sizing: border-box;
         height: 100%;
         /*
-         * Consumers may override --gh-sidebar-width. The comp.sidebar.width
-         * token currently resolves to 0 (it aliases sys.breakpoint.mobile,
-         * which is 0px), so we fall back to a usable panel width instead of the
-         * token until it is corrected upstream. Sidebar width is layout geometry
-         * (cf. gh-sheet's 24rem panel), not a themeable design value.
+         * 16rem is the current layout width, kept equal to comp.sidebar.width
+         * (256px at the default root font size).
          */
         width: var(--gh-sidebar-width, 16rem);
         color: var(--comp-sidebar-stroke);
@@ -131,16 +126,8 @@ export class GhSidebar extends SketchyBase {
     );
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.sidebar.sketch.roughness,
-      bowing: tokens.comp.sidebar.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.sidebar.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

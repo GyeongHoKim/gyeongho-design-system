@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GhToast } from '../components/toast.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-toast', () => {
   beforeEach(() => vi.useFakeTimers());
@@ -17,8 +18,7 @@ describe('gh-toast', () => {
     const el = await mount(new GhToast());
     el.variant = 'danger';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('alert');
+    expect(internalsOf(el).role).toBe('alert');
   });
 
   it('auto-dismisses after the duration', async () => {
@@ -30,6 +30,18 @@ describe('gh-toast', () => {
     await el.updateComplete;
     expect(handler).not.toHaveBeenCalled();
     vi.advanceTimersByTime(4000);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('auto-dismisses after 5 seconds by default', async () => {
+    const el = await mount(new GhToast());
+    const handler = vi.fn();
+    el.addEventListener('close', handler);
+    el.open = true;
+    await el.updateComplete;
+    vi.advanceTimersByTime(4999);
+    expect(handler).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
     expect(handler).toHaveBeenCalledTimes(1);
   });
 

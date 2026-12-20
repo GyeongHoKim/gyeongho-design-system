@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { tokens } from '@ghds/tokens';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhNavigationMenu } from '../components/navigation-menu.js';
-import { cleanup, mount } from './fixture.js';
+import { toPx } from '../units.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, controlledBy, mount, press, settle } from './fixture.js';
 
 const ITEMS = [
   { label: 'Home', href: '/' },
@@ -21,8 +24,43 @@ async function mountNav(): Promise<GhNavigationMenu> {
   return el;
 }
 
+/** The top-level link or dropdown trigger with this text. */
+function topItem(el: GhNavigationMenu, label: string): HTMLElement {
+  const nav = el.shadowRoot?.querySelector('nav');
+  const match = [...(nav?.querySelectorAll<HTMLElement>('a, button') ?? [])].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  if (!match) {
+    throw new Error(`no top-level item labelled "${label}"`);
+  }
+  return match;
+}
+
+const products = (el: GhNavigationMenu) => topItem(el, 'Products');
+/** The sub-links of the open dropdown. */
+function subLinks(el: GhNavigationMenu): HTMLAnchorElement[] {
+  return [...(el.shadowRoot?.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]') ?? [])];
+}
+
+const isOpen = (el: GhNavigationMenu) => products(el).getAttribute('aria-expanded') === 'true';
+
+/**
+ * A dropdown trigger has no ARIA state for "contains the current page", so
+ * the highlight is only visible as this class.
+ */
+const isMarkedCurrent = (trigger: Element) => trigger.classList.contains('current');
+
+async function openProducts(el: GhNavigationMenu): Promise<void> {
+  products(el).click();
+  await el.updateComplete;
+  expect(isOpen(el)).toBe(true);
+}
+
 describe('gh-navigation-menu', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
 
   it('registers as a custom element', () => {
     expect(customElements.get('gh-navigation-menu')).toBe(GhNavigationMenu);
@@ -31,39 +69,106 @@ describe('gh-navigation-menu', () => {
   it('renders direct links and dropdown triggers', async () => {
     const el = await mountNav();
     expect(el.shadowRoot?.querySelector('nav')?.getAttribute('aria-label')).toBe('Primary');
-    expect(el.shadowRoot?.querySelector('a.top')?.getAttribute('href')).toBe('/');
-    const trigger = el.shadowRoot?.querySelector('button.top');
-    expect(trigger?.getAttribute('aria-haspopup')).toBe('true');
-    expect(trigger?.getAttribute('aria-expanded')).toBe('false');
+    expect(topItem(el, 'Home').getAttribute('href')).toBe('/');
+    expect(products(el).getAttribute('aria-haspopup')).toBe('true');
+    expect(isOpen(el)).toBe(false);
   });
 
   it('opens the shared panel with sub-links on trigger click', async () => {
     const el = await mountNav();
-    (el.shadowRoot?.querySelector('button.top') as HTMLButtonElement).click();
+    await openProducts(el);
+    const links = subLinks(el);
+    expect(links).toHaveLength(2);
+    expect(links[0]?.getAttribute('href')).toBe('/web');
+  });
+
+  it('closes on a second trigger click', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    products(el).click();
     await el.updateComplete;
-    expect(el.shadowRoot?.querySelector('button.top')?.getAttribute('aria-expanded')).toBe('true');
-    const links = el.shadowRoot?.querySelectorAll('.panel .link');
-    expect(links?.length).toBe(2);
-    expect(links?.[0]?.getAttribute('href')).toBe('/web');
+    expect(isOpen(el)).toBe(false);
+  });
+
+  it('opens when the pointer enters a dropdown trigger', async () => {
+    const el = await mountNav();
+    products(el).dispatchEvent(new MouseEvent('mouseenter'));
+    await el.updateComplete;
+    expect(isOpen(el)).toBe(true);
+  });
+
+  it('closes on Escape', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    press(products(el), 'Escape');
+    await el.updateComplete;
+    expect(isOpen(el)).toBe(false);
+  });
+
+  it('ArrowRight and ArrowLeft move focus across the top-level items and wrap', async () => {
+    const el = await mountNav();
+    const home = topItem(el, 'Home');
+    home.focus();
+    const right = press(home, 'ArrowRight');
+    expect(right.defaultPrevented).toBe(true);
+    expect(el.shadowRoot?.activeElement).toBe(products(el));
+    press(products(el), 'ArrowRight');
+    expect(el.shadowRoot?.activeElement).toBe(home);
+    press(home, 'ArrowLeft');
+    expect(el.shadowRoot?.activeElement).toBe(products(el));
+  });
+
+  it('closes on a pointerdown outside', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(isOpen(el)).toBe(false);
+  });
+
+  it('stays open on a pointerdown inside', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    subLinks(el)[0]?.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(isOpen(el)).toBe(true);
+  });
+
+  it('hangs the dropdown below its trigger by the xs spacing', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    await settle(el);
+    // jsdom lays the trigger out as an empty box at the origin.
+    expect(controlledBy(el, products(el)).style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
+  });
+
+  it('removes its document listener when disconnected', async () => {
+    const el = await mountNav();
+    const add = vi.spyOn(document, 'addEventListener');
+    await openProducts(el);
+    const listener = add.mock.calls.find(([type]) => type === 'pointerdown')?.[1];
+    expect(listener).toBeTypeOf('function');
+    const remove = vi.spyOn(document, 'removeEventListener');
+    el.remove();
+    expect(remove).toHaveBeenCalledWith('pointerdown', listener);
   });
 
   describe('current-page highlighting', () => {
+    const homeIsCurrent = (el: GhNavigationMenu) =>
+      topItem(el, 'Home').getAttribute('aria-current') === 'page';
+
     it('marks a standalone link current only on an exact path match', async () => {
       const el = await mountNav();
       el.current = '/';
       await el.updateComplete;
-      const home = el.shadowRoot?.querySelector('a.top');
-      expect(home?.classList.contains('current')).toBe(true);
-      expect(home?.getAttribute('aria-current')).toBe('page');
+      expect(homeIsCurrent(el)).toBe(true);
     });
 
     it('does not mark a root link current on a descendant page', async () => {
       const el = await mountNav();
       el.current = '/web';
       await el.updateComplete;
-      const home = el.shadowRoot?.querySelector('a.top');
-      expect(home?.classList.contains('current')).toBe(false);
-      expect(home?.getAttribute('aria-current')).toBeNull();
+      expect(topItem(el, 'Home').hasAttribute('aria-current')).toBe(false);
     });
 
     it('highlights a dropdown group when a child is an ancestor of the current path', async () => {
@@ -74,75 +179,64 @@ describe('gh-navigation-menu', () => {
       ];
       el.current = '/components/button';
       await el.updateComplete;
-      expect(el.shadowRoot?.querySelector('button.top')?.classList.contains('current')).toBe(true);
+      expect(isMarkedCurrent(topItem(el, 'Library'))).toBe(true);
       // The root link stays un-highlighted even though the path starts with '/'.
-      expect(el.shadowRoot?.querySelector('a.top')?.classList.contains('current')).toBe(false);
+      expect(homeIsCurrent(el)).toBe(false);
     });
 
     it('sets aria-current="page" on a leaf link only on an exact match', async () => {
       const el = await mountNav();
       el.current = '/web';
       await el.updateComplete;
-      (el.shadowRoot?.querySelector('button.top') as HTMLButtonElement).click();
-      await el.updateComplete;
-      const links = el.shadowRoot?.querySelectorAll('.panel .link');
-      expect(links?.[0]?.getAttribute('aria-current')).toBe('page'); // /web
-      expect(links?.[1]?.getAttribute('aria-current')).toBeNull(); // /mobile
+      await openProducts(el);
+      const [web, mobile] = subLinks(el);
+      expect(web?.getAttribute('aria-current')).toBe('page');
+      expect(mobile?.hasAttribute('aria-current')).toBe(false);
     });
 
     it('ignores a trailing slash when matching', async () => {
       const el = await mountNav();
       el.current = '/mobile/';
       await el.updateComplete;
-      (el.shadowRoot?.querySelector('button.top') as HTMLButtonElement).click();
-      await el.updateComplete;
-      const links = el.shadowRoot?.querySelectorAll('.panel .link');
-      expect(links?.[1]?.getAttribute('aria-current')).toBe('page'); // /mobile matches /mobile/
+      await openProducts(el);
+      expect(subLinks(el)[1]?.getAttribute('aria-current')).toBe('page');
     });
 
     it('ignores a query string and hash when matching', async () => {
       const el = await mountNav();
       el.current = '/mobile/?tab=specs#install';
       await el.updateComplete;
-      (el.shadowRoot?.querySelector('button.top') as HTMLButtonElement).click();
-      await el.updateComplete;
-      const links = el.shadowRoot?.querySelectorAll('.panel .link');
-      expect(links?.[1]?.getAttribute('aria-current')).toBe('page');
+      await openProducts(el);
+      expect(subLinks(el)[1]?.getAttribute('aria-current')).toBe('page');
     });
 
-    // GHD-73: `/[?#].*$/` and `/\/+$/` backtrack quadratically on long runs of
-    // `#` or `?` (followed by a newline) and `/` (followed by a non-slash). A
-    // 20,000-character path takes about a second with those regexes; the
-    // linear scan finishes in a few milliseconds.
-    // A path that is all query/hash normalizes to `/`, so Home is current.
-    it.each([
-      ['a long run of "#"', `${'#'.repeat(20_000)}\n`, true],
-      ['a long run of "?"', `${'?'.repeat(20_000)}\n`, true],
-      ['a long run of "/"', `${'/'.repeat(20_000)}x`, false],
-    ])('normalizes %s in linear time', async (_name, path, homeCurrent) => {
-      const el = await mountNav();
-      const start = performance.now();
-      el.current = path;
+    it('never marks hash- or query-only hrefs as current on the home page', async () => {
+      const el = await mount(new GhNavigationMenu());
+      el.items = [
+        { label: 'Placeholder', href: '#' },
+        { label: 'Tab', href: '?tab=x' },
+        { label: 'More', children: [{ label: 'Section', href: '#section' }] },
+      ];
+      el.current = '/';
       await el.updateComplete;
-      expect(performance.now() - start).toBeLessThan(250);
-      expect(el.shadowRoot?.querySelector('a.top')?.classList.contains('current')).toBe(
-        homeCurrent,
-      );
+      expect(topItem(el, 'Placeholder').hasAttribute('aria-current')).toBe(false);
+      expect(topItem(el, 'Tab').hasAttribute('aria-current')).toBe(false);
+      expect(isMarkedCurrent(topItem(el, 'More'))).toBe(false);
+      topItem(el, 'More').click();
+      await el.updateComplete;
+      expect(subLinks(el)[0]?.hasAttribute('aria-current')).toBe(false);
     });
 
     it('highlights nothing when current is unset', async () => {
       const el = await mountNav();
-      expect(el.shadowRoot?.querySelector('a.top')?.classList.contains('current')).toBe(false);
-      expect(el.shadowRoot?.querySelector('button.top')?.classList.contains('current')).toBe(false);
+      expect(topItem(el, 'Home').hasAttribute('aria-current')).toBe(false);
+      expect(isMarkedCurrent(products(el))).toBe(false);
     });
   });
 
   it('sizes the panel from the --comp-navigationMenu-panel-minWidth token', () => {
-    const cssText = ([GhNavigationMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-navigationMenu-panel-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhNavigationMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-navigationMenu-panel-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

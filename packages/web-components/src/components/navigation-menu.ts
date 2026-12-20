@@ -1,11 +1,13 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { containsCurrent, isExactCurrent } from '../current-path.js';
+import { anchorPanel } from '../floating.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /** A leaf navigation link. */
 export interface GhNavigationLink {
@@ -21,23 +23,23 @@ export interface GhNavigationItem {
   children?: GhNavigationLink[];
 }
 
-let navigationMenuUid = 0;
-
 /**
  * `<gh-navigation-menu>` — a hand-drawn site navigation bar.
  *
  * Renders a `role="navigation"` row of links; items with `children` open a
  * shared floating panel of sub-links on hover / click, positioned with
  * `@floating-ui/dom` and drawn as a sketchy, solid box (`@ghds/sketch-core`).
- * Arrow Left/Right rove the top-level items, Escape closes. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.navigationMenu.*`).
+ * Arrow Left/Right rove the top-level items, Escape closes. Styled by the
+ * `comp.navigationMenu.*` tokens.
  *
  * Set `current` to the active page's path to highlight the matching item. A
  * standalone top-level link matches its path exactly (so a root `/` link is
  * current only on the home page); a dropdown group is highlighted when any of
  * its child links matches the current path exactly *or* as an ancestor
  * (`/components/` is current on `/components/button/`). A leaf link is given
- * `aria-current="page"` only on an exact match.
+ * `aria-current="page"` only on an exact match. Query strings, hashes and
+ * trailing slashes are ignored when comparing, and an href that is only a hash
+ * or query (`#`, `?tab=x`) is never current.
  */
 @customElement('gh-navigation-menu')
 export class GhNavigationMenu extends SketchyBase {
@@ -96,7 +98,7 @@ export class GhNavigationMenu extends SketchyBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-dropdown));
+        z-index: var(--comp-navigationMenu-panel-zIndex);
         display: none;
         box-sizing: border-box;
         min-width: var(--comp-navigationMenu-panel-minWidth);
@@ -159,43 +161,12 @@ export class GhNavigationMenu extends SketchyBase {
 
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-navigation-menu-${navigationMenuUid++}`;
+  private readonly uid = uniqueId('gh-navigation-menu');
   private cleanupAutoUpdate?: () => void;
-  private triggers: HTMLElement[] = [];
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
 
   protected override get frame(): HTMLElement {
     return this.panelEl ?? this;
-  }
-
-  /** Strip query/hash and trailing slashes so paths compare cleanly. */
-  private normalizePath(path: string): string {
-    // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
-    // polynomially on long runs of `#`, `?` or `/` (GHD-73).
-    const cut = path.search(/[?#]/);
-    const bare = cut === -1 ? path : path.slice(0, cut);
-    let end = bare.length;
-    while (end > 0 && bare[end - 1] === '/') {
-      end--;
-    }
-    return bare.slice(0, end) || '/';
-  }
-
-  /** True when `href` is exactly the current path (the "this page" test). */
-  private isExactCurrent(href: string | undefined): boolean {
-    if (!this.current || !href) {
-      return false;
-    }
-    return this.normalizePath(this.current) === this.normalizePath(href);
-  }
-
-  /** True when the current path is `href` or a descendant of it. */
-  private containsCurrent(href: string | undefined): boolean {
-    if (!this.current || !href) {
-      return false;
-    }
-    const cur = this.normalizePath(this.current);
-    const base = this.normalizePath(href);
-    return cur === base || cur.startsWith(`${base}/`);
   }
 
   /**
@@ -204,44 +175,29 @@ export class GhNavigationMenu extends SketchyBase {
    */
   private isItemCurrent(item: GhNavigationItem): boolean {
     if (item.children && item.children.length > 0) {
-      return item.children.some((child) => this.containsCurrent(child.href));
+      return item.children.some((child) => containsCurrent(this.current, child.href));
     }
-    return this.isExactCurrent(item.href);
+    return item.href !== undefined && isExactCurrent(this.current, item.href);
   }
 
   override disconnectedCallback(): void {
-    this.cleanupAutoUpdate?.();
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.close();
     super.disconnectedCallback();
   }
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close();
-    }
-  };
-
   private async openAt(index: number, trigger: HTMLElement): Promise<void> {
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
+    if (this.activeIndex !== index || !this.isConnected) {
+      return;
+    }
     const panel = this.panelEl;
     if (panel) {
       this.cleanupAutoUpdate?.();
-      this.cleanupAutoUpdate = autoUpdate(trigger, panel, () => {
-        computePosition(trigger, panel, {
-          strategy: 'fixed',
-          placement: 'bottom-start',
-          middleware: [
-            offset(Number.parseFloat(tokens.sys.spacing.xs)),
-            flip(),
-            shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
-          ],
-        }).then(({ x, y }) => {
-          panel.style.left = `${x}px`;
-          panel.style.top = `${y}px`;
-          this.measure();
-        });
+      this.cleanupAutoUpdate = anchorPanel(trigger, panel, {
+        offset: toPx(tokens.sys.spacing.xs),
+        onPositioned: () => this.measure(),
       });
     }
   }
@@ -250,12 +206,10 @@ export class GhNavigationMenu extends SketchyBase {
     this.activeIndex = -1;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
-    this.triggers = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('.top') ?? [])];
-    const current = this.triggers.indexOf(this.shadowRoot?.activeElement as HTMLElement);
     if (event.key === 'Escape') {
       this.close();
       return;
@@ -263,25 +217,18 @@ export class GhNavigationMenu extends SketchyBase {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       return;
     }
-    if (current === -1 || this.triggers.length === 0) {
+    const triggers = [...this.renderRoot.querySelectorAll<HTMLElement>('.top')];
+    const current = triggers.indexOf(this.shadowRoot?.activeElement as HTMLElement);
+    if (current === -1) {
       return;
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const next = (current + direction + this.triggers.length) % this.triggers.length;
-    this.triggers[next]?.focus();
+    triggers[(current + direction + triggers.length) % triggers.length]?.focus();
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.navigationMenu.sketch.roughness,
-      bowing: tokens.comp.navigationMenu.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.navigationMenu.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {
@@ -333,7 +280,7 @@ export class GhNavigationMenu extends SketchyBase {
               class="link"
               role="menuitem"
               href=${link.href}
-              aria-current=${this.isExactCurrent(link.href) ? 'page' : nothing}
+              aria-current=${isExactCurrent(this.current, link.href) ? 'page' : nothing}
             >
               <span>${link.label}</span>
               ${link.description ? html`<span class="desc">${link.description}</span>` : nothing}

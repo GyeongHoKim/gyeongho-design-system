@@ -10,9 +10,8 @@ const NEAR_BOTTOM_THRESHOLD = 32;
  * Lays its slotted children out as a vertical stack in a scroll viewport and,
  * while the reader is at the bottom, keeps the newest message in view as content
  * grows (tracked with a `MutationObserver` + a scroll listener) — pausing the
- * moment they scroll up to read history. The themed scrollbar, gap and padding
- * come from `comp.messageScroller.*` tokens. Constrain the height by setting
- * `max-height` on the host.
+ * moment they scroll up to read history. Constrain the height by setting
+ * `max-height` on the host. Styled by the `comp.messageScroller.*` tokens.
  */
 @customElement('gh-message-scroller')
 export class GhMessageScroller extends LitElement {
@@ -63,24 +62,27 @@ export class GhMessageScroller extends LitElement {
   private nearBottom = true;
   private mutationObserver?: MutationObserver;
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Slotted messages are light-DOM children, so the host is what to watch.
+    if (typeof MutationObserver !== 'undefined') {
+      this.mutationObserver = new MutationObserver(() => this.follow());
+      this.mutationObserver.observe(this, { childList: true, subtree: true, characterData: true });
+    }
+    // After a move the browser has reset the scroll position, and messages
+    // added while the element was out of the document went unobserved.
+    if (this.hasUpdated) {
+      this.follow();
+    }
+  }
+
   override disconnectedCallback(): void {
-    this.viewportEl?.removeEventListener('scroll', this.handleScroll);
     this.mutationObserver?.disconnect();
     this.mutationObserver = undefined;
     super.disconnectedCallback();
   }
 
   protected override firstUpdated(): void {
-    const el = this.viewportEl;
-    if (!el) {
-      return;
-    }
-    el.addEventListener('scroll', this.handleScroll, { passive: true });
-    // Slotted messages are light-DOM children; watch them for additions/growth.
-    if (typeof MutationObserver !== 'undefined') {
-      this.mutationObserver = new MutationObserver(() => this.follow());
-      this.mutationObserver.observe(this, { childList: true, subtree: true, characterData: true });
-    }
     this.scrollToBottom();
   }
 
@@ -113,7 +115,7 @@ export class GhMessageScroller extends LitElement {
 
   protected override render(): unknown {
     // tabindex: a scrollable region must be keyboard-focusable (WCAG 2.1.1, GHD-106).
-    return html`<div class="viewport" part="viewport" tabindex="0">
+    return html`<div class="viewport" part="viewport" tabindex="0" @scroll=${this.handleScroll}>
       <slot></slot>
     </div>`;
   }

@@ -7,6 +7,7 @@ import { classMap } from 'lit/directives/class-map.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { paperEdge } from '../forced-colors.js';
 import { addLightStyles } from '../light-styles.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import {
   childLink,
@@ -16,6 +17,7 @@ import {
   slottedLink,
   titleLinks,
 } from '../slotted-link.js';
+import { toPx } from '../units.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 
@@ -25,25 +27,21 @@ const TITLE_LINK_ATTRIBUTE = 'data-ghds-card-link';
 /** Set on the title link while the paper draws the focus ring for it. */
 const TITLE_LINK_RING_ATTRIBUTE = 'data-ghds-card-link-ring';
 
-/** The label a card forwarded to each light-DOM link, told apart from an author's. */
-const forwardedLabels = new WeakMap<HTMLAnchorElement, { card: GhCard; label: string }>();
-
 /** The card that marked each title link, so only it unmarks the link. */
 const titleLinkOwners = new WeakMap<HTMLAnchorElement, GhCard>();
 
-function unmarkTitleLink(link: Element): void {
+function unmarkTitleLink(link: HTMLAnchorElement): void {
   link.removeAttribute(TITLE_LINK_ATTRIBUTE);
   link.removeAttribute(TITLE_LINK_RING_ATTRIBUTE);
+  titleLinkOwners.delete(link);
 }
 
 /**
  * Styles for a title link, which sits inside the slotted title heading where
  * the shadow styles cannot reach (GHD-83). The link takes the title's colour,
- * and its `::after` covers the whole paper: `.body` stays unpositioned, so the
- * nearest positioned box is the paper itself (`.content`), whatever its
- * padding, height or the title's direction. While the paper
- * draws the ring, the link draws no outline of its own; a focus the card never
- * sees (a `focusin` stopped on the way) keeps it.
+ * and its `::after` covers the whole paper. While the paper draws the ring, the
+ * link draws no outline of its own; a focus the card never sees (a `focusin`
+ * stopped on the way) keeps it.
  */
 const TITLE_LINK_STYLES = `
 gh-card > [slot='title'] a[${TITLE_LINK_ATTRIBUTE}] {
@@ -86,8 +84,8 @@ export type CardTilt = 'none' | 'left' | 'right';
  * Draws a sketchy rounded-rectangle outline (radius `comp.card.radius`, matching
  * the background) around slotted content. When `elevated`,
  * the sketch engine emits an offset "drop shadow" outline (`shadowPaths`) using
- * the `sys.sketch.elevation` token to fake depth. Background, padding, radius
- * and text colour are all token-driven.
+ * the `sys.sketch.elevation` token to fake depth. Styled by the `comp.card.*`
+ * tokens.
  *
  * Set `href` to make the whole card a link: the surface renders as
  * `<a class="content">` (with `target` / `rel`), gains a hover stroke and a
@@ -600,8 +598,8 @@ export class GhCard extends SketchyBase {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  /** The slotted anchor `label` was forwarded to, and the value forwarded. */
-  private labelledLink: { anchor: HTMLAnchorElement; label: string } | null = null;
+  /** The light-DOM link `label` was last synced to. */
+  private labelledAnchor: HTMLAnchorElement | null = null;
 
   constructor() {
     super();
@@ -622,31 +620,11 @@ export class GhCard extends SketchyBase {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    // A detached card no longer sees its link move into another card, which
-    // would read the forwarded label as the author's: release it now. The
-    // reconnect update forwards it again.
-    const labelled = this.labelledLink;
-    if (labelled) {
-      // Drop the ownership even when the author has replaced the label, so a
-      // label they later set to the same text is not read as forwarded.
-      if (forwardedLabels.get(labelled.anchor)?.card === this) {
-        if (labelled.anchor.getAttribute('aria-label') === labelled.label) {
-          labelled.anchor.removeAttribute('aria-label');
-        }
-        forwardedLabels.delete(labelled.anchor);
-      }
-      this.labelledLink = null;
-    }
-    // Likewise the title link's mark: a link reused elsewhere must not keep
-    // the overlay. The reconnect update marks it again.
-    const marked = this.markedTitleLink;
-    if (marked) {
-      if (titleLinkOwners.get(marked) === this) {
-        unmarkTitleLink(marked);
-        titleLinkOwners.delete(marked);
-      }
-      this.markedTitleLink = null;
-    }
+    // A detached card no longer sees its link move into another card, so it
+    // lets go of the label and the title link mark now. The reconnect update
+    // puts both back.
+    this.releaseLinkLabel();
+    this.releaseTitleLink();
   }
 
   /** The anchor of a link card (light-DOM or shadow), or null when the card is not a link. */
@@ -729,15 +707,7 @@ export class GhCard extends SketchyBase {
   /** Mark the title link for the light-DOM styles, and unmark one that stopped being it. */
   private syncTitleLink(): void {
     const anchor = this.titleAnchor;
-    const marked = this.markedTitleLink;
-    if (marked && marked !== anchor) {
-      // A link another card has marked since is that card's.
-      if (titleLinkOwners.get(marked) === this) {
-        unmarkTitleLink(marked);
-        titleLinkOwners.delete(marked);
-      }
-      this.markedTitleLink = null;
-    }
+    if (this.markedTitleLink !== anchor) this.releaseTitleLink();
     // A marked link moved into this title that this card does not stretch
     // (its title now holds two links) must not keep the overlay.
     for (const child of this.children) {
@@ -746,7 +716,6 @@ export class GhCard extends SketchyBase {
         // A nested card's title link is that card's.
         if (link === anchor || link.parentElement?.closest('gh-card') !== this) continue;
         unmarkTitleLink(link);
-        titleLinkOwners.delete(link);
       }
     }
     if (!anchor) return;
@@ -757,6 +726,13 @@ export class GhCard extends SketchyBase {
     this.markedTitleLink = anchor;
   }
 
+  /** Unmark the title link, unless another card has marked it since. */
+  private releaseTitleLink(): void {
+    const marked = this.markedTitleLink;
+    if (marked && titleLinkOwners.get(marked) === this) unmarkTitleLink(marked);
+    this.markedTitleLink = null;
+  }
+
   /**
    * Forward `label` to a light-DOM link as its `aria-label`, like the shadow
    * anchor of an `href` card. A consumer-authored `aria-label` wins and is never
@@ -765,45 +741,15 @@ export class GhCard extends SketchyBase {
    */
   private syncLinkLabel(): void {
     const anchor = this.lightAnchor;
-    const previous = this.labelledLink;
-    if (previous && (previous.anchor !== anchor || !this.label)) {
-      // Only a label this card still owns: another card may have forwarded
-      // the same text to the link since it moved.
-      // Drop this card's ownership even when the author replaced the label,
-      // so a label they later set to the same text is not read as forwarded.
-      const owner = forwardedLabels.get(previous.anchor)?.card;
-      if (owner === undefined || owner === this) {
-        if (previous.anchor.getAttribute('aria-label') === previous.label) {
-          previous.anchor.removeAttribute('aria-label');
-        }
-        forwardedLabels.delete(previous.anchor);
-      }
-      this.labelledLink = null;
-    }
-    // A label another card forwarded stays on a link that moved here while
-    // that card was disconnected: it is no author's, so drop it.
-    if (anchor && this.labelledLink?.anchor !== anchor) {
-      const stale = forwardedLabels.get(anchor);
-      if (stale && stale.card !== this && anchor.getAttribute('aria-label') === stale.label) {
-        anchor.removeAttribute('aria-label');
-        forwardedLabels.delete(anchor);
-      }
-    }
-    if (!anchor || !this.label) return;
-    if (this.labelledLink) {
-      if (anchor.getAttribute('aria-label') !== this.labelledLink.label) {
-        // The consumer replaced the forwarded label: it is theirs now, even
-        // if they later set the forwarded text again.
-        forwardedLabels.delete(anchor);
-        this.labelledLink = null;
-        return;
-      }
-    } else if (anchor.hasAttribute('aria-label')) {
-      return;
-    }
-    anchor.setAttribute('aria-label', this.label);
-    forwardedLabels.set(anchor, { card: this, label: this.label });
-    this.labelledLink = { anchor, label: this.label };
+    if (this.labelledAnchor !== anchor) this.releaseLinkLabel();
+    if (!anchor) return;
+    syncOwnedAttribute(this, anchor, 'aria-label', this.label);
+    this.labelledAnchor = anchor;
+  }
+
+  private releaseLinkLabel(): void {
+    if (this.labelledAnchor) releaseOwnedAttributes(this, this.labelledAnchor);
+    this.labelledAnchor = null;
   }
 
   protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
@@ -816,15 +762,12 @@ export class GhCard extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.card.radius);
+    return toPx(tokens.comp.card.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    const base: SketchParams = {
-      roughness: tokens.sys.sketch.roughness,
-      bowing: tokens.sys.sketch.bowing,
-    };
-    return this.elevated ? { ...base, elevation: tokens.sys.sketch.elevation } : base;
+    const sketch = tokens.comp.card.sketch;
+    return this.elevated ? { ...sketch, elevation: tokens.sys.sketch.elevation } : sketch;
   }
 
   private renderFastener(): unknown {
@@ -855,14 +798,14 @@ export class GhCard extends SketchyBase {
     return nothing;
   }
 
+  /** Sticky and lined cards are CSS paper, drawn without a sketch outline. */
+  private get isPaper(): boolean {
+    return this.variant === 'sticky' || this.variant === 'lined';
+  }
+
   protected override render(): unknown {
     const surface: TemplateResult = html`
-      ${
-        this.variant === 'sticky' || this.variant === 'lined'
-          ? html`<span class="edge" aria-hidden="true"></span>`
-          : nothing
-      }
-      ${this.variant === 'sticky' || this.variant === 'lined' ? nothing : this.renderSketch()}
+      ${this.isPaper ? html`<span class="edge" aria-hidden="true"></span>` : this.renderSketch()}
       ${this.renderFastener()}
       ${
         this.variant === 'lined'

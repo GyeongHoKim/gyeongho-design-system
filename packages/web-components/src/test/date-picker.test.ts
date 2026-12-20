@@ -1,9 +1,36 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhCalendar } from '../components/calendar.js';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, controlledBy, mount, press, settle } from './fixture.js';
+
+function trigger(el: GhDatePicker): HTMLButtonElement {
+  return el.shadowRoot?.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
+}
+
+function input(el: GhDatePicker): HTMLInputElement {
+  return el.shadowRoot?.querySelector('input') as HTMLInputElement;
+}
+
+const isExpanded = (el: GhDatePicker) => trigger(el).getAttribute('aria-expanded') === 'true';
+
+/** Select a date the way the popover calendar reports it. */
+function pickFromCalendar(el: GhDatePicker, date: string): void {
+  el.shadowRoot
+    ?.querySelector('gh-calendar')
+    ?.dispatchEvent(new CustomEvent('select', { detail: date, bubbles: true, composed: true }));
+}
+
+async function mountOpen(init: Partial<GhDatePicker> = {}): Promise<GhDatePicker> {
+  const el = await mount(Object.assign(new GhDatePicker(), init));
+  input(el).click();
+  await el.updateComplete;
+  expect(isExpanded(el)).toBe(true);
+  return el;
+}
 
 describe('gh-date-picker', () => {
   afterEach(cleanup);
@@ -16,50 +43,72 @@ describe('gh-date-picker', () => {
     const el = await mount(new GhDatePicker());
     el.value = '2024-05-01';
     await el.updateComplete;
-    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
-    expect(input.readOnly).toBe(true);
-    expect(input.value).toBe('2024-05-01');
+    expect(input(el).readOnly).toBe(true);
+    expect(input(el).value).toBe('2024-05-01');
   });
 
   it('puts the disclosure state on the trigger button, not the readonly textbox (GHD-106)', async () => {
     const el = await mount(new GhDatePicker());
-    const input = el.shadowRoot?.querySelector('input') as HTMLInputElement;
-    const trigger = el.shadowRoot?.querySelector('button.trigger') as HTMLButtonElement;
-    const popoverId = el.shadowRoot?.querySelector('.popover')?.id;
+    const textbox = input(el);
+    const button = trigger(el);
     // `aria-expanded` is not an allowed attribute on a textbox.
-    expect(input.hasAttribute('aria-expanded')).toBe(false);
-    expect(input.hasAttribute('aria-haspopup')).toBe(false);
-    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
-    expect(trigger.getAttribute('aria-controls')).toBe(popoverId);
-    expect(trigger.getAttribute('aria-expanded')).toBe('false');
-    trigger.click();
+    expect(textbox.hasAttribute('aria-expanded')).toBe(false);
+    expect(textbox.hasAttribute('aria-haspopup')).toBe(false);
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    const controlled = el.shadowRoot?.getElementById(button.getAttribute('aria-controls') ?? '');
+    expect(controlled?.querySelector('gh-calendar')).not.toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    button.click();
     await el.updateComplete;
-    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(button.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('opens a popover calendar on click', async () => {
-    const el = await mount(new GhDatePicker());
-    (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
-    await el.updateComplete;
-    expect(el.shadowRoot?.querySelector('.popover')?.classList.contains('open')).toBe(true);
+    const el = await mountOpen();
+    expect(isExpanded(el)).toBe(true);
     expect(el.shadowRoot?.querySelector('gh-calendar')).not.toBeNull();
   });
 
   it('sets the value from a calendar selection and closes', async () => {
-    const el = await mount(new GhDatePicker());
-    (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
-    await el.updateComplete;
+    const el = await mountOpen();
     const change = vi.fn();
     el.addEventListener('change', change);
-    el.shadowRoot
-      ?.querySelector('gh-calendar')
-      ?.dispatchEvent(
-        new CustomEvent('select', { detail: '2024-06-10', bubbles: true, composed: true }),
-      );
+    pickFromCalendar(el, '2024-06-10');
     await el.updateComplete;
     expect(el.value).toBe('2024-06-10');
     expect(change).toHaveBeenCalledTimes(1);
-    expect(el.shadowRoot?.querySelector('.popover')?.classList.contains('open')).toBe(false);
+    expect(isExpanded(el)).toBe(false);
+  });
+
+  it('closes on Escape', async () => {
+    const el = await mountOpen();
+    const event = press(input(el), 'Escape');
+    await el.updateComplete;
+    expect(event.defaultPrevented).toBe(true);
+    expect(isExpanded(el)).toBe(false);
+  });
+
+  it('closes on a pointerdown outside', async () => {
+    const el = await mountOpen();
+    document.body.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(isExpanded(el)).toBe(false);
+  });
+
+  it('stays open on a pointerdown inside', async () => {
+    const el = await mountOpen();
+    el.shadowRoot
+      ?.querySelector('gh-calendar')
+      ?.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+    await el.updateComplete;
+    expect(isExpanded(el)).toBe(true);
+  });
+
+  it('hangs the calendar below the field by the xs spacing', async () => {
+    const el = await mountOpen();
+    await settle(el);
+    // jsdom lays the field out as an empty box at the origin.
+    expect(controlledBy(el, trigger(el)).style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
   });
 
   it('associates with a form', async () => {
@@ -70,6 +119,32 @@ describe('gh-date-picker', () => {
     document.body.append(form);
     await el.updateComplete;
     expect(el.form).toBe(form);
+  });
+
+  it('goes back to its first value when the form resets', async () => {
+    const form = document.createElement('form');
+    const el = Object.assign(new GhDatePicker(), { name: 'date', value: '2024-01-01' });
+    form.append(el);
+    document.body.append(form);
+    await el.updateComplete;
+    input(el).click();
+    await el.updateComplete;
+    pickFromCalendar(el, '2024-06-10');
+    await el.updateComplete;
+    // jsdom does not call form-associated callbacks, so call the one form.reset() would.
+    el.formResetCallback();
+    await el.updateComplete;
+    expect(el.value).toBe('2024-01-01');
+    expect(input(el).value).toBe('2024-01-01');
+  });
+
+  it('disables its controls and closes when a fieldset disables it', async () => {
+    const el = await mountOpen();
+    el.formDisabledCallback(true);
+    await el.updateComplete;
+    expect(input(el).disabled).toBe(true);
+    expect(trigger(el).disabled).toBe(true);
+    expect(isExpanded(el)).toBe(false);
   });
 
   // gh-form-field names its slotted control with aria-label/aria-description on
@@ -113,18 +188,17 @@ describe('gh-date-picker', () => {
     });
   });
 
-  // React and React Native use the disabled tokens, like every other field;
-  // gh-date-picker used to fade the host instead.
+  // Disabled uses the disabled tokens, as on React, React Native and the other fields.
   describe('disabled (GHD-144)', () => {
     const css = cssTextOf(GhDatePicker.styles);
 
     it('does not fade the host with opacity', () => {
-      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+      expect(ruleBodies(css, ':host(:disabled)').join('')).not.toMatch(/opacity/);
     });
 
     it('outlines the field with --comp-datePicker-field-stroke-disabled', () => {
       expect(
-        declares(css, ':host([disabled])', 'color', '--comp-datePicker-field-stroke-disabled'),
+        declares(css, ':host(:disabled)', 'color', '--comp-datePicker-field-stroke-disabled'),
       ).toBe(true);
     });
 
@@ -132,7 +206,7 @@ describe('gh-date-picker', () => {
       expect(
         declares(
           css,
-          ':host([disabled]) .sketch-fill',
+          ':host(:disabled) .sketch-fill',
           'fill',
           '--comp-datePicker-field-bg-disabled',
         ),
@@ -159,31 +233,18 @@ describe('gh-date-picker', () => {
   });
 
   describe('disabling while open (GHD-145)', () => {
-    const isOpen = (el: GhDatePicker) =>
-      el.shadowRoot?.querySelector('.popover')?.classList.contains('open');
-    const expanded = (el: GhDatePicker) =>
-      el.shadowRoot?.querySelector('.trigger')?.getAttribute('aria-expanded');
-    const mountOpen = async (value = '') => {
-      const el = await mount(Object.assign(new GhDatePicker(), { value }));
-      (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
-      await el.updateComplete;
-      expect(isOpen(el)).toBe(true);
-      return el;
-    };
-
     it('closes the calendar and stays closed when re-enabled', async () => {
       const el = await mountOpen();
       el.disabled = true;
       await el.updateComplete;
-      expect(isOpen(el)).toBe(false);
-      expect(expanded(el)).toBe('false');
+      expect(isExpanded(el)).toBe(false);
       el.disabled = false;
       await el.updateComplete;
-      expect(isOpen(el)).toBe(false);
+      expect(isExpanded(el)).toBe(false);
     });
 
     it('ignores a day clicked before the calendar closes', async () => {
-      const el = await mountOpen('2024-06-01');
+      const el = await mountOpen({ value: '2024-06-01' });
       const change = vi.fn();
       el.addEventListener('change', change);
       const calendar = el.shadowRoot?.querySelector('gh-calendar') as GhCalendar;
@@ -203,13 +264,13 @@ describe('gh-date-picker', () => {
     it('does not position a calendar that was disabled before it was shown', async () => {
       const el = await mount(new GhDatePicker());
       const listen = vi.spyOn(window, 'addEventListener');
-      (el.shadowRoot?.querySelector('input') as HTMLInputElement).click();
+      input(el).click();
       el.disabled = true;
       await el.updateComplete;
       await new Promise((resolve) => setTimeout(resolve));
       const events = listen.mock.calls.map(([type]) => type);
       listen.mockRestore();
-      expect(isOpen(el)).toBe(false);
+      expect(isExpanded(el)).toBe(false);
       expect(events).not.toContain('resize');
     });
   });

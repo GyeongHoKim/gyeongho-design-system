@@ -1,4 +1,4 @@
-import { forcedSeed, type SketchDrawable, type SketchOptions } from '@ghds/sketch-core';
+import { forcedSeed, rectangle, type SketchDrawable, type SketchOptions } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSResultGroup, css, html, LitElement, nothing, svg } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -12,9 +12,10 @@ export type SketchParams = Omit<SketchOptions, 'seed'>;
 
 /**
  * Read an element's rendered top-left corner radius in CSS px, or `undefined`
- * when it is unavailable (detached, no layout engine — e.g. jsdom — or a value
- * that does not resolve to a length). A percentage resolves against the shorter
- * side, as for the single uniform radius the rounded-rectangle primitive draws.
+ * when it is unavailable: the element is detached, there is no layout engine
+ * (jsdom), or the value does not resolve to a length. A percentage resolves
+ * against the shorter side, as for the single uniform radius the
+ * rounded-rectangle primitive draws.
  */
 function computedRadius(el: Element | null, width: number, height: number): number | undefined {
   if (!el?.isConnected || typeof globalThis.getComputedStyle !== 'function') {
@@ -84,10 +85,9 @@ function unwatchRoot(el: SketchyBase): void {
  * - Calls `@ghds/sketch-core` (color-agnostic, returns SVG path `d` strings) and
  *   injects the result into an `<svg>` overlay in the shadow DOM.
  *
- * Styling is token-driven: strokes paint with `currentColor`, and `color` plus
- * every other design value resolves from `@ghds/tokens` CSS custom properties,
- * which inherit through the shadow boundary. Nothing here hardcodes a design
- * value, and this module imports no framework other than Lit.
+ * Strokes paint with `currentColor`; every design value comes from inherited
+ * `@ghds/tokens` custom properties. This module imports no framework other
+ * than Lit.
  */
 export abstract class SketchyBase extends LitElement {
   /**
@@ -216,10 +216,10 @@ export abstract class SketchyBase extends LitElement {
   }
 
   /**
-   * The effective corner radius (px) for outline geometry: the surface's
-   * rendered radius — so `--sys-*` / `--comp-*` overrides are honoured — with
-   * the token as fallback, clamped to half the shorter side (as both CSS and the
-   * rounded-rectangle primitive do for pill-sized values). Call from
+   * The effective corner radius (px) for outline geometry. It reads the
+   * surface's rendered radius, so `--sys-*` / `--comp-*` overrides apply, falls
+   * back to the token, and is clamped to half the shorter side (as both CSS and
+   * the rounded-rectangle primitive do for pill-sized values). Call from
    * {@link sketch} / render so the value is read in the current update.
    */
   protected cornerRadius(width = this.sketchWidth, height = this.sketchHeight): number {
@@ -274,10 +274,20 @@ export abstract class SketchyBase extends LitElement {
   }
 
   /**
-   * Produce the drawable for the current size. Subclasses pick the shape
-   * (`rectangle`, `ellipse`, …) from `@ghds/sketch-core`.
+   * {@link sketchParams} plus this instance's seed. Draw extra layers with it
+   * too, so a thumb or dot on top uses the same tokens as the outline.
    */
-  protected abstract sketch(width: number, height: number, options: SketchOptions): SketchDrawable;
+  protected sketchOptions(overrides?: Partial<SketchParams>): SketchOptions {
+    return { ...this.sketchParams(), seed: this.effectiveSeed, ...overrides };
+  }
+
+  /**
+   * The drawable for the current size. Defaults to a rectangle over the whole
+   * frame; components with another shape (ellipse, rounded box, line) override it.
+   */
+  protected sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
+    return rectangle(0, 0, width, height, options);
+  }
 
   /**
    * Render the `<svg>` overlay for the current measured size. Always returns an
@@ -289,9 +299,7 @@ export abstract class SketchyBase extends LitElement {
     const width = this.sketchWidth;
     const height = this.sketchHeight;
     const drawable =
-      width > 0 && height > 0
-        ? this.sketch(width, height, { ...this.sketchParams(), seed: this.effectiveSeed })
-        : null;
+      width > 0 && height > 0 ? this.sketch(width, height, this.sketchOptions()) : null;
     return html`<svg
       class="sketch"
       part="sketch"
@@ -313,6 +321,17 @@ export abstract class SketchyBase extends LitElement {
             ]
           : nothing
       }
+    </svg>`;
+  }
+
+  /**
+   * A fill-only `<svg>` over the measured box, for a part drawn apart from the
+   * outline such as a switch thumb. The component's CSS places and colours it
+   * through `className`.
+   */
+  protected renderFillLayer(className: string, drawable: SketchDrawable): unknown {
+    return html`<svg class=${className} viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
+      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
     </svg>`;
   }
 }

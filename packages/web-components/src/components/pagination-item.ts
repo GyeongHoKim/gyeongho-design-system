@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -88,16 +86,8 @@ export class GhPaginationItem extends SketchyBase {
   /** Accessible label (e.g. "Page 3", "Previous page"). */
   @property({ type: String }) label = '';
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.pagination.sketch.roughness,
-      bowing: tokens.comp.pagination.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.pagination.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

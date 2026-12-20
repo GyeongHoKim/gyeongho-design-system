@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhAlert, type GhAlertVariant } from '../components/alert.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-alert', () => {
   afterEach(cleanup);
@@ -16,16 +17,14 @@ describe('gh-alert', () => {
     el.textContent = 'All good';
     await el.updateComplete;
     expect(el.shadowRoot?.querySelector('.title')?.textContent).toBe('Saved');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('status');
+    expect(internalsOf(el).role).toBe('status');
   });
 
   it('uses the assertive alert role for danger', async () => {
     const el = await mount(new GhAlert());
     el.variant = 'danger';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('alert');
+    expect(internalsOf(el).role).toBe('alert');
   });
 
   it('dispatches dismiss from the close button when dismissible', async () => {

@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -85,15 +83,8 @@ export class GhScrollArea extends SketchyBase {
   /** Scroll axis. Defaults to `'vertical'`. */
   @property({ type: String, reflect: true }) orientation: GhScrollAreaOrientation = 'vertical';
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.scrollArea.sketch.roughness,
-      bowing: tokens.comp.scrollArea.sketch.bowing,
-    };
+    return tokens.comp.scrollArea.sketch;
   }
 
   protected override render(): unknown {

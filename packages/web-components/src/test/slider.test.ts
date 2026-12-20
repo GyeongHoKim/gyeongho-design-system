@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSlider } from '../components/slider.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 function inputEl(el: GhSlider): HTMLInputElement {
   const input = el.shadowRoot?.querySelector('input');
@@ -94,21 +95,10 @@ describe('gh-slider', () => {
     expect(el.value).toBe(20);
   });
 
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mount(new GhSlider());
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
-  });
-
   it('resyncs the form value when `value` is set programmatically', async () => {
-    // jsdom's `ElementInternals.setFormValue()` doesn't actually wire into
-    // `FormData` (confirmed directly — a real jsdom limitation, not this
-    // component), so this spies on the internal call itself rather than
-    // reading it back through a real form submission.
+    // The test setup's ElementInternals stub doesn't feed FormData, so spy on setFormValue.
     const el = await mount(new GhSlider());
-    const internals = (el as unknown as { internals: ElementInternals }).internals;
-    const setFormValueSpy = vi.spyOn(internals, 'setFormValue');
+    const setFormValueSpy = vi.spyOn(internalsOf(el), 'setFormValue');
 
     el.value = 42;
     await el.updateComplete;
