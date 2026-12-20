@@ -226,6 +226,13 @@ export function iconStrokes(root: HTMLElement | string): string[] {
   return strokesIn(root, ICON_SVG);
 }
 
+/** Expect a panel's scrim to be filled with `color` at `opacity`, both from the theme. */
+export function expectScrimFill(scrim: HTMLElement, color: string, opacity: number): void {
+  const style = getComputedStyle(scrim);
+  expect(style.backgroundColor).toBe(cssColor(color));
+  expect(Number(style.opacity)).toBe(opacity);
+}
+
 /** The computed text colour of the element showing `text`. */
 export function textColorOf(text: string): string {
   return getComputedStyle(screen.getByText(text)).color;

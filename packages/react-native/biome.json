@@ -21,6 +21,7 @@
               "Marker",
               "MessageAuthor",
               "MessageTimestamp",
+              "Modal",
               "Sheet"
             ]
           }

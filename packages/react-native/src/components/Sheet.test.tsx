@@ -4,6 +4,7 @@ import {
   cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
   lightTheme,
   modalOverlay,
@@ -49,6 +50,20 @@ describe('Sheet', () => {
       );
       expect(textColorOf('Filters')).toBe(cssColor(theme.colors.textPrimary));
       expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
+
+    it('fills the scrim with the sheetScrim token', () => {
+      renderWithTheme(
+        <Sheet open onClose={() => {}} title="Filters" testID="sheet">
+          Body
+        </Sheet>,
+        theme,
+      );
+      expectScrimFill(
+        screen.getByTestId('sheet-scrim'),
+        theme.colors.sheetScrim,
+        theme.modalScrimOpacity,
+      );
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
   lightTheme,
   modalOverlay,
@@ -64,6 +65,27 @@ describe('AlertDialog', () => {
     );
     expect(textColorOf('Are you sure?')).toBe(cssColor(theme.colors.alertDialogTextTitle));
     expect(textColorOf('This cannot be undone.')).toBe(cssColor(theme.colors.alertDialogTextBody));
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('fills the scrim with the alert dialog scrim token (%s)', (_name, theme) => {
+    renderWithTheme(
+      <AlertDialog
+        open
+        onCancel={() => {}}
+        onConfirm={() => {}}
+        title="Are you sure?"
+        testID="ad"
+      />,
+      theme,
+    );
+    expectScrimFill(
+      screen.getByTestId('ad-scrim'),
+      theme.colors.alertDialogScrim,
+      theme.modalScrimOpacity,
+    );
   });
 });
 

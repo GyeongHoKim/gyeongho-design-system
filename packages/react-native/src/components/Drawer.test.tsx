@@ -4,6 +4,7 @@ import {
   cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
   lightTheme,
   modalOverlay,
@@ -49,6 +50,20 @@ describe('Drawer', () => {
       );
       expect(textColorOf('Menu')).toBe(cssColor(theme.colors.textPrimary));
       expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
+
+    it('fills the scrim with the drawerScrim token', () => {
+      renderWithTheme(
+        <Drawer open onClose={() => {}} title="Menu" testID="drawer">
+          Body
+        </Drawer>,
+        theme,
+      );
+      expectScrimFill(
+        screen.getByTestId('drawer-scrim'),
+        theme.colors.drawerScrim,
+        theme.modalScrimOpacity,
+      );
     });
   });
 });
