@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { darkTheme, paddedStyle, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
@@ -16,6 +16,24 @@ describe('ToggleGroup', () => {
     expect(screen.getByRole('button', { name: 'Left' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Center' })).toBeInTheDocument();
   });
+
+  it.each(['single', 'multiple'] as const)(
+    'exposes a %s group as a named group of toggle buttons',
+    (type) => {
+      renderWithTheme(
+        <ToggleGroup type={type} accessibilityLabel="Align">
+          <ToggleGroupItem value="left" label="Left" />
+        </ToggleGroup>,
+      );
+      const group = screen.getByRole('group', { name: 'Align' });
+      expect(within(group).getByRole('button', { name: 'Left' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.queryByRole('toolbar')).toBeNull();
+    },
+  );
 
   it('wraps horizontal groups and keeps vertical groups in one column', () => {
     const { rerender } = renderWithTheme(

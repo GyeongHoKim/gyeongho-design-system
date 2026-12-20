@@ -101,7 +101,7 @@ export function ToggleGroup({
       flexWrap={orientation === 'row' ? 'wrap' : 'nowrap'}
       gap="toggleGroupGap"
       alignSelf="flex-start"
-      accessibilityRole={type === 'single' ? 'radiogroup' : 'toolbar'}
+      role="group"
       accessibilityLabel={accessibilityLabel}
       testID={testID}
     >
