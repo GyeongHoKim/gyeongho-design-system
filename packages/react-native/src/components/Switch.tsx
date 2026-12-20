@@ -1,7 +1,8 @@
 import { ellipse } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Pressable, type ViewStyle } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -40,9 +41,11 @@ export function Switch({
   testID,
 }: SwitchProps) {
   const theme = useTheme<Theme>();
-  const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
-
-  const isChecked = checked ?? internalChecked;
+  const [isChecked, setChecked] = useControllableState({
+    value: checked,
+    defaultValue: defaultChecked ?? false,
+    onChange: onCheckedChange,
+  });
 
   const { onLayout, size, drawable, seed } = useSketch({
     shape: 'rectangle',
@@ -100,11 +103,7 @@ export function Switch({
     if (disabled) {
       return;
     }
-    const next = !isChecked;
-    if (checked === undefined) {
-      setInternalChecked(next);
-    }
-    onCheckedChange?.(next);
+    setChecked(!isChecked);
   };
 
   return (

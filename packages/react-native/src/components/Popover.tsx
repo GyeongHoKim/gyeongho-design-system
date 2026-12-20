@@ -1,7 +1,8 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { Pressable, type View } from 'react-native';
 import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
+import { useControllableState } from '../controllable.js';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
@@ -52,11 +53,13 @@ export function Popover({
   testID,
 }: PopoverProps) {
   const theme = useTheme<Theme>();
-  const [internalOpen, setInternalOpen] = useState(false);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: false,
+    onChange: onOpenChange,
+  });
   const { anchor, measure } = useAnchor();
   const triggerRef = useRef<View>(null);
-
-  const open = controlledOpen ?? internalOpen;
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -64,13 +67,6 @@ export function Popover({
     bowing: theme.popoverSketch.bowing,
     radius: theme.borderRadii.md,
   });
-
-  const setOpen = (next: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
-  };
 
   const handleOpen = () => {
     if (disabled) {

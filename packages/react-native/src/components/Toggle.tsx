@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useState } from 'react';
 import { type GestureResponderEvent, Pressable, type ViewStyle } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -44,10 +45,12 @@ export function Toggle({
   testID,
 }: ToggleProps) {
   const theme = useTheme<Theme>();
-  const [internalPressed, setInternalPressed] = useState(defaultPressed ?? false);
+  const [isPressed, setPressed] = useControllableState({
+    value: pressed,
+    defaultValue: defaultPressed ?? false,
+    onChange: onPressedChange,
+  });
   const [held, setHeld] = useState(false);
-
-  const isPressed = pressed ?? internalPressed;
 
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
@@ -67,11 +70,7 @@ export function Toggle({
     if (disabled) {
       return;
     }
-    const next = !isPressed;
-    if (pressed === undefined) {
-      setInternalPressed(next);
-    }
-    onPressedChange?.(next);
+    setPressed(!isPressed);
   };
 
   const textColor = disabled ? 'textDisabled' : isPressed ? 'toggleTextPressed' : 'toggleText';

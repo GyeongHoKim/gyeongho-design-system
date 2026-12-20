@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, type LayoutChangeEvent, Pressable, View } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
@@ -39,11 +40,14 @@ export function Collapsible({
   testID,
 }: CollapsibleProps) {
   const theme = useTheme<Theme>();
-  const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen ?? false,
+    onChange: onOpenChange,
+  });
   const [contentHeight, setContentHeight] = useState(0);
   const progress = useRef(new Animated.Value(defaultOpen ? 1 : 0)).current;
 
-  const open = controlledOpen ?? internalOpen;
   const openDuration = theme.animationDuration.normal;
 
   useEffect(() => {
@@ -72,11 +76,7 @@ export function Collapsible({
     if (disabled) {
       return;
     }
-    const next = !open;
-    if (controlledOpen === undefined) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
+    setOpen(!open);
   };
 
   const onContentLayout = (event: LayoutChangeEvent) => {

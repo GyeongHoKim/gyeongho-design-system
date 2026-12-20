@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Pressable, View } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -112,15 +113,11 @@ export function Accordion({
   testID,
 }: AccordionProps) {
   const theme = useTheme<Theme>();
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const open = value ?? internalValue;
-
-  const setOpen = (next: string[]) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
+  const [open, setOpen] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
 
   const toggle = (itemValue: string) => {
     const isOpen = open.includes(itemValue);

@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { type GestureResponderEvent, PanResponder } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -76,10 +77,13 @@ export function Slider({
   testID,
 }: SliderProps) {
   const theme = useTheme<Theme>();
-  const [internalValue, setInternalValue] = useState(defaultValue ?? min);
+  const [rawValue, commitValue] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? min,
+    onChange: onValueChange,
+  });
   const [focused, setFocused] = useState(false);
   const labelId = `${useId()}-label`;
-  const rawValue = value !== undefined ? value : internalValue;
   // Clamped once here so the rendered thumb/fill position and the announced
   // aria-valuenow/accessibilityValue.now never disagree — a consumer-supplied
   // `value` outside [min, max] would otherwise render clamped (via `percent`)
@@ -177,16 +181,6 @@ export function Slider({
       return clampToStep(min + ratio * (max - min));
     },
     [size.width, thumbSize, currentValue, min, max, clampToStep],
-  );
-
-  const commitValue = useCallback(
-    (next: number): void => {
-      if (value === undefined) {
-        setInternalValue(next);
-      }
-      onValueChange?.(next);
-    },
-    [value, onValueChange],
   );
 
   const panResponder = useMemo(

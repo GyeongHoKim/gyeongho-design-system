@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { Pressable } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -71,29 +72,29 @@ export function ToggleGroup({
   children,
   testID,
 }: ToggleGroupProps) {
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const selected = value ?? internalValue;
+  const [selected, setSelected] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
 
-  const contextValue = useMemo<ToggleGroupContextValue>(() => {
-    const setValue = (next: string[]) => {
-      if (value === undefined) {
-        setInternalValue(next);
-      }
-      onValueChange?.(next);
-    };
-    return {
+  const contextValue = useMemo<ToggleGroupContextValue>(
+    () => ({
       value: selected,
       disabled,
       toggle: (itemValue: string) => {
         const isSelected = selected.includes(itemValue);
         if (type === 'single') {
-          setValue(isSelected ? [] : [itemValue]);
+          setSelected(isSelected ? [] : [itemValue]);
         } else {
-          setValue(isSelected ? selected.filter((v) => v !== itemValue) : [...selected, itemValue]);
+          setSelected(
+            isSelected ? selected.filter((v) => v !== itemValue) : [...selected, itemValue],
+          );
         }
       },
-    };
-  }, [selected, disabled, type, value, onValueChange]);
+    }),
+    [selected, disabled, type, setSelected],
+  );
 
   return (
     <Box

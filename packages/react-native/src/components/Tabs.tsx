@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -102,8 +103,11 @@ function TabButton({ item, selected, onPress }: TabButtonProps) {
  */
 export function Tabs({ items, value, defaultValue, onValueChange, label, testID }: TabsProps) {
   const theme = useTheme<Theme>();
-  const [internalValue, setInternalValue] = useState<string | undefined>(defaultValue);
-  const requested = value !== undefined ? value : internalValue;
+  const [requested, select] = useControllableState({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  });
   // Resolve to the requested tab only when it exists and is enabled; otherwise
   // fall back to the first enabled tab (keeps a disabled first tab from becoming
   // the active one, and recovers from a stale selection after `items` changes).
@@ -111,13 +115,6 @@ export function Tabs({ items, value, defaultValue, onValueChange, label, testID 
     requested !== undefined && items.some((item) => item.value === requested && !item.disabled)
       ? requested
       : (items.find((item) => !item.disabled)?.value ?? items[0]?.value);
-
-  const select = (next: string) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
 
   return (
     <Box testID={testID}>
