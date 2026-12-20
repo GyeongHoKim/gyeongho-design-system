@@ -1,9 +1,10 @@
+import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FormControlBase } from '../form-control.js';
 import { submitImplicitly } from '../implicit-submit.js';
 import { isComposing } from '../is-composing.js';
-import { SketchyBase } from '../sketchy-base.js';
+import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
 export type GhInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
@@ -41,7 +42,7 @@ export class GhInput extends FormControlBase {
     css`
       :host {
         display: inline-block;
-        color: var(--sys-color-border-default);
+        color: var(--comp-input-stroke-default);
       }
 
       :host(:hover) {
@@ -49,7 +50,7 @@ export class GhInput extends FormControlBase {
       }
 
       :host(:focus-within) {
-        color: var(--sys-color-border-focus);
+        color: var(--comp-input-stroke-focus);
       }
 
       :host([disabled]) {
@@ -59,7 +60,7 @@ export class GhInput extends FormControlBase {
       .field {
         display: flex;
         flex-direction: column;
-        gap: var(--sys-spacing-xs);
+        gap: var(--comp-input-gap);
       }
 
       label {
@@ -84,11 +85,11 @@ export class GhInput extends FormControlBase {
         box-sizing: border-box;
         width: 100%;
         margin: 0;
-        padding: var(--sys-spacing-sm) var(--sys-spacing-md);
+        padding: var(--comp-input-padding-vertical) var(--comp-input-padding-horizontal);
         background: transparent;
         border: none;
         outline: none;
-        color: var(--sys-color-text-primary);
+        color: var(--comp-input-text-value);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
         font-weight: var(--sys-typography-body-fontWeight);
@@ -141,6 +142,10 @@ export class GhInput extends FormControlBase {
   /** The drawn box is the input row only — not the label above it. */
   protected override get frame(): HTMLElement {
     return this.frameEl ?? this;
+  }
+
+  protected override sketchParams(): SketchParams {
+    return tokens.comp.input.sketch;
   }
 
   /** Mirrors the control's validity (e.g. for `:host` constraint styling). */
