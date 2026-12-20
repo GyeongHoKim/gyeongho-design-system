@@ -155,15 +155,10 @@ export class GhToaster extends LitElement {
   /** Raise a toast; returns its id. Reusing an id replaces that toast. */
   show(options: ToastOptions): string {
     const id = options.id ?? `gh-toast-${++toastSeq}`;
-    const record: ToastRecord = {
-      duration: TOAST_DEFAULT_DURATION,
-      variant: 'info',
-      ...options,
-      id,
-    };
+    const duration = options.duration ?? TOAST_DEFAULT_DURATION;
+    const record: ToastRecord = { variant: 'info', ...options, id, duration };
     this.clearTimer(id);
     this.toasts = [...this.toasts.filter((t) => t.id !== id), record];
-    const duration = record.duration ?? TOAST_DEFAULT_DURATION;
     if (duration > 0) {
       this.timers.set(
         id,
