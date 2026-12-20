@@ -8,6 +8,7 @@ import {
   expectScrimOutOfFocus,
   lightTheme,
   modalOverlay,
+  overlayHtml,
   panelCloseButton,
   renderWithTheme,
   setPlatformOS,
@@ -110,16 +111,12 @@ describe('Modal overlay (GHD-117)', () => {
 
   // The name already skips an empty title, so the panel shows no empty heading either.
   it('renders an empty title as no title', () => {
-    const overlayWith = (title?: string) => {
-      const { unmount } = renderWithTheme(
+    const overlayWith = (title?: string) =>
+      overlayHtml(
         <Modal open onClose={() => {}} title={title} accessibilityLabel="Quick actions">
           Body
         </Modal>,
       );
-      const html = modalOverlay()?.innerHTML;
-      unmount();
-      return html;
-    };
     expect(overlayWith('')).toBe(overlayWith(undefined));
   });
 

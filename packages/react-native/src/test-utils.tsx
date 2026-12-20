@@ -47,6 +47,18 @@ export function modalOverlay(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[aria-modal]');
 }
 
+/** The markup of the Modal overlay `ui` shows, rendered on its own and unmounted again. */
+export function overlayHtml(ui: ReactElement): string {
+  const { unmount } = renderWithTheme(ui);
+  const overlay = modalOverlay();
+  if (!overlay) {
+    throw new Error('no Modal overlay is shown');
+  }
+  const html = overlay.innerHTML;
+  unmount();
+  return html;
+}
+
 /**
  * Expect the Modal overlay to be a see-through `dialog` named `name`, and the
  * only one. react-native-web gives it the role only while the Modal is active,
