@@ -61,7 +61,7 @@ export class GhToast extends SketchyBase {
         gap: var(--comp-toast-gap);
         box-sizing: border-box;
         width: 100%;
-        max-width: 24rem;
+        max-width: var(--comp-toast-maxWidth);
         padding: var(--comp-toast-padding);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
