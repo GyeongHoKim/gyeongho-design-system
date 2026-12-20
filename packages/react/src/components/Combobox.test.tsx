@@ -382,6 +382,15 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('closes and drops the search on a pointer press outside', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      await userEvent.click(document.body);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).toHaveValue('');
+    });
+
     it('moves focus on when Tab closes the list', async () => {
       render(
         <>

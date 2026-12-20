@@ -65,6 +65,14 @@ describe('Menu', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('closes on a pointer press outside the trigger and menu', async () => {
+    render(<Menu label="Actions" items={ITEMS} />);
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    await userEvent.click(trigger);
+    await userEvent.click(document.body);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   describe('link (href) items', () => {
     const MIXED: MenuItem[] = [
       { value: 'edit', label: 'Edit' },

@@ -129,6 +129,14 @@ describe('Menubar', () => {
     expect(trigger('File')).not.toHaveFocus();
   });
 
+  it('closes on a pointer press outside the menu', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    await userEvent.click(trigger('File'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await userEvent.click(document.body);
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
   it('ignores clicks on a disabled item', async () => {
     const onSelect = vi.fn();
     render(<Menubar menus={MENUS} onSelect={onSelect} aria-label="Main" />);

@@ -58,6 +58,20 @@ describe('Popover', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('closes on a pointer press outside the trigger and panel, not inside the panel', async () => {
+    render(
+      <Popover trigger={<button type="button">Open</button>} aria-label="Details">
+        <p>Panel content</p>
+      </Popover>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    await userEvent.click(trigger);
+    await userEvent.click(screen.getByText('Panel content'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(document.body);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it.each([{ isComposing: true }, { keyCode: 229 }])(
     'stays open when Escape cancels a composition, with %o (GHD-134)',
     async (composing) => {

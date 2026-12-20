@@ -98,6 +98,16 @@ describe('useFocusTrap', () => {
     expect(onEscape).toHaveBeenCalledOnce();
   });
 
+  it('calls the onEscape of the latest render', async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const { rerender } = render(<Trap active onEscape={first} />);
+    rerender(<Trap active onEscape={second} />);
+    await userEvent.keyboard('{Escape}');
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledOnce();
+  });
+
   // An input method uses Escape to cancel the text it is composing.
   it.each([{ isComposing: true }, { keyCode: 229 }])(
     'ignores Escape during an IME composition, with %o',
