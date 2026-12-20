@@ -1,27 +1,11 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
-import { Slider } from './Slider.js';
+import { fireEvent, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { fireLayout, lightTheme, renderWithTheme } from '../test-utils.js';
+import { Slider, type SliderProps } from './Slider.js';
 
-// Two genuine gaps confirmed by direct experimentation (not assumed) in this
-// package's jsdom + react-native-web test environment, so neither drag nor
-// increment/decrement value changes are exercisable here:
-//
-// 1. This package's jsdom `ResizeObserver` stub (`vitest.setup.ts`) is a
-//    no-op — it never invokes its callback — so `onLayout` never fires and
-//    the track's measured `size.width` stays 0 for the lifetime of any test.
-//    `PanResponder`'s move handler *does* receive synthetic `fireEvent.mouseMove`
-//    events (confirmed directly), but `valueFromPageX`'s zero-width guard means
-//    the computed value never actually changes as a result.
-// 2. `onAccessibilityAction` has no react-native-web wiring to any DOM event
-//    at all (confirmed directly — `fireEvent(el, new CustomEvent('accessibilityAction', ...))`
-//    never reaches the handler); it is a native-only (iOS/Android) affordance.
-//
-// Both are verified manually/visually (drag, and VoiceOver/TalkBack
-// increment/decrement) per `packages/react-native/AGENTS.md`'s device/
-// simulator requirement instead. This suite covers everything that IS
-// derivable from props alone: rendering, ARIA value attributes, and disabled
-// state.
+// Increment and decrement are not tested here: react-native-web never calls
+// onAccessibilityAction. Check them with VoiceOver and TalkBack on a device
+// (packages/react-native/AGENTS.md, "Testing").
 describe('Slider', () => {
   it('renders its label with the adjustable role', () => {
     renderWithTheme(<Slider label="Volume" />);
@@ -59,5 +43,62 @@ describe('Slider', () => {
     const slider = screen.getByRole('slider', { name: 'Volume' });
     const labelId = slider.getAttribute('aria-labelledby') ?? '';
     expect(document.getElementById(labelId)).toHaveTextContent('Volume');
+  });
+
+  it('announces a value outside min and max as the nearest bound', () => {
+    renderWithTheme(<Slider label="Volume" value={150} max={100} />);
+    expect(screen.getByRole('slider', { name: 'Volume' })).toHaveAttribute('aria-valuenow', '100');
+  });
+});
+
+describe('Slider drag', () => {
+  const TRACK_WIDTH = 200;
+  const { thumbSize } = lightTheme.sliderDimensions;
+
+  // The thumb's centre travels from thumbSize / 2 to TRACK_WIDTH - thumbSize / 2.
+  // jsdom puts every element at the origin, so this is also the clientX.
+  const xFor = (value: number) => thumbSize / 2 + (value / 100) * (TRACK_WIDTH - thumbSize);
+
+  const drag = (slider: HTMLElement, from: number, to: number) => {
+    fireEvent.mouseDown(slider, { button: 0, clientX: xFor(from) });
+    fireEvent.mouseMove(slider, { button: 0, buttons: 1, clientX: xFor(to) });
+    fireEvent.mouseUp(slider, { button: 0, clientX: xFor(to) });
+  };
+
+  const renderSlider = (props: Partial<SliderProps> = {}) => {
+    const onValueChange = vi.fn();
+    renderWithTheme(
+      <Slider label="Volume" onValueChange={onValueChange} testID="slider" {...props} />,
+    );
+    fireLayout('slider', { width: TRACK_WIDTH, height: thumbSize });
+    return { slider: screen.getByRole('slider', { name: 'Volume' }), onValueChange };
+  };
+
+  it('moves an uncontrolled slider to the dragged value', () => {
+    const { slider, onValueChange } = renderSlider();
+    drag(slider, 0, 60);
+    expect(slider).toHaveAttribute('aria-valuenow', '60');
+    expect(onValueChange).toHaveBeenLastCalledWith(60);
+  });
+
+  it('rounds the dragged value to the step', () => {
+    const { slider, onValueChange } = renderSlider({ step: 10 });
+    drag(slider, 0, 37);
+    expect(onValueChange).toHaveBeenLastCalledWith(40);
+    expect(slider).toHaveAttribute('aria-valuenow', '40');
+  });
+
+  it('reports the drag but keeps a controlled value', () => {
+    const { slider, onValueChange } = renderSlider({ value: 20 });
+    drag(slider, 20, 80);
+    expect(onValueChange).toHaveBeenLastCalledWith(80);
+    expect(slider).toHaveAttribute('aria-valuenow', '20');
+  });
+
+  it('ignores a drag while disabled', () => {
+    const { slider, onValueChange } = renderSlider({ disabled: true });
+    drag(slider, 0, 60);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(slider).toHaveAttribute('aria-valuenow', '0');
   });
 });

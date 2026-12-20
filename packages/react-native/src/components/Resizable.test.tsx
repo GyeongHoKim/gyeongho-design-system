@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { fireAccessibilityAction } from '../test/native-a11y.js';
+import { cssColor, fireLayout, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './Resizable.js';
 
@@ -102,21 +103,90 @@ describe('Resizable', () => {
     expect(screen.getByTestId('bare')).not.toHaveAttribute('aria-label');
   });
 
-  it('renders a grip when withHandle is set', () => {
+  describe('grip', () => {
+    const gripColor = cssColor(lightTheme.colors.resizableGripDefault);
+    const hasGrip = (handle: HTMLElement) =>
+      Array.from(handle.querySelectorAll('*')).some(
+        (element) => getComputedStyle(element).backgroundColor === gripColor,
+      );
+
+    it.each([
+      { withHandle: true, shown: true },
+      { withHandle: false, shown: false },
+    ])('is shown: $shown with withHandle: $withHandle', ({ withHandle, shown }) => {
+      renderWithTheme(
+        <ResizablePanelGroup direction="vertical">
+          <ResizablePanel>
+            <Text>Top</Text>
+          </ResizablePanel>
+          <ResizableHandle withHandle={withHandle} testID="handle" />
+          <ResizablePanel>
+            <Text>Bottom</Text>
+          </ResizablePanel>
+        </ResizablePanelGroup>,
+      );
+      expect(hasGrip(screen.getByTestId('handle'))).toBe(shown);
+    });
+  });
+});
+
+describe('Resizable resizing', () => {
+  const GROUP_WIDTH = 400;
+
+  const renderGroup = () => {
     renderWithTheme(
-      <ResizablePanelGroup direction="vertical" testID="group">
-        <ResizablePanel>
-          <Text>Top</Text>
+      <ResizablePanelGroup direction="horizontal" testID="group">
+        <ResizablePanel defaultSize={40}>
+          <Text>A</Text>
         </ResizablePanel>
-        <ResizableHandle withHandle testID="handle" />
-        <ResizablePanel>
-          <Text>Bottom</Text>
+        <ResizableHandle testID="handle" label="Resize A" />
+        <ResizablePanel defaultSize={60}>
+          <Text>B</Text>
         </ResizablePanel>
       </ResizablePanelGroup>,
     );
-    expect(screen.getByTestId('group')).toBeInTheDocument();
-    expect(screen.getByTestId('handle')).toBeInTheDocument();
-    expect(screen.getByText('Top')).toBeInTheDocument();
-    expect(screen.getByText('Bottom')).toBeInTheDocument();
+    fireLayout('group', { width: GROUP_WIDTH, height: 200 });
+    return screen.getByRole('slider', { name: 'Resize A' });
+  };
+
+  const drag = (handle: HTMLElement, ...moves: number[]) => {
+    fireEvent.mouseDown(handle, { button: 0, clientX: 0 });
+    for (const clientX of moves) {
+      fireEvent.mouseMove(handle, { button: 0, buttons: 1, clientX });
+    }
+    fireEvent.mouseUp(handle, { button: 0, clientX: moves.at(-1) ?? 0 });
+  };
+
+  it('moves the split by the dragged share of the group', () => {
+    const handle = renderGroup();
+    drag(handle, 40);
+    expect(handle).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it.each([
+    { dx: GROUP_WIDTH, expected: '90' },
+    { dx: -GROUP_WIDTH, expected: '10' },
+  ])('stops at the panel bounds (dx $dx)', ({ dx, expected }) => {
+    const handle = renderGroup();
+    drag(handle, dx);
+    expect(handle).toHaveAttribute('aria-valuenow', expected);
+  });
+
+  // Each move re-renders the group, which rebuilds the handle's PanResponder
+  // mid-gesture, and the split stays where the first move left it.
+  // rn-fix-resizable-pan fixes this; drop `.fails` then.
+  it.fails('follows a drag made of several moves', () => {
+    const handle = renderGroup();
+    drag(handle, 20, 40);
+    expect(handle).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it('steps by 5 on the increment and decrement actions', () => {
+    const handle = renderGroup();
+    fireAccessibilityAction('handle', 'increment');
+    expect(handle).toHaveAttribute('aria-valuenow', '45');
+    fireAccessibilityAction('handle', 'decrement');
+    fireAccessibilityAction('handle', 'decrement');
+    expect(handle).toHaveAttribute('aria-valuenow', '35');
   });
 });
