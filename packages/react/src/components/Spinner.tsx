@@ -20,6 +20,7 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chi
 const spinner = tokens.comp.spinner;
 const c = cssVars.comp.spinner;
 const SPIN_DURATION_MS = Number.parseFloat(spinner.duration);
+const SPIN_KEYFRAMES: Keyframe[] = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
 
 /**
  * A hand-drawn loading spinner: a sketchy ellipse ring (`@ghds/sketch-core`)
@@ -49,9 +50,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
   const hostRef = useRef<HTMLSpanElement>(null);
   const ref = useMergedRefs(sketchRef, hostRef, forwardedRef);
 
-  useLoopingAnimation(hostRef, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
-    durationMs: SPIN_DURATION_MS,
-  });
+  useLoopingAnimation(hostRef, SPIN_KEYFRAMES, { durationMs: SPIN_DURATION_MS });
 
   const dimension = spinner.size[size];
 

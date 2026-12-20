@@ -28,6 +28,10 @@ const RADIUS = toPx(progress.radius);
 const DURATION_MS = Number.parseFloat(progress.duration);
 /** Width of the sweeping segment while indeterminate. */
 const INDETERMINATE_SEGMENT = '40%';
+const SWEEP_KEYFRAMES: Keyframe[] = [
+  { transform: 'translateX(-100%)' },
+  { transform: 'translateX(250%)' },
+];
 
 /**
  * A hand-drawn progress bar. The rail and fill are sketchy pills from
@@ -78,11 +82,11 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
   const rootRef = useMergedRefs(railRef, forwardedRef);
   const fillWrapperRef = useRef<HTMLDivElement>(null);
 
-  useLoopingAnimation(
-    fillWrapperRef,
-    [{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }],
-    { durationMs: DURATION_MS * 3, easing: 'ease-in-out', enabled: indeterminate },
-  );
+  useLoopingAnimation(fillWrapperRef, SWEEP_KEYFRAMES, {
+    durationMs: DURATION_MS * 3,
+    easing: 'ease-in-out',
+    enabled: indeterminate,
+  });
 
   const trackStyle: CSSProperties = {
     ...sketchHostStyle,

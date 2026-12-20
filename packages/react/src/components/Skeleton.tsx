@@ -23,7 +23,11 @@ export interface SkeletonProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'ch
 const skeleton = tokens.comp.skeleton;
 const c = cssVars.comp.skeleton;
 const DURATION_MS = Number.parseFloat(skeleton.duration);
-const PULSE_MIN = tokens.sys.opacity.disabled;
+const PULSE_KEYFRAMES: Keyframe[] = [
+  { opacity: 1 },
+  { opacity: tokens.sys.opacity.disabled },
+  { opacity: 1 },
+];
 const RECT_HEIGHT = tokens.sys.spacing.lg;
 const TEXT_HEIGHT = tokens.sys.spacing.md;
 const CIRCLE_SIZE = tokens.sys.spacing['2xl'];
@@ -62,7 +66,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
   const hostRef = useRef<HTMLSpanElement>(null);
   const ref = useMergedRefs(sketchRef, hostRef, forwardedRef);
 
-  useLoopingAnimation(hostRef, [{ opacity: 1 }, { opacity: PULSE_MIN }, { opacity: 1 }], {
+  useLoopingAnimation(hostRef, PULSE_KEYFRAMES, {
     durationMs: DURATION_MS * 3,
     easing: 'ease-in-out',
   });

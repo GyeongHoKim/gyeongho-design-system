@@ -1,4 +1,5 @@
 import { type RefObject, useEffect } from 'react';
+import { usePrefersReducedMotion } from './usePrefersReducedMotion.js';
 
 /** Options for {@link useLoopingAnimation}. */
 export interface LoopingAnimationOptions {
@@ -11,10 +12,9 @@ export interface LoopingAnimationOptions {
 }
 
 /**
- * Run an infinite Web Animations API animation on `ref`, automatically
- * suppressed under `prefers-reduced-motion: reduce`. Shared by Spinner,
- * Progress, and Skeleton so the reduced-motion guard and lifecycle live in one
- * place rather than being copy-pasted per component.
+ * Runs `keyframes` on `ref` forever with the Web Animations API, and stops while
+ * the user asks for reduced motion. Pass keyframes defined at module scope: a new
+ * array on each render restarts the animation.
  */
 export function useLoopingAnimation(
   ref: RefObject<Element | null>,
@@ -22,13 +22,10 @@ export function useLoopingAnimation(
   options: LoopingAnimationOptions,
 ): void {
   const { durationMs, easing = 'linear', enabled = true } = options;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `keyframes` is a call-site-stable literal; re-runs are governed by the primitive deps.
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
     const el = ref.current;
-    if (!enabled || !el || typeof el.animate !== 'function') {
-      return;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    if (!enabled || reducedMotion || !el || typeof el.animate !== 'function') {
       return;
     }
     const animation = el.animate(keyframes, {
@@ -37,5 +34,5 @@ export function useLoopingAnimation(
       iterations: Number.POSITIVE_INFINITY,
     });
     return () => animation.cancel();
-  }, [ref, durationMs, easing, enabled]);
+  }, [ref, keyframes, durationMs, easing, enabled, reducedMotion]);
 }
