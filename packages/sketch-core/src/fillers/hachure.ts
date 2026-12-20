@@ -6,7 +6,7 @@ import type { Point, SketchOptions } from '../types.js';
  * values. Renderers SHOULD pass `hachureGap`/`hachureAngle` from `@ghds/tokens`;
  * these constants only keep the engine functional in isolation (e.g. tests).
  */
-export const DEFAULT_HACHURE_GAP = 4;
+const DEFAULT_HACHURE_GAP = 4;
 export const DEFAULT_HACHURE_ANGLE = -41;
 
 /**

@@ -104,9 +104,14 @@ describe('linearizePath', () => {
       'M0 0 C0 10 10 10 10 0 C10 -10 20 -10 20 0',
     ],
     [
+      'S after S keeps reflecting the chain',
+      'M0 0 C0 10 10 10 10 0 S20 -10 20 0 S30 10 30 0',
+      'M0 0 C0 10 10 10 10 0 C10 -10 20 -10 20 0 C20 10 30 10 30 0',
+    ],
+    [
       'S after a line uses the current point as its first control',
-      'M0 0 L10 0 S20 10 30 0',
-      'M0 0 L10 0 C10 0 20 10 30 0',
+      'M0 0 C0 10 10 10 10 0 L20 0 S30 10 40 0',
+      'M0 0 C0 10 10 10 10 0 L20 0 C20 0 30 10 40 0',
     ],
     [
       'S after Q does not reflect the quadratic control',
