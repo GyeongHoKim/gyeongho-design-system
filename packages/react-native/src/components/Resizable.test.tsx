@@ -180,6 +180,13 @@ describe('Resizable resizing', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '50');
   });
 
+  it('starts the next drag where the last one left the split', () => {
+    const handle = renderGroup();
+    drag(handle, 40);
+    drag(handle, 40);
+    expect(handle).toHaveAttribute('aria-valuenow', '60');
+  });
+
   it('steps by 5 on the increment and decrement actions', () => {
     const handle = renderGroup();
     fireAccessibilityAction('handle', 'increment');
