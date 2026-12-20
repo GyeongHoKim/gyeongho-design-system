@@ -803,6 +803,7 @@ function buildTheme(t: Tokens) {
     tabsGap: t.comp.tabs.gap,
     accordionGap: t.comp.accordion.gap,
     toastZIndex: t.comp.toast.zIndex,
+    toastMaxWidth: t.comp.toast.maxWidth,
     modalScrimOpacity: t.comp.modal.scrim.opacity,
     paginationSize: t.comp.pagination.size,
     sidebarWidth: t.comp.sidebar.width,

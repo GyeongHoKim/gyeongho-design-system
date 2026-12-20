@@ -190,7 +190,7 @@ export function Toast({ variant = 'info', title, description, onDismiss, testID 
       role={variant === 'danger' ? 'alert' : 'status'}
       accessibilityLiveRegion={variant === 'danger' ? 'assertive' : 'polite'}
       testID={testID}
-      style={{ gap: theme.spacing.sm, maxWidth: 384, width: '100%' }}
+      style={{ gap: theme.spacing.sm, maxWidth: theme.toastMaxWidth, width: '100%' }}
     >
       <SketchBackground
         drawable={drawable}
