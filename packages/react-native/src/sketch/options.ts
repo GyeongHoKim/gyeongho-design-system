@@ -99,8 +99,7 @@ export function buildOutline(
 
 /**
  * A single sketchy line through the middle of the measured box, running along
- * `axis` from edge to edge. Separators and resize handles draw with this.
- * Returns `null` until the box has been measured.
+ * `axis` from edge to edge. Returns `null` until the box has been measured.
  */
 export function sketchMidline(
   size: Size,

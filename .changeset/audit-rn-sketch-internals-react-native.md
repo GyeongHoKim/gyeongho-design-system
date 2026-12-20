@@ -2,4 +2,4 @@
 '@ghds/react-native': patch
 ---
 
-`Chart` keys its axis labels and sketched paths by position, so two data points with the same label no longer collide as React keys and repeated path data can't make React drop or reuse the wrong path.
+Two `Chart` data points with the same label no longer share a React key, which could make React drop or repeat a label when the data changed. Labels and sketched paths are keyed by position, as in the React `Chart`.

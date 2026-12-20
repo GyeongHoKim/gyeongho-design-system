@@ -29,7 +29,7 @@ export interface MeasuredSeed {
   onLayout: (event: LayoutChangeEvent) => void;
   /** Most recent measured size (`{ 0, 0 }` before first layout). */
   size: Size;
-  /** The instance-stable PRNG seed. */
+  /** PRNG seed, fixed per instance. Reuse it for any extra shapes. */
   seed: number;
 }
 
@@ -58,16 +58,10 @@ export function useMeasuredSeed(): MeasuredSeed {
   return { onLayout, size, seed };
 }
 
-/** Output of {@link useSketch}: wire `onLayout` to the host element. */
-export interface UseSketchResult {
-  /** Pass to the host element's `onLayout` so the hook can measure it. */
-  onLayout: (event: LayoutChangeEvent) => void;
-  /** Most recent measured size (`{ 0, 0 }` before first layout). */
-  size: Size;
+/** Output of {@link useSketch}: the measurement plus the outline drawn for it. */
+export interface UseSketchResult extends MeasuredSeed {
   /** Sketchy outline IR for the current size, or `null` before measurement. */
   drawable: SketchDrawable | null;
-  /** The instance-stable PRNG seed, for extra shapes drawn alongside the outline. */
-  seed: number;
 }
 
 /**
