@@ -1,64 +1,23 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { loadFiles, loadTheme, resolve, sourceFiles } from './helpers/token-source.js';
 
 // GHD-137: browsers repaint text and backgrounds in high contrast mode (forced
 // colors), but not SVG `fill` and `stroke`. `src/forcedColors` gives every colour
 // token a CSS system colour, so the hand-drawn SVGs follow the user's palette too.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(ROOT, 'src');
 
-type TokenMap = Map<string, string>;
-
-function flatten(node: unknown, prefix: string, out: TokenMap): void {
-  if (typeof node !== 'object' || node === null) {
-    return;
-  }
-  if ('$value' in node) {
-    out.set(prefix, String(node.$value));
-    return;
-  }
-  for (const [key, child] of Object.entries(node)) {
-    if (!key.startsWith('$')) {
-      flatten(child, prefix ? `${prefix}.${key}` : key, out);
-    }
-  }
-}
-
-function load(...files: string[]): TokenMap {
-  const map: TokenMap = new Map();
-  for (const file of files) {
-    flatten(JSON.parse(readFileSync(path.join(SRC, file), 'utf8')), '', map);
-  }
-  return map;
-}
-
-function filesIn(dir: string): string[] {
-  return readdirSync(path.join(SRC, dir))
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => path.join(dir, name));
-}
-
-const forced = load(...filesIn('forcedColors'));
-const light = load(
-  ...filesIn('ref'),
-  path.join('sys', '_shared.json'),
-  path.join('sys', 'light.json'),
-  ...filesIn('comp'),
-);
+const forced = loadFiles(sourceFiles('forcedColors'));
+const light = loadTheme('light');
 
 /** The forced-colors layer on top of the normal tokens, as the CSS cascade applies it. */
-const cascade: TokenMap = new Map([...light, ...forced]);
+const cascade = new Map([...light, ...forced]);
 
-function resolve(token: string): string {
-  const value = cascade.get(token);
-  if (value === undefined) {
-    throw new Error(`missing token ${token}`);
-  }
-  const alias = /^\{([^}]+)\}$/.exec(value);
-  return alias ? resolve(alias[1] as string) : value;
+function resolveForced(token: string): string {
+  return resolve(token, cascade);
 }
 
 // https://www.w3.org/TR/css-color-4/#css-system-colors — the ones GHDS uses.
@@ -86,7 +45,8 @@ describe('forced-colors tokens', () => {
     if (KEPT.test(token)) {
       it(`keeps ${token}`, () => expect(forced.has(token)).toBe(false));
     } else {
-      it(`gives ${token} a system colour`, () => expect(SYSTEM_COLORS).toContain(resolve(token)));
+      it(`gives ${token} a system colour`, () =>
+        expect(SYSTEM_COLORS).toContain(resolveForced(token)));
     }
   }
 
@@ -102,7 +62,7 @@ describe('forced-colors tokens', () => {
       ref: /^[A-Za-z]+$/,
     };
     for (const [token, value] of forced) {
-      expect(value, token).toMatch(below[token.split('.')[0] as string] as RegExp);
+      expect(String(value), token).toMatch(below[token.split('.')[0] as string] as RegExp);
     }
   });
 });
@@ -145,7 +105,7 @@ describe('forced-colors pairings', () => {
 
   for (const [fg, bg] of pairs) {
     it(`${fg} is readable on ${bg}`, () => {
-      expect(READABLE_ON[resolve(`comp.${bg}`)]).toContain(resolve(`comp.${fg}`));
+      expect(READABLE_ON[resolveForced(`comp.${bg}`)]).toContain(resolveForced(`comp.${fg}`));
     });
   }
 });
@@ -154,7 +114,7 @@ describe('forced-colors pairings', () => {
 describe('forced-colors marker', () => {
   for (const variant of ['default', 'success', 'info', 'danger']) {
     it(`the ${variant} highlight stays visible`, () => {
-      expect(resolve(`comp.marker.color.${variant}`)).toBe('Highlight');
+      expect(resolveForced(`comp.marker.color.${variant}`)).toBe('Highlight');
     });
   }
 });

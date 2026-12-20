@@ -426,6 +426,9 @@ importers:
 
   packages/icons:
     devDependencies:
+      '@ghds/sketch-core':
+        specifier: workspace:*
+        version: link:../sketch-core
       '@ghds/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig

@@ -15,11 +15,9 @@ export function quantize(n: number, precision = PRECISION): number {
 }
 
 /**
- * Turn an `Op[]` into an SVG path `d` string. Each coordinate is rounded to
- * `precision` decimals to keep strings compact and snapshot-stable.
- *
- * `precision` is intentionally fixed at 2 across the package — changing it
- * churns every golden snapshot, so it is a deliberate constant, not a knob.
+ * Turn an `Op[]` into an SVG path `d` string. Coordinates are rounded to
+ * `precision` decimals (default {@link PRECISION} = 2). The engine always uses
+ * the default; changing it rewrites every golden snapshot.
  */
 export function serialize(ops: Op[], precision = PRECISION): string {
   const f = (n: number): number => quantize(n, precision);

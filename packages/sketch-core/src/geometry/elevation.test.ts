@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { mulberry32 } from '../prng.js';
 import type { SketchOptions } from '../types.js';
 import { offsetPoints, shadowRng } from './elevation.js';
 import { ellipse } from './ellipse.js';
@@ -8,10 +9,12 @@ import { rectangle } from './rectangle.js';
 const base: SketchOptions = { roughness: 1.2, bowing: 1, seed: 11 };
 
 describe('elevation helpers', () => {
+  it('shadowRng is deterministic per seed', () => {
+    expect(shadowRng(11)()).toBe(shadowRng(11)());
+  });
+
   it('shadowRng is a stream distinct from the foreground seed stream', () => {
-    const fg = shadowRng(11);
-    // Deriving twice from the same seed is identical (deterministic)...
-    expect(shadowRng(11)()).toBe(fg());
+    expect(shadowRng(11)()).not.toBe(mulberry32(11)());
   });
 
   it('offsetPoints shifts every point down-right by the elevation', () => {

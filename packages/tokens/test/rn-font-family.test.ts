@@ -6,11 +6,7 @@ import { describe, expect, it } from 'vitest';
 // through turbo builds this package first; a direct script run needs `pnpm build`.
 import { darkTokens, lightTokens } from '../dist/rn/index.js';
 
-// React Native takes a single family name, not a CSS stack. The RN build maps
-// each `ref.fontFamily` stack to a face that covers both Latin and Korean, as a
-// `{ ios, android }` table of weight-specific family names (the fonts'
-// PostScript names). Those names match the `expo-font` config plugin and bare
-// RN linking on both platforms. A stack edit must never silently change them.
+// Pins the RN face names so a stack edit can't silently change them.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
