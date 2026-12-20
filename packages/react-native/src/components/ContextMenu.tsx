@@ -6,7 +6,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** One context-menu action. */
@@ -91,14 +91,10 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
       >
         {trigger}
       </Pressable>
-      <Modal
+      <PortalModal
         visible={open}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        // react-native-web makes the overlay the dialog; this names it.
         accessibilityLabel={triggerLabel}
-        transparent
-        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-        // without a role. React and Web Components do not fade either (GHD-117).
-        animationType="none"
         onRequestClose={() => setOpen(false)}
       >
         <Pressable
@@ -159,11 +155,10 @@ export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: 
                 </Pressable>
               ))}
             </Box>
-            {/* Touch screen readers have no Escape key (GHD-120). */}
             <PanelCloseButton label="Close menu" onPress={() => setOpen(false)} />
           </Box>
         )}
-      </Modal>
+      </PortalModal>
     </>
   );
 }

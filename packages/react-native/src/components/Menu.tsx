@@ -6,7 +6,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** One menu entry. */
@@ -105,12 +105,10 @@ export function Menu({ label, items, onSelect, disabled = false, testID }: MenuP
           {label}
         </Text>
       </Pressable>
-      <Modal
+      <PortalModal
         visible={open}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        // react-native-web makes the overlay the dialog; this names it.
         accessibilityLabel={label}
-        transparent
-        animationType="none"
         onRequestClose={() => setOpen(false)}
       >
         {/* The scrim sits behind the menu, as in the other panels, instead of
@@ -162,11 +160,10 @@ export function Menu({ label, items, onSelect, disabled = false, testID }: MenuP
                 </Pressable>
               ))}
             </Box>
-            {/* Touch screen readers have no Escape key (GHD-120). */}
             <PanelCloseButton label="Close menu" onPress={() => setOpen(false)} />
           </Box>
         )}
-      </Modal>
+      </PortalModal>
     </>
   );
 }

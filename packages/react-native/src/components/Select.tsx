@@ -21,7 +21,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 
@@ -384,12 +384,10 @@ export function Select({
           />
         </Box>
       </Pressable>
-      <Modal
+      <PortalModal
         visible={open}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-113).
+        // react-native-web makes the overlay the dialog; this names it.
         accessibilityLabel={label}
-        transparent
-        animationType="none"
         statusBarTranslucent
         onRequestClose={() => setOpen(false)}
       >
@@ -477,10 +475,9 @@ export function Select({
               );
             })}
           </FocusableScrollView>
-          {/* Touch screen readers have no Escape key (GHD-120). */}
           <PanelCloseButton buttonRef={closeRef} label="Close" onPress={() => setOpen(false)} />
         </Box>
-      </Modal>
+      </PortalModal>
     </Box>
   );
 }

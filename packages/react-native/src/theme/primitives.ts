@@ -134,9 +134,18 @@ export function TextColorReset({ children }: { children?: ReactNode }) {
 /**
  * React Native's `Modal` with the inherited GHDS {@link Text} colour reset (see
  * {@link TextColorReset}). Every GHDS overlay renders through this, not `Modal`.
+ *
+ * The overlay is transparent because each panel draws its own scrim. It does
+ * not fade or slide: while an animation runs, react-native-web leaves the
+ * overlay's `aria-modal` without the `dialog` role. The React and Web
+ * Components overlays do not animate either (GHD-117).
  */
-export function PortalModal(props: ModalProps) {
-  return createElement(TextColorReset, null, createElement(Modal, props));
+export function PortalModal(props: Omit<ModalProps, 'transparent' | 'animationType'>) {
+  return createElement(
+    TextColorReset,
+    null,
+    createElement(Modal, { ...props, transparent: true, animationType: 'none' }),
+  );
 }
 
 export type BoxProps = ComponentProps<typeof Box>;

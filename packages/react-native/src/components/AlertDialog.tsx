@@ -3,7 +3,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { hiddenScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Button } from './Button.js';
 
@@ -60,14 +60,10 @@ export function AlertDialog({
     : theme.colors.alertDialogStroke;
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={title}
-      transparent
-      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-      // without a role. React and Web Components do not fade either (GHD-117).
-      animationType="none"
       onRequestClose={onCancel}
       testID={testID}
     >
@@ -120,6 +116,6 @@ export function AlertDialog({
           </Box>
         </Box>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

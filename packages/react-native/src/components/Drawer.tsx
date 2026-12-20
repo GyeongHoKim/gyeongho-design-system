@@ -7,7 +7,7 @@ import { PanelName } from '../panelName.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Drawer}. */
@@ -58,15 +58,10 @@ export function Drawer({
   });
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={name}
-      transparent
-      // No slide: while it runs, react-native-web leaves the overlay's
-      // `aria-modal` without a role. The React and Web Components drawers do not
-      // animate either (GHD-117).
-      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
@@ -117,10 +112,9 @@ export function Drawer({
           ) : (
             children
           )}
-          {/* Touch screen readers have no Escape key (GHD-120). */}
           {closeButton && <PanelCloseButton label="Close" onPress={onClose} />}
         </Box>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

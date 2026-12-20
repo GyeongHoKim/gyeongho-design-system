@@ -8,9 +8,9 @@ import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
 import { Modal } from '../components/Modal.js';
 import { Popover } from '../components/Popover.js';
-import { cssColor, renderWithTheme, textColorOf } from '../test-utils.js';
+import { cssColor, modalOverlay, renderWithTheme, textColorOf } from '../test-utils.js';
 import { TextColorReset as PublicTextColorReset } from './index.js';
-import { Box, Text, TextColorReset, type TextProps } from './primitives.js';
+import { Box, PortalModal, Text, TextColorReset, type TextProps } from './primitives.js';
 import { darkTheme, lightTheme } from './theme.js';
 
 describe('Text default colour (GHD-88)', () => {
@@ -242,5 +242,35 @@ describe('Text window-size subscription (GHD-88)', () => {
       responsiveTheme,
     );
     expect(textColorOf('nested')).toBe(cssColor(darkTokens.sys.color.text.danger));
+  });
+});
+
+describe('PortalModal', () => {
+  it('shows a see-through overlay so the panel scrim decides the backdrop', () => {
+    renderWithTheme(
+      <PortalModal visible accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(getComputedStyle(modalOverlay() as HTMLElement).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+  });
+
+  it('is a dialog as soon as it opens and is gone as soon as it closes', () => {
+    const { rerender } = renderWithTheme(
+      <PortalModal visible accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Panel' })).toBe(modalOverlay());
+
+    rerender(
+      <PortalModal visible={false} accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(modalOverlay()).toBeNull();
+    expect(screen.queryByText('content')).toBeNull();
   });
 });

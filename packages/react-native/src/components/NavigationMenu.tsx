@@ -5,7 +5,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** A leaf link within a {@link NavigationMenuItem}. */
@@ -171,14 +171,10 @@ export function NavigationMenu({
           })}
         </View>
       </ScrollView>
-      <Modal
+      <PortalModal
         visible={openItem !== null}
-        // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+        // react-native-web makes the overlay the dialog; this names it.
         accessibilityLabel={openItem?.label}
-        transparent
-        // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-        // without a role. React and Web Components do not fade either (GHD-117).
-        animationType="none"
         onRequestClose={() => setOpenValue(null)}
       >
         <Pressable
@@ -234,11 +230,10 @@ export function NavigationMenu({
                 </Pressable>
               ))}
             </Box>
-            {/* Touch screen readers have no Escape key (GHD-120). */}
             <PanelCloseButton label="Close" onPress={() => setOpenValue(null)} />
           </Box>
         )}
-      </Modal>
+      </PortalModal>
     </>
   );
 }
