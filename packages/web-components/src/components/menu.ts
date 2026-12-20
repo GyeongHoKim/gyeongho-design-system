@@ -5,6 +5,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { highlightedRow } from '../forced-colors.js';
 import { OutsidePressController } from '../outside-press.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
@@ -153,7 +154,7 @@ export class GhMenu extends SketchyBase {
   }
 
   private get enabledIndexes(): number[] {
-    return this.items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0);
+    return enabledIndexes(this.items);
   }
 
   override disconnectedCallback(): void {
@@ -196,11 +197,8 @@ export class GhMenu extends SketchyBase {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const positions = this.enabledIndexes;
-    const currentPos = positions.indexOf(this.activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
-    if (next !== undefined) {
+    const next = nextEnabledIndex(this.enabledIndexes, this.activeIndex, direction);
+    if (next !== -1) {
       this.activeIndex = next;
       this.focusActive();
     }

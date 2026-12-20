@@ -85,6 +85,13 @@ A popup that opens on hover or focus, such as `gh-tooltip` or `gh-hover-card`, c
 `HoverRevealController` (`src/hover-reveal.ts`) with its `delay`, `reveal` and `dismiss`. The
 controller owns the hover timer and the pointer, focus and Escape listeners on the host.
 
+### Menus and lists — `src/roving.ts`
+
+A menu or list that moves its highlight with the arrow keys gets the next index from
+`enabledIndexes` and `nextEnabledIndex`, which skip disabled items and wrap. A list that jumps to
+an option as the user types keeps a `createTypeahead(500)` and looks the result up with
+`findTypeaheadMatch`. Each component still handles Escape, Tab and Enter itself.
+
 ### Dialogs — `SketchyDialog`
 
 A panel on a native modal `<dialog>` that closes on Escape and on a backdrop click extends

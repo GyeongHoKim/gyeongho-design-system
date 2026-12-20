@@ -4,6 +4,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { OutsidePressController } from '../outside-press.js';
+import { createTypeahead, findTypeaheadMatch } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -168,13 +169,7 @@ export class GhSelect extends FormControlBase {
   private readonly outsidePress = new OutsidePressController(this, () => {
     this.open = false;
   });
-  private readonly typeahead: {
-    buffer: string;
-    timeout: ReturnType<typeof setTimeout> | undefined;
-  } = {
-    buffer: '',
-    timeout: undefined,
-  };
+  private readonly typeahead = createTypeahead(TYPEAHEAD_RESET_MS);
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
@@ -345,16 +340,7 @@ export class GhSelect extends FormControlBase {
           if (!this.open) {
             this.openWithoutHighlight();
           }
-          this.typeahead.buffer += event.key.toLowerCase();
-          if (this.typeahead.timeout) {
-            clearTimeout(this.typeahead.timeout);
-          }
-          this.typeahead.timeout = setTimeout(() => {
-            this.typeahead.buffer = '';
-          }, TYPEAHEAD_RESET_MS);
-          const match = this.enabledOptions().find((option) =>
-            option.label.toLowerCase().startsWith(this.typeahead.buffer),
-          );
+          const match = findTypeaheadMatch(this.enabledOptions(), this.typeahead.push(event.key));
           if (match) {
             this.highlight(match.value);
           }
@@ -406,6 +392,7 @@ export class GhSelect extends FormControlBase {
 
   override disconnectedCallback(): void {
     this.stopPositioning();
+    this.typeahead.reset();
     super.disconnectedCallback();
   }
 

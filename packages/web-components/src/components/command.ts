@@ -4,6 +4,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { syncModalDialog } from '../dialog.js';
 import { highlightedRow } from '../forced-colors.js';
 import { isComposing } from '../is-composing.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
@@ -220,14 +221,13 @@ export class GhCommand extends SketchyBase {
   }
 
   private moveHighlight(direction: 1 | -1): void {
-    const enabled = this.enabled();
-    if (enabled.length === 0) {
-      return;
+    const filtered = this.filtered;
+    const current = filtered.findIndex((item) => item.value === this.highlightedValue);
+    const next = filtered[nextEnabledIndex(enabledIndexes(filtered), current, direction)];
+    if (next) {
+      this.highlightedValue = next.value;
+      this.showOption(next.value);
     }
-    const currentIndex = enabled.findIndex((item) => item.value === this.highlightedValue);
-    const nextIndex = (currentIndex + direction + enabled.length) % enabled.length;
-    this.highlightedValue = enabled[nextIndex]?.value ?? '';
-    this.showOption(this.highlightedValue);
   }
 
   /** Scrolls the list to the option with this value. */
