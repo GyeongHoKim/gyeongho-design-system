@@ -41,6 +41,7 @@ Everything is exported from the package root (`src/index.ts`):
 | `initialPanelSizes`, `panelBounds`, `resizePair`, `PanelBounds`, `DEFAULT_PANEL_BOUNDS` | Resizable panel sizes, in percent of the group. |
 | `enabledIndexes`, `firstEnabled`, `lastEnabled`, `stepWrapped`, `NotFound` | Arrow-key movement over the enabled items of a list. |
 | `createTypeahead`, `findTypeaheadMatch`, `Typeahead` | Jumping to an option by typing its first letters. |
+| `matchesCommandQuery`, `filterOptionsByLabel`, `Searchable` | Which commands a palette and which options a combobox show for the typed query. |
 | `TOAST_DEFAULT_DURATION` | How long a toast stays when the caller sets no duration. |
 | `toPx` | The number in a px token string, for code that needs a bare number. |
 
