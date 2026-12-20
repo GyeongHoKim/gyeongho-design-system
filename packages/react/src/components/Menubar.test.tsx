@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { duplicateKeyWarnings } from '../test/keyWarnings.js';
@@ -203,6 +204,17 @@ describe('Menubar', () => {
     await userEvent.click(share);
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
+  });
+
+  it('paints a disabled item with the disabled text colour', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    await userEvent.click(trigger('File'));
+    const share = screen.getByRole('menuitem', { name: 'Share' });
+    expect(share.style.color).toBe(cssVars.sys.color.text.disabled);
+    expect(share.style.opacity).toBe('');
+    expect(screen.getByRole('menuitem', { name: 'New' }).style.color).toBe(
+      cssVars.comp.menubar.text,
+    );
   });
 
   it('sizes the dropdown panel from the comp.menubar.panel.minWidth token', async () => {

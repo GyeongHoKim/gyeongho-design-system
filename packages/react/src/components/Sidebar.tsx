@@ -142,8 +142,11 @@ export function Sidebar({
               border: 'none',
               borderRadius: tokens.sys.radius.sm,
               background: isActive ? c.item.active : 'transparent',
-              color: isActive ? c.item.activeText : c.text,
-              opacity: item.disabled ? 0.5 : 1,
+              color: item.disabled
+                ? cssVars.sys.color.text.disabled
+                : isActive
+                  ? c.item.activeText
+                  : c.text,
               cursor: item.disabled ? 'not-allowed' : 'pointer',
               justifyContent: collapsed ? 'center' : 'flex-start',
               fontFamily: tokens.sys.typography.label.fontFamily,

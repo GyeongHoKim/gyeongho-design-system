@@ -180,8 +180,11 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
             padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
             borderRadius: contextMenu.radius,
             cursor: item.disabled ? 'not-allowed' : 'pointer',
-            color: item.danger ? c.item.danger : c.text,
-            opacity: item.disabled ? 0.5 : 1,
+            color: item.disabled
+              ? cssVars.sys.color.text.disabled
+              : item.danger
+                ? c.item.danger
+                : c.text,
             background: highlighted && !item.disabled ? c.item.hover : 'transparent',
             outline: 'none',
             ...(highlighted && !item.disabled ? highlightedRowStyle : {}),

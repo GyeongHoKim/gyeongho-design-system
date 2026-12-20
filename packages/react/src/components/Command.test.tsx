@@ -100,6 +100,25 @@ describe('Command', () => {
     expect(highlighted()).toBe('Profile');
   });
 
+  it('paints a disabled command with the disabled text colour', () => {
+    const groups: CommandGroup[] = [
+      {
+        heading: 'Suggestions',
+        items: [
+          { value: 'calendar', label: 'Calendar' },
+          { value: 'search', label: 'Search emoji', disabled: true },
+        ],
+      },
+    ];
+    render(<Command groups={groups} autoFocus={false} aria-label="Command palette" />);
+    const disabled = screen.getByRole('option', { name: 'Search emoji' });
+    expect(disabled.style.color).toBe(cssVars.sys.color.text.disabled);
+    expect(disabled.style.opacity).toBe('');
+    expect(screen.getByRole('option', { name: 'Calendar' }).style.color).toBe(
+      cssVars.comp.command.text.default,
+    );
+  });
+
   it.each([{ isComposing: true }, { keyCode: 229 }])(
     'leaves Enter to the IME with %o (GHD-134)',
     async (composing) => {

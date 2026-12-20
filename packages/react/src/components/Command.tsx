@@ -307,8 +307,7 @@ export function Command({
                   padding: `${tokens.sys.spacing.sm} ${tokens.sys.spacing.sm}`,
                   borderRadius: tokens.sys.radius.sm,
                   cursor: item.disabled ? 'not-allowed' : 'pointer',
-                  color: c.text.default,
-                  opacity: item.disabled ? 0.5 : 1,
+                  color: item.disabled ? cssVars.sys.color.text.disabled : c.text.default,
                   background: isHighlighted && !item.disabled ? c.item.selected : 'transparent',
                   ...(isHighlighted && !item.disabled ? highlightedRowStyle : {}),
                 };

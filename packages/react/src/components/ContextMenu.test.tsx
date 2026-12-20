@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { expectPanelAt, stubViewport } from '../test/floating.js';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu.js';
 
@@ -81,6 +82,18 @@ describe('ContextMenu', () => {
     await userEvent.click(paste);
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('paints a disabled item with the disabled text colour, even a danger one', () => {
+    openMenu([...WITH_DISABLED, { value: 'erase', label: 'Erase', danger: true, disabled: true }]);
+    for (const name of ['Paste', 'Erase']) {
+      const item = screen.getByRole('menuitem', { name });
+      expect(item.style.color).toBe(cssVars.sys.color.text.disabled);
+      expect(item.style.opacity).toBe('');
+    }
+    expect(screen.getByRole('menuitem', { name: 'Copy' }).style.color).toBe(
+      cssVars.comp.contextMenu.text,
+    );
   });
 
   it('closes on a pointer press outside the menu', async () => {
