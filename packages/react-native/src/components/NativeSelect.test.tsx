@@ -31,6 +31,21 @@ describe('NativeSelect', () => {
     expect(onValueChange).toHaveBeenCalledWith('green');
   });
 
+  // The native picker cannot disable a single option, so the component drops
+  // the pick instead and a controlled value stays where it was.
+  it('reports nothing when a disabled option is picked', () => {
+    const onValueChange = vi.fn();
+    renderWithTheme(
+      <NativeSelect
+        items={[...ITEMS, { label: 'Grey', value: 'grey', enabled: false }]}
+        testID="colour"
+        onValueChange={onValueChange}
+      />,
+    );
+    fireEvent.change(screen.getByTestId('colour'), { target: { value: 'grey' } });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
   it('renders a visible label', () => {
     renderWithTheme(<NativeSelect items={ITEMS} label="Favourite colour" />);
     expect(screen.getByText('Favourite colour')).toBeInTheDocument();

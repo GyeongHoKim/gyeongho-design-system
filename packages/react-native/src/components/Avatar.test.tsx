@@ -1,7 +1,13 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
-import { Avatar, initialsFrom } from './Avatar.js';
+import { image } from '../test/imageDouble.js';
+import { lightTheme, renderWithTheme } from '../test-utils.js';
+import { Avatar, type AvatarSize, initialsFrom } from './Avatar.js';
+
+vi.mock('react-native', async (importOriginal) => {
+  const { withImageDouble } = await import('../test/imageDouble.js');
+  return withImageDouble(await importOriginal());
+});
 
 // Surface the native-only accessibility props, which react-native-web drops (GHD-87).
 vi.mock('../theme/primitives.js', async (importOriginal) => ({
@@ -59,16 +65,45 @@ describe('Avatar', () => {
     expect(avatar).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('renders every size without error', () => {
-    renderWithTheme(
-      <>
-        <Avatar name="A" size="sm" testID="sm" />
-        <Avatar name="B" size="md" testID="md" />
-        <Avatar name="C" size="lg" testID="lg" />
-      </>,
-    );
-    for (const id of ['sm', 'md', 'lg']) {
-      expect(screen.getByTestId(id)).toBeInTheDocument();
-    }
+  it.each<AvatarSize>(['sm', 'md', 'lg'])('is %s tokens wide and tall', (size) => {
+    renderWithTheme(<Avatar name="Ada" size={size} testID="a" />);
+    const avatar = screen.getByTestId('a');
+    const dimension = `${lightTheme.avatarSizes[size]}px`;
+    expect(avatar.style.width).toBe(dimension);
+    expect(avatar.style.height).toBe(dimension);
+  });
+
+  describe('with an image', () => {
+    it('shows the image in place of the initials', () => {
+      renderWithTheme(<Avatar src="https://example.com/ada.png" name="Ada Lovelace" />);
+      expect(image.uri).toBe('https://example.com/ada.png');
+      expect(screen.queryByText('AL')).not.toBeInTheDocument();
+    });
+
+    it('falls back to the initials when the image fails to load', () => {
+      renderWithTheme(<Avatar src="https://example.com/broken.png" name="Ada Lovelace" />);
+      image.fail();
+      expect(image.uri).toBeUndefined();
+      expect(screen.getByText('AL')).toBeInTheDocument();
+    });
+
+    it('tries a new src after an earlier one failed', () => {
+      const { rerender } = renderWithTheme(
+        <Avatar src="https://example.com/broken.png" name="Ada Lovelace" />,
+      );
+      image.fail();
+      rerender(<Avatar src="https://example.com/ada.png" name="Ada Lovelace" />);
+      expect(image.uri).toBe('https://example.com/ada.png');
+      expect(screen.queryByText('AL')).not.toBeInTheDocument();
+    });
+
+    it('is still one image named by the alt text', () => {
+      renderWithTheme(
+        <Avatar src="https://example.com/ada.png" name="Ada Lovelace" alt="Ada, the author" />,
+      );
+      expect(screen.getAllByRole('img')).toEqual([
+        screen.getByRole('img', { name: 'Ada, the author' }),
+      ]);
+    });
   });
 });
