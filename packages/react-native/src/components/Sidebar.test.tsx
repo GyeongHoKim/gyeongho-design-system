@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { cssColor, darkTheme, lightTheme, renderWithTheme, textColorOf } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Sidebar, type SidebarSection } from './Sidebar.js';
 
@@ -44,7 +44,7 @@ describe('Sidebar', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('renders header and footer in dark theme', () => {
+  it('renders a header and footer', () => {
     renderWithTheme(
       <Sidebar
         sections={SECTIONS}
@@ -52,9 +52,27 @@ describe('Sidebar', () => {
         footer={<Text>v2.0</Text>}
         testID="sb"
       />,
-      darkTheme,
     );
     expect(screen.getByText('Logo')).toBeInTheDocument();
     expect(screen.getByText('v2.0')).toBeInTheDocument();
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints active, idle and disabled items in their text tokens', () => {
+      renderWithTheme(<Sidebar sections={SECTIONS} activeValue="home" testID="sb" />, theme);
+      expect(textColorOf('Home')).toBe(cssColor(theme.colors.sidebarItemActiveText));
+      expect(textColorOf('Search')).toBe(cssColor(theme.colors.sidebarText));
+      expect(textColorOf('Profile')).toBe(cssColor(theme.colors.textDisabled));
+    });
+
+    it('fills the active item with the active token', () => {
+      renderWithTheme(<Sidebar sections={SECTIONS} activeValue="home" testID="sb" />, theme);
+      expect(screen.getByTestId('sb-home').style.backgroundColor).toBe(
+        cssColor(theme.colors.sidebarItemActive),
+      );
+    });
   });
 });

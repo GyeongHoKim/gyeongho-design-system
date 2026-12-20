@@ -1,8 +1,7 @@
 import { rectangle, setForcedSeed } from '@ghds/sketch-core';
 import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { fireLayout, renderWithTheme } from '../test-utils.js';
-import { lightTheme } from '../theme/theme.js';
+import { fireLayout, lightTheme, outlineStrokes, renderWithTheme } from '../test-utils.js';
 import { Marker } from './Marker.js';
 
 describe('Marker', () => {
@@ -11,20 +10,19 @@ describe('Marker', () => {
     expect(screen.getByText('important')).toBeInTheDocument();
   });
 
-  it('exposes a testID handle', () => {
-    renderWithTheme(<Marker testID="mark">hi</Marker>);
-    expect(screen.getByTestId('mark')).toBeInTheDocument();
-  });
-
-  it('renders every variant without error', () => {
-    for (const variant of ['default', 'success', 'info', 'danger'] as const) {
-      renderWithTheme(
-        <Marker variant={variant} testID={`mark-${variant}`}>
-          {variant}
-        </Marker>,
-      );
-      expect(screen.getByTestId(`mark-${variant}`)).toBeInTheDocument();
-    }
+  it.each([
+    ['default', lightTheme.colors.markerColorDefault],
+    ['success', lightTheme.colors.markerColorSuccess],
+    ['info', lightTheme.colors.markerColorInfo],
+    ['danger', lightTheme.colors.markerColorDanger],
+  ] as const)('highlights the %s variant in its marker colour', (variant, color) => {
+    renderWithTheme(
+      <Marker variant={variant} testID="mark">
+        {variant}
+      </Marker>,
+    );
+    fireLayout('mark', { width: 120, height: 32 });
+    expect(new Set(outlineStrokes('mark'))).toEqual(new Set([color]));
   });
 
   describe('highlighter look (GHD-85)', () => {

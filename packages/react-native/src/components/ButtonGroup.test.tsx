@@ -25,14 +25,14 @@ describe('ButtonGroup', () => {
     expect(screen.getByTestId('grp')).toHaveAttribute('aria-label', 'Actions');
   });
 
-  it('renders a column orientation in dark theme', () => {
+  it.each(['row', 'column'] as const)('lays its buttons out in a %s', (orientation) => {
     renderWithTheme(
-      <ButtonGroup orientation="column" testID="grp">
+      <ButtonGroup orientation={orientation} testID="grp">
         <Button label="One" />
         <Button label="Two" />
       </ButtonGroup>,
       darkTheme,
     );
-    expect(screen.getByTestId('grp')).toBeInTheDocument();
+    expect(getComputedStyle(screen.getByTestId('grp')).flexDirection).toBe(orientation);
   });
 });

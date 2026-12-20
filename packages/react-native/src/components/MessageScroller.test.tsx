@@ -57,16 +57,6 @@ describe('MessageScroller', () => {
     expect(screen.getByTestId('log')).toHaveAttribute('tabindex', '0');
   });
 
-  it('renders with stickToBottom disabled without error', () => {
-    renderWithTheme(
-      <MessageScroller stickToBottom={false} testID="log">
-        <Text>Only message</Text>
-      </MessageScroller>,
-    );
-    expect(screen.getByTestId('log')).toBeInTheDocument();
-    expect(screen.getByText('Only message')).toBeInTheDocument();
-  });
-
   describe('auto-scroll', () => {
     /** Mounts a scroller and lets the initial reduce-motion query settle. */
     async function mountScroller(props: { stickToBottom?: boolean } = {}) {

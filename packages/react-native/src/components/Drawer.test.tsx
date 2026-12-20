@@ -1,12 +1,15 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Drawer } from './Drawer.js';
@@ -33,14 +36,20 @@ describe('Drawer', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders in dark theme', () => {
-    renderWithTheme(
-      <Drawer open onClose={() => {}} title="Menu">
-        <Text>Body</Text>
-      </Drawer>,
-      darkTheme,
-    );
-    expect(screen.getByText('Menu')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the title and plain-text content in the text tokens', () => {
+      renderWithTheme(
+        <Drawer open onClose={() => {}} title="Menu">
+          Body
+        </Drawer>,
+        theme,
+      );
+      expect(textColorOf('Menu')).toBe(cssColor(theme.colors.textPrimary));
+      expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
   });
 });
 

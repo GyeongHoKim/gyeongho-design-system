@@ -1,6 +1,13 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import {
+  cssColor,
+  darkTheme,
+  iconStrokes,
+  lightTheme,
+  renderWithTheme,
+  textColorOf,
+} from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Empty } from './Empty.js';
 
@@ -21,8 +28,23 @@ describe('Empty', () => {
     expect(screen.getByText('Retry')).toBeInTheDocument();
   });
 
-  it('renders in dark theme', () => {
-    renderWithTheme(<Empty title="Nothing here" testID="empty" />, darkTheme);
-    expect(screen.getByTestId('empty')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the icon, title and description in the empty-state tokens', () => {
+      renderWithTheme(
+        <Empty
+          icon="search"
+          title="Nothing here"
+          description="Try another search"
+          testID="empty"
+        />,
+        theme,
+      );
+      expect(new Set(iconStrokes('empty'))).toEqual(new Set([theme.colors.emptyIcon]));
+      expect(textColorOf('Nothing here')).toBe(cssColor(theme.colors.emptyText));
+      expect(textColorOf('Try another search')).toBe(cssColor(theme.colors.emptyTextMuted));
+    });
   });
 });

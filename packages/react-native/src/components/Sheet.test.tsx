@@ -1,12 +1,15 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Sheet } from './Sheet.js';
@@ -33,14 +36,20 @@ describe('Sheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('renders a bottom sheet in dark theme', () => {
-    renderWithTheme(
-      <Sheet open onClose={() => {}} side="bottom" title="Filters">
-        <Text>Body</Text>
-      </Sheet>,
-      darkTheme,
-    );
-    expect(screen.getByText('Filters')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the title and plain-text content in the text tokens', () => {
+      renderWithTheme(
+        <Sheet open onClose={() => {}} side="bottom" title="Filters">
+          Body
+        </Sheet>,
+        theme,
+      );
+      expect(textColorOf('Filters')).toBe(cssColor(theme.colors.textPrimary));
+      expect(textColorOf('Body')).toBe(cssColor(theme.colors.textSecondary));
+    });
   });
 });
 

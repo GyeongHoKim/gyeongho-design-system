@@ -1,12 +1,15 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   renderWithTheme,
   setPlatformOS,
+  textColorOf,
 } from '../test-utils.js';
 import { AlertDialog } from './AlertDialog.js';
 
@@ -45,12 +48,22 @@ describe('AlertDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('renders in dark theme', () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('paints the title and description in the alert dialog tokens (%s)', (_name, theme) => {
     renderWithTheme(
-      <AlertDialog open onCancel={() => {}} onConfirm={() => {}} title="Are you sure?" />,
-      darkTheme,
+      <AlertDialog
+        open
+        onCancel={() => {}}
+        onConfirm={() => {}}
+        title="Are you sure?"
+        description="This cannot be undone."
+      />,
+      theme,
     );
-    expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+    expect(textColorOf('Are you sure?')).toBe(cssColor(theme.colors.alertDialogTextTitle));
+    expect(textColorOf('This cannot be undone.')).toBe(cssColor(theme.colors.alertDialogTextBody));
   });
 });
 

@@ -1,7 +1,12 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, fireLayout, renderWithTheme } from '../test-utils.js';
-import { lightTheme } from '../theme/theme.js';
+import {
+  darkTheme,
+  fireLayout,
+  lightTheme,
+  outlineStrokes,
+  renderWithTheme,
+} from '../test-utils.js';
 import { Chart, type ChartDatum } from './Chart.js';
 
 // Surface the native-only `accessible` prop, which react-native-web drops (GHD-87).
@@ -51,10 +56,18 @@ describe('Chart', () => {
     expect(chart).toHaveAttribute('aria-hidden', 'true');
   });
 
-  it('renders a line chart in dark theme', () => {
-    renderWithTheme(<Chart type="line" data={DATA} series={3} testID="chart" />, darkTheme);
-    expect(screen.getByTestId('chart')).toBeInTheDocument();
-    expect(screen.getByText('Feb')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('draws a line in the chosen series colour over the axis colour', () => {
+      renderWithTheme(<Chart type="line" data={DATA} series={3} testID="chart" />, theme);
+      const plot = screen.getByTestId('chart').firstElementChild as HTMLElement;
+      fireLayout(plot, { width: 300, height: 160 });
+      expect(new Set(outlineStrokes('chart'))).toEqual(
+        new Set([theme.colors.chartAxis, theme.colors.chartSeries3]),
+      );
+    });
   });
 
   it('renders without error for empty data', () => {

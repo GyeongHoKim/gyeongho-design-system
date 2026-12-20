@@ -12,6 +12,7 @@
               "Badge",
               "Bubble",
               "Collapsible",
+              "Drawer",
               "InputGroupAddon",
               "ItemDescription",
               "ItemTitle",
@@ -19,7 +20,8 @@
               "Label",
               "Marker",
               "MessageAuthor",
-              "MessageTimestamp"
+              "MessageTimestamp",
+              "Sheet"
             ]
           }
         }

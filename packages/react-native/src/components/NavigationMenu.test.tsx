@@ -1,13 +1,16 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
   setPlatformOS,
+  textColorOf,
 } from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
@@ -48,9 +51,16 @@ describe('NavigationMenu', () => {
     expect(onSelect).toHaveBeenCalledWith('crm');
   });
 
-  it('highlights the active value in dark theme', () => {
-    renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />, darkTheme);
-    expect(screen.getByText('Pricing')).toBeInTheDocument();
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the current page in the active text colour', () => {
+      renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />, theme);
+      expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('aria-current', 'page');
+      expect(textColorOf('Pricing')).toBe(cssColor(theme.colors.navigationMenuTextActive));
+      expect(textColorOf('Docs')).toBe(cssColor(theme.colors.navigationMenuTextDefault));
+    });
   });
 });
 
