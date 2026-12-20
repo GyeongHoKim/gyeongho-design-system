@@ -61,12 +61,12 @@ describe('Command', () => {
   });
 
   it.each([
-    ['ignores spaces around the query', 'billing '],
-    ['matches a query that runs from the label into a keyword', 'emoji icon'],
-  ])('%s', async (_title, query) => {
+    ['ignores spaces around the query', 'billing ', 'Billing'],
+    ['matches a query that runs from the label into a keyword', 'emoji icon', 'Search emoji'],
+  ])('%s', async (_title, query, label) => {
     render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
     await userEvent.type(screen.getByRole('combobox'), query);
-    expect(screen.getAllByRole('option')).toHaveLength(1);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([label]);
   });
 
   it('does not match a group heading', async () => {
