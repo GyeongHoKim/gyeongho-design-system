@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
@@ -30,12 +30,41 @@ describe('ContextMenu', () => {
     expect(screen.queryByText('Copy')).toBeNull();
   });
 
-  it('renders in dark theme', () => {
-    renderWithTheme(
-      <ContextMenu triggerLabel="Row" trigger={<Text>Row</Text>} items={ACTIONS} testID="cm" />,
-      darkTheme,
-    );
-    expect(screen.getByTestId('cm')).toBeInTheDocument();
+  describe('under the dark theme', () => {
+    const openMenu = (items: ContextMenuAction[], onSelect = vi.fn()) => {
+      renderWithTheme(
+        <ContextMenu
+          triggerLabel="Row"
+          trigger={<Text>Row</Text>}
+          items={items}
+          onSelect={onSelect}
+          testID="cm"
+        />,
+        darkTheme,
+      );
+      longPress(screen.getByRole('button', { name: 'Row' }));
+      return onSelect;
+    };
+
+    it('expands the trigger on long-press', () => {
+      openMenu(ACTIONS);
+      expect(screen.getByRole('button', { name: 'Row' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('calls onSelect with the chosen action and closes', () => {
+      const onSelect = openMenu(ACTIONS);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Copy' }));
+      expect(onSelect).toHaveBeenCalledWith('copy');
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(modalOverlay()).toBeNull();
+    });
+
+    it('ignores a disabled action and stays open', () => {
+      const onSelect = openMenu([{ value: 'share', label: 'Share', disabled: true }, ...ACTIONS]);
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Share' }));
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(screen.getByRole('menu', { name: 'Row' })).toBeInTheDocument();
+    });
   });
 });
 

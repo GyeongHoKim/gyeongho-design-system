@@ -16,25 +16,52 @@ const ITEMS: MenuItem[] = [
 ];
 
 describe('Menu', () => {
+  const trigger = () => screen.getByRole('button', { name: 'Actions' });
+
   it('renders a collapsed trigger', () => {
-    renderWithTheme(<Menu label="Actions" items={ITEMS} testID="menu" />);
-    expect(screen.getByTestId('menu')).toHaveAttribute('aria-expanded', 'false');
+    renderWithTheme(<Menu label="Actions" items={ITEMS} />);
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Edit')).toBeNull();
   });
 
   it('opens on press and shows the items', () => {
-    renderWithTheme(<Menu label="Actions" items={ITEMS} testID="menu" />);
-    fireEvent.click(screen.getByTestId('menu'));
-    expect(screen.getByText('Edit')).toBeInTheDocument();
-    expect(screen.getByText('Delete')).toBeInTheDocument();
+    renderWithTheme(<Menu label="Actions" items={ITEMS} />);
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toBeInTheDocument();
   });
 
   it('fires onSelect with the item value and closes', () => {
     const onSelect = vi.fn();
-    renderWithTheme(<Menu label="Actions" items={ITEMS} onSelect={onSelect} testID="menu" />);
-    fireEvent.click(screen.getByTestId('menu'));
-    fireEvent.click(screen.getByText('Duplicate'));
+    renderWithTheme(<Menu label="Actions" items={ITEMS} onSelect={onSelect} />);
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Duplicate' }));
     expect(onSelect).toHaveBeenCalledWith('duplicate');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('ignores a disabled item and stays open', () => {
+    const onSelect = vi.fn();
+    renderWithTheme(
+      <Menu
+        label="Actions"
+        items={[{ value: 'archive', label: 'Archive', disabled: true }, ...ITEMS]}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(trigger());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+  });
+
+  it('stays closed when the menu is disabled', () => {
+    renderWithTheme(<Menu label="Actions" items={ITEMS} disabled />);
+    fireEvent.click(trigger());
+    expect(trigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });
 
@@ -49,8 +76,6 @@ describe('Menu overlay on the web (GHD-117)', () => {
     expectNamedOverlay('Actions');
   });
 
-  // The scrim used to wrap the menu, so it was a focusable, labelled element
-  // around the menu items. Now it sits behind the menu, as in the other panels.
   // Touch screen readers have no Escape key, and on the web the scrim takes no focus.
   it('has a Close button in the panel for touch screen readers (GHD-120)', async () => {
     openMenu();
