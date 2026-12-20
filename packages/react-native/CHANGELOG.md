@@ -1,5 +1,33 @@
 # @ghds/react-native
 
+## 0.17.0
+
+### Minor Changes
+
+- 19356a6: Add an `accessibilityLabel` prop on `Modal`, `Sheet` and `Drawer` that names them when they have no `title`; a `title` wins over it (GHD-138).
+- 99da2d7: Show a disabled DatePicker with the disabled tokens (GHD-144). Before, a disabled field looked the same as an enabled one. The field now uses `datePickerFieldBgDisabled` and `datePickerFieldStrokeDisabled`, and its value, placeholder and calendar icon use `datePickerTextDisabled`, like a disabled Combobox.
+
+  **Migration**
+
+  The DatePicker theme colors follow the restructured `comp.datePicker` tokens, so this is a breaking change. Rename any direct use of them.
+
+  | Before              | After                      |
+  | ------------------- | -------------------------- |
+  | `datePickerFieldBg` | `datePickerFieldBgDefault` |
+  | `datePickerText`    | `datePickerTextValue`      |
+
+  `datePickerTextPlaceholder` keeps its name. New theme colors: `datePickerFieldBgDisabled`, `datePickerFieldStrokeDisabled` and `datePickerTextDisabled`.
+
+  See `MIGRATIONS.md` (GHD-144).
+
+### Patch Changes
+
+- 263f495: DatePicker: draw the calendar icon in the text colour, as the React and Web Components DatePickers do. It used the outline colour, which was too faint to see well (GHD-139).
+- 68cc140: DatePicker and Select: close the calendar or the list when the field becomes disabled while it is open, as Combobox does. Before, it stayed open and a date or an option could still be chosen. A Select that is disabled just after a press no longer opens its list (GHD-145).
+- Updated dependencies [f9f8bad]
+- Updated dependencies [3316df1]
+  - @ghds/tokens@0.19.0
+
 ## 0.16.0
 
 ### Minor Changes

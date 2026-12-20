@@ -1,5 +1,34 @@
 # @ghds/react
 
+## 0.15.0
+
+### Minor Changes
+
+- 19356a6: The dialog of `CommandDialog` now has an accessible name: its `aria-label`, or `"Command palette"` without one. `Modal`, `Sheet` and `Drawer` take an `aria-label` that names them when they have no `title`; a `title` wins over it (GHD-138).
+- 4cdefe3: Show a disabled DatePicker with the disabled tokens (GHD-144). Before, only the cursor changed. The field now uses `comp.datePicker.field.bg.disabled` and `comp.datePicker.field.stroke.disabled`, and its value, placeholder and calendar icon use `comp.datePicker.text.disabled`, like a disabled Combobox.
+
+  **Migration**
+
+  The DatePicker now reads the renamed `@ghds/tokens` custom properties, so this is a breaking change for its CSS hooks.
+
+  - Upgrade `@ghds/tokens` and import its new stylesheet together with this release. With a 0.18 stylesheet the DatePicker falls back to the light colors, also in the dark theme.
+  - Rename any CSS override of the DatePicker colors.
+    - Before: `--comp-datePicker-field-bg`, `--comp-datePicker-text`, `--comp-datePicker-placeholder`
+    - After: `--comp-datePicker-field-bg-default`, `--comp-datePicker-text-value`, `--comp-datePicker-text-placeholder`
+
+  See `MIGRATIONS.md` (GHD-144).
+
+### Patch Changes
+
+- cfccc3f: Controls are readable in high contrast mode (`forced-colors: active`): labels on filled controls, the highlighted and selected item of a list, `Marker` text and the `Chart` legend no longer disappear, and an invalid `InputGroup` or `InputOTP` has a dashed outline. Normal mode looks the same (GHD-137).
+- 06b2f9f: Labels on a filled `Button`, `Badge`, `Bubble`, `Toggle` or the current page of `Pagination` can be read in server-rendered HTML before React hydrates it. A plain box in the fill colour stands in until the hand-drawn fill is ready; the components look the same after that (GHD-141).
+- 4252690: A selected `Item` has a ring in high contrast mode (`forced-colors: active`), where the browser removes its background and it looked like every other row. Normal mode looks the same (GHD-142).
+- bddaac9: A `sticky` or `lined` `Card` shows its edge in high contrast mode (`forced-colors: active`). The browser removes the paper colour and the shadow there, so the card had no visible edge. Normal mode looks the same (GHD-143).
+- 264e873: DatePicker and Select: close the calendar or the list when the field becomes disabled while it is open, as Combobox does. Before, it stayed open and a date or an option could still be chosen (GHD-145).
+- Updated dependencies [f9f8bad]
+- Updated dependencies [3316df1]
+  - @ghds/tokens@0.19.0
+
 ## 0.14.0
 
 ### Minor Changes
