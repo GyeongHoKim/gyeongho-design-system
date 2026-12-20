@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GhToast } from '../components/toast.js';
+import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 import { internalsOf } from './internals.js';
 
@@ -12,6 +13,11 @@ describe('gh-toast', () => {
 
   it('registers as a custom element', () => {
     expect(customElements.get('gh-toast')).toBe(GhToast);
+  });
+
+  it('caps its width at the --comp-toast-maxWidth token', () => {
+    const css = cssTextOf(GhToast.styles);
+    expect(declares(css, '.toast', 'max-width', '--comp-toast-maxWidth')).toBe(true);
   });
 
   it('exposes a status role (alert for danger)', async () => {
