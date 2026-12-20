@@ -1,11 +1,16 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { fireAccessibilityAction } from '../test/native-a11y.js';
 import { fireLayout, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Slider, type SliderProps } from './Slider.js';
 
-// Increment and decrement are not tested here: react-native-web never calls
-// onAccessibilityAction. Check them with VoiceOver and TalkBack on a device
-// (packages/react-native/AGENTS.md, "Testing").
+// react-native-web never calls onAccessibilityAction, so the Box double keeps
+// the handler for fireAccessibilityAction.
+vi.mock('../theme/primitives.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../theme/primitives.js')>()),
+  Box: (await import('../test/native-a11y.js')).NativeA11yBox,
+}));
+
 describe('Slider', () => {
   it('renders its label with the adjustable role', () => {
     renderWithTheme(<Slider label="Volume" />);
@@ -100,5 +105,38 @@ describe('Slider drag', () => {
     drag(slider, 0, 60);
     expect(onValueChange).not.toHaveBeenCalled();
     expect(slider).toHaveAttribute('aria-valuenow', '0');
+  });
+});
+
+describe('Slider accessibility actions', () => {
+  const renderSlider = (props: Partial<SliderProps> = {}) => {
+    const onValueChange = vi.fn();
+    renderWithTheme(
+      <Slider label="Volume" onValueChange={onValueChange} testID="slider" {...props} />,
+    );
+    return { slider: screen.getByRole('slider', { name: 'Volume' }), onValueChange };
+  };
+
+  it('steps the value up and down', () => {
+    const { slider, onValueChange } = renderSlider({ defaultValue: 50, step: 10 });
+    fireAccessibilityAction('slider', 'increment');
+    expect(slider).toHaveAttribute('aria-valuenow', '60');
+    fireAccessibilityAction('slider', 'decrement');
+    fireAccessibilityAction('slider', 'decrement');
+    expect(slider).toHaveAttribute('aria-valuenow', '40');
+    expect(onValueChange).toHaveBeenLastCalledWith(40);
+  });
+
+  it('stops at the bounds', () => {
+    const { slider } = renderSlider({ defaultValue: 95, step: 10 });
+    fireAccessibilityAction('slider', 'increment');
+    expect(slider).toHaveAttribute('aria-valuenow', '100');
+  });
+
+  it('ignores the actions while disabled', () => {
+    const { slider, onValueChange } = renderSlider({ defaultValue: 50, disabled: true });
+    fireAccessibilityAction('slider', 'increment');
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(slider).toHaveAttribute('aria-valuenow', '50');
   });
 });

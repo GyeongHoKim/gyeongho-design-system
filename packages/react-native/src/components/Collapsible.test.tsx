@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { darkTheme, fireLayoutAll, renderWithTheme } from '../test-utils.js';
+import { darkTheme, fireLayoutAll, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Collapsible } from './Collapsible.js';
 
 const trigger = () => screen.getByRole('button', { name: 'Details' });
@@ -95,8 +95,12 @@ describe('Collapsible', () => {
     expect(trigger()).toHaveAttribute('aria-expanded', 'true');
   });
 
+  // react-native-web's test build finishes every animation at once, so the
+  // end height looks the same either way; the reduced-motion path shows only
+  // in whether a timing animation starts.
   it('opens straight to the measured content height when motion is reduced', async () => {
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = vi.spyOn(Animated, 'timing');
     renderWithTheme(
       <Collapsible label="Details" testID="details">
         Hidden body
@@ -105,7 +109,20 @@ describe('Collapsible', () => {
     fireEvent.click(trigger());
     fireLayoutAll(screen.getByTestId('details'), { width: 300, height: 120 });
     await act(async () => {});
+    expect(timing).not.toHaveBeenCalled();
     const region = screen.getByText('Hidden body').closest<HTMLElement>('[style*="height"]');
     expect(region?.style.height).toBe('120px');
+  });
+
+  it('animates the opening over the normal duration', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const timing = vi.spyOn(Animated, 'timing');
+    renderWithTheme(<Collapsible label="Details">Hidden body</Collapsible>);
+    fireEvent.click(trigger());
+    await act(async () => {});
+    expect(timing).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ toValue: 1, duration: lightTheme.animationDuration.normal }),
+    );
   });
 });
