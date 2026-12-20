@@ -166,9 +166,12 @@ describe('Toast (presentational)', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
-  it('fills its container up to 24rem, as gh-toast and the native Toast do', () => {
+  it('fills its container up to comp.toast.maxWidth, as gh-toast and the native Toast do', () => {
     render(<Toast>Short</Toast>);
-    expect(screen.getByRole('status')).toHaveStyle({ width: '100%', maxWidth: '24rem' });
+    expect(screen.getByRole('status')).toHaveStyle({
+      width: '100%',
+      maxWidth: tokens.comp.toast.maxWidth,
+    });
   });
 });
 
