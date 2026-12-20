@@ -206,7 +206,9 @@ describe('Select', () => {
       const trigger = screen.getByRole('combobox');
       fireEvent.click(trigger);
       await waitForOpen(trigger);
-      expectNamedOverlay('Fruit');
+      // The Modal takes the dialog role in an effect, which can run after the
+      // render that expands the trigger, since the panel opens from a timer.
+      await waitFor(() => expectNamedOverlay('Fruit'));
     });
 
     it('points the expanded trigger at the listbox with aria-controls', async () => {
