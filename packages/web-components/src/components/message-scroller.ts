@@ -63,24 +63,27 @@ export class GhMessageScroller extends LitElement {
   private nearBottom = true;
   private mutationObserver?: MutationObserver;
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // Slotted messages are light-DOM children, so the host is what to watch.
+    if (typeof MutationObserver !== 'undefined') {
+      this.mutationObserver = new MutationObserver(() => this.follow());
+      this.mutationObserver.observe(this, { childList: true, subtree: true, characterData: true });
+    }
+    // After a move the browser has reset the scroll position, and messages
+    // added while the element was out of the document went unobserved.
+    if (this.hasUpdated) {
+      this.follow();
+    }
+  }
+
   override disconnectedCallback(): void {
-    this.viewportEl?.removeEventListener('scroll', this.handleScroll);
     this.mutationObserver?.disconnect();
     this.mutationObserver = undefined;
     super.disconnectedCallback();
   }
 
   protected override firstUpdated(): void {
-    const el = this.viewportEl;
-    if (!el) {
-      return;
-    }
-    el.addEventListener('scroll', this.handleScroll, { passive: true });
-    // Slotted messages are light-DOM children; watch them for additions/growth.
-    if (typeof MutationObserver !== 'undefined') {
-      this.mutationObserver = new MutationObserver(() => this.follow());
-      this.mutationObserver.observe(this, { childList: true, subtree: true, characterData: true });
-    }
     this.scrollToBottom();
   }
 
@@ -113,7 +116,7 @@ export class GhMessageScroller extends LitElement {
 
   protected override render(): unknown {
     // tabindex: a scrollable region must be keyboard-focusable (WCAG 2.1.1, GHD-106).
-    return html`<div class="viewport" part="viewport" tabindex="0">
+    return html`<div class="viewport" part="viewport" tabindex="0" @scroll=${this.handleScroll}>
       <slot></slot>
     </div>`;
   }

@@ -66,6 +66,55 @@ describe('gh-message-scroller', () => {
     expect(viewport?.scrollTop).toBe(1000);
   });
 
+  it('keeps following new content after it is moved in the document', async () => {
+    const el = await mount(new GhMessageScroller());
+    el.remove();
+    document.body.append(el);
+    await el.updateComplete;
+    stubViewport(el, 400, 200);
+    el.scrollToBottom();
+    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+    Object.defineProperty(viewport, 'scrollHeight', { value: 1000, configurable: true });
+    el.append(document.createElement('p'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(viewport?.scrollTop).toBe(1000);
+  });
+
+  it('returns to the newest message when it is put back in the document', async () => {
+    const el = await mount(new GhMessageScroller());
+    stubViewport(el, 1000, 200);
+    el.scrollToBottom();
+    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+    if (!viewport) {
+      throw new Error('missing viewport');
+    }
+    el.remove();
+    // A browser drops the scroll position of a removed element, and a message
+    // can arrive while it is out of the document.
+    viewport.scrollTop = 0;
+    Object.defineProperty(viewport, 'scrollHeight', { value: 1200, configurable: true });
+    document.body.append(el);
+    expect(viewport.scrollTop).toBe(1200);
+  });
+
+  it('notices the reader scrolling up after it is moved in the document', async () => {
+    const el = await mount(new GhMessageScroller());
+    el.remove();
+    document.body.append(el);
+    await el.updateComplete;
+    stubViewport(el, 1000, 200);
+    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+    if (!viewport) {
+      throw new Error('missing viewport');
+    }
+    viewport.scrollTop = 0;
+    viewport.dispatchEvent(new Event('scroll'));
+    Object.defineProperty(viewport, 'scrollHeight', { value: 1400, configurable: true });
+    el.append(document.createElement('p'));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(viewport.scrollTop).toBe(0);
+  });
+
   it('stops following once the reader scrolls up', async () => {
     const el = await mount(new GhMessageScroller());
     stubViewport(el, 1000, 200);

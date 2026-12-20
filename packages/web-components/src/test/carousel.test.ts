@@ -49,6 +49,33 @@ type ViewportGeometry = Partial<
   >
 >;
 
+function setGeometry(viewport: HTMLElement, geometry: ViewportGeometry): void {
+  for (const [key, value] of Object.entries(geometry)) {
+    Object.defineProperty(viewport, key, { value, configurable: true });
+  }
+}
+
+/** A ResizeObserver the test fires by hand, since jsdom never measures anything. */
+class ManualResizeObserver {
+  static readonly observing = new Set<ManualResizeObserver>();
+
+  constructor(private readonly callback: ResizeObserverCallback) {}
+
+  observe(): void {
+    ManualResizeObserver.observing.add(this);
+  }
+  unobserve(): void {}
+  disconnect(): void {
+    ManualResizeObserver.observing.delete(this);
+  }
+
+  static resizeAll(): void {
+    for (const observer of ManualResizeObserver.observing) {
+      observer.callback([], observer as unknown as ResizeObserver);
+    }
+  }
+}
+
 /**
  * Give the viewport a scroll geometry (jsdom reports zeros), fire the `scroll`
  * event the carousel listens to, and wait for the re-render. Returns a spy on
@@ -56,9 +83,7 @@ type ViewportGeometry = Partial<
  */
 async function stubViewport(el: GhCarousel, geometry: ViewportGeometry) {
   const viewport = viewportOf(el);
-  for (const [key, value] of Object.entries(geometry)) {
-    Object.defineProperty(viewport, key, { value, configurable: true });
-  }
+  setGeometry(viewport, geometry);
   const scrollBy = vi.fn();
   viewport.scrollBy = scrollBy as unknown as HTMLElement['scrollBy'];
   viewport.dispatchEvent(new Event('scroll'));
@@ -126,6 +151,33 @@ describe('gh-carousel', () => {
     await stubViewport(el, { scrollLeft: 600 });
     expect((await control(el, 'Previous slide')).disabled).toBe(false);
     expect((await control(el, 'Next slide')).disabled).toBe(true);
+  });
+
+  it('keeps updating Previous and Next after it is moved in the document', async () => {
+    const el = await mountCarousel();
+    el.remove();
+    document.body.append(el);
+    await el.updateComplete;
+    await stubViewport(el, { scrollLeft: 600, scrollWidth: 900, clientWidth: 300 });
+    expect((await control(el, 'Previous slide')).disabled).toBe(false);
+    expect((await control(el, 'Next slide')).disabled).toBe(true);
+  });
+
+  it('updates Previous and Next on a resize after it is moved in the document', async () => {
+    vi.stubGlobal('ResizeObserver', ManualResizeObserver);
+    try {
+      const el = await mountCarousel();
+      el.remove();
+      document.body.append(el);
+      await el.updateComplete;
+      setGeometry(viewportOf(el), { scrollLeft: 0, scrollWidth: 900, clientWidth: 300 });
+      ManualResizeObserver.resizeAll();
+      await el.updateComplete;
+      expect((await control(el, 'Next slide')).disabled).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+      ManualResizeObserver.observing.clear();
+    }
   });
 
   it('marks the dot of the slide in view as active', async () => {
