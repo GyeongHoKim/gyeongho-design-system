@@ -48,16 +48,18 @@ export function modalOverlay(): HTMLElement | null {
 }
 
 /**
- * Expect the Modal overlay to be a `dialog` named `name`, and the only one.
- * react-native-web gives it the role only while the Modal is active, which with
- * a fade starts only once the fade-in ends. A panel inside it that is a
- * `dialog` too would make two nested dialogs with the same name (GHD-117).
+ * Expect the Modal overlay to be a see-through `dialog` named `name`, and the
+ * only one. react-native-web gives it the role only while the Modal is active,
+ * which with a fade starts only once the fade-in ends. A panel inside it that
+ * is a `dialog` too would make two nested dialogs with the same name (GHD-117).
+ * The overlay has no fill of its own, so the panel's scrim sets the backdrop.
  */
 export function expectNamedOverlay(name: string): void {
   const overlay = modalOverlay();
   expect(overlay).toHaveAttribute('role', 'dialog');
   expect(overlay).toHaveAttribute('aria-label', name);
   expect(screen.getAllByRole('dialog', { name })).toEqual([overlay]);
+  expect(getComputedStyle(overlay as HTMLElement).backgroundColor).toBe('rgba(0, 0, 0, 0)');
 }
 
 /**

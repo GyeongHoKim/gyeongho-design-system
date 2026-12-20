@@ -4,6 +4,7 @@ import { Modal } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   cssColor,
+  expectNamedOverlay,
   fireLayout,
   focusBrackets,
   hasLayoutHandler,
@@ -205,8 +206,7 @@ describe('Select', () => {
       const trigger = screen.getByRole('combobox');
       fireEvent.click(trigger);
       await waitForOpen(trigger);
-      // react-native-web adds the dialog role once the Modal becomes active.
-      expect(await screen.findByRole('dialog', { name: 'Fruit' })).toBeInTheDocument();
+      expectNamedOverlay('Fruit');
     });
 
     it('points the expanded trigger at the listbox with aria-controls', async () => {

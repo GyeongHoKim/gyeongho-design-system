@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   cssColor,
   darkTheme,
+  expectNamedOverlay,
   fireLayout,
   focusBrackets,
   iconStrokes,
@@ -234,11 +235,10 @@ describe('Combobox', () => {
       );
     });
 
-    it('names the panel dialog with the label', async () => {
+    it('names the panel dialog with the label', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
-      // react-native-web adds the dialog role once the Modal becomes active.
-      expect(await screen.findByRole('dialog', { name: 'Fruit' })).toBeInTheDocument();
+      expectNamedOverlay('Fruit');
     });
 
     it('points the expanded trigger at the listbox with aria-controls', () => {
