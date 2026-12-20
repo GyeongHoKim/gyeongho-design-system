@@ -43,7 +43,7 @@ export class GhToggle extends FormAssociatedBase {
 
       :host(:disabled) {
         cursor: not-allowed;
-        opacity: var(--sys-opacity-disabled, 0.5);
+        opacity: var(--sys-opacity-disabled);
       }
 
       button {

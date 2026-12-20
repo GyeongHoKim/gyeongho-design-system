@@ -47,7 +47,7 @@ export class GhDrawer extends SketchyDialog {
         width: var(--sys-spacing-xl);
         height: var(--sys-spacing-xs);
         margin: 0 auto var(--sys-spacing-md);
-        border-radius: var(--sys-radius-pill, var(--sys-radius-lg));
+        border-radius: var(--sys-radius-pill);
         background: var(--comp-drawer-stroke);
       }
 
