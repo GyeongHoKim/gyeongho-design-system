@@ -16,7 +16,12 @@ import {
   useWindowDimensions,
   type View,
 } from 'react-native';
-import { comboboxControlsProps, listboxRoleProps, optionRoleProps } from '../listbox.js';
+import {
+  comboboxControlsProps,
+  listboxRoleProps,
+  optionRoleProps,
+  placeListPanel,
+} from '../listbox.js';
 import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
@@ -302,26 +307,21 @@ export function Select({
     setOpen(false);
   };
 
-  // The panel sits `xs` from the trigger and keeps `sm` from the window edge,
-  // as React and Web Components offset it and pad their size middleware. It
-  // opens below unless the list does not fit there and there is more room
-  // above, and it is capped at the space on that side (GHD-121). The list's
-  // height is the measured scroll content, the options and the panel's
-  // padding; until it lays out, an estimate, in which every option renders a
-  // row, disabled or not.
-  // The options' height does not depend on the cap, so measuring them cannot
-  // flip the side back. Above the trigger, the panel ends `gap` above it.
-  const gap = theme.spacing.xs;
-  const spaceBelow = windowHeight - (anchor.top + anchor.height) - gap - theme.spacing.sm;
-  const spaceAbove = anchor.top - gap - theme.spacing.sm;
-  const listHeight =
-    contentHeight > 0
-      ? contentHeight
-      : options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs;
-  const openAbove = listHeight > spaceBelow && spaceAbove > spaceBelow;
-  const maxPanelHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
-  const panelHeight = Math.min(listHeight, maxPanelHeight);
-  const panelTop = openAbove ? anchor.top - gap - panelHeight : anchor.top + anchor.height + gap;
+  // The list's height is the measured scroll content, the options and the
+  // panel's padding; until it lays out, an estimate, in which every option
+  // renders a row, disabled or not. The options' height does not depend on the
+  // cap, so measuring them cannot flip the side back.
+  const panel = placeListPanel({
+    anchorTop: anchor.top,
+    anchorHeight: anchor.height,
+    windowHeight,
+    listHeight:
+      contentHeight > 0
+        ? contentHeight
+        : options.length * ESTIMATED_ROW_HEIGHT + 2 * theme.spacing.xs,
+    gap: theme.spacing.xs,
+    edge: theme.spacing.sm,
+  });
 
   return (
     <Box>
@@ -395,10 +395,10 @@ export function Select({
           onLayout={onPanelLayout}
           style={{
             position: 'absolute',
-            top: panelTop,
+            top: panel.top,
             left: anchor.left,
             width: anchor.width,
-            maxHeight: maxPanelHeight,
+            maxHeight: panel.maxHeight,
           }}
           backgroundColor="bgSurface"
           borderRadius="md"
