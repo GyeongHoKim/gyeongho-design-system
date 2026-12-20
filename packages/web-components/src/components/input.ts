@@ -211,11 +211,10 @@ export class GhInput extends FormControlBase {
   };
 
   /**
-   * Implicit submission. The browser only submits a form on Enter for inputs
-   * the form owns, and the `<input>` in this shadow root has no form owner, so
-   * the host does it. Like the native default action, it runs after dispatch
-   * finishes, so any listener (on the host or an ancestor) can cancel it with
-   * `preventDefault()`. Enter that confirms an IME composition is ignored.
+   * Enter submits the form (see {@link submitImplicitly}). Like the native
+   * default action, it runs after dispatch finishes, so any listener on the
+   * host or an ancestor can cancel it with `preventDefault()`. Enter that
+   * confirms an IME composition is ignored.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Enter' || isComposing(event)) {
