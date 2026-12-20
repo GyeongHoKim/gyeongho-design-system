@@ -51,7 +51,6 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const coords = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const areaRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -93,12 +92,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
 
   const close = () => setOpen(false);
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([panelRef], open, close);
 
   useEffect(() => {
     if (open) {
@@ -182,7 +176,6 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the area only opens the menu on contextmenu; its own contents keep their semantics */}
       <div
-        ref={areaRef}
         onContextMenu={(event) => {
           event.preventDefault();
           openAt(event.clientX, event.clientY);

@@ -1,5 +1,6 @@
-import { type RefObject, useEffect, useInsertionEffect, useRef } from 'react';
+import { type RefObject, useEffect } from 'react';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { useLatestRef } from './useLatestRef.js';
 
 /**
  * Scrolls an open list to the option with this id when the list first gets its
@@ -16,11 +17,8 @@ export function useActiveOptionInView(
   open: boolean,
   optionId: string | undefined,
 ): void {
-  const latestId = useRef(optionId);
-  // Before the `MutationObserver` below runs, which `useEffect` would not guarantee.
-  useInsertionEffect(() => {
-    latestId.current = optionId;
-  }, [optionId]);
+  // Updated before the `MutationObserver` below fires, which a `useEffect` would not guarantee.
+  const latestId = useLatestRef(optionId);
 
   useEffect(() => {
     const list = listRef.current;
@@ -57,5 +55,5 @@ export function useActiveOptionInView(
       observer.disconnect();
       rows.disconnect();
     };
-  }, [listRef, open]);
+  }, [listRef, open, latestId]);
 }

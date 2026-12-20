@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { FOCUSABLE } from '../lib/focusable.js';
 import { isComposing } from '../lib/isComposing.js';
+import { useLatestRef } from './useLatestRef.js';
 
 export interface UseFocusTrapResult<E extends HTMLElement> {
   /** Attach to the element that should trap focus. */
@@ -21,8 +22,7 @@ export function useFocusTrap<E extends HTMLElement = HTMLElement>(
 ): UseFocusTrapResult<E> {
   const containerRef = useRef<E | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
-  const onEscapeRef = useRef(onEscape);
-  onEscapeRef.current = onEscape;
+  const onEscapeRef = useLatestRef(onEscape);
 
   useEffect(() => {
     if (!active) {

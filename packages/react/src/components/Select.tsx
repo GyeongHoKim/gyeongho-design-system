@@ -257,13 +257,7 @@ export function Select({
     ],
   );
 
-  // Click-outside-to-close (shared with Menu via useClickOutside).
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => setOpen(false));
 
   /** Moves the highlight from the keyboard, and scrolls the list to it. */
   const highlight = (optionValue: string | undefined) => {

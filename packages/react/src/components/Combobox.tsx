@@ -169,8 +169,7 @@ export function Combobox({
     setSearch(undefined);
   }, []);
 
-  const outsideRefs = useMemo(() => [wrapperRef, panelRef], []);
-  useClickOutside(outsideRefs, open, dismiss);
+  useClickOutside([wrapperRef, panelRef], open, dismiss);
 
   // A combobox disabled while open closes, so its options cannot be chosen.
   useEffect(() => {

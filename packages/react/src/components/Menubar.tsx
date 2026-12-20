@@ -3,7 +3,6 @@ import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
   type KeyboardEvent,
-  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -85,12 +84,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     }
   };
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    openIndex !== null,
-    useCallback(() => setOpenIndex(null), []),
-  );
+  useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const currentItems = openIndex !== null ? (menus[openIndex]?.items ?? []) : [];
   const enabledItems = useMemo(

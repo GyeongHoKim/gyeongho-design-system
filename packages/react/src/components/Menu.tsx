@@ -3,7 +3,6 @@ import {
   type CSSProperties,
   forwardRef,
   type KeyboardEvent,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -127,13 +126,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   }, [open, activeIndex]);
 
-  // Close on outside pointerdown (shared with Select via useClickOutside).
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => setOpen(false));
 
   const select = (item: MenuItem) => {
     if (item.disabled) {

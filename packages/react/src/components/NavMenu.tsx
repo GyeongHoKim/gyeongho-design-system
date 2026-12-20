@@ -170,12 +170,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     pendingFocus.current = null;
   }, [open, items.length]);
 
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => close(), [close]),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => close());
 
   const openWithFocus = (focus: 'first' | 'last') => {
     pendingFocus.current = focus;

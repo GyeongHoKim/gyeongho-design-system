@@ -1,15 +1,6 @@
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type CSSProperties, type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -76,12 +67,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
     }
   }, [openIndex, refs]);
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    openIndex !== null,
-    useCallback(() => setOpenIndex(null), []),
-  );
+  useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const openLinks = openIndex !== null ? (items[openIndex]?.links ?? []) : [];
 

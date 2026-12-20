@@ -17,7 +17,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -110,12 +109,7 @@ export function Popover({
     inset: SKETCH_INSET,
   });
 
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), [setOpen]),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => setOpen(false));
 
   // Move focus into the panel on open; restore to the trigger on close.
   const wasOpen = useRef(false);
