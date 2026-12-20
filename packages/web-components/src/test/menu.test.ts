@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhMenu, type GhMenuItem } from '../components/menu.js';
 import { cssTextOf, declares } from './css-rules.js';
-import { cleanup, eventDetails, mount } from './fixture.js';
+import { cleanup, eventDetails, mount, press, settle } from './fixture.js';
 
 const ITEMS = [
   { value: 'edit', label: 'Edit' },
@@ -49,6 +49,76 @@ describe('gh-menu', () => {
     await el.updateComplete;
     expect(eventDetails<string>(handler)[0]).toBe('duplicate');
     expect(el.shadowRoot?.querySelector('.trigger')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  // The panel's own keys are covered for both menus in menu-panel-contract.test.ts.
+  describe('trigger keyboard', () => {
+    const EDGES_DISABLED: GhMenuItem[] = [
+      { value: 'edit', label: 'Edit', disabled: true },
+      { value: 'duplicate', label: 'Duplicate' },
+      { value: 'delete', label: 'Delete' },
+      { value: 'archive', label: 'Archive', disabled: true },
+    ];
+
+    async function mountWithTrigger(): Promise<{ el: GhMenu; trigger: HTMLButtonElement }> {
+      const el = await mount(Object.assign(new GhMenu(), { items: EDGES_DISABLED, label: 'Act' }));
+      const trigger = el.shadowRoot?.querySelector('.trigger') as HTMLButtonElement;
+      trigger.focus();
+      return { el, trigger };
+    }
+
+    const focusedLabel = (el: GhMenu) => el.shadowRoot?.activeElement?.textContent?.trim();
+
+    it.each(['ArrowDown', 'Enter', ' '])(
+      '"%s" opens the menu on the first enabled item',
+      async (key) => {
+        const { el, trigger } = await mountWithTrigger();
+        const event = press(trigger, key);
+        await settle(el);
+        expect(event.defaultPrevented).toBe(true);
+        expect(trigger.getAttribute('aria-expanded')).toBe('true');
+        expect(focusedLabel(el)).toBe('Duplicate');
+      },
+    );
+
+    it('ArrowUp opens the menu on the last enabled item', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      press(trigger, 'ArrowUp');
+      await settle(el);
+      expect(trigger.getAttribute('aria-expanded')).toBe('true');
+      expect(focusedLabel(el)).toBe('Delete');
+    });
+
+    it('Escape closes the menu and returns focus to the trigger', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      press(trigger, 'ArrowDown');
+      await settle(el);
+      press(el.shadowRoot?.activeElement as HTMLElement, 'Escape');
+      await el.updateComplete;
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.activeElement).toBe(trigger);
+    });
+
+    it('Tab closes the menu and leaves focus to the browser', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      press(trigger, 'ArrowDown');
+      await settle(el);
+      const focused = el.shadowRoot?.activeElement as HTMLElement;
+      const tab = press(focused, 'Tab');
+      await el.updateComplete;
+      expect(tab.defaultPrevented).toBe(false);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.activeElement).toBe(focused);
+    });
+
+    it('ignores keys while disabled', async () => {
+      const { el, trigger } = await mountWithTrigger();
+      el.disabled = true;
+      await el.updateComplete;
+      press(trigger, 'ArrowDown');
+      await settle(el);
+      expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   describe('link (href) items', () => {
