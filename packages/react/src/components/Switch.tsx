@@ -32,6 +32,16 @@ const TRACK_HEIGHT = toPx(tokens.comp.switch.track.height);
 const THUMB_SIZE = toPx(tokens.comp.switch.thumb.size);
 const THUMB_INSET = toPx(tokens.comp.switch.thumb.inset);
 
+function resolveTrackFill(checked: boolean, hovered: boolean, disabled: boolean): string {
+  if (disabled) {
+    return checked ? c.bg.on.disabled : c.bg.off.disabled;
+  }
+  if (!checked) {
+    return c.bg.off.default;
+  }
+  return hovered ? c.bg.on.hover : c.bg.on.default;
+}
+
 /**
  * A hand-drawn switch (toggle). Renders a real
  * `<input type="checkbox" role="switch">` — browsers compute `aria-checked`
@@ -97,15 +107,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     });
   }, [isChecked, size, seed]);
 
-  const trackFill = disabled
-    ? isChecked
-      ? c.bg.on.disabled
-      : c.bg.off.disabled
-    : isChecked
-      ? hovered
-        ? c.bg.on.hover
-        : c.bg.on.default
-      : c.bg.off.default;
+  const trackFill = resolveTrackFill(isChecked, hovered, disabled);
   const trackStroke = disabled
     ? c.stroke.disabled
     : isChecked
