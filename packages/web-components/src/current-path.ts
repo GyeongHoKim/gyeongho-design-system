@@ -18,15 +18,23 @@ export function normalizePath(path: string): string | null {
   return bare.slice(0, end) || '/';
 }
 
+/**
+ * `current` is `null` once the `current` attribute is removed, because Lit's
+ * String converter passes the missing attribute through as `null`.
+ */
+function normalizeCurrent(current: string | null): string | null {
+  return current === null ? null : normalizePath(current);
+}
+
 /** Whether `href` points at the `current` page. */
-export function isExactCurrent(current: string, href: string): boolean {
-  const cur = normalizePath(current);
+export function isExactCurrent(current: string | null, href: string): boolean {
+  const cur = normalizeCurrent(current);
   return cur !== null && cur === normalizePath(href);
 }
 
 /** Whether the `current` page is `href` or sits below it (`/docs` holds `/docs/intro`). */
-export function containsCurrent(current: string, href: string): boolean {
-  const cur = normalizePath(current);
+export function containsCurrent(current: string | null, href: string): boolean {
+  const cur = normalizeCurrent(current);
   const base = normalizePath(href);
   if (cur === null || base === null) {
     return false;

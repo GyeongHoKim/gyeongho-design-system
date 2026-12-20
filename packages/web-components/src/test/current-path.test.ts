@@ -51,6 +51,7 @@ describe('isExactCurrent', () => {
   it('matches nothing when there is no current path', () => {
     expect(isExactCurrent('', '/')).toBe(false);
     expect(isExactCurrent('', '')).toBe(false);
+    expect(isExactCurrent(null, '/')).toBe(false);
   });
 });
 
@@ -80,5 +81,6 @@ describe('containsCurrent', () => {
       expect(containsCurrent('/docs', href)).toBe(false);
     }
     expect(containsCurrent('', '/docs')).toBe(false);
+    expect(containsCurrent(null, '/')).toBe(false);
   });
 });
