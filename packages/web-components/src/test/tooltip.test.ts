@@ -64,6 +64,27 @@ describe('gh-tooltip', () => {
     expect(el.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false);
   });
 
+  it("keeps the trigger's own aria-describedby", async () => {
+    const el = await mountTooltip();
+    const trigger = el.querySelector('button') as HTMLButtonElement;
+    trigger.setAttribute('aria-describedby', 'help-text');
+    el.dispatchEvent(new FocusEvent('focusin'));
+    await el.updateComplete;
+    expect(el.open).toBe(true);
+    expect(trigger.getAttribute('aria-describedby')).toBe('help-text');
+    el.dispatchEvent(new FocusEvent('focusout'));
+    await el.updateComplete;
+    expect(trigger.getAttribute('aria-describedby')).toBe('help-text');
+  });
+
+  it('unlinks the trigger when removed while open', async () => {
+    const el = await mountTooltip();
+    el.dispatchEvent(new FocusEvent('focusin'));
+    await el.updateComplete;
+    el.remove();
+    expect(el.querySelector('button')?.hasAttribute('aria-describedby')).toBe(false);
+  });
+
   describe('hover', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());

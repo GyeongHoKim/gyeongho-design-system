@@ -3,6 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { HoverRevealController } from '../hover-reveal.js';
+import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -12,9 +13,9 @@ import { toPx } from '../units.js';
  *
  * Wraps a slotted trigger and shows a sketchy bubble (`@ghds/sketch-core`) on
  * hover (after `delay`) or focus, hiding on leave / blur / Escape. Positioned
- * with `@floating-ui/dom`. The slotted trigger is linked to the bubble via
- * `aria-describedby`. Colours, padding, and sketch parameters come from
- * `@ghds/tokens` (`comp.tooltip.*`).
+ * with `@floating-ui/dom`. While open, the first slotted element is linked to
+ * the bubble via `aria-describedby`, unless it already has its own. Colours,
+ * padding, and sketch parameters come from `@ghds/tokens` (`comp.tooltip.*`).
  */
 @customElement('gh-tooltip')
 export class GhTooltip extends SketchyBase {
@@ -66,6 +67,8 @@ export class GhTooltip extends SketchyBase {
   @query('.bubble') private bubbleEl?: HTMLElement;
 
   private readonly tooltipId = uniqueId('gh-tooltip');
+  /** The trigger this tooltip wrote `aria-describedby` on, so it can take it back. */
+  private describedTrigger: Element | null = null;
 
   constructor() {
     super();
@@ -81,11 +84,14 @@ export class GhTooltip extends SketchyBase {
     return this.bubbleEl ?? this;
   }
 
+  override disconnectedCallback(): void {
+    this.unlinkTrigger();
+    super.disconnectedCallback();
+  }
+
   private async reveal(): Promise<void> {
     this.open = true;
-    // Link the slotted trigger to the bubble for assistive tech.
-    const trigger = this.querySelector<HTMLElement>('*');
-    trigger?.setAttribute('aria-describedby', this.tooltipId);
+    this.linkTrigger();
     await this.updateComplete;
     const bubble = this.bubbleEl;
     if (bubble) {
@@ -106,7 +112,25 @@ export class GhTooltip extends SketchyBase {
 
   private dismiss(): void {
     this.open = false;
-    this.querySelector<HTMLElement>('*')?.removeAttribute('aria-describedby');
+    this.unlinkTrigger();
+  }
+
+  private linkTrigger(): void {
+    const trigger = this.firstElementChild;
+    if (trigger !== this.describedTrigger) {
+      this.unlinkTrigger();
+    }
+    if (trigger) {
+      syncOwnedAttribute(this, trigger, 'aria-describedby', this.tooltipId);
+      this.describedTrigger = trigger;
+    }
+  }
+
+  private unlinkTrigger(): void {
+    if (this.describedTrigger) {
+      releaseOwnedAttributes(this, this.describedTrigger);
+      this.describedTrigger = null;
+    }
   }
 
   protected override sketchParams(): SketchParams {
