@@ -1,4 +1,4 @@
-import { toPx } from '@ghds/core';
+import { filterOptionsByLabel, toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -163,11 +163,9 @@ export class GhCombobox extends FormControlBase {
   }
 
   private get filtered(): GhSelectOption[] {
-    const q = this.search?.trim().toLowerCase();
-    if (!q) {
-      return this.options;
-    }
-    return this.options.filter((option) => option.label.toLowerCase().includes(q));
+    return this.search === undefined
+      ? this.options
+      : filterOptionsByLabel(this.options, this.search);
   }
 
   private enabled(): GhSelectOption[] {

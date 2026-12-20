@@ -52,6 +52,20 @@ describe('gh-command', () => {
     expect(options?.[0]?.textContent?.trim()).toBe('New File');
   });
 
+  it.each([
+    ['ignores spaces around the query', 'create ', ['New File']],
+    ['matches a query that runs from the label into a keyword', 'file create', ['New File']],
+    ['does not match a group heading', 'app', []],
+  ])('%s', async (_title, query, labels) => {
+    const el = await mountPalette();
+    const field = search(el);
+    field.value = query;
+    field.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+    const options = [...(el.shadowRoot?.querySelectorAll('[role="option"]') ?? [])];
+    expect(options.map((option) => option.textContent?.trim())).toEqual(labels);
+  });
+
   it('runs the highlighted command on Enter and requests close', async () => {
     const el = await mountPalette();
     const command = vi.fn();

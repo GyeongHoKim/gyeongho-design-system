@@ -57,6 +57,16 @@ describe('gh-combobox', () => {
     expect(options?.[0]?.textContent?.trim()).toBe('Cherry');
   });
 
+  it('ignores spaces around the query', async () => {
+    const el = await mountCombobox();
+    const field = input(el);
+    field.value = 'ch ';
+    field.dispatchEvent(new Event('input'));
+    await el.updateComplete;
+    await el.updateComplete;
+    expect(optionLabels(el)).toEqual(['Cherry']);
+  });
+
   it('points to no option before one is highlighted, even with an empty-value option (GHD-127)', async () => {
     const el = await mountCombobox();
     el.options = [{ value: '', label: 'Choose', disabled: true }, ...OPTIONS];

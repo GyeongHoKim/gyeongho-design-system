@@ -1,4 +1,4 @@
-import { enabledIndexes, stepWrapped } from '@ghds/core';
+import { enabledIndexes, matchesCommandQuery, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -161,14 +161,7 @@ export class GhCommand extends SketchyBase {
   }
 
   private get filtered(): GhCommandItem[] {
-    const q = this.query.trim().toLowerCase();
-    if (!q) {
-      return this.items;
-    }
-    return this.items.filter((item) => {
-      const haystack = [item.label, ...(item.keywords ?? [])].join(' ').toLowerCase();
-      return haystack.includes(q);
-    });
+    return this.items.filter((item) => matchesCommandQuery(item, this.query));
   }
 
   private enabled(): GhCommandItem[] {
