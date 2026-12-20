@@ -94,6 +94,66 @@ describe('linearizePath', () => {
   it('throws on data that does not begin with a moveto', () => {
     expect(() => linearizePath('L10 10')).toThrow();
   });
+
+  // Each shorthand is checked against the explicit curve it stands for, so the
+  // assertions hold however finely the curve is sampled.
+  it.each([
+    [
+      'S after C reflects the previous second control point',
+      'M0 0 C0 10 10 10 10 0 S20 -10 20 0',
+      'M0 0 C0 10 10 10 10 0 C10 -10 20 -10 20 0',
+    ],
+    [
+      'S after a line uses the current point as its first control',
+      'M0 0 L10 0 S20 10 30 0',
+      'M0 0 L10 0 C10 0 20 10 30 0',
+    ],
+    [
+      'S after Q does not reflect the quadratic control',
+      'M0 0 Q5 10 10 0 S20 10 30 0',
+      'M0 0 Q5 10 10 0 C10 0 20 10 30 0',
+    ],
+    [
+      'T after Q reflects the previous control point',
+      'M0 0 Q10 10 20 0 T40 0',
+      'M0 0 Q10 10 20 0 Q30 -10 40 0',
+    ],
+    [
+      'T after T keeps reflecting the chain',
+      'M0 0 Q10 10 20 0 T40 0 T60 0',
+      'M0 0 Q10 10 20 0 Q30 -10 40 0 Q50 10 60 0',
+    ],
+    [
+      'T after C uses the current point as its control',
+      'M0 0 C0 10 10 10 10 0 T30 0',
+      'M0 0 C0 10 10 10 10 0 Q10 0 30 0',
+    ],
+    [
+      'relative c and s match their absolute forms',
+      'M5 5 c0 10 10 10 10 0 s10 -10 10 0',
+      'M5 5 C5 15 15 15 15 5 S25 -5 25 5',
+    ],
+    [
+      'relative q and t match their absolute forms',
+      'M5 5 q10 10 20 0 t20 0',
+      'M5 5 Q15 15 25 5 T45 5',
+    ],
+    ['relative a matches its absolute form', 'M5 5 a10 10 0 0 1 20 0', 'M5 5 A10 10 0 0 1 25 5'],
+    [
+      'relative m after Z is measured from the closed start point',
+      'M10 10 H20 V20 Z m5 5 h10',
+      'M10 10 H20 V20 Z M15 15 H25',
+    ],
+  ])('%s', (_name, shorthand, explicit) => {
+    expect(linearizePath(shorthand)).toEqual(linearizePath(explicit));
+  });
+
+  it('starts a fresh subpath at the close point for each draw after Z', () => {
+    const sp = linearizePath('M0 0 H10 V10 Z C0 10 10 10 10 0 Z Q5 5 0 10');
+    expect(sp.map((s) => s.closed)).toEqual([true, true, false]);
+    expect(sp[1]?.points[0]).toEqual([0, 0]);
+    expect(sp[2]?.points[0]).toEqual([0, 0]);
+  });
 });
 
 describe('path', () => {
