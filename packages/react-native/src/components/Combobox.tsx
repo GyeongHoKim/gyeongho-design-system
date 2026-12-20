@@ -161,13 +161,7 @@ export function Combobox({
             strokeColor={triggerStrokeColor}
             strokeWidth={theme.borderWidths.default}
           />
-          <Text
-            style={{
-              color: triggerTextColor,
-              fontFamily: theme.textVariants.body.fontFamily,
-              fontSize: theme.textVariants.body.fontSize,
-            }}
-          >
+          <Text variant="body" style={{ color: triggerTextColor }}>
             {selectedOption?.label ?? placeholder}
           </Text>
           <Icon
@@ -268,12 +262,11 @@ export function Combobox({
                       }}
                     >
                       <Text
+                        variant="body"
                         style={{
                           color: option.disabled
                             ? theme.colors.comboboxOptionTextDisabled
                             : theme.colors.comboboxTextValue,
-                          fontFamily: theme.textVariants.body.fontFamily,
-                          fontSize: theme.textVariants.body.fontSize,
                         }}
                       >
                         {option.label}

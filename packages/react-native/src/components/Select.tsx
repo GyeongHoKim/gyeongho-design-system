@@ -364,13 +364,7 @@ export function Select({
             strokeColor={strokeColor}
             strokeWidth={theme.borderWidths.default}
           />
-          <Text
-            style={{
-              color: triggerTextColor,
-              fontFamily: theme.textVariants.body.fontFamily,
-              fontSize: theme.textVariants.body.fontSize,
-            }}
-          >
+          <Text variant="body" style={{ color: triggerTextColor }}>
             {selectedOption?.label ?? placeholder}
           </Text>
           <Icon
@@ -459,14 +453,13 @@ export function Select({
                   }}
                 >
                   <Text
+                    variant="body"
                     style={{
                       color: option.disabled
                         ? theme.colors.selectOptionTextDisabled
                         : isSelected
                           ? theme.colors.selectOptionTextSelected
                           : theme.colors.selectOptionTextDefault,
-                      fontFamily: theme.textVariants.body.fontFamily,
-                      fontSize: theme.textVariants.body.fontSize,
                     }}
                   >
                     {option.label}

@@ -120,13 +120,7 @@ export function DatePicker({
             strokeColor={strokeColor}
             strokeWidth={theme.borderWidths.default}
           />
-          <Text
-            style={{
-              color: textColor,
-              fontFamily: theme.textVariants.body.fontFamily,
-              fontSize: theme.textVariants.body.fontSize,
-            }}
-          >
+          <Text variant="body" style={{ color: textColor }}>
             {value ? formatDate(value) : placeholder}
           </Text>
           <Icon
