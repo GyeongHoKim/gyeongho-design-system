@@ -224,7 +224,7 @@ describe('Select', () => {
   });
 
   // react-native-web's Modal focus trap focuses the first focusable element in
-  // the panel, which was the full-viewport scrim (GHD-119). React and Web
+  // the panel, which must not be the full-viewport scrim. React and Web
   // Components highlight the selected option, or the first enabled one, when
   // the panel opens.
   describe('focus on open (GHD-119)', () => {
@@ -347,9 +347,8 @@ describe('Select', () => {
     });
   });
 
-  // The panel had no scroll area: options past the window edge could not be
-  // seen or pressed. React and Web Components cap the panel at the space left
-  // and scroll the options (GHD-121).
+  // Options past the window edge must stay visible and pressable. React and Web
+  // Components cap the panel at the space left and scroll the options.
   describe('long lists (GHD-121)', () => {
     const LONG_OPTIONS: SelectOption[] = Array.from({ length: 30 }, (_, i) => ({
       value: `option-${i + 1}`,

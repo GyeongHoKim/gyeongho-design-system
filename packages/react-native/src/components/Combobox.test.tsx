@@ -105,7 +105,7 @@ describe('Combobox', () => {
   });
 
   // React and Web Components show a disabled combobox with the disabled tokens,
-  // like the RN Input and Select; the RN trigger looked enabled before.
+  // like the RN Input and Select.
   describe('disabled (GHD-110)', () => {
     it.each([
       ['light', lightTheme],
@@ -311,9 +311,9 @@ describe('Combobox', () => {
 });
 
 // react-native-web's Modal focus trap returns the focus, when it unmounts, to
-// the element focused when it mounted. The search box used to take the focus
-// first (`autoFocus`), so the trap remembered the box, which closes with the
-// panel, and the focus fell to `body` (GHD-122).
+// the element focused when it mounted. If the search box took the focus first
+// (`autoFocus`), the trap would remember the box, which closes with the panel,
+// and the focus would fall to `body`.
 describe('Combobox focus on the web (GHD-122)', () => {
   const openFromTrigger = () => {
     renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
