@@ -1,4 +1,4 @@
-import { enabledIndexes, firstEnabled, stepWrapped } from '@ghds/core';
+import { enabledIndexes, firstEnabled, matchesCommandQuery, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -76,17 +76,6 @@ const c = cssVars.comp.command;
 const { fontSize, lineHeight } = tokens.sys.typography.body;
 const OPTION_HEIGHT = `calc(${fontSize} * ${lineHeight} + 2 * ${tokens.sys.spacing.sm})`;
 
-function matches(item: CommandItem, query: string): boolean {
-  if (query === '') {
-    return true;
-  }
-  const q = query.toLowerCase();
-  return (
-    item.label.toLowerCase().includes(q) ||
-    (item.keywords ?? []).some((k) => k.toLowerCase().includes(q))
-  );
-}
-
 /**
  * A hand-drawn command palette: a search input filtering a grouped
  * `role="listbox"`. DOM focus stays on the input (`role="combobox"`) while
@@ -118,7 +107,7 @@ export function Command({
     for (const [groupIndex, group] of groups.entries()) {
       const rows: CommandRow[] = [];
       for (const item of group.items) {
-        if (matches(item, query)) {
+        if (matchesCommandQuery(item, query)) {
           // The group is part of the id: a command can be in two, such as "Recent" and "All".
           const optionId = `${baseId}-option-${groupIndex}-${item.value}`;
           const row = { item, heading: group.heading, optionId, index: visible.length };

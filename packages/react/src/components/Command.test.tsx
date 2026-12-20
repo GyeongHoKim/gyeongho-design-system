@@ -60,6 +60,21 @@ describe('Command', () => {
     expect(options[0]).toHaveTextContent('Search emoji');
   });
 
+  it.each([
+    ['ignores spaces around the query', 'billing '],
+    ['matches a query that runs from the label into a keyword', 'emoji icon'],
+  ])('%s', async (_title, query) => {
+    render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
+    await userEvent.type(screen.getByRole('combobox'), query);
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+
+  it('does not match a group heading', async () => {
+    render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
+    await userEvent.type(screen.getByRole('combobox'), 'settings');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
   it('runs the highlighted command with Enter', async () => {
     const onSelect = vi.fn();
     render(

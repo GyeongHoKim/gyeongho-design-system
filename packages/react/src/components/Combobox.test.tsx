@@ -45,6 +45,12 @@ describe('Combobox', () => {
     expect(options[0]).toHaveTextContent('Banana');
   });
 
+  it('ignores spaces around the query', async () => {
+    render(<Combobox options={OPTIONS} label="Fruit" />);
+    await userEvent.type(screen.getByRole('combobox', { name: 'Fruit' }), 'ban ');
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Banana']);
+  });
+
   it('selects an option on click and fills the input', async () => {
     const onValueChange = vi.fn();
     render(<Combobox options={OPTIONS} label="Fruit" onValueChange={onValueChange} />);

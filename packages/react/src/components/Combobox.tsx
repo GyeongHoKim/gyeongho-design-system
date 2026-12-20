@@ -1,3 +1,4 @@
+import { filterOptionsByLabel } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -67,11 +68,6 @@ function resolveStroke(focused: boolean, disabled: boolean): string {
   return focused ? c.stroke.focus : c.stroke.default;
 }
 
-function filterOptions(options: ComboboxOption[], query: string): ComboboxOption[] {
-  const q = query.toLowerCase();
-  return options.filter((o) => o.label.toLowerCase().includes(q));
-}
-
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
@@ -118,7 +114,7 @@ export function Combobox({
   const panelRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(
-    () => (search === undefined ? options : filterOptions(options, search)),
+    () => (search === undefined ? options : filterOptionsByLabel(options, search)),
     [options, search],
   );
 
