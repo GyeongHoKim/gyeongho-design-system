@@ -2,7 +2,8 @@ import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { setCustomState } from '../custom-state.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -18,9 +19,7 @@ import { toPx } from '../units.js';
  * `@ghds/sketch-core`, positioned left/right based on checked state.
  */
 @customElement('gh-switch')
-export class GhSwitch extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSwitch extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -146,7 +145,6 @@ export class GhSwitch extends SketchyBase {
   @query('.track') private trackEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly switchId = uniqueId('gh-switch');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
@@ -161,22 +159,12 @@ export class GhSwitch extends SketchyBase {
     this.defaultChecked = this.checked;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
   protected override sketchParams(): SketchParams {
     return { ...tokens.comp.switch.sketch, fillStyle: 'solid' };
   }
 
   protected override updated(): void {
-    // `ElementInternals.states` (CustomStateSet) isn't implemented in every
-    // environment yet (e.g. jsdom) — guard so this degrades gracefully rather
-    // than throwing where it's unsupported.
-    this.internals.states?.delete('checked');
-    if (this.checked) {
-      this.internals.states?.add('checked');
-    }
+    setCustomState(this.internals, 'checked', this.checked);
     this.internals.setFormValue(this.checked ? this.value : null);
   }
 
@@ -200,31 +188,8 @@ export class GhSwitch extends SketchyBase {
     this.checked = this.defaultChecked;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     this.checked = typeof state === 'string';
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {

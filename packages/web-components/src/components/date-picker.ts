@@ -3,7 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -20,9 +20,7 @@ import './icon.js';
  * and sketch parameters come from `@ghds/tokens` (`comp.datePicker.*`).
  */
 @customElement('gh-date-picker')
-export class GhDatePicker extends SketchyBase {
-  static formAssociated = true;
-
+export class GhDatePicker extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -131,7 +129,7 @@ export class GhDatePicker extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder shown when no date is selected. */
   @property({ type: String }) placeholder = 'Select a date';
-  /** Accessible label for the field. */
+  /** Accessible name for the field, used ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -141,17 +139,12 @@ export class GhDatePicker extends SketchyBase {
   @query('.field') private fieldEl!: HTMLElement;
   @query('.popover') private popoverEl?: HTMLElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly uid = uniqueId('gh-date-picker');
   private defaultValue = '';
   private cleanupAutoUpdate?: () => void;
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   protected override firstUpdated(): void {
@@ -249,32 +242,8 @@ export class GhDatePicker extends SketchyBase {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   protected override sketchParams(): SketchParams {
     return { ...tokens.comp.datePicker.sketch, fillStyle: 'solid' };
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {

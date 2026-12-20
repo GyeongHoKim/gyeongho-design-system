@@ -54,9 +54,16 @@ Form-associated components with genuine boolean toggle state (`gh-checkbox`, `gh
 `gh-switch`) expose it two ways: a reflected boolean attribute (`checked`, `indeterminate`) for
 simple attribute-selector styling, **and** `internals.states` (`CustomStateSet`) for the
 spec-correct `:state(checked)`/`:state(indeterminate)` CSS pseudo-class hook consumers can style
-by without depending on the reflected attribute. Guard every `internals.states` call with
-optional chaining (`this.internals.states?.add(...)`) — the API isn't implemented in every
-environment yet (e.g. jsdom, used by this package's own tests).
+by without depending on the reflected attribute. Set a state with `setCustomState` from
+`src/custom-state.ts`, which skips engines that have no `states`.
+
+### Form controls — `FormControlBase`
+
+A control that takes part in a `<form>` extends `FormControlBase` (`src/form-control.ts`) instead
+of `SketchyBase`. It makes the element form-associated, attaches `internals`, provides `form` and
+`formDisabledCallback`, and re-renders when the host's `aria-label` or `aria-description` changes.
+The subclass declares its own `disabled` property and binds those two attributes onto its inner
+control in `render()`. Add a row to `src/test/form-control-contract.test.ts` for a new control.
 
 ### High contrast mode (forced colors)
 

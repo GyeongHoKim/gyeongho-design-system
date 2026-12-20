@@ -3,7 +3,7 @@ import { ellipse, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -29,9 +29,7 @@ const INSET = STROKE_WIDTH;
  * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
  */
 @customElement('gh-slider')
-export class GhSlider extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSlider extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -151,7 +149,6 @@ export class GhSlider extends SketchyBase {
   @query('.track') private trackEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly sliderId = uniqueId('gh-slider');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native `<input type="range">` reset behavior.
@@ -164,10 +161,6 @@ export class GhSlider extends SketchyBase {
   protected override firstUpdated(): void {
     super.firstUpdated();
     this.defaultValue = this.value;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   private percent(): number {
@@ -266,32 +259,9 @@ export class GhSlider extends SketchyBase {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = Number(state);
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 

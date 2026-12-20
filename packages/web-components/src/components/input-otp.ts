@@ -288,13 +288,7 @@ export class GhInputOtp extends LitElement {
     return index < this.current.length ? 'filled' : 'default';
   }
 
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
+  /** Re-render when forwarded host ARIA changes (see {@link FORWARDED_ARIA}). */
   static override get observedAttributes(): string[] {
     // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
     return [...super.observedAttributes, ...FORWARDED_ARIA];

@@ -3,7 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
@@ -36,9 +36,7 @@ export type { GhSelectOption };
  * (GHD-114). To name it without a visible label, set `aria-label` on the host.
  */
 @customElement('gh-combobox')
-export class GhCombobox extends SketchyBase {
-  static formAssociated = true;
-
+export class GhCombobox extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -130,7 +128,7 @@ export class GhCombobox extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder shown in the empty input. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -148,7 +146,6 @@ export class GhCombobox extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly comboId = uniqueId('gh-combobox');
   private cleanupAutoUpdate?: () => void;
   private stopWatchingHeight?: () => void;
@@ -162,10 +159,6 @@ export class GhCombobox extends SketchyBase {
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   private get filtered(): GhSelectOption[] {
@@ -427,30 +420,6 @@ export class GhCombobox extends SketchyBase {
   formResetCallback(): void {
     this.value = '';
     this.search = undefined;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {

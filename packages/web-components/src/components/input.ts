@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { isComposing } from '../is-composing.js';
 import { SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
@@ -72,9 +72,7 @@ function isDisabled(button: HTMLElement): boolean {
  * constraint validation. All colours, spacing and typography come from tokens.
  */
 @customElement('gh-input')
-export class GhInput extends SketchyBase {
-  static formAssociated = true;
-
+export class GhInput extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -170,7 +168,7 @@ export class GhInput extends SketchyBase {
   @property({ type: String }) type: GhInputType = 'text';
   /** Placeholder text shown when empty. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also used as the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables editing and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -180,17 +178,11 @@ export class GhInput extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
   @query('.input-wrap') private frameEl!: HTMLDivElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly inputId = uniqueId('gh-input');
 
   /** The drawn box is the input row only — not the label above it. */
   protected override get frame(): HTMLElement {
     return this.frameEl ?? this;
-  }
-
-  /** Reflects the live form value of the underlying control. */
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   /** Mirrors the control's validity (e.g. for `:host` constraint styling). */
@@ -301,33 +293,9 @@ export class GhInput extends SketchyBase {
     this.value = '';
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = state;
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner `<input>`, the element that is the control, as gh-button forwards its
-   * host ARIA. This is how a wrapping `gh-form-field` names and describes this
-   * control (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 

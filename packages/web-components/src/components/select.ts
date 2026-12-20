@@ -9,7 +9,7 @@ import {
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -41,9 +41,7 @@ const TYPEAHEAD_RESET_MS = 500;
  * React's children composition can.
  */
 @customElement('gh-select')
-export class GhSelect extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSelect extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -156,7 +154,7 @@ export class GhSelect extends SketchyBase {
   @property({ type: String }) name = '';
   /** Shown when nothing is selected. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -167,7 +165,6 @@ export class GhSelect extends SketchyBase {
   @query('.trigger') private triggerEl!: HTMLButtonElement;
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly selectId = uniqueId('gh-select');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native reset behavior.
@@ -184,10 +181,6 @@ export class GhSelect extends SketchyBase {
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   // Picked by hand: comp.select.sketch also holds an elevation, which would
@@ -486,33 +479,9 @@ export class GhSelect extends SketchyBase {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = state;
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the combobox trigger,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 

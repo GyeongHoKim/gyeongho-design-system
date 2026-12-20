@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { setCustomState } from '../custom-state.js';
 import { onFill } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -117,10 +118,7 @@ export class GhToggle extends SketchyBase {
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has('pressed')) {
-      this.internals.states?.delete('pressed');
-      if (this.pressed) {
-        this.internals.states?.add('pressed');
-      }
+      setCustomState(this.internals, 'pressed', this.pressed);
     }
     this.internals.setFormValue(this.pressed ? this.value : null);
   }

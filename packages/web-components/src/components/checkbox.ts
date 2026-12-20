@@ -2,7 +2,8 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import './icon.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { setCustomState } from '../custom-state.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
@@ -19,9 +20,7 @@ import { uniqueId } from '../unique-id.js';
  * consumers to style by.
  */
 @customElement('gh-checkbox')
-export class GhCheckbox extends SketchyBase {
-  static formAssociated = true;
-
+export class GhCheckbox extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -140,7 +139,6 @@ export class GhCheckbox extends SketchyBase {
   @query('.box') private boxEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private readonly checkboxId = uniqueId('gh-checkbox');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
@@ -148,10 +146,6 @@ export class GhCheckbox extends SketchyBase {
 
   protected override get frame(): HTMLElement {
     return this.boxEl ?? this;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   protected override sketchParams(): SketchParams {
@@ -183,17 +177,8 @@ export class GhCheckbox extends SketchyBase {
 
   private syncFormState(): void {
     this.internals.setFormValue(this.checked ? this.value : null);
-    // `ElementInternals.states` (CustomStateSet) isn't implemented in every
-    // environment yet (e.g. jsdom) — guard so this degrades gracefully rather
-    // than throwing where it's unsupported.
-    this.internals.states?.delete('checked');
-    this.internals.states?.delete('indeterminate');
-    if (this.checked) {
-      this.internals.states?.add('checked');
-    }
-    if (this.indeterminate) {
-      this.internals.states?.add('indeterminate');
-    }
+    setCustomState(this.internals, 'checked', this.checked);
+    setCustomState(this.internals, 'indeterminate', this.indeterminate);
   }
 
   private readonly handleChange = (): void => {
@@ -209,31 +194,8 @@ export class GhCheckbox extends SketchyBase {
     this.checked = this.defaultChecked;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     this.checked = typeof state === 'string';
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {
