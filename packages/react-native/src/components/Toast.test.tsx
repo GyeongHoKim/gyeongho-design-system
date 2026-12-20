@@ -45,6 +45,13 @@ describe('Toast (per-item visual)', () => {
     fireEvent.click(screen.getByLabelText('Dismiss'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
+
+  it('fills its container up to the theme toastMaxWidth', () => {
+    renderWithTheme(<Toast title="Hi" testID="toast" />);
+    const style = screen.getByTestId('toast').style;
+    expect(style.width).toBe('100%');
+    expect(style.maxWidth).toBe(`${lightTheme.toastMaxWidth}px`);
+  });
 });
 
 describe('toast() system + Toaster', () => {
