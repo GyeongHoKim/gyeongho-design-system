@@ -102,8 +102,9 @@ type Edge = 'first' | 'last';
  * on the trigger open it and focus the first / last link; Tab moves through
  * the links natively, and ArrowDown / ArrowUp / Home / End also move between
  * them; Escape closes and returns focus to the trigger. Clicking outside or
- * tabbing out closes it. Styled by the `comp.menu.*` tokens, like `Menu`.
- * Pass `current` to mark the active page (see the prop docs).
+ * tabbing out closes it. Positioned with `@floating-ui/react-dom` and styled
+ * by the `comp.menu.*` tokens, like `Menu`. Pass `current` to mark the active
+ * page (see the prop docs).
  */
 export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavMenu(
   { label, items, current, id },

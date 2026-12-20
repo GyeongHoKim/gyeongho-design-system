@@ -212,9 +212,10 @@ function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; m
 
 /**
  * A hand-drawn resizable split view built on pointer events, with no
- * third-party engine. Lay out {@link ResizablePanel}s separated by {@link ResizableHandle}s;
- * dragging a handle (or focusing it and pressing the arrow keys) redistributes
- * space between its two neighbours. Sizes are percentages of the group.
+ * third-party engine. Lay out {@link ResizablePanel}s separated by
+ * {@link ResizableHandle}s; dragging a handle (or focusing it and pressing the
+ * arrow keys) redistributes space between its two neighbours. Sizes are
+ * percentages of the group.
  */
 export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGroupProps>(
   function ResizablePanelGroup({ direction, children, style, ...rest }, forwardedRef) {

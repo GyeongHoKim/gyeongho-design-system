@@ -26,9 +26,10 @@ export interface CheckboxGroupProps {
 /**
  * Groups related `Checkbox` controls, managing a shared `value: string[]`.
  * Unlike in a `RadioGroup`, each checkbox is selected independently; the group
- * adds layout, a native `<fieldset>`/`<legend>` and the shared state. A `Checkbox` given a `value` prop reads
- * `checked`/emits changes through this context; without a surrounding group,
- * `Checkbox` works exactly like a standalone native checkbox.
+ * adds layout, a native `<fieldset>`/`<legend>` and the shared state. A
+ * `Checkbox` given a `value` prop reads `checked`/emits changes through this
+ * context; without a surrounding group, `Checkbox` works exactly like a
+ * standalone native checkbox.
  */
 export function CheckboxGroup({
   value,

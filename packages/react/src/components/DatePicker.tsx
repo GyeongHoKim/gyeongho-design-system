@@ -44,10 +44,10 @@ function defaultFormat(date: Date): string {
 }
 
 /**
- * A hand-drawn date picker: a sketchy field trigger that opens a {@link
- * Popover} containing a {@link Calendar}. Selecting a day fills the field and
- * closes the popover. Styled by the `comp.datePicker.*` tokens; the keyboard
- * model is the `Calendar`'s.
+ * A hand-drawn date picker: a sketchy field trigger that opens a
+ * {@link Popover} containing a {@link Calendar}. Selecting a day fills the
+ * field and closes the popover. Styled by the `comp.datePicker.*` tokens; the
+ * keyboard model is the `Calendar`'s.
  */
 export function DatePicker({
   value,

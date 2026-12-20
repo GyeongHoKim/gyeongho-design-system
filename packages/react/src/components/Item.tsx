@@ -46,9 +46,9 @@ const OUTLINE_SELECTED_RING_STYLE: CSSProperties = {
 
 /**
  * A flexible list-row primitive: a horizontal band of optional leading media, a
- * growing content column, and trailing actions. Compose it with {@link
- * ItemMedia}, {@link ItemContent}, {@link ItemTitle}, {@link ItemDescription}
- * and {@link ItemActions}.
+ * growing content column, and trailing actions. Compose it with
+ * {@link ItemMedia}, {@link ItemContent}, {@link ItemTitle},
+ * {@link ItemDescription} and {@link ItemActions}.
  *
  * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`.
  * Styled by the `comp.item.*` tokens. Renders a plain `<div>`, so set a role

@@ -41,7 +41,7 @@ export interface UseSketchParams {
   /**
    * Whether to generate geometry. Defaults to `true`. When `false` the element
    * is still measured (so turning it back on draws immediately) but `drawable`
-   * stays `null`. For components that draw a sketch only in some states.
+   * stays `null`. Use it on components that draw a sketch only in some states.
    */
   enabled?: boolean;
 }

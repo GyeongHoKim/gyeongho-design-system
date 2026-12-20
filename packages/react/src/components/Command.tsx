@@ -92,8 +92,8 @@ function matches(item: CommandItem, query: string): boolean {
  * `role="listbox"`. DOM focus stays on the input (`role="combobox"`) while
  * `aria-activedescendant` moves the highlight over the visible commands.
  * ArrowUp/Down move the highlight, Enter runs the highlighted command. Styled
- * by the `comp.command.*` tokens. For a modal palette, use {@link
- * CommandDialog}.
+ * by the `comp.command.*` tokens. For a modal palette, use
+ * {@link CommandDialog}.
  */
 export function Command({
   groups,
