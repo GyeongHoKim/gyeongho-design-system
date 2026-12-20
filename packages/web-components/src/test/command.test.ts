@@ -28,6 +28,12 @@ describe('gh-command', () => {
     expect(customElements.get('gh-command')).toBe(GhCommand);
   });
 
+  it('moves focus to the search field when it opens', async () => {
+    const el = await mountPalette();
+    await el.updateComplete;
+    expect(el.shadowRoot?.activeElement).toBe(search(el));
+  });
+
   it('renders a combobox search and grouped options', async () => {
     const el = await mountPalette();
     expect(search(el).getAttribute('role')).toBe('combobox');

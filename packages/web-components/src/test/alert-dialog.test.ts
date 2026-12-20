@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhAlertDialog } from '../components/alert-dialog.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, mount, strokePaths, updatesDone } from './fixture.js';
 
 /** The action button showing `label`. */
 function button(el: GhAlertDialog, label: string): HTMLElement {
@@ -91,5 +91,15 @@ describe('gh-alert-dialog', () => {
     el.open = false;
     await el.updateComplete;
     expect(dialog?.open).toBe(false);
+  });
+
+  it('draws its panel outline once it opens', async () => {
+    const el = await mount(new GhAlertDialog());
+    const dialog = el.shadowRoot?.querySelector('dialog') as HTMLDialogElement;
+    dialog.getBoundingClientRect = () => new DOMRect(0, 0, 320, 200);
+    expect(strokePaths(el)).toEqual([]);
+    el.open = true;
+    await updatesDone(el);
+    expect(strokePaths(el).length).toBeGreaterThan(0);
   });
 });

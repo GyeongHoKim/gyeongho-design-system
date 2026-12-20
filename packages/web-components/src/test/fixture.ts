@@ -63,6 +63,11 @@ export async function settle(element: LitElement): Promise<void> {
   await element.updateComplete;
 }
 
+/** Wait until no update is pending, including one that `updated()` queued. */
+export async function updatesDone(element: LitElement): Promise<void> {
+  while (!(await element.updateComplete)) {}
+}
+
 /** The `d` of every sketch stroke path in an element's shadow root, in DOM order. */
 export function strokePaths(
   element: Element,

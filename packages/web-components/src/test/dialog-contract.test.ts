@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhDrawer } from '../components/drawer.js';
 import { GhModal } from '../components/modal.js';
 import { GhSheet } from '../components/sheet.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, mount, strokePaths, updatesDone } from './fixture.js';
 
 // gh-modal, gh-sheet and gh-drawer share the open, close and naming behaviour
 // of one native <dialog>; their own files test only what sets them apart.
@@ -22,6 +22,11 @@ const hosts: [string, () => DialogHost][] = [
 
 function dialogOf(el: DialogHost): HTMLDialogElement {
   return el.shadowRoot?.querySelector('dialog') as HTMLDialogElement;
+}
+
+/** Give the closed dialog the box it gets once shown; jsdom lays nothing out. */
+function sizeDialog(el: DialogHost, width: number, height: number): void {
+  dialogOf(el).getBoundingClientRect = () => new DOMRect(0, 0, width, height);
 }
 
 /** A click at a viewport point. jsdom gives the dialog a 0×0 box at the origin. */
@@ -50,6 +55,15 @@ describe.each(hosts)('%s dialog', (_tag, create) => {
     el.open = false;
     await el.updateComplete;
     expect(dialogOf(el).open).toBe(false);
+  });
+
+  it('draws its panel outline once it opens', async () => {
+    const el = await mount(create());
+    sizeDialog(el, 320, 200);
+    expect(strokePaths(el)).toEqual([]);
+    el.open = true;
+    await updatesDone(el);
+    expect(strokePaths(el).length).toBeGreaterThan(0);
   });
 
   it('turns Escape into a close request and leaves `open` to the consumer', async () => {
