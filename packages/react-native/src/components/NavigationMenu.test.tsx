@@ -5,11 +5,13 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
   lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
   setPlatformOS,
+  stubWindowRect,
   textColorOf,
 } from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
@@ -49,6 +51,23 @@ describe('NavigationMenu', () => {
     expect(screen.getByText('Analytics')).toBeInTheDocument();
     fireEvent.click(screen.getByText('CRM'));
     expect(onSelect).toHaveBeenCalledWith('crm');
+  });
+
+  it('places the panel below the entry that opened it', async () => {
+    const items: NavigationMenuItem[] = [
+      ...ITEMS,
+      { value: 'company', label: 'Company', links: [{ value: 'about', label: 'About' }] },
+    ];
+    renderWithTheme(<NavigationMenu items={items} testID="nm" />);
+    stubWindowRect(screen.getByTestId('nm-products'), { x: 8, y: 40, width: 90, height: 30 });
+    stubWindowRect(screen.getByTestId('nm-company'), { x: 220, y: 40, width: 90, height: 30 });
+    fireEvent.click(screen.getByTestId('nm-company'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.top).toBe(`${40 + 30 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('220px');
+      expect(panel.minWidth).toBe(`${lightTheme.overlayMinWidths.navigationMenu}px`);
+    });
   });
 
   describe.each([

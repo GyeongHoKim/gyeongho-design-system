@@ -4,10 +4,13 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   longPress,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { HoverCard } from './HoverCard.js';
@@ -23,6 +26,23 @@ describe('HoverCard', () => {
     const trigger = screen.getByTestId('hc');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByText('@ghost')).toBeInTheDocument();
+  });
+
+  it('places the card below the trigger, at least as wide as it', async () => {
+    renderWithTheme(
+      <HoverCard triggerLabel="@ghost" trigger={<Text>@ghost</Text>} testID="hc">
+        <Text>Preview</Text>
+      </HoverCard>,
+    );
+    const width = lightTheme.overlayMinWidths.hoverCard + 40;
+    stubWindowRect(screen.getByTestId('hc'), { x: 24, y: 100, width, height: 32 });
+    longPress(screen.getByTestId('hc'));
+    await waitFor(() => {
+      const card = getComputedStyle(floatingPanelOf(screen.getByText('Preview')));
+      expect(card.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(card.left).toBe('24px');
+      expect(card.minWidth).toBe(`${width}px`);
+    });
   });
 
   it('keeps the card closed by default (dark theme)', () => {

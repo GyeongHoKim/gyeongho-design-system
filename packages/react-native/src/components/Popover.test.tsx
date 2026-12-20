@@ -4,9 +4,12 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Popover } from './Popover.js';
@@ -30,6 +33,23 @@ describe('Popover', () => {
     );
     fireEvent.click(screen.getByTestId('pop'));
     expect(screen.getByText('Panel body')).toBeInTheDocument();
+  });
+
+  it('places the panel below the trigger, at least as wide as it', async () => {
+    renderWithTheme(
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} testID="pop">
+        <Text>Panel body</Text>
+      </Popover>,
+    );
+    const width = lightTheme.overlayMinWidths.popover + 40;
+    stubWindowRect(screen.getByTestId('pop'), { x: 24, y: 100, width, height: 32 });
+    fireEvent.click(screen.getByTestId('pop'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByText('Panel body')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${width}px`);
+    });
   });
 
   it('reports open state via onOpenChange', () => {

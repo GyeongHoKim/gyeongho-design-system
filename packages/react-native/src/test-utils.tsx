@@ -163,6 +163,34 @@ export function fireLayoutAll(container: HTMLElement, box: LayoutBox): void {
   });
 }
 
+/** A box in window coordinates, as `measureInWindow` reports it. */
+export interface WindowRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Make react-native-web's `measureInWindow` report `rect` for `element`. It
+ * reads `getBoundingClientRect`, and jsdom lays nothing out, so without this
+ * every element measures as an empty box at 0, 0.
+ */
+export function stubWindowRect(element: HTMLElement, { x, y, width, height }: WindowRect): void {
+  const rect = { x, y, width, height, left: x, top: y, right: x + width, bottom: y + height };
+  element.getBoundingClientRect = () => ({ ...rect, toJSON: () => rect }) as DOMRect;
+}
+
+/** The floating panel that holds `content`: its nearest absolutely positioned ancestor. */
+export function floatingPanelOf(content: HTMLElement): HTMLElement {
+  for (let node = content.parentElement; node; node = node.parentElement) {
+    if (getComputedStyle(node).position === 'absolute') {
+      return node;
+    }
+  }
+  throw new Error('floatingPanelOf: no absolutely positioned ancestor');
+}
+
 /** A CSS colour as jsdom reports it in a computed style, for example `#ff0000` as `rgb(255, 0, 0)`. */
 export function cssColor(color: string): string {
   const probe = document.createElement('span');

@@ -1,11 +1,17 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
+  darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
+  textColorOf,
 } from '../test-utils.js';
 import { Menu, type MenuItem } from './Menu.js';
 
@@ -55,6 +61,48 @@ describe('Menu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
     expect(onSelect).not.toHaveBeenCalled();
     expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument();
+  });
+
+  it('places the panel below the trigger, at least as wide as it', async () => {
+    renderWithTheme(<Menu label="Actions" items={ITEMS} />);
+    const width = lightTheme.overlayMinWidths.menu + 40;
+    stubWindowRect(trigger(), { x: 24, y: 100, width, height: 32 });
+    fireEvent.click(trigger());
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${width}px`);
+    });
+  });
+
+  it('keeps the panel at its minimum width under a narrow trigger', async () => {
+    renderWithTheme(<Menu label="Actions" items={ITEMS} />);
+    stubWindowRect(trigger(), { x: 24, y: 100, width: 10, height: 32 });
+    fireEvent.click(trigger());
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${lightTheme.overlayMinWidths.menu}px`);
+    });
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints enabled and disabled items in their text tokens', () => {
+      renderWithTheme(
+        <Menu
+          label="Actions"
+          items={[{ value: 'archive', label: 'Archive', disabled: true }, ...ITEMS]}
+        />,
+        theme,
+      );
+      fireEvent.click(trigger());
+      expect(textColorOf('Edit')).toBe(cssColor(theme.colors.menuItemTextDefault));
+      expect(textColorOf('Archive')).toBe(cssColor(theme.colors.menuItemTextDisabled));
+    });
   });
 
   it('stays closed when the menu is disabled', () => {

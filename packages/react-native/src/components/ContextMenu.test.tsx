@@ -1,13 +1,18 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   longPress,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  stubWindowRect,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { ContextMenu, type ContextMenuAction } from './ContextMenu.js';
@@ -28,6 +33,46 @@ describe('ContextMenu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
     expect(screen.queryByText('Copy')).toBeNull();
+  });
+
+  it('places the menu below the trigger', async () => {
+    renderWithTheme(
+      <ContextMenu triggerLabel="Row" trigger={<Text>Row</Text>} items={ACTIONS} testID="cm" />,
+    );
+    stubWindowRect(screen.getByTestId('cm'), { x: 24, y: 100, width: 200, height: 32 });
+    longPress(screen.getByTestId('cm'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+      expect(panel.minWidth).toBe(`${lightTheme.overlayMinWidths.contextMenu}px`);
+    });
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints plain, destructive and disabled actions in their tokens', () => {
+      renderWithTheme(
+        <ContextMenu
+          triggerLabel="Row"
+          trigger={<Text>Row</Text>}
+          items={[
+            ...ACTIONS,
+            { value: 'share', label: 'Share', disabled: true },
+            { value: 'purge', label: 'Purge', destructive: true, disabled: true },
+          ]}
+          testID="cm"
+        />,
+        theme,
+      );
+      longPress(screen.getByTestId('cm'));
+      expect(textColorOf('Copy')).toBe(cssColor(theme.colors.contextMenuText));
+      expect(textColorOf('Delete')).toBe(cssColor(theme.colors.contextMenuItemDanger));
+      expect(textColorOf('Share')).toBe(cssColor(theme.colors.textDisabled));
+      expect(textColorOf('Purge')).toBe(cssColor(theme.colors.textDisabled));
+    });
   });
 
   describe('under the dark theme', () => {
