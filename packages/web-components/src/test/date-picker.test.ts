@@ -1,9 +1,11 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhCalendar } from '../components/calendar.js';
 import { GhDatePicker } from '../components/date-picker.js';
 import '../components/form-field.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
-import { cleanup, mount, press } from './fixture.js';
+import { cleanup, controlledBy, mount, press, settle } from './fixture.js';
 
 function trigger(el: GhDatePicker): HTMLButtonElement {
   return el.shadowRoot?.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
@@ -100,6 +102,13 @@ describe('gh-date-picker', () => {
       ?.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect(isExpanded(el)).toBe(true);
+  });
+
+  it('hangs the calendar below the field by the xs spacing', async () => {
+    const el = await mountOpen();
+    await settle(el);
+    // jsdom lays the field out as an empty box at the origin.
+    expect(controlledBy(el, trigger(el)).style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
   });
 
   it('associates with a form', async () => {

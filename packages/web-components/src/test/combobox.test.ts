@@ -1,8 +1,10 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCombobox } from '../components/combobox.js';
 import '../components/form-field.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, mount, pointerDown, setSize, settle } from './fixture.js';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -62,6 +64,26 @@ describe('gh-combobox', () => {
     await el.updateComplete;
     expect(input(el).getAttribute('aria-expanded')).toBe('true');
     expect(input(el).hasAttribute('aria-activedescendant')).toBe(false);
+  });
+
+  it('stays open on a pointerdown on one of its options', async () => {
+    const el = await mountCombobox();
+    input(el).click();
+    await el.updateComplete;
+    pointerDown(el.shadowRoot?.querySelector('[role="option"]') as HTMLElement);
+    await el.updateComplete;
+    expect(input(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('hangs the list below the field by the xs spacing, at least as wide as the field', async () => {
+    const el = await mountCombobox();
+    // jsdom's viewport has no height, so a taller field would flip the list above it.
+    await setSize(el, 160, 0);
+    input(el).click();
+    await settle(el);
+    const list = el.shadowRoot?.querySelector('gh-select-listbox') as HTMLElement;
+    expect(list.style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
+    expect(list.style.minWidth).toBe('160px');
   });
 
   it('selects the highlighted option with Enter', async () => {

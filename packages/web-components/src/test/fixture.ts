@@ -102,3 +102,18 @@ export function press(target: EventTarget, key: string, init?: KeyboardEventInit
 export function eventDetails<T>(listener: { mock: { calls: unknown[][] } }): T[] {
   return listener.mock.calls.map((call) => (call[0] as CustomEvent<T>).detail);
 }
+
+/** Dispatch a pointerdown that crosses shadow roots, as a real press does. */
+export function pointerDown(target: EventTarget): void {
+  target.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+}
+
+/** The element a control names in `aria-controls`, looked up in the host's shadow root. */
+export function controlledBy(host: Element, control: Element): HTMLElement {
+  const id = control.getAttribute('aria-controls');
+  const target = id ? host.shadowRoot?.getElementById(id) : null;
+  if (!(target instanceof HTMLElement)) {
+    throw new Error(`nothing in the shadow root has the id "${id}"`);
+  }
+  return target;
+}

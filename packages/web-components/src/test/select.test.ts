@@ -1,9 +1,11 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelect } from '../components/select.js';
 import '../components/select-listbox.js';
 import '../components/form-field.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares } from './css-rules.js';
-import { cleanup, mount, press } from './fixture.js';
+import { cleanup, mount, pointerDown, press, setSize, settle } from './fixture.js';
 
 const FRUIT_OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -208,6 +210,26 @@ describe('gh-select', () => {
     outside.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('stays open on a pointerdown on one of its options', async () => {
+    const el = await mountSelect();
+    trigger(el).click();
+    await el.updateComplete;
+    pointerDown(el.shadowRoot?.querySelector('[role="option"]') as HTMLElement);
+    await el.updateComplete;
+    expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('hangs the list below the trigger by the panel offset, at least as wide as the trigger', async () => {
+    const el = await mountSelect();
+    // jsdom's viewport has no height, so a taller trigger would flip the list above it.
+    await setSize(el, 160, 0);
+    trigger(el).click();
+    await settle(el);
+    const list = el.shadowRoot?.querySelector('gh-select-listbox') as HTMLElement;
+    expect(list.style.top).toBe(`${toPx(tokens.comp.select.panel.offset)}px`);
+    expect(list.style.minWidth).toBe('160px');
   });
 
   it('does not open when disabled', async () => {

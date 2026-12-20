@@ -1,7 +1,9 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhNavigationMenu } from '../components/navigation-menu.js';
+import { toPx } from '../units.js';
 import { cssTextOf, declares } from './css-rules.js';
-import { cleanup, mount, press } from './fixture.js';
+import { cleanup, controlledBy, mount, press, settle } from './fixture.js';
 
 const ITEMS = [
   { label: 'Home', href: '/' },
@@ -130,6 +132,14 @@ describe('gh-navigation-menu', () => {
     subLinks(el)[0]?.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect(isOpen(el)).toBe(true);
+  });
+
+  it('hangs the dropdown below its trigger by the xs spacing', async () => {
+    const el = await mountNav();
+    await openProducts(el);
+    await settle(el);
+    // jsdom lays the trigger out as an empty box at the origin.
+    expect(controlledBy(el, products(el)).style.top).toBe(`${toPx(tokens.sys.spacing.xs)}px`);
   });
 
   it('removes its document listener when disconnected', async () => {
