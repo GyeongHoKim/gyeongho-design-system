@@ -203,6 +203,19 @@ describe('gh-resizable', () => {
     expect(document.body.style.userSelect).toBe('text');
   });
 
+  it('gives the page back its text selection after drags in two groups overlap', async () => {
+    document.body.style.userSelect = 'text';
+    const first = await mountGroup();
+    const second = await mountGroup();
+    stubGroupWidth(first, 400);
+    stubGroupWidth(second, 400);
+    handle(first).dispatchEvent(pointer('pointerdown', 200));
+    handle(second).dispatchEvent(pointer('pointerdown', 200));
+
+    window.dispatchEvent(pointer('pointerup', 200));
+    expect(document.body.style.userSelect).toBe('text');
+  });
+
   it('ends the drag when the group is removed mid-drag', async () => {
     const el = await mountGroup();
     stubGroupWidth(el, 400);
