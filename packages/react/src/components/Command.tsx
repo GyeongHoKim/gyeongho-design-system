@@ -1,4 +1,5 @@
 import { enabledIndexes, firstEnabled, matchesCommandQuery, stepWrapped } from '@ghds/core';
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -13,7 +14,6 @@ import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { isComposing } from '../lib/isComposing.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import {
   PLACEHOLDER_ATTRIBUTES,

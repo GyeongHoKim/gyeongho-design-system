@@ -1,4 +1,5 @@
 import { toPx } from '@ghds/core';
+import { matchesFocusVisible } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { Slot, Slottable } from '@radix-ui/react-slot';
 import {
@@ -92,15 +93,6 @@ const card = tokens.comp.card;
 const c = cssVars.comp.card;
 const FOCUS_RING_WIDTH = toPx(tokens.sys.border.width.thick);
 
-/** Whether `element` shows keyboard focus; true where `:focus-visible` is unsupported. */
-function isFocusVisible(element: Element): boolean {
-  try {
-    return element.matches(':focus-visible');
-  } catch {
-    return true;
-  }
-}
-
 /** The focused element of the document or shadow root that holds `node`. */
 function activeElementOf(node: Node): Element | null {
   return (node.getRootNode() as Document | ShadowRoot).activeElement;
@@ -157,7 +149,7 @@ function useCardLinks({ rootRef, setFocused, setFocusVisible }: CardLinksOptions
     if (!titleLink) return;
     if (activeElementOf(titleLink) === titleLink) {
       setFocused(true);
-      setFocusVisible(isFocusVisible(titleLink));
+      setFocusVisible(matchesFocusVisible(titleLink));
     }
     // A focused link that stops being the card's link (a second CardLink
     // came) takes its ring back; a ring on the card itself stays.
@@ -266,7 +258,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   // event fires, so key events re-check it.
   const refreshFocusVisible = (event: KeyboardEvent<HTMLDivElement>) => {
     const shown = focusTargetOf(event);
-    if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
+    if (!focusVisible && shown) setFocusVisible(matchesFocusVisible(shown));
   };
   const interactiveStyle: CSSProperties = interactive
     ? {
@@ -288,7 +280,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           onFocus: (event: FocusEvent<HTMLDivElement>) => {
             if (interactive) setFocused(true);
             const shown = focusTargetOf(event);
-            setFocusVisible(shown !== null && isFocusVisible(shown));
+            setFocusVisible(shown !== null && matchesFocusVisible(shown));
             onFocus?.(event);
           },
           onBlur: (event: FocusEvent<HTMLDivElement>) => {

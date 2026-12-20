@@ -10,8 +10,9 @@ React component library for GHDS. All components consume design values from `@gh
   hooks in `src/hooks/`, helpers in `src/lib/` (Card's paper and fastener in `src/lib/card/`), and test
   helpers in `src/test/`.
 - Logic that touches no DOM and that the other platforms need too, such as `paginationRange`, the
-  resizable panel math, roving and typeahead, comes from `@ghds/core`. Import it from there instead of
-  adding a copy to `src/lib/`.
+  resizable panel math, roving and typeahead, comes from `@ghds/core`. DOM helpers that the web
+  components use too, such as `isComposing`, `scrollToOption` and the Marker line boxes, come from
+  `@ghds/core/dom`. Import them from there instead of adding a copy to `src/lib/`.
 - Each component has a co-located test file (`ComponentName.test.tsx`).
 - Storybook stories live in `apps/storybook-react/stories/` (not colocated with `src/`) — same convention as `@ghds/react-native` and `@ghds/web-components`. Import the component from `@ghds/react`, not a relative path.
 - **No barrel export.** There is no `src/index.ts` and no `"."` entry in `package.json`'s `exports` — every component is its own subpath, kebab-case, matching the component's file name (`Button.tsx` → `@ghds/react/button`, `AlertDialog.tsx` → `@ghds/react/alert-dialog`). Adding a new component means adding a new `tsdown.config.ts` entry + a new `exports` map entry, not touching a shared barrel file.

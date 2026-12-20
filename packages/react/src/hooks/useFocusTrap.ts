@@ -1,6 +1,6 @@
+import { isComposing } from '@ghds/core/dom';
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { FOCUSABLE } from '../lib/focusable.js';
-import { isComposing } from '../lib/isComposing.js';
 import { useLatestRef } from './useLatestRef.js';
 
 export interface UseFocusTrapResult<E extends HTMLElement> {

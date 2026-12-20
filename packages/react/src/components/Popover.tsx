@@ -1,4 +1,5 @@
 import type { Placement } from '@floating-ui/react-dom';
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -18,7 +19,6 @@ import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { FOCUSABLE } from '../lib/focusable.js';
-import { isComposing } from '../lib/isComposing.js';
 import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';

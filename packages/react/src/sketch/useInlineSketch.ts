@@ -1,11 +1,6 @@
+import { type LineBox, measureLineBoxes, sameLineBoxes, wrappingAncestor } from '@ghds/core/dom';
 import { rectangle } from '@ghds/sketch-core';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  type LineBox,
-  measureLineBoxes,
-  sameLineBoxes,
-  wrappingAncestor,
-} from '../lib/lineBoxes.js';
 import { randomSeed } from './useSketch.js';
 
 /**

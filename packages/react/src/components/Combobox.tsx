@@ -1,4 +1,5 @@
 import { filterOptionsByLabel } from '@ghds/core';
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -18,7 +19,6 @@ import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { optionRowStateStyle } from '../lib/forcedColors.js';
-import { isComposing } from '../lib/isComposing.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
