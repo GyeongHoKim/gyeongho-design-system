@@ -1,12 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type View } from 'react-native';
+import { Pressable, type View } from 'react-native';
+import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
-import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal } from '../theme/primitives.js';
+import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link HoverCard}. */
@@ -21,13 +21,6 @@ export interface HoverCardProps {
   testID?: string;
 }
 
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * A hand-drawn hover card. React Native (and touch in general) has no hover, so
  * — unlike the web build that opens on pointer-enter — this adaptation opens on
@@ -38,7 +31,7 @@ interface Anchor {
 export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCardProps) {
   const theme = useTheme<Theme>();
   const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const { anchor, measure } = useAnchor();
   const triggerRef = useRef<View>(null);
 
   const { onLayout, size, drawable } = useSketch({
@@ -50,9 +43,7 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
 
   const handleOpen = () => {
     setOpen(true);
-    triggerRef.current?.measureInWindow((x, y, width, height) => {
-      setAnchor({ x, y, width, height });
-    });
+    measure(triggerRef.current);
   };
 
   return (
@@ -71,46 +62,37 @@ export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCard
       >
         {trigger}
       </Pressable>
-      <PortalModal
+      <AnchoredOverlayModal
         visible={open}
-        // react-native-web makes the overlay the dialog; this names it.
-        accessibilityLabel={triggerLabel}
-        onRequestClose={() => setOpen(false)}
+        label={triggerLabel}
+        onClose={() => setOpen(false)}
+        scrimLabel="Close preview"
+        testID={testID}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpen(false)}
-          {...panelScrimProps('Close preview')}
-          testID={testID ? `${testID}-scrim` : undefined}
-        />
-        {open && (
-          <Box
-            onLayout={onLayout}
-            {...panelDialogProps(triggerLabel, { modal: false })}
-            backgroundColor="hoverCardBg"
-            paddingHorizontal="md"
-            paddingVertical="sm"
-            borderRadius="md"
-            style={{
-              position: 'absolute',
-              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-              left: anchor?.x ?? 0,
-              minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.hoverCard),
-              maxWidth: theme.spacing['2xl'] * 6,
-            }}
-          >
-            <SketchBackground
-              drawable={drawable}
-              size={size}
-              strokeColor={theme.colors.hoverCardStroke}
-              strokeWidth={theme.borderWidths.default}
-              shadowColor={theme.colors.borderSubtle}
-            />
-            {children}
-            <PanelCloseButton label="Close preview" onPress={() => setOpen(false)} />
-          </Box>
-        )}
-      </PortalModal>
+        <Box
+          onLayout={onLayout}
+          {...panelDialogProps(triggerLabel, { modal: false })}
+          backgroundColor="hoverCardBg"
+          paddingHorizontal="md"
+          paddingVertical="sm"
+          borderRadius="md"
+          style={{
+            ...anchoredPanelPosition(anchor, theme.spacing.xs),
+            minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.hoverCard),
+            maxWidth: theme.spacing['2xl'] * 6,
+          }}
+        >
+          <SketchBackground
+            drawable={drawable}
+            size={size}
+            strokeColor={theme.colors.hoverCardStroke}
+            strokeWidth={theme.borderWidths.default}
+            shadowColor={theme.colors.borderSubtle}
+          />
+          {children}
+          <PanelCloseButton label="Close preview" onPress={() => setOpen(false)} />
+        </Box>
+      </AnchoredOverlayModal>
     </>
   );
 }

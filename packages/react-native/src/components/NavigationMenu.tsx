@@ -1,11 +1,11 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
 import { PanelCloseButton } from '../panelClose.js';
-import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal, Text } from '../theme/primitives.js';
+import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** A leaf link within a {@link NavigationMenuItem}. */
@@ -68,13 +68,6 @@ function linkKeyProps(onActivate: () => void): Readonly<Record<never, never>> {
   } as Readonly<Record<never, never>>;
 }
 
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * A hand-drawn navigation menu. The desktop web build reveals content panels on
  * hover; touch has no hover, so an entry with `links` opens its panel on **tap**
@@ -95,7 +88,7 @@ export function NavigationMenu({
 }: NavigationMenuProps) {
   const theme = useTheme<Theme>();
   const [openValue, setOpenValue] = useState<string | null>(null);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const { anchor, measure } = useAnchor();
   const triggerRefs = useRef<Record<string, View | null>>({});
 
   const { onLayout, size, drawable } = useSketch({
@@ -110,9 +103,7 @@ export function NavigationMenu({
   const handleTrigger = (item: NavigationMenuItem) => {
     if (item.links && item.links.length > 0) {
       setOpenValue(item.value);
-      triggerRefs.current[item.value]?.measureInWindow((x, y, width, height) => {
-        setAnchor({ x, y, width, height });
-      });
+      measure(triggerRefs.current[item.value]);
     } else {
       onSelect?.(item.value);
     }
@@ -171,18 +162,12 @@ export function NavigationMenu({
           })}
         </View>
       </ScrollView>
-      <PortalModal
+      <AnchoredOverlayModal
         visible={openItem !== null}
-        // react-native-web makes the overlay the dialog; this names it.
-        accessibilityLabel={openItem?.label}
-        onRequestClose={() => setOpenValue(null)}
+        label={openItem?.label}
+        onClose={() => setOpenValue(null)}
+        testID={testID}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpenValue(null)}
-          {...panelScrimProps()}
-          testID={testID ? `${testID}-scrim` : undefined}
-        />
         {openItem !== null && (
           // The panel holds the menu and, after it, the close button: a menu
           // contains only its items (GHD-120).
@@ -192,9 +177,7 @@ export function NavigationMenu({
             padding="sm"
             borderRadius="md"
             style={{
-              position: 'absolute',
-              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-              left: anchor?.x ?? 0,
+              ...anchoredPanelPosition(anchor, theme.spacing.xs),
               minWidth: theme.overlayMinWidths.navigationMenu,
               maxWidth: theme.spacing['2xl'] * 6,
             }}
@@ -233,7 +216,7 @@ export function NavigationMenu({
             <PanelCloseButton label="Close" onPress={() => setOpenValue(null)} />
           </Box>
         )}
-      </PortalModal>
+      </AnchoredOverlayModal>
     </>
   );
 }

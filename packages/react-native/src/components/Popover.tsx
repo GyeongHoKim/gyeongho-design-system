@@ -1,12 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useRef, useState } from 'react';
-import { Pressable, StyleSheet, type View } from 'react-native';
+import { Pressable, type View } from 'react-native';
+import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
 import { panelDialogProps } from '../overlay.js';
 import { PanelCloseButton } from '../panelClose.js';
-import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal } from '../theme/primitives.js';
+import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Popover}. */
@@ -34,13 +34,6 @@ export interface PopoverProps {
   testID?: string;
 }
 
-interface Anchor {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
 /**
  * A hand-drawn popover: a floating panel anchored beneath a trigger. React
  * Native has no DOM overlay, so the panel is presented in a `Modal` (the same
@@ -60,7 +53,7 @@ export function Popover({
 }: PopoverProps) {
   const theme = useTheme<Theme>();
   const [internalOpen, setInternalOpen] = useState(false);
-  const [anchor, setAnchor] = useState<Anchor | null>(null);
+  const { anchor, measure } = useAnchor();
   const triggerRef = useRef<View>(null);
 
   const open = controlledOpen ?? internalOpen;
@@ -84,9 +77,7 @@ export function Popover({
       return;
     }
     setOpen(true);
-    triggerRef.current?.measureInWindow((x, y, width, height) => {
-      setAnchor({ x, y, width, height });
-    });
+    measure(triggerRef.current);
   };
 
   return (
@@ -105,47 +96,36 @@ export function Popover({
       >
         {trigger}
       </Pressable>
-      <PortalModal
+      <AnchoredOverlayModal
         visible={open}
-        // react-native-web makes the overlay the dialog; this names it.
-        accessibilityLabel={triggerLabel}
-        onRequestClose={() => setOpen(false)}
+        label={triggerLabel}
+        onClose={() => setOpen(false)}
+        scrimLabel="Close popover"
+        testID={testID}
       >
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          onPress={() => setOpen(false)}
-          {...panelScrimProps('Close popover')}
-          testID={testID ? `${testID}-scrim` : undefined}
-        />
-        {open && (
-          <Box
-            onLayout={onLayout}
-            {...panelDialogProps(triggerLabel, { modal: false })}
-            backgroundColor="popoverBg"
-            paddingHorizontal="md"
-            paddingVertical="sm"
-            borderRadius="md"
-            style={{
-              position: 'absolute',
-              top: (anchor ? anchor.y + anchor.height : 0) + theme.spacing.xs,
-              left: anchor?.x ?? 0,
-              minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.popover),
-            }}
-          >
-            <SketchBackground
-              drawable={drawable}
-              size={size}
-              strokeColor={theme.colors.popoverStroke}
-              strokeWidth={theme.borderWidths.default}
-              shadowColor={theme.colors.borderSubtle}
-            />
-            {children}
-            {closeButton && (
-              <PanelCloseButton label="Close popover" onPress={() => setOpen(false)} />
-            )}
-          </Box>
-        )}
-      </PortalModal>
+        <Box
+          onLayout={onLayout}
+          {...panelDialogProps(triggerLabel, { modal: false })}
+          backgroundColor="popoverBg"
+          paddingHorizontal="md"
+          paddingVertical="sm"
+          borderRadius="md"
+          style={{
+            ...anchoredPanelPosition(anchor, theme.spacing.xs),
+            minWidth: Math.max(anchor?.width ?? 0, theme.overlayMinWidths.popover),
+          }}
+        >
+          <SketchBackground
+            drawable={drawable}
+            size={size}
+            strokeColor={theme.colors.popoverStroke}
+            strokeWidth={theme.borderWidths.default}
+            shadowColor={theme.colors.borderSubtle}
+          />
+          {children}
+          {closeButton && <PanelCloseButton label="Close popover" onPress={() => setOpen(false)} />}
+        </Box>
+      </AnchoredOverlayModal>
     </>
   );
 }
