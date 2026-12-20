@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
+import { stubMatchMedia } from '../test/matchMedia.js';
 import { Select, SelectOption } from './Select.js';
 
 function Fruits(props: Partial<ComponentProps<typeof Select>> = {}) {
@@ -341,6 +342,59 @@ describe('Select', () => {
       expect(screen.queryByRole('option')).toBeNull();
       await userEvent.click(screen.getByRole('combobox'));
       expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    });
+  });
+
+  // The Chromium story test checks what the user sees. These check the cases it
+  // leaves out: normal mode, and rows that are disabled.
+  describe('high contrast mode (GHD-137, GHD-142)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const row = (name: string) => screen.getByRole('option', { name });
+
+    it('rings the highlighted row in its label colour only in forced colors mode', async () => {
+      const { unmount } = render(<Fruits defaultValue="banana" />);
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Banana').style.outline).toContain('transparent');
+      unmount();
+
+      stubMatchMedia(true);
+      render(<Fruits defaultValue="banana" />);
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Banana').style.outline).toContain('currentColor');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Date').style.outline).toContain('transparent');
+      expect(row('Banana').style.outline).toBe('');
+    });
+
+    it('keeps its own colours on a selected row, unless the row is disabled', async () => {
+      const { unmount } = render(<Fruits defaultValue="banana" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.forcedColorAdjust).toBe('none');
+      unmount();
+
+      render(<Fruits defaultValue="cherry" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Cherry').style.forcedColorAdjust).toBe('');
+    });
+
+    it('drops the ring when the highlighted row becomes disabled', async () => {
+      const ui = (bananaDisabled: boolean) => (
+        <Select label="Fruit">
+          <SelectOption value="apple">Apple</SelectOption>
+          <SelectOption value="banana" disabled={bananaDisabled}>
+            Banana
+          </SelectOption>
+        </Select>
+      );
+      const { rerender } = render(ui(false));
+      await userEvent.click(screen.getByRole('combobox'));
+      fireEvent.mouseMove(row('Banana'));
+      expect(row('Banana').style.outline).not.toBe('');
+      rerender(ui(true));
+      expect(row('Banana').style.outline).toBe('');
     });
   });
 
