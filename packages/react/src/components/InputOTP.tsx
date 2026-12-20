@@ -4,10 +4,10 @@ import {
   type ClipboardEvent,
   type CSSProperties,
   type KeyboardEvent,
-  useId,
   useRef,
   useState,
 } from 'react';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -58,6 +58,7 @@ function sanitize(raw: string, mode: InputOTPMode): string {
 }
 
 interface OtpCellProps {
+  id: string;
   char: string;
   active: boolean;
   filled: boolean;
@@ -84,6 +85,7 @@ function resolveStroke(active: boolean, filled: boolean, invalid: boolean): stri
 }
 
 function OtpCell({
+  id,
   char,
   active,
   filled,
@@ -151,6 +153,7 @@ function OtpCell({
       />
       <input
         ref={inputRef}
+        id={id}
         type={mask ? 'password' : 'text'}
         inputMode={mode === 'numeric' ? 'numeric' : 'text'}
         autoComplete="one-time-code"
@@ -190,13 +193,12 @@ export function InputOTP({
   id,
   'aria-label': ariaLabel,
 }: InputOTPProps) {
-  const reactId = useId();
-  const groupId = id ?? reactId;
+  const groupId = useFieldId(id);
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(() =>
     sanitize(defaultValue, mode).slice(0, length),
   );
-  const current = (isControlled ? sanitize(value, mode).slice(0, length) : internalValue) as string;
+  const current = isControlled ? sanitize(value, mode).slice(0, length) : internalValue;
 
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
@@ -313,6 +315,7 @@ export function InputOTP({
           <OtpCell
             // biome-ignore lint/suspicious/noArrayIndexKey: cells are a fixed positional row keyed by slot index
             key={index}
+            id={`${groupId}-${index}`}
             char={current[index] ?? ''}
             active={focusedIndex === index}
             filled={index < current.length}
@@ -323,9 +326,6 @@ export function InputOTP({
             ariaLabel={`Digit ${index + 1}`}
             inputRef={(node) => {
               inputsRef.current[index] = node;
-              if (node) {
-                node.id = `${groupId}-${index}`;
-              }
             }}
             onFocus={() => setFocusedIndex(index)}
             onInput={(char) => handleInput(index, char)}

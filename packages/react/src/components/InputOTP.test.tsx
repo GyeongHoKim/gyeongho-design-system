@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { sketchPaints } from '../test/sketch.js';
 import { InputOTP } from './InputOTP.js';
@@ -131,5 +132,12 @@ describe('InputOTP', () => {
     expect(screen.getByRole('group', { name: 'Verification code' })).toBeInTheDocument();
     await user.click(screen.getByText('Verification code'));
     expect(screen.getByLabelText('Digit 1')).toHaveFocus();
+  });
+
+  it('points the label at the first cell in server-rendered HTML', () => {
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<InputOTP length={4} label="Verification code" />);
+    const label = container.querySelector('label') as HTMLLabelElement;
+    expect(label.control).toHaveAccessibleName('Digit 1');
   });
 });
