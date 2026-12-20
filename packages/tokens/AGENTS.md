@@ -264,7 +264,7 @@ Font choices are design decisions made at the `ref` tier only. To change a font:
 > `mono → Menlo-Regular / -Bold` on iOS and `monospace` on Android). The names are the
 > fonts' PostScript names, so they match the `expo-font` config plugin and bare RN
 > linking. The chosen face includes both Latin and Korean glyphs. The mapping lives in
-> `RN_FONT_FACES_BY_STACK` in `style-dictionary.config.js`; a weight a face does not
+> `RN_FONT_FACES_BY_STACK` in `scripts/sd-transforms.mjs`; a weight a face does not
 > ship resolves to the nearest file. Loading the `.ttf` files in the RN app is the
 > consumer's responsibility — see `packages/react-native/AGENTS.md`.
 
