@@ -2,12 +2,13 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Button } from './Button.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface AlertDialogProps {
   /** Whether the dialog is shown. */
@@ -30,15 +31,13 @@ export interface AlertDialogProps {
 
 const alertDialog = tokens.comp.alertDialog;
 const c = cssVars.comp.alertDialog;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn alert dialog. Like {@link Modal} but `role="alertdialog"` with a
  * required title, an optional description and a Cancel/Confirm action pair.
  * Rendered through a portal with a scrim, focus trapping, Escape-to-cancel,
- * scroll lock and focus restoration (see {@link useFocusTrap}). Colours and
- * sketch parameters come from `@ghds/tokens` (`comp.alertDialog.*`).
+ * scroll lock and focus restoration (see {@link useFocusTrap}). Styled by the
+ * `comp.alertDialog.*` tokens.
  */
 export function AlertDialog({
   open,
@@ -62,8 +61,10 @@ export function AlertDialog({
     fillStyle: 'solid',
     roughness: alertDialog.sketch.roughness,
     bowing: alertDialog.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
+
+  const panelRef = useMergedRefs(containerRef, sketchRef);
 
   if (!open) {
     return null;
@@ -94,19 +95,14 @@ export function AlertDialog({
     width: '100%',
     padding: alertDialog.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const titleStyle: CSSProperties = {
     position: 'relative',
     margin: `0 0 ${tokens.sys.spacing.sm}`,
     color: c.text.title,
-    fontFamily: tokens.sys.typography.title.fontFamily,
-    fontSize: tokens.sys.typography.title.fontSize,
-    fontWeight: tokens.sys.typography.title.fontWeight,
-    lineHeight: String(tokens.sys.typography.title.lineHeight),
+    ...textStyle('title', { weight: true }),
   };
 
   return createPortal(
@@ -114,7 +110,7 @@ export function AlertDialog({
     <div style={overlayStyle} onKeyDown={onKeyDown}>
       <div style={scrimStyle} aria-hidden="true" />
       <div
-        ref={mergeRefs(containerRef, sketchRef)}
+        ref={panelRef}
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -127,7 +123,7 @@ export function AlertDialog({
           width={size.width}
           height={size.height}
           strokeColor={destructive ? c.danger.stroke : c.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.bg}
           fillRendering="fill"
           shadowColor={c.stroke}

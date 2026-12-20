@@ -2,7 +2,7 @@ import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useState } from 'react';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 /** A single navigable entry in a {@link Sidebar}. */
@@ -38,13 +38,12 @@ export interface SidebarProps {
 
 const sidebar = tokens.comp.sidebar;
 const c = cssVars.comp.sidebar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn collapsible app sidebar. Renders a `<nav>` of sections and items
  * with an active state (`aria-current`) and a collapse toggle that hides the
  * labels/headings (icons only). Controlled or uncontrolled via `collapsed`.
- * Colours, spacing and typography come from `@ghds/tokens` (`comp.sidebar.*`).
+ * Styled by the `comp.sidebar.*` tokens.
  */
 export function Sidebar({
   sections,
@@ -76,7 +75,7 @@ export function Sidebar({
     height: '100%',
     padding: sidebar.padding,
     background: c.bg,
-    borderRight: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    borderRight: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     color: c.text,
     fontFamily: tokens.sys.typography.body.fontFamily,
     transition: `width ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.standard}`,
@@ -143,8 +142,11 @@ export function Sidebar({
               border: 'none',
               borderRadius: tokens.sys.radius.sm,
               background: isActive ? c.item.active : 'transparent',
-              color: isActive ? c.item.activeText : c.text,
-              opacity: item.disabled ? 0.5 : 1,
+              color: item.disabled
+                ? cssVars.sys.color.text.disabled
+                : isActive
+                  ? c.item.activeText
+                  : c.text,
               cursor: item.disabled ? 'not-allowed' : 'pointer',
               justifyContent: collapsed ? 'center' : 'flex-start',
               fontFamily: tokens.sys.typography.label.fontFamily,

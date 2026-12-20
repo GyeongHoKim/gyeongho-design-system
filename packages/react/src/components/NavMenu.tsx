@@ -4,20 +4,25 @@ import {
   type FocusEvent,
   forwardRef,
   type KeyboardEvent,
-  useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
-import { useMenuFloating } from '../hooks/useMenuFloating.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { itemKeys, linkKey } from '../lib/itemKeys.js';
+import {
+  menuPanelStyle,
+  menuTriggerSketch,
+  menuTriggerStyle,
+  menuTriggerSurface,
+} from '../lib/menuChrome.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** One navigation link in a `NavMenu` panel. */
 export interface NavMenuItem {
@@ -80,48 +85,32 @@ function isSamePath(current: string, href: string): boolean {
 
 const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
-/**
- * Stable, unique React keys for the panel links. `href` alone is not unique —
- * two `#` placeholders, or one page listed under two labels, would collide —
- * so the key combines `href` and `label` and numbers any exact repeat.
- */
-function itemKeys(items: readonly NavMenuItem[]): string[] {
-  const seen = new Map<string, number>();
-  return items.map(({ href, label }) => {
-    const base = `${href}\u0000${label}`;
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return count === 0 ? base : `${base}\u0000${count}`;
-  });
-}
+type Edge = 'first' | 'last';
 
 /**
  * A hand-drawn site-navigation dropdown.
  *
- * A disclosure, not an action menu: a `<button aria-expanded aria-controls>`
- * trigger shows / hides a floating panel holding a plain list (`<ul>` / `<li>`)
- * of real `<a href>` links, so every entry keeps native link behaviour (open in
- * new tab, copy link address, crawlability). There is deliberately **no**
- * `role="menu"` / `role="menuitem"` anywhere — those roles are for command
- * sets (ARIA APG); use `Menu` for actions.
+ * It is a disclosure: a `<button aria-expanded aria-controls>` trigger shows
+ * and hides a floating panel holding a plain `<ul>` of real `<a href>` links,
+ * so every entry keeps native link behaviour (open in new tab, copy link
+ * address, crawlability). It deliberately has no `role="menu"` or
+ * `role="menuitem"`, since the ARIA APG keeps those roles for sets of
+ * commands; use `Menu` for actions.
  *
  * Keyboard: Enter / Space on the trigger toggle the panel; ArrowDown / ArrowUp
  * on the trigger open it and focus the first / last link; Tab moves through
  * the links natively, and ArrowDown / ArrowUp / Home / End also move between
  * them; Escape closes and returns focus to the trigger. Clicking outside or
- * tabbing out closes it. Positioned with `@floating-ui/react-dom`; colours and
- * sketch parameters come from `comp.menu.*` (the same visual family as `Menu`).
- * Pass `current` to mark the active page (see the prop docs).
+ * tabbing out closes it. Positioned with `@floating-ui/react-dom` and styled
+ * by the `comp.menu.*` tokens, like `Menu`. Pass `current` to mark the active
+ * page (see the prop docs).
  */
 export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavMenu(
   { label, items, current, id },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const triggerId = id ?? reactId;
+  const triggerId = useFieldId(id);
   const panelId = `${triggerId}-panel`;
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<number | null>(null);
@@ -129,9 +118,9 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
   const panelRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<(HTMLAnchorElement | null)[]>([]);
   // Link to focus once the panel has rendered open (set by Arrow keys on the trigger).
-  const pendingFocus = useRef<'first' | 'last' | null>(null);
+  const pendingFocus = useRef<Edge | null>(null);
 
-  const keys = useMemo(() => itemKeys(items), [items]);
+  const keys = useMemo(() => itemKeys(items, linkKey), [items]);
   const isExactCurrent = (href: string): boolean =>
     current !== undefined && current !== '' && isSamePath(current, href);
   const groupCurrent =
@@ -143,50 +132,43 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     textUnderlineOffset: tokens.sys.spacing.xs,
   };
 
-  const { refs, floatingStyles } = useMenuFloating(open);
-
-  const {
-    ref: sketchRef,
-    drawable,
-    size,
-  } = useSketch<HTMLButtonElement>({
-    fillStyle: 'solid',
-    roughness: menu.sketch.roughness,
-    bowing: menu.sketch.bowing,
-    inset: INSET,
+  const { refs, floatingStyles } = useAnchoredFloating({
+    open,
+    offset: menu.panel.offset,
   });
 
-  const close = useCallback((restoreFocus = false) => {
+  const { ref: sketchRef, drawable, size } = useSketch<HTMLButtonElement>(menuTriggerSketch);
+
+  const close = (restoreFocus = false) => {
     setOpen(false);
     setHighlighted(null);
     if (restoreFocus) {
       triggerRef.current?.focus();
     }
-  }, []);
+  };
+
+  // The ref array keeps stale entries after `items` shrinks.
+  const currentLinks = () => linksRef.current.slice(0, items.length);
+
+  const focusEdgeLink = (edge: Edge) => {
+    const links = currentLinks();
+    (edge === 'first' ? links[0] : links[links.length - 1])?.focus();
+  };
 
   useEffect(() => {
-    if (!open || pendingFocus.current === null) {
-      return;
-    }
-    const links = linksRef.current.slice(0, items.length);
-    (pendingFocus.current === 'first' ? links[0] : links[links.length - 1])?.focus();
-    pendingFocus.current = null;
-  }, [open, items.length]);
-
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => close(), [close]),
-  );
-
-  const openWithFocus = (focus: 'first' | 'last') => {
-    pendingFocus.current = focus;
-    if (open) {
-      const links = linksRef.current.slice(0, items.length);
-      (focus === 'first' ? links[0] : links[links.length - 1])?.focus();
+    if (open && pendingFocus.current !== null) {
+      focusEdgeLink(pendingFocus.current);
       pendingFocus.current = null;
+    }
+  });
+
+  useClickOutside([triggerRef, panelRef], open, () => close());
+
+  const openWithFocus = (edge: Edge) => {
+    if (open) {
+      focusEdgeLink(edge);
     } else {
+      pendingFocus.current = edge;
       setOpen(true);
     }
   };
@@ -221,7 +203,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
   };
 
   const handlePanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const links = linksRef.current.slice(0, items.length);
+    const links = currentLinks();
     const activeIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
     let next: HTMLAnchorElement | null | undefined;
     switch (event.key) {
@@ -249,34 +231,10 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     next?.focus();
   };
 
-  const triggerStyle: CSSProperties = {
-    ...sketchHostStyle,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: tokens.sys.spacing.xs,
-    boxSizing: 'border-box',
-    padding: `${menu.trigger.padding.vertical} ${menu.trigger.padding.horizontal}`,
-    border: 'none',
-    background: 'transparent',
-    color: c.trigger.text.default,
-    cursor: 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
-
   const panelStyle: CSSProperties = {
     ...floatingStyles,
+    ...menuPanelStyle,
     display: open ? 'block' : 'none',
-    zIndex: menu.panel.zIndex,
-    minWidth: menu.panel.minWidth,
-    boxSizing: 'border-box',
-    padding: menu.panel.padding,
-    background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
-    borderRadius: menu.panel.radius,
-    boxShadow: c.panel.shadow,
   };
 
   const listStyle: CSSProperties = {
@@ -288,7 +246,8 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     listStyle: 'none',
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <>
@@ -298,7 +257,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
         id={triggerId}
         aria-expanded={open}
         aria-controls={panelId}
-        style={triggerStyle}
+        style={menuTriggerStyle}
         onClick={() => (open ? close() : setOpen(true))}
         onKeyDown={handleTriggerKeyDown}
         onBlur={handleBlur}
@@ -307,16 +266,13 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
           drawable={drawable}
           width={size.width}
           height={size.height}
-          strokeColor={c.trigger.stroke.default}
-          strokeWidth={STROKE_WIDTH}
-          fillColor={c.trigger.bg.default}
-          fillRendering="fill"
+          {...menuTriggerSurface}
         />
         <span style={{ position: 'relative', ...(groupCurrent ? currentMark : {}) }}>{label}</span>
       </button>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the keydown only adds Arrow/Home/End/Escape shortcuts on top of the links' native Tab order */}
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={panelId}
         style={panelStyle}
         onKeyDown={handlePanelKeyDown}

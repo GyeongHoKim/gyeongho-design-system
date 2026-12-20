@@ -4,16 +4,18 @@ import {
   type ClipboardEvent,
   type CSSProperties,
   type KeyboardEvent,
-  useId,
   useRef,
   useState,
 } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { invalidStrokeDasharray } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Which characters an {@link InputOTP} accepts. */
 export type InputOTPMode = 'numeric' | 'text';
@@ -45,8 +47,6 @@ export interface InputOTPProps {
 
 const otp = tokens.comp.inputOtp;
 const c = cssVars.comp.inputOtp;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const CELL_SIZE = otp.size;
 
 function isAllowed(char: string, mode: InputOTPMode): boolean {
@@ -60,6 +60,7 @@ function sanitize(raw: string, mode: InputOTPMode): string {
 }
 
 interface OtpCellProps {
+  id: string;
   char: string;
   active: boolean;
   filled: boolean;
@@ -86,6 +87,7 @@ function resolveStroke(active: boolean, filled: boolean, invalid: boolean): stri
 }
 
 function OtpCell({
+  id,
   char,
   active,
   filled,
@@ -109,7 +111,7 @@ function OtpCell({
     fillStyle: 'solid',
     roughness: otp.sketch.roughness,
     bowing: otp.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const cellStyle: CSSProperties = {
@@ -146,13 +148,14 @@ function OtpCell({
         width={size.width}
         height={size.height}
         strokeColor={resolveStroke(active, filled, invalid)}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
         fillColor={disabled ? c.cell.bg.disabled : c.cell.bg.default}
         fillRendering="fill"
       />
       <input
         ref={inputRef}
+        id={id}
         type={mask ? 'password' : 'text'}
         inputMode={mode === 'numeric' ? 'numeric' : 'text'}
         autoComplete="one-time-code"
@@ -173,10 +176,10 @@ function OtpCell({
 /**
  * A hand-drawn one-time-code field: a row of single-character cells backed by a
  * left-filled string value. Each cell is its own sketchy box
- * (`@ghds/sketch-core`); the active cell shows the focus stroke, filled cells a
- * stronger stroke, and every colour, size and sketch parameter comes from
- * `@ghds/tokens` (`comp.inputOtp.*`). Entry is sequential; typing advances,
- * Backspace deletes the last character, and pasting distributes across cells.
+ * (`@ghds/sketch-core`); the active cell shows the focus stroke and filled
+ * cells a stronger stroke. Styled by the `comp.inputOtp.*` tokens. Entry is
+ * sequential; typing advances, Backspace deletes the last character, and
+ * pasting distributes across cells.
  */
 export function InputOTP({
   length = 6,
@@ -192,13 +195,13 @@ export function InputOTP({
   id,
   'aria-label': ariaLabel,
 }: InputOTPProps) {
-  const reactId = useId();
-  const groupId = id ?? reactId;
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState(() =>
-    sanitize(defaultValue, mode).slice(0, length),
-  );
-  const current = (isControlled ? sanitize(value, mode).slice(0, length) : internalValue) as string;
+  const groupId = useFieldId(id);
+  const toCode = (raw: string) => sanitize(raw, mode).slice(0, length);
+  const [current, setCurrent] = useControllableState({
+    value: value === undefined ? undefined : toCode(value),
+    defaultValue: () => toCode(defaultValue),
+    onChange,
+  });
 
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
@@ -210,10 +213,7 @@ export function InputOTP({
   };
 
   const commit = (next: string) => {
-    if (!isControlled) {
-      setInternalValue(next);
-    }
-    onChange?.(next);
+    setCurrent(next);
     if (next.length === length) {
       onComplete?.(next);
     }
@@ -274,7 +274,7 @@ export function InputOTP({
       return;
     }
     event.preventDefault();
-    const pasted = sanitize(event.clipboardData.getData('text'), mode).slice(0, length);
+    const pasted = toCode(event.clipboardData.getData('text'));
     if (pasted === '') {
       return;
     }
@@ -289,13 +289,7 @@ export function InputOTP({
     fontFamily: tokens.sys.typography.body.fontFamily,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.text.value,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.text.value);
 
   const groupStyle: CSSProperties = {
     display: 'inline-flex',
@@ -315,6 +309,7 @@ export function InputOTP({
           <OtpCell
             // biome-ignore lint/suspicious/noArrayIndexKey: cells are a fixed positional row keyed by slot index
             key={index}
+            id={`${groupId}-${index}`}
             char={current[index] ?? ''}
             active={focusedIndex === index}
             filled={index < current.length}
@@ -325,9 +320,6 @@ export function InputOTP({
             ariaLabel={`Digit ${index + 1}`}
             inputRef={(node) => {
               inputsRef.current[index] = node;
-              if (node) {
-                node.id = `${groupId}-${index}`;
-              }
             }}
             onFocus={() => setFocusedIndex(index)}
             onInput={(char) => handleInput(index, char)}

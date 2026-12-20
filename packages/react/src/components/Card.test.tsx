@@ -1,10 +1,15 @@
-import { roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toPx } from '../lib/units.js';
+import {
+  expectDecorativeSketchLayer,
+  expectTracesRoundedRect,
+  outlineStroke,
+  renderWithPinnedSeed,
+} from '../test/sketch.js';
 import { Card, CardLink, type CardLinkProps, type CardVariant } from './Card.js';
 
 // jsdom has no PointerEvent; a minimal one carries `pointerType` through.
@@ -16,6 +21,44 @@ class TestPointerEvent extends MouseEvent {
   }
 }
 
+/**
+ * jsdom has no `:focus-visible`, so this stands in for the answer Card gets
+ * from `element.matches(':focus-visible')`. Call it again to change the answer.
+ */
+function stubFocusVisible(el: HTMLElement, visible: boolean): void {
+  vi.spyOn(el, 'matches').mockImplementation(() => visible);
+}
+
+function isLifted(el: HTMLElement): boolean {
+  return el.style.transform.includes('var(--comp-card-hover-lift');
+}
+
+function hasFocusRing(el: HTMLElement): boolean {
+  return el.style.outline.includes('var(--comp-card-focus-ring');
+}
+
+/** The tape is the span styled from the fastener tape tokens. */
+function fastenerTape(container: HTMLElement): HTMLElement | undefined {
+  return [...container.querySelectorAll<HTMLElement>('span')].find((span) =>
+    span.style.cssText.includes('--comp-card-fastener-tape'),
+  );
+}
+
+/** The circle of the pin drawing painted with `fill`, matched by its token name. */
+function pinCircle(container: HTMLElement, fill: string): SVGElement | undefined {
+  return [...container.querySelectorAll<SVGElement>('circle')].find((circle) =>
+    circle.style.fill.includes(fill),
+  );
+}
+
+const SKETCH = {
+  fillStyle: 'solid',
+  roughness: tokens.comp.card.sketch.roughness,
+  bowing: tokens.comp.card.sketch.bowing,
+  hachureGap: tokens.sys.sketch.hachureGap,
+  hachureAngle: tokens.sys.sketch.hachureAngle,
+} as const;
+
 function Counter() {
   const [count, setCount] = useState(0);
   return (
@@ -26,36 +69,20 @@ function Counter() {
 }
 
 describe('Card', () => {
+  beforeEach(() => {
+    vi.stubGlobal('PointerEvent', TestPointerEvent);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('draws the plain surface with comp.card.radius corners, like gh-card and RN Card (GHD-74)', () => {
-    setForcedSeed(0x5eed);
-    try {
-      const { container } = render(<Card>Body</Card>);
-      // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
-      const inset = toPx(tokens.sys.border.width.default);
-      const expected = roundedRectangle(
-        inset,
-        inset,
-        160 - 2 * inset,
-        48 - 2 * inset,
-        toPx(tokens.comp.card.radius),
-        {
-          fillStyle: 'solid',
-          roughness: tokens.comp.card.sketch.roughness,
-          bowing: tokens.comp.card.sketch.bowing,
-          hachureGap: tokens.sys.sketch.hachureGap,
-          hachureAngle: tokens.sys.sketch.hachureAngle,
-          seed: 0x5eed,
-        },
-      );
-      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
-      // The root shares the radius, so the focus ring follows the rounded corners.
-      expect((container.firstElementChild as HTMLElement).style.borderRadius).toBe(
-        tokens.comp.card.radius,
-      );
-    } finally {
-      setForcedSeed(null);
-    }
+    const { container } = renderWithPinnedSeed(<Card>Body</Card>);
+    expectTracesRoundedRect(container, toPx(tokens.comp.card.radius), SKETCH);
+    // The root shares the radius, so the focus ring follows the rounded corners.
+    expect((container.firstElementChild as HTMLElement).style.borderRadius).toBe(
+      tokens.comp.card.radius,
+    );
   });
 
   it('renders its children', () => {
@@ -69,21 +96,9 @@ describe('Card', () => {
     expect(screen.getByText('Body copy')).toBeInTheDocument();
   });
 
-  it('renders a decorative sketch surface with fill geometry', () => {
+  it('draws a decorative sketch surface in its own stacking context', () => {
     const { container } = render(<Card>content</Card>);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the card, or an opaque-background ancestor paints over it.
-    const { container } = render(<Card>content</Card>);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('forwards arbitrary props such as role to the root element', () => {
@@ -163,10 +178,9 @@ describe('Card', () => {
           x
         </Card>,
       );
-      const tape = container.querySelector(
-        'span[aria-hidden="true"]:not([data-card-edge])',
-      ) as HTMLElement;
-      expect(tape).not.toBeNull();
+      const tape = fastenerTape(container);
+      if (!tape) throw new Error('the card draws no tape');
+      expect(tape).toHaveAttribute('aria-hidden', 'true');
       expect(tape.style.left).toBe('50%');
       expect(tape.style.top).toContain('var(--comp-card-fastener-tape-height');
       expect(tape.style.transform).toContain('calc(-1 * calc(');
@@ -184,23 +198,22 @@ describe('Card', () => {
       expect(svg).toHaveAttribute('aria-hidden', 'true');
       expect(svg).toHaveAttribute('focusable', 'false');
       expect(svg).toHaveAttribute('viewBox', '0 0 28 30');
-      const head = svg.querySelector('circle[r="10"]') as SVGElement;
-      expect(head.style.fill).toContain('var(--comp-card-fastener-pin-color-danger');
+      expect(pinCircle(container, 'var(--comp-card-fastener-pin-color-danger')).toBeDefined();
       expect(svg.querySelector('[tabindex]')).toBeNull();
     });
 
     it('draws the pin highlight with its own opacity token', () => {
       const { container } = render(<Card fastener="pin">x</Card>);
-      const highlight = container.querySelector('circle[r="3.5"]') as SVGElement;
-      expect(highlight.style.fill).toContain('var(--comp-card-fastener-pin-highlight,');
-      expect(highlight.style.fillOpacity).toContain(
+      const highlight = pinCircle(container, 'var(--comp-card-fastener-pin-highlight,');
+      expect(highlight).toBeDefined();
+      expect(highlight?.style.fillOpacity).toContain(
         'var(--comp-card-fastener-pin-highlightOpacity',
       );
     });
 
     it('renders fasteners on the plain variant too', () => {
       const { container } = render(<Card fastener="tape">x</Card>);
-      expect(container.querySelector('span[aria-hidden="true"]')).not.toBeNull();
+      expect(fastenerTape(container)).toBeDefined();
     });
 
     it('pivots a plain card from the top edge only when a fastener is present', () => {
@@ -216,18 +229,12 @@ describe('Card', () => {
 
     it('renders no mark by default', () => {
       const { container } = render(<Card variant="sticky">x</Card>);
-      expect(container.querySelector('span[aria-hidden="true"]:not([data-card-edge])')).toBeNull();
+      expect(fastenerTape(container)).toBeUndefined();
+      expect(container.querySelector('circle')).toBeNull();
     });
   });
 
   describe('interactive', () => {
-    beforeEach(() => {
-      vi.stubGlobal('PointerEvent', TestPointerEvent);
-    });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     it('lifts on mouse hover and drops on leave', () => {
       render(
         <Card variant="sticky" interactive data-testid="c">
@@ -236,10 +243,10 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       fireEvent.pointerEnter(root, { pointerType: 'mouse' });
-      expect(root.style.transform).toContain('translateY(calc(var(--comp-card-hover-lift');
+      expect(isLifted(root)).toBe(true);
       expect(root.style.boxShadow).toContain('var(--comp-card-hover-shadow');
       fireEvent.pointerLeave(root, { pointerType: 'mouse' });
-      expect(root.style.transform).not.toContain('translateY');
+      expect(isLifted(root)).toBe(false);
     });
 
     it('does not lift on touch', () => {
@@ -250,7 +257,7 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       fireEvent.pointerEnter(root, { pointerType: 'touch' });
-      expect(root.style.transform).not.toContain('translateY');
+      expect(isLifted(root)).toBe(false);
     });
 
     it('lifts while focus is inside and keeps it when focus moves between children', () => {
@@ -263,11 +270,11 @@ describe('Card', () => {
       const root = screen.getByTestId('c');
       const [a, b] = screen.getAllByRole('button');
       fireEvent.focus(a as HTMLElement);
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
       fireEvent.blur(a as HTMLElement, { relatedTarget: b });
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
       fireEvent.blur(b as HTMLElement, { relatedTarget: null });
-      expect(root.style.transform).not.toContain('translateY');
+      expect(isLifted(root)).toBe(false);
     });
 
     it('calls consumer handlers', () => {
@@ -317,12 +324,12 @@ describe('Card', () => {
       const root = screen.getByTestId('c');
       fireEvent.pointerEnter(root, { pointerType: 'mouse' });
       fireEvent.focus(screen.getByRole('textbox'));
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
       rerender(ui(false));
       fireEvent.pointerLeave(root, { pointerType: 'mouse' });
       fireEvent.blur(screen.getByRole('textbox'));
       rerender(ui(true));
-      expect(root.style.transform).not.toContain('translateY');
+      expect(isLifted(root)).toBe(false);
     });
 
     it('shows the token focus ring when a tabIndex card itself is focus-visible', () => {
@@ -333,18 +340,18 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       expect(root.style.outline).toBe('');
-      const matches = vi.spyOn(root, 'matches').mockImplementation(() => true);
+      stubFocusVisible(root, true);
       fireEvent.focus(root);
-      expect(root.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(root)).toBe(true);
       expect(root.style.outlineOffset).not.toBe('');
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
       fireEvent.blur(root);
       expect(root.style.outline).toBe('');
       // A mouse focus that is not focus-visible still lifts but draws no ring.
-      matches.mockImplementation(() => false);
+      stubFocusVisible(root, false);
       fireEvent.focus(root);
       expect(root.style.outline).toBe('');
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
     });
 
     it('draws no ring on the card when a descendant has focus', () => {
@@ -354,10 +361,10 @@ describe('Card', () => {
         </Card>,
       );
       const root = screen.getByTestId('c');
-      vi.spyOn(root, 'matches').mockImplementation(() => true);
+      stubFocusVisible(root, true);
       fireEvent.focus(screen.getByRole('button'));
       expect(root.style.outline).toBe('');
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
     });
 
     it('shows the token focus ring on a tabIndex card that is not interactive', () => {
@@ -368,11 +375,11 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       expect(root.style.outline).toBe('');
-      vi.spyOn(root, 'matches').mockImplementation(() => true);
+      stubFocusVisible(root, true);
       fireEvent.focus(root);
-      expect(root.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(root)).toBe(true);
       // Focus alone never lifts a card that is not interactive.
-      expect(root.style.transform).not.toContain('translateY');
+      expect(isLifted(root)).toBe(false);
       fireEvent.blur(root);
       expect(root.style.outline).toBe('');
     });
@@ -386,21 +393,21 @@ describe('Card', () => {
         </Card>,
       );
       const root = screen.getByTestId('c');
-      const matches = vi.spyOn(root, 'matches').mockImplementation(() => false);
+      stubFocusVisible(root, false);
       fireEvent.focus(root);
       expect(root.style.outline).toBe('');
       // A key press on a focused descendant never draws the ring on the card.
-      matches.mockImplementation(() => true);
+      stubFocusVisible(root, true);
       fireEvent.keyDown(screen.getByRole('button'), { key: 'a' });
       expect(root.style.outline).toBe('');
       fireEvent.keyDown(root, { key: 'a' });
-      expect(root.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(root)).toBe(true);
       fireEvent.blur(root);
-      matches.mockImplementation(() => false);
+      stubFocusVisible(root, false);
       fireEvent.focus(root);
-      matches.mockImplementation(() => true);
+      stubFocusVisible(root, true);
       fireEvent.keyUp(root, { key: 'a' });
-      expect(root.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(root)).toBe(true);
       expect(onKeyDown).toHaveBeenCalledTimes(2);
       expect(onKeyUp).toHaveBeenCalledTimes(1);
     });
@@ -418,7 +425,7 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       fireEvent.pointerEnter(root, { pointerType: 'mouse' });
-      expect(root.style.transform).toContain('translateY(calc(var(--comp-card-hover-lift');
+      expect(isLifted(root)).toBe(true);
       expect(root.style.boxShadow).toBe('');
     });
 
@@ -477,19 +484,12 @@ describe('Card', () => {
       );
       const root = screen.getByTestId('c');
       fireEvent.pointerEnter(root, { pointerType: 'mouse' });
-      expect(root.style.transform).toContain('translateY');
+      expect(isLifted(root)).toBe(true);
       expect(root.style.boxShadow).toBe('');
     });
   });
 
   describe('asChild', () => {
-    beforeEach(() => {
-      vi.stubGlobal('PointerEvent', TestPointerEvent);
-    });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     it('renders as the slotted link with the sketch surface inside it', () => {
       const { container } = render(
         <Card asChild>
@@ -533,13 +533,13 @@ describe('Card', () => {
       const link = screen.getByRole('link');
       act(() => link.focus());
       expect(document.activeElement).toBe(link);
-      const matches = vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       fireEvent.focus(link);
-      expect(link.style.outline).toContain('var(--comp-card-focus-ring');
-      expect(link.style.transform).toContain('translateY');
+      expect(hasFocusRing(link)).toBe(true);
+      expect(isLifted(link)).toBe(true);
       fireEvent.blur(link);
       expect(link.style.outline).toBe('');
-      matches.mockImplementation(() => false);
+      stubFocusVisible(link, false);
       fireEvent.focus(link);
       expect(link.style.outline).toBe('');
     });
@@ -551,7 +551,7 @@ describe('Card', () => {
         </Card>,
       );
       const link = screen.getByRole('link');
-      vi.spyOn(link, 'matches').mockImplementation(() => false);
+      stubFocusVisible(link, false);
       fireEvent.focus(link);
       expect(link.style.transform).toBe('');
       expect(link.style.outline).toBe('');
@@ -564,11 +564,11 @@ describe('Card', () => {
         </Card>,
       );
       const link = screen.getByRole('link');
-      const stroke = () => link.querySelector('svg path:last-of-type')?.getAttribute('stroke');
+      const stroke = () => outlineStroke(link);
       expect(stroke()).toContain('var(--comp-card-stroke-default');
       fireEvent.pointerEnter(link, { pointerType: 'mouse' });
       expect(stroke()).toContain('var(--comp-card-stroke-hover');
-      expect(link.style.transform).toContain('translateY');
+      expect(isLifted(link)).toBe(true);
       fireEvent.pointerLeave(link, { pointerType: 'mouse' });
       expect(stroke()).toContain('var(--comp-card-stroke-default');
     });
@@ -597,13 +597,6 @@ describe('Card', () => {
   // The link is the title alone, stretched over the card (GHD-83), like a
   // gh-card whose title holds its link.
   describe('CardLink', () => {
-    beforeEach(() => {
-      vi.stubGlobal('PointerEvent', TestPointerEvent);
-    });
-    afterEach(() => {
-      vi.unstubAllGlobals();
-    });
-
     function renderTitleLinkCard(variant: CardVariant = 'plain') {
       const result = render(
         <Card variant={variant} data-testid="card">
@@ -631,9 +624,9 @@ describe('Card', () => {
 
     it('lifts the card and darkens its stroke on mouse hover', () => {
       const { card } = renderTitleLinkCard();
-      const stroke = () => card.querySelector('svg path:last-of-type')?.getAttribute('stroke');
+      const stroke = () => outlineStroke(card);
       fireEvent.pointerEnter(card, { pointerType: 'mouse' });
-      expect(card.style.transform).toContain('translateY');
+      expect(isLifted(card)).toBe(true);
       expect(stroke()).toContain('var(--comp-card-stroke-hover');
       fireEvent.pointerLeave(card, { pointerType: 'mouse' });
       expect(card.style.transform).toBe('');
@@ -641,15 +634,15 @@ describe('Card', () => {
 
     it('draws the ring on the card while the link has keyboard focus', () => {
       const { card, link } = renderTitleLinkCard('sticky');
-      const matches = vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
-      expect(card.style.transform).toContain('translateY');
+      expect(hasFocusRing(card)).toBe(true);
+      expect(isLifted(card)).toBe(true);
       // The card draws the ring, so the link draws none of its own.
       expect(link.style.outline).toBe('none');
       act(() => link.blur());
       expect(card.style.outline).toBe('');
-      matches.mockImplementation(() => false);
+      stubFocusVisible(link, false);
       act(() => link.focus());
       expect(card.style.outline).toBe('');
       expect(card.style.transform).toBe('');
@@ -657,13 +650,12 @@ describe('Card', () => {
 
     it('shows the ring once a key is pressed on the mouse-focused link', () => {
       const { card, link } = renderTitleLinkCard();
-      let focusVisible = false;
-      vi.spyOn(link, 'matches').mockImplementation(() => focusVisible);
+      stubFocusVisible(link, false);
       act(() => link.focus());
       expect(card.style.outline).toBe('');
-      focusVisible = true;
+      stubFocusVisible(link, true);
       fireEvent.keyDown(link, { key: 'Tab' });
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
     });
 
     // The card may never see the focus (an onFocus that stops propagation):
@@ -671,7 +663,7 @@ describe('Card', () => {
     it('keeps its own outline until the card draws the ring', () => {
       const { link } = renderTitleLinkCard();
       expect(link.style.outline).toBe('');
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
       expect(link.style.outline).toBe('none');
       act(() => link.blur());
@@ -687,7 +679,7 @@ describe('Card', () => {
         </Card>,
       );
       const link = screen.getByRole('link');
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
       expect(screen.getByTestId('card').style.outline).toBe('');
       expect(link.style.outline).toBe('');
@@ -706,9 +698,9 @@ describe('Card', () => {
       );
       const card = screen.getByTestId('card');
       const link = screen.getByRole('link');
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
       act(() => screen.getByRole('button').focus());
       expect(card.style.outline).toBe('');
       expect(card.style.transform).toBe('');
@@ -725,9 +717,9 @@ describe('Card', () => {
       const { rerender } = render(view(true));
       const card = screen.getByTestId('card');
       const link = screen.getByRole('link');
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
       rerender(view(false));
       expect(card.style.outline).toBe('');
       expect(card.style.transform).toBe('');
@@ -741,11 +733,11 @@ describe('Card', () => {
       );
       const { rerender } = render(view(true));
       const card = screen.getByTestId('card');
-      vi.spyOn(card, 'matches').mockImplementation(() => true);
+      stubFocusVisible(card, true);
       act(() => card.focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
       rerender(view(false));
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
     });
 
     // The overlay is a child of the anchor, which React forbids next to
@@ -796,7 +788,7 @@ describe('Card', () => {
       // Plain links, as gh-card leaves two title links: each looks clickable.
       expect((first as HTMLElement).style.textDecoration).toBe('');
       expect((second as HTMLElement).style.color).toBe('');
-      vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
+      stubFocusVisible(first as HTMLElement, true);
       act(() => (first as HTMLElement).focus());
       expect(screen.getByTestId('card').style.outline).toBe('');
       expect((first as HTMLElement).style.outline).toBe('');
@@ -814,9 +806,9 @@ describe('Card', () => {
       const { rerender } = render(view(false));
       const card = screen.getByTestId('card');
       const [first] = screen.getAllByRole('link');
-      vi.spyOn(first as HTMLElement, 'matches').mockImplementation(() => true);
+      stubFocusVisible(first as HTMLElement, true);
       act(() => (first as HTMLElement).focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
       rerender(view(true));
       expect(card.style.outline).toBe('');
       expect((first as HTMLElement).style.outline).toBe('');
@@ -833,7 +825,7 @@ describe('Card', () => {
       // A plain link out there, with the browser's colour and underline.
       expect(link.style.color).toBe('');
       expect(link.style.textDecoration).toBe('');
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
       expect(screen.getByTestId('card').style.outline).toBe('');
       expect(link.style.outline).toBe('');
@@ -853,9 +845,9 @@ describe('Card', () => {
       const card = screen.getByTestId('card');
       const link = screen.getByRole('link');
       expect(link.querySelector('[data-card-link-overlay]')).not.toBeNull();
-      vi.spyOn(link, 'matches').mockImplementation(() => true);
+      stubFocusVisible(link, true);
       act(() => link.focus());
-      expect(card.style.outline).toContain('var(--comp-card-focus-ring');
+      expect(hasFocusRing(card)).toBe(true);
       expect(link.style.outline).toBe('none');
     });
 
@@ -910,7 +902,7 @@ describe('Card', () => {
             </CardLink>
           </Card>,
         );
-        expect(screen.getByTestId('card').style.outline).toContain('var(--comp-card-focus-ring');
+        expect(hasFocusRing(screen.getByTestId('card'))).toBe(true);
       } finally {
         matches.mockRestore();
       }
@@ -985,24 +977,8 @@ describe('Card', () => {
   it.each([12, '12px'])(
     'traces a caller style.borderRadius (%s) instead of the token, like the root and focus ring (GHD-74)',
     (borderRadius) => {
-      setForcedSeed(0x5eed);
-      try {
-        const { container } = render(<Card style={{ borderRadius }}>Body</Card>);
-        // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
-        const inset = toPx(tokens.sys.border.width.default);
-        const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
-          fillStyle: 'solid',
-          roughness: tokens.comp.card.sketch.roughness,
-          bowing: tokens.comp.card.sketch.bowing,
-          hachureGap: tokens.sys.sketch.hachureGap,
-          hachureAngle: tokens.sys.sketch.hachureAngle,
-          seed: 0x5eed,
-        });
-        const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-        expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
-      } finally {
-        setForcedSeed(null);
-      }
+      const { container } = renderWithPinnedSeed(<Card style={{ borderRadius }}>Body</Card>);
+      expectTracesRoundedRect(container, 12, SKETCH);
     },
   );
 });

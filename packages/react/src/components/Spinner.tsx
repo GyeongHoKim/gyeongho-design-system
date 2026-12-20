@@ -1,11 +1,11 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Rendered diameter of a {@link Spinner}. */
 export type SpinnerSize = 'sm' | 'md' | 'lg';
@@ -19,16 +19,15 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chi
 
 const spinner = tokens.comp.spinner;
 const c = cssVars.comp.spinner;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SPIN_DURATION_MS = Number.parseFloat(spinner.duration);
+const SPIN_KEYFRAMES: Keyframe[] = [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }];
 
 /**
  * A hand-drawn loading spinner: a sketchy ellipse ring (`@ghds/sketch-core`)
  * that rotates. The wobble of the hand-drawn outline makes the rotation
- * legible. Every colour, size and the spin duration come from `@ghds/tokens`
- * (`comp.spinner.*`). Rotation is driven by the Web Animations API and is
- * automatically suppressed under `prefers-reduced-motion: reduce`.
+ * legible. Styled by the `comp.spinner.*` tokens, spin duration included.
+ * Rotation is driven by the Web Animations API and is automatically suppressed
+ * under `prefers-reduced-motion: reduce`.
  *
  * Exposed as `role="status"` with an accessible label so assistive tech
  * announces the busy state.
@@ -45,15 +44,13 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
     shape: 'ellipse',
     roughness: spinner.sketch.roughness,
     bowing: spinner.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);
-  const ref = mergeRefs(sketchRef, hostRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, hostRef, forwardedRef);
 
-  useLoopingAnimation(hostRef, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(360deg)' }], {
-    durationMs: SPIN_DURATION_MS,
-  });
+  useLoopingAnimation(hostRef, SPIN_KEYFRAMES, { durationMs: SPIN_DURATION_MS });
 
   const dimension = spinner.size[size];
 
@@ -74,7 +71,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
         width={measured.width}
         height={measured.height}
         strokeColor={c.indicator}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
       />
     </span>
   );

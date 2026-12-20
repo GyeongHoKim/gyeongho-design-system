@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketch.js';
 import { Bubble } from './Bubble.js';
 
 describe('Bubble', () => {
@@ -16,15 +18,11 @@ describe('Bubble', () => {
     expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
   });
 
-  it('renders both variants', () => {
-    render(
-      <>
-        <Bubble variant="received">in</Bubble>
-        <Bubble variant="sent">out</Bubble>
-      </>,
-    );
-    expect(screen.getByText('in')).toBeInTheDocument();
-    expect(screen.getByText('out')).toBeInTheDocument();
+  it.each(['received', 'sent'] as const)('fills a %s bubble with its own token', (variant) => {
+    const other = variant === 'sent' ? 'received' : 'sent';
+    const { container } = render(<Bubble variant={variant}>hi</Bubble>);
+    expect(sketchPaints(container).fills).toContain(cssVars.comp.bubble.bg[variant]);
+    expect(sketchPaints(container).fills).not.toContain(cssVars.comp.bubble.bg[other]);
   });
 
   it('forwards arbitrary props to the root element', () => {

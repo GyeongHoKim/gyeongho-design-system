@@ -1,29 +1,22 @@
-import {
-  autoUpdate,
-  flip,
-  offset,
-  type Placement,
-  shift,
-  useFloating,
-} from '@floating-ui/react-dom';
+import type { Placement } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
-  cloneElement,
   isValidElement,
   type ReactElement,
   type ReactNode,
-  type Ref,
-  useEffect,
   useId,
-  useRef,
-  useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
+import { useDelayedOpen } from '../hooks/useDelayedOpen.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { elementRef } from '../lib/elementRef.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface HoverCardProps {
   /** The element that reveals the card on hover / focus. */
@@ -40,8 +33,6 @@ export interface HoverCardProps {
 
 const hoverCard = tokens.comp.hoverCard;
 const c = cssVars.comp.hoverCard;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.normal);
 
 /**
@@ -49,8 +40,7 @@ const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.normal);
  * trigger is hovered (after `openDelay`) or focused, and closes after
  * `closeDelay` once the pointer leaves both the trigger and the card. The
  * trigger is linked to the card via `aria-describedby`. Positioned with
- * `@floating-ui/react-dom`; colours and sketch parameters come from
- * `@ghds/tokens` (`comp.hoverCard.*`).
+ * `@floating-ui/react-dom` and styled by the `comp.hoverCard.*` tokens.
  */
 export function HoverCard({
   trigger,
@@ -60,28 +50,12 @@ export function HoverCard({
   placement = 'bottom',
 }: HoverCardProps) {
   const cardId = useId();
-  const [open, setOpen] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { open, setOpenNow, openAfter, closeAfter, cancel } = useDelayedOpen();
 
-  useEffect(
-    () => () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    },
-    [],
-  );
-
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open,
     placement,
-    strategy: 'fixed',
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(hoverCard.offset)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-    ],
+    offset: hoverCard.offset,
   });
 
   const {
@@ -92,57 +66,32 @@ export function HoverCard({
     fillStyle: 'solid',
     roughness: hoverCard.sketch.roughness,
     bowing: hoverCard.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const clearTimer = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-  const scheduleOpen = () => {
-    clearTimer();
-    timerRef.current = setTimeout(() => setOpen(true), openDelay);
-  };
-  const scheduleClose = () => {
-    clearTimer();
-    timerRef.current = setTimeout(() => setOpen(false), closeDelay);
-  };
+  const scheduleClose = () => closeAfter(closeDelay);
+
+  const triggerRef = useMergedRefs(refs.setReference, elementRef(trigger));
+  const floatingRef = useMergedRefs(refs.setFloating, sketchRef);
 
   if (!isValidElement(trigger)) {
     throw new Error('HoverCard expects a single React element as `trigger`');
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
-  const triggerProps = trigger.props as any;
-  const triggerChildRef = (trigger as { ref?: Ref<unknown> }).ref ?? triggerProps.ref;
-  const renderedTrigger = cloneElement(trigger, {
-    ref: mergeRefs(refs.setReference, triggerChildRef),
-    'aria-describedby': open ? cardId : triggerProps['aria-describedby'],
-    onMouseEnter: (e: unknown) => {
-      scheduleOpen();
-      triggerProps.onMouseEnter?.(e);
+  const renderedTrigger = cloneTrigger(trigger, {
+    ref: triggerRef,
+    attrs: open ? { 'aria-describedby': cardId } : undefined,
+    handlers: {
+      onMouseEnter: () => openAfter(openDelay),
+      onMouseLeave: scheduleClose,
+      onFocus: () => setOpenNow(true),
+      onBlur: scheduleClose,
     },
-    onMouseLeave: (e: unknown) => {
-      scheduleClose();
-      triggerProps.onMouseLeave?.(e);
-    },
-    onFocus: (e: unknown) => {
-      clearTimer();
-      setOpen(true);
-      triggerProps.onFocus?.(e);
-    },
-    onBlur: (e: unknown) => {
-      scheduleClose();
-      triggerProps.onBlur?.(e);
-    },
-    // biome-ignore lint/suspicious/noExplicitAny: cloneElement props for an unknown child type
-  } as any);
+  });
 
   const cardStyle: CSSProperties = {
-    ...floatingStyles,
     ...sketchHostStyle,
+    ...floatingStyles,
     display: open ? 'block' : 'none',
     zIndex: tokens.sys.zIndex.overlay,
     boxSizing: 'border-box',
@@ -150,9 +99,7 @@ export function HoverCard({
     maxWidth: '20rem',
     padding: `${hoverCard.padding.vertical} ${hoverCard.padding.horizontal}`,
     color: c.text,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (
@@ -160,10 +107,10 @@ export function HoverCard({
       {renderedTrigger}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer handlers only keep the non-modal card open while hovered; it holds no interactive role of its own */}
       <div
-        ref={mergeRefs(refs.setFloating, sketchRef)}
+        ref={floatingRef}
         id={cardId}
         style={cardStyle}
-        onMouseEnter={clearTimer}
+        onMouseEnter={cancel}
         onMouseLeave={scheduleClose}
       >
         {open && (
@@ -172,7 +119,7 @@ export function HoverCard({
             width={size.width}
             height={size.height}
             strokeColor={c.stroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg}
             fillRendering="fill"
             shadowColor={c.stroke}

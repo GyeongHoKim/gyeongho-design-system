@@ -1,11 +1,11 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface PaginationProps
   extends Omit<HTMLAttributes<HTMLElement>, 'onChange' | 'children'> {
@@ -23,8 +23,6 @@ export interface PaginationProps
 
 const pagination = tokens.comp.pagination;
 const c = cssVars.comp.pagination;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const ITEM_SIZE = pagination.size;
 
 /**
@@ -109,7 +107,7 @@ function PageButton({
     fillStyle: 'solid',
     roughness: pagination.sketch.roughness,
     bowing: pagination.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const stroke = disabled
@@ -157,7 +155,7 @@ function PageButton({
         width={size.width}
         height={size.height}
         strokeColor={stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
         placeholderRadius={0}
@@ -171,8 +169,7 @@ function PageButton({
  * A hand-drawn pager. Renders Previous/Next controls around a list of page
  * buttons, collapsing large ranges with an ellipsis. Each button is a sketchy
  * box (`@ghds/sketch-core`); the current page is filled and marked
- * `aria-current="page"`. Colours, size, and sketch parameters come from
- * `@ghds/tokens` (`comp.pagination.*`).
+ * `aria-current="page"`. Styled by the `comp.pagination.*` tokens.
  */
 export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination(
   { count, page, onPageChange, siblingCount = 1, label = 'Pagination', style, ...rest },

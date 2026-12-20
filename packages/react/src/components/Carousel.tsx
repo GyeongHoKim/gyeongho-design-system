@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { Button, type ButtonProps } from './Button.js';
 import { Icon } from './Icon.js';
 
@@ -44,7 +45,7 @@ export interface CarouselProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * A hand-drawn carousel built on native scroll-snap — no third-party engine.
+ * A hand-drawn carousel built on native scroll-snap, with no third-party engine.
  * Compose it with {@link CarouselContent}, {@link CarouselItem},
  * {@link CarouselPrevious} and {@link CarouselNext}. The root is a
  * `role="region"` labelled as a carousel and moves one viewport per step;
@@ -86,11 +87,16 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
     }
     update();
     el.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
+    const resizeObserver = new ResizeObserver(update);
+    resizeObserver.observe(el);
+    // Adding or removing slides changes how far the track scrolls without
+    // resizing it, so the ResizeObserver alone would miss it.
+    const slideObserver = new MutationObserver(update);
+    slideObserver.observe(el, { childList: true });
     return () => {
       el.removeEventListener('scroll', update);
-      observer.disconnect();
+      resizeObserver.disconnect();
+      slideObserver.disconnect();
     };
   }, [update]);
 
@@ -157,6 +163,7 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
 export const CarouselContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   function CarouselContent({ children, style, ...rest }, forwardedRef) {
     const { orientation, setViewport } = useCarousel();
+    const ref = useMergedRefs(setViewport, forwardedRef);
     const horizontal = orientation === 'horizontal';
 
     const viewportStyle: CSSProperties = {
@@ -172,14 +179,7 @@ export const CarouselContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDiv
 
     return (
       <div
-        ref={(node) => {
-          setViewport(node);
-          if (typeof forwardedRef === 'function') {
-            forwardedRef(node);
-          } else if (forwardedRef) {
-            forwardedRef.current = node;
-          }
-        }}
+        ref={ref}
         style={viewportStyle}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable (WCAG 2.1.1, axe scrollable-region-focusable); arrow keys then bubble to the root's handler.
         tabIndex={0}

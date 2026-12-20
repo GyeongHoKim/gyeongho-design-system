@@ -1,8 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { tokens } from '@ghds/tokens';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
+import { stubMatchMedia } from '../test/matchMedia.js';
 import { Select, SelectOption } from './Select.js';
 
 function Fruits(props: Partial<ComponentProps<typeof Select>> = {}) {
@@ -180,6 +184,54 @@ describe('Select', () => {
     );
   });
 
+  describe('typeahead', () => {
+    afterEach(() => vi.useRealTimers());
+
+    const highlighted = () => {
+      const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+      return document.getElementById(id ?? '')?.textContent;
+    };
+
+    it('starts a new search after 500ms without a key press', () => {
+      vi.useFakeTimers();
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      const type = (key: string) => fireEvent.keyDown(trigger, { key });
+      const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+      type('d');
+      expect(highlighted()).toBe('Date');
+      wait(499);
+      // "db" matches nothing, so the highlight stays put.
+      type('b');
+      expect(highlighted()).toBe('Date');
+      wait(500);
+      type('b');
+      expect(highlighted()).toBe('Banana');
+    });
+
+    it.each([
+      ['b', 'an option whose label is not plain text'],
+      ['c', 'a disabled option'],
+    ])('keeps the highlight when "%s" matches only %s', async (key) => {
+      const user = userEvent.setup();
+      render(
+        <Select label="Fruit">
+          <SelectOption value="apple">Apple</SelectOption>
+          <SelectOption value="banana">
+            <span>Banana</span>
+          </SelectOption>
+          <SelectOption value="cherry" disabled>
+            Cherry
+          </SelectOption>
+        </Select>,
+      );
+      screen.getByRole('combobox').focus();
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard(key);
+      expect(highlighted()).toBe('Apple');
+    });
+  });
+
   it('closes when clicking outside the trigger and panel', async () => {
     const user = userEvent.setup();
     render(
@@ -201,14 +253,6 @@ describe('Select', () => {
     expect(trigger).toBeDisabled();
     await user.click(trigger);
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
-  });
-
-  it('positions the panel with a fixed-position style once open', async () => {
-    const user = userEvent.setup();
-    render(<Fruits />);
-    await user.click(screen.getByRole('combobox'));
-    const listbox = screen.getByRole('listbox');
-    expect(listbox).toHaveStyle({ position: 'fixed' });
   });
 
   describe('a list that scrolls (GHD-131)', () => {
@@ -298,6 +342,91 @@ describe('Select', () => {
       expect(screen.queryByRole('option')).toBeNull();
       await userEvent.click(screen.getByRole('combobox'));
       expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    });
+  });
+
+  // The Chromium story test checks what the user sees. These check the cases it
+  // leaves out: normal mode, and rows that are disabled.
+  describe('high contrast mode (GHD-137, GHD-142)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const row = (name: string) => screen.getByRole('option', { name });
+
+    it('rings the highlighted row in its label colour only in forced colors mode', async () => {
+      const { unmount } = render(<Fruits defaultValue="banana" />);
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Banana').style.outline).toContain('transparent');
+      unmount();
+
+      stubMatchMedia(true);
+      render(<Fruits defaultValue="banana" />);
+      screen.getByRole('combobox').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Banana').style.outline).toContain('currentColor');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Date').style.outline).toContain('transparent');
+      expect(row('Banana').style.outline).toBe('');
+    });
+
+    it('keeps its own colours on a selected row, unless the row is disabled', async () => {
+      const { unmount } = render(<Fruits defaultValue="banana" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.forcedColorAdjust).toBe('none');
+      unmount();
+
+      render(<Fruits defaultValue="cherry" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Cherry').style.forcedColorAdjust).toBe('');
+    });
+
+    it('drops the ring when the highlighted row becomes disabled', async () => {
+      const ui = (bananaDisabled: boolean) => (
+        <Select label="Fruit">
+          <SelectOption value="apple">Apple</SelectOption>
+          <SelectOption value="banana" disabled={bananaDisabled}>
+            Banana
+          </SelectOption>
+        </Select>
+      );
+      const { rerender } = render(ui(false));
+      await userEvent.click(screen.getByRole('combobox'));
+      fireEvent.mouseMove(row('Banana'));
+      expect(row('Banana').style.outline).not.toBe('');
+      rerender(ui(true));
+      expect(row('Banana').style.outline).toBe('');
+    });
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the list below the trigger, comp.select.panel.offset away', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(
+        screen.getByRole('listbox'),
+        x,
+        y + height + toPx(tokens.comp.select.panel.offset),
+      );
+    });
+
+    it('makes the list at least as wide as the trigger and no taller than the space below', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const listbox = screen.getByRole('listbox');
+      const { y, width, height } = TRIGGER_BOX;
+      const top = y + height + toPx(tokens.comp.select.panel.offset);
+      const spaceBelow = VIEWPORT.height - toPx(tokens.sys.spacing.sm) - top;
+      await waitFor(() =>
+        expect(listbox).toHaveStyle({ minWidth: `${width}px`, maxHeight: `${spaceBelow}px` }),
+      );
     });
   });
 });

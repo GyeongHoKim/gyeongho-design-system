@@ -9,8 +9,8 @@ import {
 import { randomSeed } from './useSketch.js';
 
 /**
- * Geometry inputs to {@link useInlineSketch}. Every numeric here is a *design
- * value* and must come from `@ghds/tokens` (`sys.sketch.*` / `comp.*.sketch.*`).
+ * Geometry inputs to {@link useInlineSketch}. The sketch numbers come from
+ * `@ghds/tokens` (`sys.sketch.*` or `comp.*.sketch.*`).
  */
 export interface UseInlineSketchParams {
   /** Point-jitter magnitude. From `tokens.comp.*.sketch.roughness`. */
@@ -35,7 +35,7 @@ export interface UseInlineSketchResult<E extends Element> {
    * next measurement.
    */
   readonly surfaceRef: (node: SVGSVGElement | null) => void;
-  /** Hachure stroke `d` strings — one fill per line box, never an outline. */
+  /** Hachure stroke `d` strings, one fill per line box and never an outline. */
   readonly fillPaths: readonly string[];
   /** Extent of all line boxes from the surface origin (for the svg size). */
   readonly extent: { readonly width: number; readonly height: number };
@@ -44,12 +44,12 @@ export interface UseInlineSketchResult<E extends Element> {
 const NO_LINES: readonly LineBox[] = [];
 
 /**
- * Hand-drawn highlighter geometry for an **inline** element (`<mark>`), which
- * may wrap across lines.
+ * Hand-drawn highlighter geometry for an inline element (`<mark>`), which may
+ * wrap across lines.
  *
  * A `ResizeObserver` reports 0×0 for non-replaced inline boxes, so this hook
- * reads the element's line boxes with `getClientRects()` instead — one rect per
- * line fragment — maps them into the svg's local space, and paints a hachure
+ * reads the element's line boxes with `getClientRects()` instead (one rect per
+ * line fragment), maps them into the svg's local space, and paints a hachure
  * fill into each, with the rectangle's outline dropped (the `gh-marker` look).
  * It re-measures after every render and whenever the block that wraps the text
  * resizes or web fonts finish loading.
@@ -96,8 +96,8 @@ export function useInlineSketch<E extends Element = HTMLElement>(
     }
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
     observer?.observe(host);
-    // The inline host's own box is never observed as resizing — nor is an
-    // inline ancestor like <em> or <a>; the block that wraps the lines is.
+    // Neither the inline host nor an inline ancestor like <em> or <a> is ever
+    // observed as resizing; the block that wraps the lines is.
     const block = wrappingAncestor(host);
     if (block !== null) {
       observer?.observe(block);

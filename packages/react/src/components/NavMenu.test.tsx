@@ -1,7 +1,10 @@
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { NavMenu, type NavMenuItem } from './NavMenu.js';
 
 const ITEMS: NavMenuItem[] = [
@@ -62,7 +65,7 @@ describe('NavMenu', () => {
     expect(list.tagName).toBe('UL');
   });
 
-  it('never renders role="menu" or role="menuitem" (regression guard)', async () => {
+  it('never renders role="menu" or role="menuitem"', async () => {
     const { container, trigger } = renderNavMenu();
     expect(container.querySelectorAll(MENU_ROLES)).toHaveLength(0);
     await userEvent.click(trigger);
@@ -153,8 +156,7 @@ describe('NavMenu', () => {
   });
 
   it('keeps entries that share an href (or href and label) distinct, with no duplicate keys', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    try {
+    const warnings = await duplicateKeyWarnings(async () => {
       render(
         <NavMenu
           label="Design"
@@ -178,13 +180,8 @@ describe('NavMenu', () => {
       expect(thirds[1]).toHaveFocus();
       await userEvent.keyboard('{ArrowUp}');
       expect(thirds[0]).toHaveFocus();
-      const keyWarnings = errorSpy.mock.calls.filter((args) =>
-        args.some((arg) => typeof arg === 'string' && arg.includes('same key')),
-      );
-      expect(keyWarnings).toHaveLength(0);
-    } finally {
-      errorSpy.mockRestore();
-    }
+    });
+    expect(warnings).toHaveLength(0);
   });
 
   it('Tab moves through the links natively and closes once focus leaves', async () => {
@@ -281,6 +278,20 @@ describe('NavMenu', () => {
     expect(panel?.style.minWidth).toBe(tokens.comp.menu.panel.minWidth);
   });
 
+  it('pads the trigger, panel and list with the comp.menu tokens', async () => {
+    const { trigger } = renderNavMenu();
+    await userEvent.click(trigger);
+    const { trigger: triggerTokens, panel } = tokens.comp.menu;
+    expect(trigger.style.padding).toBe(
+      `${triggerTokens.padding.vertical} ${triggerTokens.padding.horizontal}`,
+    );
+    const panelEl = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+    expect(panelEl?.style.padding).toBe(panel.padding);
+    expect(panelEl?.style.borderRadius).toBe(panel.radius);
+    expect(panelEl?.style.zIndex).toBe(String(panel.zIndex));
+    expect(screen.getByRole('list').style.gap).toBe(panel.gap);
+  });
+
   it('forwards its ref to the trigger button', () => {
     let node: HTMLButtonElement | null = null;
     render(
@@ -293,5 +304,20 @@ describe('NavMenu', () => {
       />,
     );
     expect(node).toBe(screen.getByRole('button', { name: 'Design' }));
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the panel below the trigger, comp.menu.panel.offset away', async () => {
+      const { trigger } = renderNavMenu();
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+      if (!panel) throw new Error('the trigger controls no panel');
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(panel, x, y + height + toPx(tokens.comp.menu.panel.offset));
+    });
   });
 });

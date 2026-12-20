@@ -1,7 +1,8 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
-import { cssVars } from '../lib/cssVars.js';
-import { paperEdgeStyle } from '../lib/forcedColors.js';
+import { cssVars } from '../cssVars.js';
+import { paperEdgeStyle } from '../forcedColors.js';
+import { textStyle } from '../typography.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -11,8 +12,8 @@ export type CardTilt = 'none' | 'left' | 'right';
 const c = cssVars.comp.card;
 
 /**
- * Layout and body typography of the `plain` Card. Resolved token values, as the
- * plain card has always rendered them.
+ * Layout and body typography of the `plain` Card. Its gap and typography are
+ * resolved token values; the paper variants read CSS variables instead.
  */
 export const cardBodyStyle: CSSProperties = {
   display: 'flex',
@@ -20,10 +21,7 @@ export const cardBodyStyle: CSSProperties = {
   gap: tokens.comp.card.gap,
   boxSizing: 'border-box',
   color: c.text.body,
-  fontFamily: tokens.sys.typography.body.fontFamily,
-  fontSize: tokens.sys.typography.body.fontSize,
-  fontWeight: tokens.sys.typography.body.fontWeight,
-  lineHeight: String(tokens.sys.typography.body.lineHeight),
+  ...textStyle('body', { weight: true }),
 };
 
 const body = cssVars.sys.typography.body;
@@ -123,6 +121,11 @@ function stickyPaper(tone: CardTone): CSSProperties {
   };
 }
 
+/** Swings a lifted or tilted card from its top edge, where the fastener holds it. */
+export function fastenerPivotStyle(fastener: CardFastener): CSSProperties {
+  return fastener === 'none' ? {} : { transformOrigin: '50% 0' };
+}
+
 /**
  * Inline style for a `sticky` or `lined` paper card. Never sets `overflow`, so
  * fasteners can overhang the top edge.
@@ -133,6 +136,6 @@ export function paperStyle({ variant, tone, tilt, fastener }: PaperStyleOptions)
     position: 'relative',
     ...(variant === 'sticky' ? stickyPaper(tone) : linedPaper()),
     ...(tilt !== 'none' ? { transform: `rotate(${tiltAngle(variant, tilt)})` } : {}),
-    ...(fastener !== 'none' ? { transformOrigin: '50% 0' } : {}),
+    ...fastenerPivotStyle(fastener),
   };
 }

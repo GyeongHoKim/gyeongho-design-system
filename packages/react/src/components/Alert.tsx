@@ -1,12 +1,13 @@
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Severity of an {@link Alert}. */
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
@@ -39,8 +40,6 @@ const alert = tokens.comp.alert;
 
 const DEFAULT_DISMISS_LABEL = 'Dismiss';
 const c = cssVars.comp.alert;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 const ICON: Record<AlertVariant, IconName> = {
   info: 'info',
@@ -62,8 +61,8 @@ const DEFAULT_VARIANT_LABEL: Record<AlertVariant, string> = {
  * severity-coloured outline and icon plus a message. Danger alerts use
  * `role="alert"` (assertive); the rest use `role="status"` (polite). The
  * severity icon carries an accessible name (`variantLabel`, localizable) so the
- * severity is announced even without a title. Colours,
- * padding, and sketch parameters come from `@ghds/tokens` (`comp.alert.*`).
+ * severity is announced even without a title. Styled by the `comp.alert.*`
+ * tokens.
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   { variant = 'info', title, children, onDismiss, dismissLabel, variantLabel, style, ...rest },
@@ -77,9 +76,9 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     fillStyle: 'solid',
     roughness: alert.sketch.roughness,
     bowing: alert.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -89,9 +88,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     boxSizing: 'border-box',
     padding: alert.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
     ...style,
   };
 
@@ -109,7 +106,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

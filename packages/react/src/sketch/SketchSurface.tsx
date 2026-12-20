@@ -40,14 +40,12 @@ export interface SketchSurfaceProps {
 /**
  * The style every host of a {@link SketchSurface} must apply to its root
  * element. The surface paints at `z-index: -1` (see {@link BASE_STYLE}), so the
- * host has to establish its own stacking context — otherwise that negative
- * layer is hoisted to an ancestor's stacking context and painted behind any
- * opaque-background container (card, panel, section), hiding the sketch and,
- * for filled components, the light label (GHD-44). `position: relative` also
- * makes the absolutely-positioned surface size to the host's border box.
- *
- * Exported so the requirement lives next to the `z-index: -1` it compensates
- * for, rather than being re-derived by each consumer.
+ * host needs its own stacking context. Without one, that layer moves to an
+ * ancestor's stacking context and paints behind any opaque container (card,
+ * panel, section), hiding the sketch and, on filled components, the light
+ * label (GHD-44). `position: relative` also makes the absolutely positioned
+ * surface size to the host's border box. A floating panel spreads its
+ * `floatingStyles` after this one: `position: fixed` contains the surface too.
  */
 export const sketchHostStyle: CSSProperties = {
   position: 'relative',
@@ -80,9 +78,8 @@ const BASE_STYLE: CSSProperties = {
 
 /**
  * Renders a {@link SketchDrawable} as an inline, decorative `<svg>` positioned
- * behind a component's content. It owns no design values — every color and
- * width is passed in from a token by the parent component. The element is
- * `aria-hidden` because it is purely presentational.
+ * behind a component's content. It owns no design values: the parent passes
+ * every color and width in from a token. The element is `aria-hidden`.
  */
 export function SketchSurface({
   drawable,

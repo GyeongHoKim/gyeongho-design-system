@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import { MOCK_HEIGHT, MOCK_WIDTH } from './layout.js';
 
 /**
  * jsdom ships no layout engine, so it has no `ResizeObserver` and every element
@@ -6,9 +7,6 @@ import '@testing-library/jest-dom/vitest';
  * so we install a minimal observer that reports a deterministic box. This lets
  * component tests assert that sketch paths are actually rendered.
  */
-const MOCK_WIDTH = 160;
-const MOCK_HEIGHT = 48;
-
 class MockResizeObserver implements ResizeObserver {
   private readonly callback: ResizeObserverCallback;
 

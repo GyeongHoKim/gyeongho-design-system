@@ -2,7 +2,7 @@ import { ICON_VIEWBOX, type IconName, iconPaths, iconSeed } from '@ghds/icons';
 import { path } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type SVGAttributes, useMemo } from 'react';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 
 /** Semantic icon size, mapped to `sys.icon.size.*` tokens. */
 export type IconSize = 'sm' | 'md' | 'lg';
@@ -16,7 +16,7 @@ export interface IconProps
   /**
    * Accessible name. When provided, the icon is exposed as `role="img"` with
    * this label; when omitted, the icon is decorative (`aria-hidden`) and screen
-   * readers skip it — pair it with adjacent text in that case.
+   * readers skip it, so pair it with adjacent text.
    */
   label?: string;
 }
@@ -26,7 +26,6 @@ export interface IconProps
 // text color (e.g. a button label); consumers override via `color`/CSS.
 const ROUGHNESS = tokens.sys.sketch.roughness;
 const BOWING = tokens.sys.sketch.bowing;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn icon. The path geometry is the single source of truth in
@@ -56,9 +55,8 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   return (
     <svg
       ref={ref}
-      // `...rest` is spread first so the token-driven sizing and the computed
-      // accessibility contract below always win — a consumer can't silently
-      // override `role`/`aria-*` (use the `label` prop to name an icon).
+      // Spread first so the token sizing and the role and aria-* below win over
+      // consumer props. Name an icon with the `label` prop.
       {...rest}
       width={dimension}
       height={dimension}
@@ -80,7 +78,7 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
           d={d}
           fill="none"
           stroke="currentColor"
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           strokeLinecap="round"
           strokeLinejoin="round"
         />

@@ -1,8 +1,7 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
+import { FOCUSABLE } from '../lib/focusable.js';
 import { isComposing } from '../lib/isComposing.js';
-
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+import { useLatestRef } from './useLatestRef.js';
 
 export interface UseFocusTrapResult<E extends HTMLElement> {
   /** Attach to the element that should trap focus. */
@@ -12,11 +11,10 @@ export interface UseFocusTrapResult<E extends HTMLElement> {
 }
 
 /**
- * Shared overlay behaviour for modal surfaces (AlertDialog, Sheet, Drawer) —
- * the same contract `Modal` implements inline: while `active`, focus moves into
- * the container, `Tab`/`Shift+Tab` cycle within it, body scroll is locked, and
- * on deactivation focus returns to the previously-focused element. `onEscape`
- * is invoked when Escape is pressed.
+ * The modal behaviour that Modal, AlertDialog, Sheet and Drawer share. While `active`,
+ * focus moves into the container, `Tab` and `Shift+Tab` cycle within it and body scroll
+ * is locked. When it turns off, focus returns to the element that had it before.
+ * `onEscape` is called when Escape is pressed.
  */
 export function useFocusTrap<E extends HTMLElement = HTMLElement>(
   active: boolean,
@@ -24,8 +22,7 @@ export function useFocusTrap<E extends HTMLElement = HTMLElement>(
 ): UseFocusTrapResult<E> {
   const containerRef = useRef<E | null>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
-  const onEscapeRef = useRef(onEscape);
-  onEscapeRef.current = onEscape;
+  const onEscapeRef = useLatestRef(onEscape);
 
   useEffect(() => {
     if (!active) {
@@ -66,6 +63,8 @@ export function useFocusTrap<E extends HTMLElement = HTMLElement>(
     const first = focusables[0];
     const last = focusables[focusables.length - 1];
     const activeEl = document.activeElement;
+    // Clicking a part of the panel that cannot take focus focuses the container
+    // itself, so Shift+Tab from there has to wrap as it would from the first element.
     if (event.shiftKey && (activeEl === first || activeEl === container)) {
       event.preventDefault();
       last?.focus();

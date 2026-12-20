@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { Toggle } from './Toggle.js';
 
 /** One item in a {@link ToggleGroup}. */
@@ -54,9 +55,8 @@ const c = tokens.comp.toggleGroup;
  * A hand-drawn group of {@link Toggle}s with roving tabindex. In `single` mode
  * one value is pressed at a time (empty = none); in `multiple` mode any subset
  * can be pressed. Rendered as `role="group"`; only one item is tabbable and the
- * arrow keys (Home/End) move focus along `orientation`. Spacing comes from
- * `@ghds/tokens` (`comp.toggleGroup.*`); each item's sketch look comes from
- * `Toggle`.
+ * arrow keys (Home/End) move focus along `orientation`. Spaced by the
+ * `comp.toggleGroup.*` tokens; each item's sketch look comes from `Toggle`.
  */
 export function ToggleGroup(props: ToggleGroupProps) {
   const { items, orientation = 'horizontal', disabled = false } = props;
@@ -73,14 +73,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   const itemsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusIndex, setFocusIndex] = useState(0);
 
-  const enabledIndexes = useMemo(
-    () =>
-      items
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [items],
-  );
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
 
   const isPressed = useCallback(
     (value: string): boolean => {
@@ -120,13 +113,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   };
 
   const moveFocus = (direction: 1 | -1) => {
-    if (enabledIndexes.length === 0) {
-      return;
-    }
-    const currentPos = enabledIndexes.indexOf(focusIndex);
-    const startPos = currentPos === -1 ? 0 : currentPos;
-    const nextPos = (startPos + direction + enabledIndexes.length) % enabledIndexes.length;
-    const next = enabledIndexes[nextPos];
+    const next = stepWrapped(enabled, focusIndex, direction, 'fromStart');
     if (next !== undefined) {
       focusAt(next);
     }
@@ -147,23 +134,21 @@ export function ToggleGroup(props: ToggleGroupProps) {
         break;
       case 'Home':
         event.preventDefault();
-        if (enabledIndexes[0] !== undefined) {
-          focusAt(enabledIndexes[0]);
+        if (enabled.length > 0) {
+          focusAt(firstEnabled(enabled));
         }
         break;
-      case 'End': {
+      case 'End':
         event.preventDefault();
-        const last = enabledIndexes[enabledIndexes.length - 1];
-        if (last !== undefined) {
-          focusAt(last);
+        if (enabled.length > 0) {
+          focusAt(lastEnabled(enabled));
         }
         break;
-      }
     }
   };
 
   // The roving tab stop: the focused item if enabled, else the first enabled one.
-  const tabStop = enabledIndexes.includes(focusIndex) ? focusIndex : (enabledIndexes[0] ?? -1);
+  const tabStop = enabled.includes(focusIndex) ? focusIndex : (enabled[0] ?? -1);
 
   const rootStyle: CSSProperties = {
     display: 'inline-flex',

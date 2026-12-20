@@ -12,9 +12,8 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 export type SketchShape = 'rectangle' | 'ellipse';
 
 /**
- * Inputs to {@link useSketch}. Every numeric here is a *design value* and must
- * originate from `@ghds/tokens` (`sys.sketch.*` / `comp.*.sketch.*`) — the hook
- * never invents them. See the root Code Quality Gate.
+ * Inputs to {@link useSketch}. The sketch numbers come from `@ghds/tokens`
+ * (`sys.sketch.*` or `comp.*.sketch.*`).
  */
 export interface UseSketchParams {
   /** Primitive to draw. Defaults to `'rectangle'`. */
@@ -42,7 +41,7 @@ export interface UseSketchParams {
   /**
    * Whether to generate geometry. Defaults to `true`. When `false` the element
    * is still measured (so turning it back on draws immediately) but `drawable`
-   * stays `null` — for components that only render a sketch in some states.
+   * stays `null`. Use it on components that draw a sketch only in some states.
    */
   enabled?: boolean;
 }
@@ -73,15 +72,15 @@ export function randomSeed(): number {
 /**
  * Measure an element and turn its size into deterministic hand-drawn geometry.
  *
- * - The `seed` is fixed **once per component instance** with `useMemo`, so any
- *   re-render (hover, focus, value, theme) reuses the exact same geometry — no
- *   shimmering. New geometry is generated **only** when the measured size or a
- *   sketch parameter changes.
+ * - The `seed` is fixed once per component instance with `useMemo`, so a
+ *   re-render (hover, focus, value, theme) reuses the same geometry and the
+ *   lines don't shimmer. New geometry is generated only when the measured size
+ *   or a sketch parameter changes.
  * - Sizing uses a `ResizeObserver` on the border box; geometry is `null` until
  *   a non-zero size is known (SSR/first paint render nothing, so no hydration
  *   mismatch from the random seed).
- * - All style (color/stroke width) is applied by the renderer from tokens — the
- *   hook only produces colorless path `d` strings via `@ghds/sketch-core`.
+ * - The hook returns colorless path `d` strings from `@ghds/sketch-core`; the
+ *   renderer applies color and stroke width from tokens.
  */
 export function useSketch<E extends Element = HTMLElement>(
   params: UseSketchParams,

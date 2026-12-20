@@ -2,6 +2,7 @@ import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 export interface EmptyProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -20,9 +21,9 @@ const empty = tokens.comp.empty;
 
 /**
  * An empty-state placeholder: an optional icon, a title, an optional
- * description and an optional action, stacked and centred. Colours, spacing and
- * typography come from `@ghds/tokens` (`comp.empty.*`). Not sketchy itself — it
- * composes hand-drawn children (`Icon`, `Button`).
+ * description and an optional action, stacked and centred. Styled by the
+ * `comp.empty.*` tokens. It draws no sketch itself and composes hand-drawn
+ * children (`Icon`, `Button`).
  */
 export const Empty = forwardRef<HTMLDivElement, EmptyProps>(function Empty(
   { icon, title, description, action, style, ...rest },
@@ -51,10 +52,7 @@ export const Empty = forwardRef<HTMLDivElement, EmptyProps>(function Empty(
         <div
           style={{
             color: c.text.default,
-            fontFamily: tokens.sys.typography.title.fontFamily,
-            fontSize: tokens.sys.typography.title.fontSize,
-            fontWeight: tokens.sys.typography.title.fontWeight,
-            lineHeight: String(tokens.sys.typography.title.lineHeight),
+            ...textStyle('title', { weight: true }),
           }}
         >
           {title}

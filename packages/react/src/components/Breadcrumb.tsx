@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useState } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 /** One entry in a {@link Breadcrumb} trail. */
@@ -32,9 +33,7 @@ const listStyle: CSSProperties = {
   margin: 0,
   padding: 0,
   listStyle: 'none',
-  fontFamily: tokens.sys.typography.body.fontFamily,
-  fontSize: tokens.sys.typography.body.fontSize,
-  lineHeight: String(tokens.sys.typography.body.lineHeight),
+  ...textStyle('body'),
 };
 
 const itemStyle: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap };
@@ -48,9 +47,9 @@ const separatorStyle: CSSProperties = { display: 'inline-flex', color: c.separat
 
 /**
  * A breadcrumb navigation trail. Renders a `<nav>` landmark wrapping an ordered
- * list of links; the last item is the current page (`aria-current="page"`, not a
- * link). Colours, gap, and typography come from `@ghds/tokens`
- * (`comp.breadcrumb.*`); separators are hand-drawn chevrons from `@ghds/icons`.
+ * list of links; the last item is the current page (`aria-current="page"`, not
+ * a link). Styled by the `comp.breadcrumb.*` tokens; separators are hand-drawn
+ * chevrons from `@ghds/icons`.
  */
 export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(function Breadcrumb(
   { items, label = 'Breadcrumb', onSelect, style, ...rest },

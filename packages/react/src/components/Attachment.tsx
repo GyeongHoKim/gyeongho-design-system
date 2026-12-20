@@ -1,12 +1,13 @@
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface AttachmentProps extends HTMLAttributes<HTMLDivElement> {
   /** File (or resource) name shown as the primary label. */
@@ -23,14 +24,11 @@ export interface AttachmentProps extends HTMLAttributes<HTMLDivElement> {
 
 const attachment = tokens.comp.attachment;
 const c = cssVars.comp.attachment;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn attachment chip: an optional leading icon, a file name with
  * optional metadata, and an optional remove button. The sketchy box comes from
- * `@ghds/sketch-core`; every colour, padding, radius and sketch parameter comes
- * from `@ghds/tokens` (`comp.attachment.*`).
+ * `@ghds/sketch-core`. Styled by the `comp.attachment.*` tokens.
  */
 export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function Attachment(
   { name, meta, icon, onRemove, removeLabel, style, ...rest },
@@ -44,10 +42,10 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
     fillStyle: 'solid',
     roughness: attachment.sketch.roughness,
     bowing: attachment.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -62,18 +60,12 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
 
   const nameStyle: CSSProperties = {
     color: c.text.name,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
   };
 
   const metaStyle: CSSProperties = {
     color: c.text.meta,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
+    ...textStyle('caption', { weight: true }),
   };
 
   const removeButtonStyle: CSSProperties = {
@@ -95,7 +87,7 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
         width={size.width}
         height={size.height}
         strokeColor={c.stroke.default}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg.default}
         fillRendering="fill"
       />

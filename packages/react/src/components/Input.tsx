@@ -1,25 +1,21 @@
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
-import {
-  type CSSProperties,
-  type FocusEvent,
-  forwardRef,
-  type InputHTMLAttributes,
-  useMemo,
-  useState,
-} from 'react';
+import { type CSSProperties, forwardRef, type InputHTMLAttributes } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFocusState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { fieldErrorStyle, fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
@@ -30,8 +26,6 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 const input = tokens.comp.input;
 const c = cssVars.comp.input;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, hasError: boolean): string {
   if (hasError) {
@@ -42,10 +36,10 @@ function resolveStroke(focused: boolean, hasError: boolean): string {
 
 /**
  * A hand-drawn text field. The sketchy box (outline + paper fill) is generated
- * by `@ghds/sketch-core` (via {@link useSketch}); every color, padding, radius,
- * typography and sketch parameter comes from `@ghds/tokens` (`comp.input.*`).
- * A Radix `Label` is associated with the native `<input>`, and error state is
- * exposed via `aria-invalid` + `aria-describedby` and an `role="alert"` message.
+ * by `@ghds/sketch-core` (via {@link useSketch}). Styled by the `comp.input.*`
+ * tokens. A Radix `Label` is associated with the native `<input>`, and error
+ * state is exposed via `aria-invalid` + `aria-describedby` and an
+ * `role="alert"` message.
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
@@ -62,8 +56,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   },
   forwardedRef,
 ) {
-  // Memoized so a forwarded callback ref is not detached and re-attached on every render.
-  const inputRef = useMemo(() => mergeRefs(forwardedRef, placeholderRuleRef), [forwardedRef]);
+  const inputRef = useMergedRefs(forwardedRef, placeholderRuleRef);
   const {
     fieldId: inputId,
     errorId,
@@ -73,7 +66,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     showOwnError,
   } = useFormFieldWiring(id, label, error);
 
-  const [focused, setFocused] = useState(false);
+  const { focused, handlers } = useFocusState<HTMLInputElement>({ onFocus, onBlur });
 
   const {
     ref: sketchRef,
@@ -83,7 +76,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     fillStyle: 'solid',
     roughness: input.sketch.roughness,
     bowing: input.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const fieldStyle: CSSProperties = {
@@ -94,17 +87,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     ...style,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.text.label,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.text.label);
 
   const controlStyle: CSSProperties = {
-    // Scopes the `SketchSurface` (`z-index: -1`) to this control so an opaque
-    // ancestor can't paint over it (see `sketchHostStyle`).
     ...sketchHostStyle,
     display: 'flex',
     boxSizing: 'border-box',
@@ -120,21 +105,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     outline: 'none',
     background: 'transparent',
     color: disabled ? c.text.disabled : c.text.value,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     cursor: disabled ? 'not-allowed' : 'text',
     ...placeholderColor(disabled ? c.text.disabled : c.text.placeholder),
   };
 
-  const errorStyle: CSSProperties = {
-    color: c.text.danger,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
-  };
+  const errorStyle = fieldErrorStyle(c.text.danger);
 
   return (
     <div style={fieldStyle}>
@@ -150,7 +126,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, hasError)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />
@@ -163,14 +139,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             [ariaDescribedByProp, describedBy].filter(Boolean).join(' ') || undefined
           }
           style={inputStyle}
-          onFocus={(event: FocusEvent<HTMLInputElement>) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event: FocusEvent<HTMLInputElement>) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...PLACEHOLDER_ATTRIBUTES}
           {...rest}
         />

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
 import { Sidebar, type SidebarSection } from './Sidebar.js';
 
 const SECTIONS: SidebarSection[] = [
@@ -35,6 +36,27 @@ describe('Sidebar', () => {
     render(<Sidebar sections={SECTIONS} onSelect={onSelect} />);
     await userEvent.click(screen.getByRole('button', { name: 'Profile' }));
     expect(onSelect).toHaveBeenCalledWith('profile');
+  });
+
+  it('paints a disabled item with the disabled text colour, even when it is active', () => {
+    const sections: SidebarSection[] = [
+      {
+        items: [
+          { value: 'home', label: 'Home', disabled: true },
+          { value: 'search', label: 'Search', disabled: true },
+          { value: 'profile', label: 'Profile' },
+        ],
+      },
+    ];
+    render(<Sidebar sections={sections} activeValue="search" />);
+    for (const name of ['Home', 'Search']) {
+      const item = screen.getByRole('button', { name });
+      expect(item.style.color).toBe(cssVars.sys.color.text.disabled);
+      expect(item.style.opacity).toBe('');
+    }
+    expect(screen.getByRole('button', { name: 'Profile' }).style.color).toBe(
+      cssVars.comp.sidebar.text,
+    );
   });
 
   it('toggles collapsed state (uncontrolled)', async () => {

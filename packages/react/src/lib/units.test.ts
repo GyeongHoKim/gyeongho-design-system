@@ -29,7 +29,7 @@ describe('outlineRadius', () => {
   );
 
   it('parses adversarial input in linear time', () => {
-    // A long run of zeros with no valid suffix made the old `\d*\.?\d+px` regex backtrack.
+    // A long run of zeros with no px suffix (a backtracking regex hangs here).
     const evil = `${'0'.repeat(50_000)}x`;
     const start = performance.now();
     expect(outlineRadius(evil, '8px')).toBe(8);

@@ -1,7 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { Menu, type MenuItem } from './Menu.js';
 
 const ITEMS: MenuItem[] = [
@@ -34,6 +36,26 @@ describe('Menu', () => {
     expect(screen.getByRole('menu').style.minWidth).toBe(tokens.comp.menu.panel.minWidth);
   });
 
+  it('pads the trigger and panel with the comp.menu tokens', async () => {
+    render(<Menu label="Actions" items={ITEMS} />);
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    await userEvent.click(trigger);
+    const { trigger: triggerTokens, panel } = tokens.comp.menu;
+    expect(trigger.style.padding).toBe(
+      `${triggerTokens.padding.vertical} ${triggerTokens.padding.horizontal}`,
+    );
+    const menu = screen.getByRole('menu');
+    expect(menu.style.padding).toBe(panel.padding);
+    expect(menu.style.gap).toBe(panel.gap);
+    expect(menu.style.borderRadius).toBe(panel.radius);
+    expect(menu.style.zIndex).toBe(String(panel.zIndex));
+  });
+
+  it('shows a not-allowed cursor on a disabled trigger', () => {
+    render(<Menu label="Actions" items={ITEMS} disabled />);
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveStyle({ cursor: 'not-allowed' });
+  });
+
   it('selects an item on click and closes', async () => {
     const onSelect = vi.fn();
     render(<Menu label="Actions" items={ITEMS} onSelect={onSelect} />);
@@ -56,6 +78,27 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus();
   });
 
+  it('skips disabled items, wraps, and jumps with Home and End', async () => {
+    const items: MenuItem[] = [
+      { value: 'edit', label: 'Edit' },
+      { value: 'duplicate', label: 'Duplicate', disabled: true },
+      { value: 'delete', label: 'Delete' },
+      { value: 'archive', label: 'Archive', disabled: true },
+    ];
+    render(<Menu label="Actions" items={items} />);
+    screen.getByRole('button', { name: 'Actions' }).focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+  });
+
   it('closes on Escape and restores focus to the trigger', async () => {
     render(<Menu label="Actions" items={ITEMS} />);
     const trigger = screen.getByRole('button', { name: 'Actions' });
@@ -63,6 +106,14 @@ describe('Menu', () => {
     await userEvent.keyboard('{Escape}');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(trigger).toHaveFocus();
+  });
+
+  it('closes on a pointer press outside the trigger and menu', async () => {
+    render(<Menu label="Actions" items={ITEMS} />);
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    await userEvent.click(trigger);
+    await userEvent.click(document.body);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
   describe('link (href) items', () => {
@@ -189,6 +240,24 @@ describe('Menu', () => {
       expect(onSelect).toHaveBeenCalledWith('reload');
       expect(nav.navigations).toEqual([]);
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the menu below the trigger, comp.menu.panel.offset away', async () => {
+      render(<Menu label="Actions" items={ITEMS} />);
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(
+        screen.getByRole('menu'),
+        x,
+        y + height + toPx(tokens.comp.menu.panel.offset),
+      );
     });
   });
 });

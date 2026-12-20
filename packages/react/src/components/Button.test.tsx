@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import { expectDecorativeSketchLayer } from '../test/sketch.js';
 import { Button } from './Button.js';
 
 describe('Button', () => {
@@ -9,23 +10,9 @@ describe('Button', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
   });
 
-  it('renders a decorative sketch outline behind the label', () => {
+  it('draws a decorative sketch outline behind the label, in its own stacking context', () => {
     const { container } = render(<Button>Draw</Button>);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    // The mock ResizeObserver supplies a size, so geometry must be generated.
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1`. If the
-    // host does not establish a stacking context, an opaque-background ancestor
-    // paints over it and the button (with its light label) disappears.
-    const { container } = render(<Button>Draw</Button>);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('fires onClick when activated', async () => {
@@ -147,5 +134,13 @@ describe('Button', () => {
     expect(link).not.toHaveAttribute('aria-disabled');
     await userEvent.click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not call a forwarded callback ref again when it rerenders', () => {
+    const ref = vi.fn();
+    const { rerender } = render(<Button ref={ref}>Save</Button>);
+    rerender(<Button ref={ref}>Saved</Button>);
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledWith(screen.getByRole('button', { name: 'Saved' }));
   });
 });

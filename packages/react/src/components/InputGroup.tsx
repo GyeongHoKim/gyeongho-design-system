@@ -7,27 +7,25 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   useContext,
-  useMemo,
   useState,
 } from 'react';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { invalidStrokeDasharray } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 const inputGroup = tokens.comp.inputGroup;
 const c = cssVars.comp.inputGroup;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface InputGroupContextValue {
   disabled: boolean;
@@ -53,8 +51,7 @@ function resolveStroke(focused: boolean, invalid: boolean): string {
  * A hand-drawn field that composes a bare {@link InputGroupInput} with leading
  * and/or trailing {@link InputGroupAddon}s (icons, text, buttons) inside a
  * single sketchy box. Focus within the group switches the outline to the focus
- * colour. Every colour, padding, radius and sketch parameter comes from
- * `@ghds/tokens` (`comp.inputGroup.*`).
+ * colour. Styled by the `comp.inputGroup.*` tokens.
  */
 export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function InputGroup(
   { disabled = false, invalid = false, children, style, onFocus, onBlur, ...rest },
@@ -71,7 +68,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
     fillStyle: 'solid',
     roughness: inputGroup.sketch.roughness,
     bowing: inputGroup.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const rootStyle: CSSProperties = {
@@ -85,18 +82,13 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
     ...style,
   };
 
+  const ref = useMergedRefs(sketchRef, forwardedRef);
+
   return (
     <InputGroupContext.Provider value={{ disabled }}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the group only aggregates focus/blur bubbling from its inner controls to paint one shared focus outline — it is not itself an interactive target, so it takes no role. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the group only collects focus/blur bubbling from its inner controls to paint one shared focus outline; it is not an interactive target, so it takes no role. */}
       <div
-        ref={(node) => {
-          sketchRef(node);
-          if (typeof forwardedRef === 'function') {
-            forwardedRef(node);
-          } else if (forwardedRef) {
-            forwardedRef.current = node;
-          }
-        }}
+        ref={ref}
         data-disabled={disabled || undefined}
         data-invalid={invalid || undefined}
         style={rootStyle}
@@ -115,7 +107,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, invalid)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
@@ -131,8 +123,7 @@ export interface InputGroupInputProps extends Omit<InputHTMLAttributes<HTMLInput
 /** The bare, borderless text input placed inside an {@link InputGroup}. */
 export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps>(
   function InputGroupInput({ disabled, style, ...rest }, forwardedRef) {
-    // Memoized so a forwarded callback ref is not detached and re-attached on every render.
-    const inputRef = useMemo(() => mergeRefs(forwardedRef, placeholderRuleRef), [forwardedRef]);
+    const inputRef = useMergedRefs(forwardedRef, placeholderRuleRef);
     const { disabled: groupDisabled } = useContext(InputGroupContext);
     const isDisabled = disabled ?? groupDisabled;
 
@@ -146,10 +137,7 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
       outline: 'none',
       background: 'transparent',
       color: isDisabled ? c.text.disabled : c.text.value,
-      fontFamily: tokens.sys.typography.body.fontFamily,
-      fontSize: tokens.sys.typography.body.fontSize,
-      fontWeight: tokens.sys.typography.body.fontWeight,
-      lineHeight: String(tokens.sys.typography.body.lineHeight),
+      ...textStyle('body', { weight: true }),
       cursor: isDisabled ? 'not-allowed' : 'text',
       position: 'relative',
       ...placeholderColor(isDisabled ? c.text.disabled : c.text.placeholder),
@@ -174,7 +162,7 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
 export interface InputGroupAddonProps extends HTMLAttributes<HTMLSpanElement> {}
 
 /**
- * A leading or trailing addon slot inside an {@link InputGroup} — an icon,
+ * A leading or trailing addon slot inside an {@link InputGroup}: an icon,
  * short text, or a button. Rendered in muted text colour; place it before or
  * after {@link InputGroupInput} in the child order to position it.
  */
@@ -186,10 +174,7 @@ export const InputGroupAddon = forwardRef<HTMLSpanElement, InputGroupAddonProps>
       gap: tokens.sys.spacing.xs,
       flexShrink: 0,
       color: c.addon.text,
-      fontFamily: tokens.sys.typography.label.fontFamily,
-      fontSize: tokens.sys.typography.label.fontSize,
-      fontWeight: tokens.sys.typography.label.fontWeight,
-      lineHeight: String(tokens.sys.typography.label.lineHeight),
+      ...textStyle('label', { weight: true }),
       position: 'relative',
       ...style,
     };

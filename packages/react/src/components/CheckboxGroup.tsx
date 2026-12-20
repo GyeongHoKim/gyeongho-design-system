@@ -7,7 +7,7 @@ export interface CheckboxGroupContextValue {
   readonly disabled?: boolean;
 }
 
-/** Internal — read by `Checkbox` when rendered inside a `CheckboxGroup`. */
+/** Read by each `Checkbox` inside a `CheckboxGroup`. */
 export const CheckboxGroupContext = createContext<CheckboxGroupContextValue | null>(null);
 
 export interface CheckboxGroupProps {
@@ -25,11 +25,11 @@ export interface CheckboxGroupProps {
 
 /**
  * Groups related `Checkbox` controls, managing a shared `value: string[]`.
- * Unlike `RadioGroup`, checkboxes are independently selectable — this is a
- * layout + native `<fieldset>`/`<legend>` grouping plus shared state, not a
- * mutual-exclusivity mechanism. A `Checkbox` given a `value` prop reads
- * `checked`/emits changes through this context; without a surrounding group,
- * `Checkbox` works exactly like a standalone native checkbox.
+ * Unlike in a `RadioGroup`, each checkbox is selected independently; the group
+ * adds layout, a native `<fieldset>`/`<legend>` and the shared state. A
+ * `Checkbox` given a `value` prop reads `checked`/emits changes through this
+ * context; without a surrounding group, `Checkbox` works exactly like a
+ * standalone native checkbox.
  */
 export function CheckboxGroup({
   value,

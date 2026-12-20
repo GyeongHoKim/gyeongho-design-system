@@ -3,21 +3,26 @@ import {
   type CSSProperties,
   forwardRef,
   type KeyboardEvent,
-  useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
-import { useMenuFloating } from '../hooks/useMenuFloating.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import {
+  menuPanelStyle,
+  menuTriggerSketch,
+  menuTriggerStyle,
+  menuTriggerSurface,
+} from '../lib/menuChrome.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** One menu entry. */
 export interface MenuItem {
@@ -27,7 +32,7 @@ export interface MenuItem {
   /**
    * Optional link target. When set, the item renders as a real
    * `<a role="menuitem" href>` (inside a `role="none"` wrapper) so it keeps
-   * native link behaviour — open in new tab, copy link address, crawlability.
+   * native link behaviour: open in new tab, copy link address, crawlability.
    * Activating it navigates natively and closes the menu; `onSelect` is not
    * called for href items.
    */
@@ -36,7 +41,7 @@ export interface MenuItem {
 
 /**
  * Whether an item is a link item. An empty `href` counts as no link, so every
- * item is exactly one of link or action — never both.
+ * item is exactly one of link or action, never both.
  */
 function isLinkItem(item: MenuItem): boolean {
   return item.href !== undefined && item.href !== '';
@@ -56,48 +61,35 @@ export interface MenuProps {
 
 const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn menu (dropdown). A `<button>` trigger (`aria-haspopup="menu"`)
  * opens a floating `role="menu"` of `role="menuitem"`s. Keyboard: Enter / Space
- * / ArrowDown open and focus the first item; Arrow keys / Home / End move focus;
- * Enter / Space activate; Escape closes and restores focus to the trigger.
- * Items with an `href` render as real links and navigate natively instead of
- * calling `onSelect`.
- * Positioned with `@floating-ui/react-dom`; colours and sketch parameters come
- * from `@ghds/tokens` (`comp.menu.*`).
+ * / ArrowDown open and focus the first item; Arrow keys / Home / End move
+ * focus; Enter / Space activate; Escape closes and restores focus to the
+ * trigger. Items with an `href` render as real links and navigate natively
+ * instead of calling `onSelect`. Positioned with `@floating-ui/react-dom` and
+ * styled by the `comp.menu.*` tokens.
  */
 export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
   { label, items, onSelect, disabled = false, id },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const menuId = id ?? reactId;
+  const menuId = useFieldId(id);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLElement | null)[]>([]);
 
-  const enabledIndexes = useMemo(
-    () => items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled),
-    [items],
-  );
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
 
-  const { refs, floatingStyles } = useMenuFloating(open);
-
-  const {
-    ref: sketchRef,
-    drawable,
-    size,
-  } = useSketch<HTMLButtonElement>({
-    fillStyle: 'solid',
-    roughness: menu.sketch.roughness,
-    bowing: menu.sketch.bowing,
-    inset: INSET,
+  const { refs, floatingStyles } = useAnchoredFloating({
+    open,
+    offset: menu.panel.offset,
   });
+
+  const { ref: sketchRef, drawable, size } = useSketch<HTMLButtonElement>(menuTriggerSketch);
 
   const openMenu = (index: number) => {
     setOpen(true);
@@ -110,14 +102,11 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   };
 
-  const firstEnabled = enabledIndexes[0]?.i ?? 0;
-  const lastEnabled = enabledIndexes[enabledIndexes.length - 1]?.i ?? 0;
+  const first = firstEnabled(enabled);
+  const last = lastEnabled(enabled);
 
   const moveActive = (direction: 1 | -1) => {
-    const positions = enabledIndexes.map((x) => x.i);
-    const currentPos = positions.indexOf(activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(enabled, activeIndex, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveIndex(next);
     }
@@ -130,13 +119,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   }, [open, activeIndex]);
 
-  // Close on outside pointerdown (shared with Select via useClickOutside).
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => setOpen(false));
 
   const select = (item: MenuItem) => {
     if (item.disabled) {
@@ -158,10 +141,10 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openMenu(firstEnabled);
+      openMenu(first);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      openMenu(lastEnabled);
+      openMenu(last);
     }
   };
 
@@ -177,11 +160,11 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
         break;
       case 'Home':
         event.preventDefault();
-        setActiveIndex(firstEnabled);
+        setActiveIndex(first);
         break;
       case 'End':
         event.preventDefault();
-        setActiveIndex(lastEnabled);
+        setActiveIndex(last);
         break;
       case 'Escape':
         event.preventDefault();
@@ -212,39 +195,20 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   };
 
-  const triggerStyle: CSSProperties = {
-    ...sketchHostStyle,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: tokens.sys.spacing.xs,
-    boxSizing: 'border-box',
-    padding: `${menu.trigger.padding.vertical} ${menu.trigger.padding.horizontal}`,
-    border: 'none',
-    background: 'transparent',
-    color: c.trigger.text.default,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const triggerStyle: CSSProperties = disabled
+    ? { ...menuTriggerStyle, cursor: 'not-allowed' }
+    : menuTriggerStyle;
 
   const panelStyle: CSSProperties = {
     ...floatingStyles,
+    ...menuPanelStyle,
     display: open ? 'flex' : 'none',
     flexDirection: 'column',
     gap: menu.panel.gap,
-    zIndex: menu.panel.zIndex,
-    minWidth: menu.panel.minWidth,
-    boxSizing: 'border-box',
-    padding: menu.panel.padding,
-    background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
-    borderRadius: menu.panel.radius,
-    boxShadow: c.panel.shadow,
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <>
@@ -257,22 +221,19 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
         aria-controls={`${menuId}-menu`}
         disabled={disabled}
         style={triggerStyle}
-        onClick={() => (open ? closeMenu(false) : openMenu(firstEnabled))}
+        onClick={() => (open ? closeMenu(false) : openMenu(first))}
         onKeyDown={handleTriggerKeyDown}
       >
         <SketchSurface
           drawable={drawable}
           width={size.width}
           height={size.height}
-          strokeColor={c.trigger.stroke.default}
-          strokeWidth={STROKE_WIDTH}
-          fillColor={c.trigger.bg.default}
-          fillRendering="fill"
+          {...menuTriggerSurface}
         />
         <span style={{ position: 'relative' }}>{label}</span>
       </button>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={`${menuId}-menu`}
         role="menu"
         aria-label={label}

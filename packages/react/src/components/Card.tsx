@@ -10,30 +10,34 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
+  type RefObject,
+  type SyntheticEvent,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
-import { useSketch } from '../hooks/useSketch.js';
-import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { outlineRadius, toPx } from '../lib/units.js';
-import { CardFastenerMark } from './CardFastener.js';
+import { CardFastenerMark } from '../lib/card/CardFastener.js';
 import {
   type CardFastener,
   type CardTilt,
   type CardTone,
   type CardVariant,
   cardBodyStyle,
+  fastenerPivotStyle,
   linedMarginStyle,
   paperEdgeLayerStyle,
   paperStyle,
   tiltAngle,
-} from './cardPaper.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+} from '../lib/card/cardPaper.js';
+import { cssVars } from '../lib/cssVars.js';
+import { outlineRadius, toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export type { CardFastener, CardTilt, CardTone, CardVariant };
 
@@ -85,8 +89,6 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const card = tokens.comp.card;
 const c = cssVars.comp.card;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const FOCUS_RING_WIDTH = toPx(tokens.sys.border.width.thick);
 
 /** Whether `element` shows keyboard focus; true where `:focus-visible` is unsupported. */
@@ -98,12 +100,81 @@ function isFocusVisible(element: Element): boolean {
   }
 }
 
+/** The focused element of the document or shadow root that holds `node`. */
+function activeElementOf(node: Node): Element | null {
+  return (node.getRootNode() as Document | ShadowRoot).activeElement;
+}
+
+interface CardLinksOptions {
+  rootRef: RefObject<HTMLDivElement | null>;
+  setFocused: (focused: boolean) => void;
+  setFocusVisible: (focusVisible: boolean) => void;
+}
+
+/**
+ * Tracks the CardLinks inside a card (GHD-83). Only a sole one becomes the
+ * `titleLink` stretched over the card, as gh-card stretches a title with
+ * exactly one link.
+ */
+function useCardLinks({ rootRef, setFocused, setFocusVisible }: CardLinksOptions) {
+  const [links, setLinks] = useState<readonly HTMLAnchorElement[]>([]);
+  const titleLink = links.length === 1 ? (links[0] ?? null) : null;
+  const linkContext = useMemo<CardLinkContextValue>(
+    () => ({
+      contains: (node) => rootRef.current?.contains(node) ?? false,
+      register: (link) => {
+        // A CardLink portaled out of the card gets its context but is not in
+        // it: stretched, it would cover some other box.
+        if (!rootRef.current?.contains(link)) return () => {};
+        setLinks((current) => [...current, link]);
+        // The card clears the ring on its own blur, which a CardLink onBlur
+        // that stops propagation keeps from it: listen on the link itself.
+        const handleLinkBlur = (event: globalThis.FocusEvent) => {
+          const next = event.relatedTarget;
+          const root = rootRef.current;
+          if (!(next instanceof Node && root?.contains(next))) setFocused(false);
+          setFocusVisible(false);
+        };
+        link.addEventListener('blur', handleLinkBlur);
+        return () => {
+          link.removeEventListener('blur', handleLinkBlur);
+          setLinks((current) => current.filter((item) => item !== link));
+          // A focused link removed from the page gets no blur event.
+          const root = rootRef.current;
+          const active = root ? activeElementOf(root) : null;
+          if (!(root && active && root.contains(active))) setFocused(false);
+          // The ring stays while the card itself has the focus.
+          if (active !== root) setFocusVisible(false);
+        };
+      },
+    }),
+    [rootRef, setFocused, setFocusVisible],
+  );
+  // Focus can arrive before a link becomes the card's link, with no focus
+  // event left to tell the card (a link focused as it mounts).
+  useEffect(() => {
+    if (!titleLink) return;
+    if (activeElementOf(titleLink) === titleLink) {
+      setFocused(true);
+      setFocusVisible(isFocusVisible(titleLink));
+    }
+    // A focused link that stops being the card's link (a second CardLink
+    // came) takes its ring back; a ring on the card itself stays.
+    return () => {
+      const root = rootRef.current;
+      const active = root ? activeElementOf(root) : null;
+      if (active !== root) setFocusVisible(false);
+    };
+  }, [titleLink, rootRef, setFocused, setFocusVisible]);
+  return { linkContext, titleLink, linkCount: links.length };
+}
+
 /**
  * A hand-drawn surface container. The sketchy border + paper fill are generated
- * by `@ghds/sketch-core` (via {@link useSketch}); every color, padding, radius,
- * typography and sketch parameter comes from `@ghds/tokens` (`comp.card.*`).
- * Renders a plain `<div>`, so any ARIA role/landmark is the caller's to set;
- * with `asChild` it renders as its single child element instead (e.g. a link).
+ * by `@ghds/sketch-core` (via {@link useSketch}). Styled by the `comp.card.*`
+ * tokens. Renders a plain `<div>`, so any ARIA role/landmark is the caller's to
+ * set; with `asChild` it renders as its single child element instead (e.g. a
+ * link).
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   {
@@ -131,7 +202,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     bowing: card.sketch.bowing,
     hachureGap: tokens.sys.sketch.hachureGap,
     hachureAngle: tokens.sys.sketch.hachureAngle,
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Same corner radius as gh-card's and the RN Card's plain surface, unless a
     // caller's `style.borderRadius` reshapes the root (and its focus ring).
     radius: outlineRadius(style?.borderRadius, card.radius),
@@ -139,67 +210,18 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 
   // The root element, to tell whether the focus is still inside the card.
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const ref = mergeRefs(sketchRef, forwardedRef, rootRef);
-  // Stable, as the paper root took `forwardedRef` itself before, so a
-  // rerender does not call the consumer's callback ref again.
-  const paperRef = useMemo(() => mergeRefs(forwardedRef, rootRef), [forwardedRef]);
+  const ref = useMergedRefs(sketchRef, forwardedRef, rootRef);
+  const paperRef = useMergedRefs(forwardedRef, rootRef);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [focusVisible, setFocusVisible] = useState(false);
   const reducedMotion = usePrefersReducedMotion();
-
-  // The CardLinks inside this card (GHD-83); only a sole one is stretched, as
-  // gh-card stretches a title with exactly one link.
-  const [links, setLinks] = useState<readonly HTMLAnchorElement[]>([]);
-  const titleLink = links.length === 1 ? (links[0] ?? null) : null;
-  const linkContext = useMemo<CardLinkContextValue>(
-    () => ({
-      contains: (node) => rootRef.current?.contains(node) ?? false,
-      register: (link) => {
-        // A CardLink portaled out of the card gets its context but is not in
-        // it: stretched, it would cover some other box.
-        if (!rootRef.current?.contains(link)) return () => {};
-        setLinks((current) => [...current, link]);
-        // The card clears the ring on its own blur, which a CardLink onBlur
-        // that stops propagation keeps from it: listen on the link itself.
-        const handleLinkBlur = (event: globalThis.FocusEvent) => {
-          const next = event.relatedTarget;
-          const root = rootRef.current;
-          if (!(next instanceof Node && root?.contains(next))) setFocused(false);
-          setFocusVisible(false);
-        };
-        link.addEventListener('blur', handleLinkBlur);
-        return () => {
-          link.removeEventListener('blur', handleLinkBlur);
-          setLinks((current) => current.filter((item) => item !== link));
-          // A focused link removed from the page gets no blur event.
-          const root = rootRef.current;
-          const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
-          if (!(root && active && root.contains(active))) setFocused(false);
-          // The ring stays while the card itself has the focus.
-          if (active !== root) setFocusVisible(false);
-        };
-      },
-    }),
-    [],
-  );
-  // Focus can arrive before a link becomes the card's link, with no focus
-  // event left to tell the card (a link focused as it mounts).
-  useEffect(() => {
-    if (!titleLink) return;
-    if ((titleLink.getRootNode() as Document | ShadowRoot).activeElement === titleLink) {
-      setFocused(true);
-      setFocusVisible(isFocusVisible(titleLink));
-    }
-    // A focused link that stops being the card's link (a second CardLink
-    // came) takes its ring back; a ring on the card itself stays.
-    return () => {
-      const root = rootRef.current;
-      const active = root ? (root.getRootNode() as Document | ShadowRoot).activeElement : null;
-      if (active !== root) setFocusVisible(false);
-    };
-  }, [titleLink]);
+  const { linkContext, titleLink, linkCount } = useCardLinks({
+    rootRef,
+    setFocused,
+    setFocusVisible,
+  });
 
   // A link card, whether the card is the link (`asChild`) or holds a CardLink.
   const linkCard = asChild || titleLink !== null;
@@ -232,8 +254,19 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   // interactive card keeps lifting on any focus within (`:focus-within`).
   const lifted = interactive && (hovered || (linkCard ? focusVisible : focused));
   // The element whose keyboard focus the card shows: the card itself (an
-  // `asChild` link or a `tabIndex` card) or its CardLink.
-  const showsFocusOf = (target: EventTarget) => (target === titleLink ? titleLink : null);
+  // `asChild` link or a `tabIndex` card) or its CardLink, never another
+  // focused descendant.
+  const focusTargetOf = (event: SyntheticEvent<HTMLDivElement>): Element | null => {
+    if (event.target === event.currentTarget) return event.currentTarget;
+    return event.target === titleLink ? titleLink : null;
+  };
+  // A mouse-focused card starts matching `:focus-visible` once a key is
+  // pressed (as gh-card's live `:host(:focus-visible)` does), but no new focus
+  // event fires, so key events re-check it.
+  const refreshFocusVisible = (event: KeyboardEvent<HTMLDivElement>) => {
+    const shown = focusTargetOf(event);
+    if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
+  };
   const interactiveStyle: CSSProperties = interactive
     ? {
         transition: reducedMotion
@@ -253,12 +286,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       ? {
           onFocus: (event: FocusEvent<HTMLDivElement>) => {
             if (interactive) setFocused(true);
-            // The ring marks the card itself (an `asChild` link or a `tabIndex` card)
-            // or its CardLink, not any other focused descendant.
-            const shown =
-              event.target === event.currentTarget
-                ? event.currentTarget
-                : showsFocusOf(event.target);
+            const shown = focusTargetOf(event);
             setFocusVisible(shown !== null && isFocusVisible(shown));
             onFocus?.(event);
           },
@@ -268,24 +296,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
             setFocusVisible(false);
             onBlur?.(event);
           },
-          // A mouse-focused card starts matching `:focus-visible` once a key is
-          // pressed (as gh-card's live `:host(:focus-visible)` does), but no new
-          // focus event fires, so re-check on key events while the card itself
-          // has focus.
           onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
-            const shown =
-              event.target === event.currentTarget
-                ? event.currentTarget
-                : showsFocusOf(event.target);
-            if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
+            refreshFocusVisible(event);
             onKeyDown?.(event);
           },
           onKeyUp: (event: KeyboardEvent<HTMLDivElement>) => {
-            const shown =
-              event.target === event.currentTarget
-                ? event.currentTarget
-                : showsFocusOf(event.target);
-            if (!focusVisible && shown) setFocusVisible(isFocusVisible(shown));
+            refreshFocusVisible(event);
             onKeyUp?.(event);
           },
         }
@@ -331,15 +347,12 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         ...style,
       }
     : {
-        // Scopes the `SketchSurface` (`z-index: -1`) to this card so an opaque
-        // ancestor can't paint over it (see `sketchHostStyle`).
         ...sketchHostStyle,
         ...cardBodyStyle,
         padding: card.padding,
         // Matches the sketch corners, so the focus ring follows them too (as on gh-card).
         borderRadius: card.radius,
-        // Pivot from the top edge like paper cards, so a lift swings from the fastener.
-        ...(fastener !== 'none' ? { transformOrigin: '50% 0' } : {}),
+        ...fastenerPivotStyle(fastener),
         ...linkStyle,
         ...interactiveStyle,
         ...style,
@@ -351,7 +364,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       width={size.width}
       height={size.height}
       strokeColor={linkCard && hovered ? c.stroke.hover : c.stroke.default}
-      strokeWidth={STROKE_WIDTH}
+      strokeWidth={SKETCH_STROKE_WIDTH}
       fillColor={fill === 'solid' ? c.bg.default : c.bg.muted}
       fillRendering={fill === 'solid' ? 'fill' : 'stroke'}
       fillStrokeWidth={toPx(tokens.sys.border.width.thin)}
@@ -368,8 +381,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   ) : null;
 
   const stretch = useMemo<CardStretchValue>(
-    () => ({ link: titleLink, ring: titleLink !== null && focusVisible, count: links.length }),
-    [titleLink, focusVisible, links.length],
+    () => ({ link: titleLink, ring: titleLink !== null && focusVisible, count: linkCount }),
+    [titleLink, focusVisible, linkCount],
   );
   const provideLink = (tree: ReactNode) => (
     <CardLinkContext.Provider value={linkContext}>
@@ -436,9 +449,9 @@ export type CardLinkProps = Omit<
 >;
 
 /**
- * The link of a {@link Card}, named by its own text, whose area covers the
- * whole card (GHD-83), like a `gh-card` whose title holds its link. Put it in
- * the card's heading:
+ * The link of a {@link Card}. It is named by its own text and covers the whole
+ * card (GHD-83), like a `gh-card` title that holds a link. Put it in the card's
+ * heading:
  *
  * ```tsx
  * <Card>
@@ -447,19 +460,20 @@ export type CardLinkProps = Omit<
  * </Card>
  * ```
  *
- * A screen reader's link list reads the heading alone, where an `asChild`
- * link is named by every word on the card. Every point of the card follows
- * the link, new-tab clicks included: an `aria-hidden` span inside the link
- * covers the card. As the card's sole link it takes the text colour around it, and the card
- * hovers, lifts and draws its focus ring as an `asChild` card does. As the
- * link covers the card, its other text cannot be selected, and another
- * control in it needs `position: relative` and a `z-index` (such as 1) to sit
- * above the link and take its own clicks. Don't position the link, the
- * heading or anything else between the card and the link (`position:
- * relative`): the
- * link's area would cover that box instead of the card. A card stretches only a
- * sole CardLink: with two, neither covers it. Outside a Card (or portaled out
- * of one) it is a plain link, with no overlay and its own focus outline.
+ * A screen reader's link list reads only the heading, while an `asChild` card
+ * is named by every word on it. Any point of the card follows the link, new-tab
+ * clicks included, through an `aria-hidden` span inside the link. As the card's
+ * sole link it takes the surrounding text colour, and the card hovers, lifts
+ * and draws its focus ring as an `asChild` card does.
+ *
+ * Because the link covers the card, the rest of its text can't be selected, and
+ * another control in it needs `position: relative` and a `z-index` (such as 1)
+ * to sit above the link and get its own clicks. Don't give the link, the
+ * heading or anything between the card and the link `position: relative`, or
+ * the link covers that box instead of the card.
+ *
+ * Only a sole CardLink is stretched; with two, neither is. Outside a Card, or
+ * portaled out of one, it is a plain link with its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
   { children, style, ...rest },
@@ -480,8 +494,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   // link, or one of several, stays a plain link, as gh-card leaves them.
   const titled =
     card !== null && (stretched || (stretch.count === 0 && (node === null || card.contains(node))));
-  // Stable, so a rerender does not call the consumer's callback ref again.
-  const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
+  const ref = useMergedRefs(setNode, forwardedRef);
   return (
     <a
       ref={ref}

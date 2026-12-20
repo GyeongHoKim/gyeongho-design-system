@@ -10,15 +10,16 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
-import { SketchSurface } from './SketchSurface.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Layout axis a {@link ResizablePanelGroup} splits along. */
 export type ResizableDirection = 'horizontal' | 'vertical';
@@ -135,7 +136,7 @@ export const ResizableHandle = forwardRef<
       : line(0, height / 2, width, height / 2, options);
   }, [size, horizontal, seed]);
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const handleStyle: CSSProperties = {
     position: 'relative',
@@ -210,14 +211,16 @@ function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; m
 }
 
 /**
- * A hand-drawn resizable split view built on pointer events — no third-party
- * engine. Lay out {@link ResizablePanel}s separated by {@link ResizableHandle}s;
- * dragging a handle (or focusing it and pressing the arrow keys) redistributes
- * space between its two neighbours. Sizes are percentages of the group.
+ * A hand-drawn resizable split view built on pointer events, with no
+ * third-party engine. Lay out {@link ResizablePanel}s separated by
+ * {@link ResizableHandle}s; dragging a handle (or focusing it and pressing the
+ * arrow keys) redistributes space between its two neighbours. Sizes are
+ * percentages of the group.
  */
 export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGroupProps>(
   function ResizablePanelGroup({ direction, children, style, ...rest }, forwardedRef) {
     const groupRef = useRef<HTMLDivElement | null>(null);
+    const ref = useMergedRefs(groupRef, forwardedRef);
     const horizontal = direction === 'horizontal';
 
     const items = Children.toArray(children).filter(isValidElement) as ReactElement[];
@@ -262,28 +265,39 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       setSizes(next);
     };
 
+    const endDrag = useRef<(() => void) | null>(null);
+    // A group can unmount mid-drag, on a route change for example. End the
+    // drag then, so the window listeners go and the page gets text selection back.
+    useEffect(() => () => endDrag.current?.(), []);
+
     const startDrag = (before: number, event: ReactPointerEvent<HTMLDivElement>) => {
       const group = groupRef.current;
       if (!group) {
         return;
       }
       event.preventDefault();
+      // A second pointer can press a handle before the first lets go. End the
+      // first drag before saving userSelect, or we would save its 'none'.
+      endDrag.current?.();
       const extent = horizontal ? group.clientWidth : group.clientHeight;
       const startPos = horizontal ? event.clientX : event.clientY;
       const startSizes = [...sizes];
+      const bodyUserSelect = document.body.style.userSelect;
       const onMove = (moveEvent: PointerEvent) => {
         const pos = horizontal ? moveEvent.clientX : moveEvent.clientY;
         const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
         resizePair(before, startSizes, deltaPct);
       };
-      const onUp = () => {
+      const stop = () => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        document.body.style.userSelect = '';
+        window.removeEventListener('pointerup', stop);
+        document.body.style.userSelect = bodyUserSelect;
+        endDrag.current = null;
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointerup', stop);
       document.body.style.userSelect = 'none';
+      endDrag.current = stop;
     };
 
     const groupStyle: CSSProperties = {
@@ -321,7 +335,7 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
     });
 
     return (
-      <div ref={mergeRefs(groupRef, forwardedRef)} style={groupStyle} {...rest}>
+      <div ref={ref} style={groupStyle} {...rest}>
         {rendered}
       </div>
     );

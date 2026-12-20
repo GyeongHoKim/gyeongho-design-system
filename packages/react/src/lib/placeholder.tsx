@@ -6,7 +6,7 @@ import { type CSSProperties, type ReactElement, type RefCallback, version } from
  * (GHD-108). The colour itself is always a token (`cssVars.comp.*`), so it
  * follows the theme like every other component colour.
  */
-const PLACEHOLDER_COLOR_PROPERTY = '--ghds-placeholder-color';
+export const PLACEHOLDER_COLOR_PROPERTY = '--ghds-placeholder-color';
 
 const PLACEHOLDER_RULE = `[data-ghds-placeholder]::placeholder{color:var(${PLACEHOLDER_COLOR_PROPERTY});opacity:1}`;
 

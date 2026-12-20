@@ -1,9 +1,14 @@
 import { tokens } from '@ghds/tokens';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
+import { stubMatchMedia } from '../test/matchMedia.js';
+import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
+import { sketchPaints } from '../test/sketch.js';
 import { Combobox, type ComboboxOption } from './Combobox.js';
 
 // jsdom has no layout, so this file only checks when the list is asked to scroll.
@@ -14,6 +19,13 @@ const OPTIONS: ComboboxOption[] = [
   { value: 'banana', label: 'Banana' },
   { value: 'cherry', label: 'Cherry' },
 ];
+
+/** The sketched box around the input. It has no role, so it is found from the input. */
+function fieldBox(input: HTMLElement): HTMLElement {
+  const box = input.parentElement;
+  if (!box) throw new Error('the combobox input has no surrounding box');
+  return box;
+}
 
 describe('Combobox', () => {
   it('renders a collapsed combobox input', () => {
@@ -61,43 +73,36 @@ describe('Combobox', () => {
 
   it('sizes the field from the comp.combobox.field.minWidth token', () => {
     render(<Combobox options={OPTIONS} label="Fruit" />);
-    expect(
-      screen.getByRole('combobox', { name: 'Fruit' }).closest<HTMLElement>('[style*="min-width"]')
-        ?.style.minWidth,
-    ).toBe(tokens.comp.combobox.field.minWidth);
+    expect(fieldBox(screen.getByRole('combobox', { name: 'Fruit' })).style.minWidth).toBe(
+      tokens.comp.combobox.field.minWidth,
+    );
   });
 
   describe('placeholder colour (GHD-108)', () => {
-    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
-
     it('paints the placeholder with the combobox placeholder token', () => {
       render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />);
       const input = screen.getByRole('combobox');
       expect(input).toHaveAttribute('data-ghds-placeholder', '');
-      expect(colorVar(input)).toBe(cssVars.comp.combobox.text.placeholder);
+      expect(placeholderColorOf(input)).toBe(cssVars.comp.combobox.text.placeholder);
+      expectPlaceholderRuleInstalled();
     });
   });
 
   describe('disabled (GHD-110)', () => {
-    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
-    const fills = (container: HTMLElement) =>
-      [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('fill'));
-    const strokes = (container: HTMLElement) =>
-      [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('stroke'));
-
     it('paints the value and placeholder with comp.combobox.text.disabled', () => {
       render(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />);
       const input = screen.getByRole('combobox');
       expect(input.style.color).toBe(cssVars.comp.combobox.text.disabled);
-      expect(colorVar(input)).toBe(cssVars.comp.combobox.text.disabled);
+      expect(placeholderColorOf(input)).toBe(cssVars.comp.combobox.text.disabled);
     });
 
     it('fills and outlines the field with the disabled tokens', () => {
       const { container } = render(<Combobox options={OPTIONS} label="Fruit" disabled />);
-      expect(fills(container)).toContain(cssVars.comp.combobox.bg.disabled);
-      expect(strokes(container)).toContain(cssVars.comp.combobox.stroke.disabled);
-      expect(fills(container)).not.toContain(cssVars.comp.combobox.bg.default);
-      expect(strokes(container)).not.toContain(cssVars.comp.combobox.stroke.default);
+      const { fills, strokes } = sketchPaints(container);
+      expect(fills).toContain(cssVars.comp.combobox.bg.disabled);
+      expect(strokes).toContain(cssVars.comp.combobox.stroke.disabled);
+      expect(fills).not.toContain(cssVars.comp.combobox.bg.default);
+      expect(strokes).not.toContain(cssVars.comp.combobox.stroke.default);
     });
 
     it('uses the enabled tokens when not disabled', () => {
@@ -106,8 +111,9 @@ describe('Combobox', () => {
       );
       const input = screen.getByRole('combobox');
       expect(input.style.color).toBe(cssVars.comp.combobox.text.value);
-      expect(fills(container)).toContain(cssVars.comp.combobox.bg.default);
-      expect(strokes(container)).toContain(cssVars.comp.combobox.stroke.default);
+      const { fills, strokes } = sketchPaints(container);
+      expect(fills).toContain(cssVars.comp.combobox.bg.default);
+      expect(strokes).toContain(cssVars.comp.combobox.stroke.default);
     });
 
     it('switches to the enabled tokens when re-enabled at runtime', () => {
@@ -115,7 +121,9 @@ describe('Combobox', () => {
         <Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" disabled />,
       );
       rerender(<Combobox options={OPTIONS} label="Fruit" placeholder="Search fruit" />);
-      expect(colorVar(screen.getByRole('combobox'))).toBe(cssVars.comp.combobox.text.placeholder);
+      expect(placeholderColorOf(screen.getByRole('combobox'))).toBe(
+        cssVars.comp.combobox.text.placeholder,
+      );
     });
   });
 
@@ -377,6 +385,16 @@ describe('Combobox', () => {
       expect(input).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('closes and drops the search on a pointer press outside', async () => {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      await userEvent.type(input, 'ban');
+      // Only the pointerdown, so the input's blur handler is not what closes the list.
+      fireEvent.pointerDown(document.body);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      expect(input).toHaveValue('');
+    });
+
     it('moves focus on when Tab closes the list', async () => {
       render(
         <>
@@ -415,6 +433,45 @@ describe('Combobox', () => {
     });
   });
 
+  // The Chromium story test checks what the user sees. These check the cases it
+  // leaves out: normal mode, and a selected row that is disabled.
+  describe('high contrast mode (GHD-137, GHD-142)', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    const row = (name: string) => screen.getByRole('option', { name });
+
+    it('rings the highlighted row in its label colour only in forced colors mode', async () => {
+      const { unmount } = render(
+        <Combobox options={OPTIONS} label="Fruit" defaultValue="banana" />,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.outline).toContain('transparent');
+      unmount();
+
+      stubMatchMedia(true);
+      render(<Combobox options={OPTIONS} label="Fruit" defaultValue="banana" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.outline).toContain('currentColor');
+      await userEvent.keyboard('{ArrowDown}');
+      expect(row('Cherry').style.outline).toContain('transparent');
+      expect(row('Banana').style.outline).toBe('');
+    });
+
+    it('keeps its own colours on a selected row, unless the row is disabled', async () => {
+      const { unmount } = render(
+        <Combobox options={OPTIONS} label="Fruit" defaultValue="banana" />,
+      );
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.forcedColorAdjust).toBe('none');
+      unmount();
+
+      const options = OPTIONS.map((o) => ({ ...o, disabled: o.value === 'banana' }));
+      render(<Combobox options={options} label="Fruit" defaultValue="banana" />);
+      await userEvent.click(screen.getByRole('combobox'));
+      expect(row('Banana').style.forcedColorAdjust).toBe('');
+    });
+  });
+
   it('scrolls to the highlighted option when the options change, not when the pointer moves (GHD-131)', async () => {
     const view = render(<Combobox options={OPTIONS} label="Fruit" />);
     await userEvent.click(screen.getByRole('combobox'));
@@ -449,5 +506,36 @@ describe('Combobox', () => {
     expect(input).not.toHaveAttribute('aria-activedescendant', banana.id);
     fireEvent.mouseMove(banana);
     expect(input).toHaveAttribute('aria-activedescendant', banana.id);
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    async function openList() {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      stubBox(fieldBox(input), TRIGGER_BOX);
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      return screen.getByRole('listbox');
+    }
+
+    const top = TRIGGER_BOX.y + TRIGGER_BOX.height + toPx(tokens.sys.spacing.xs);
+
+    it('opens the list below the field, sys.spacing.xs away', async () => {
+      await expectPanelAt(await openList(), TRIGGER_BOX.x, top);
+    });
+
+    it('makes the list at least as wide as the field and no taller than the space below', async () => {
+      const listbox = await openList();
+      const spaceBelow = VIEWPORT.height - toPx(tokens.sys.spacing.sm) - top;
+      await waitFor(() =>
+        expect(listbox).toHaveStyle({
+          minWidth: `${TRIGGER_BOX.width}px`,
+          maxHeight: `${spaceBelow}px`,
+        }),
+      );
+    });
   });
 });

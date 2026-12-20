@@ -1,23 +1,20 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface KbdProps extends HTMLAttributes<HTMLElement> {}
 
 const kbd = tokens.comp.kbd;
 const c = cssVars.comp.kbd;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn keyboard key. Renders a `<kbd>` with a sketchy outline + fill
- * (`@ghds/sketch-core`); every colour, padding and sketch parameter comes from
- * `@ghds/tokens` (`comp.kbd.*`). The SVG is decorative (`aria-hidden`); the
- * `<kbd>` element carries the semantics.
+ * (`@ghds/sketch-core`), styled by the `comp.kbd.*` tokens. The SVG is
+ * decorative (`aria-hidden`); the `<kbd>` element carries the semantics.
  */
 export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
   { children, style, ...rest },
@@ -31,10 +28,10 @@ export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
     fillStyle: 'solid',
     roughness: kbd.sketch.roughness,
     bowing: kbd.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -60,7 +57,7 @@ export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

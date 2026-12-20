@@ -40,9 +40,9 @@ export function composeRefs<T>(
 }
 
 /**
- * Compose several React refs into a single callback ref. Used to attach both the
- * `useSketch` measuring ref and any caller-forwarded ref to the same node. On
- * React 19 the cleanups that callback refs return still run.
+ * Compose several React refs into a single callback ref. On React 19 the
+ * cleanups that callback refs return still run. Each call returns a new
+ * callback, so components call `useMergedRefs` to keep one across renders.
  */
 export function mergeRefs<T>(...refs: Array<Ref<T> | undefined>): RefCallback<T> {
   return composeRefs(refs, REF_CLEANUP_SUPPORTED);

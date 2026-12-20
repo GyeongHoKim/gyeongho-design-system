@@ -1,11 +1,13 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { outlineRadius, toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { outlineRadius } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Visual treatment of an {@link Item} row. */
 export type ItemVariant = 'default' | 'muted' | 'outline';
@@ -22,8 +24,6 @@ export interface ItemProps extends HTMLAttributes<HTMLDivElement> {
 
 const item = tokens.comp.item;
 const c = cssVars.comp.item;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * Rings a selected row in high contrast mode, where the browser removes its background
@@ -45,15 +45,14 @@ const OUTLINE_SELECTED_RING_STYLE: CSSProperties = {
 };
 
 /**
- * A flexible list-row primitive: a horizontal band of optional leading media,
- * a growing content column, and trailing actions. Compose it with
+ * A flexible list-row primitive: a horizontal band of optional leading media, a
+ * growing content column, and trailing actions. Compose it with
  * {@link ItemMedia}, {@link ItemContent}, {@link ItemTitle},
  * {@link ItemDescription} and {@link ItemActions}.
  *
- * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`; all
- * colours, spacing and sketch parameters come from `@ghds/tokens`
- * (`comp.item.*`). Renders a plain `<div>` — set a role (e.g. `listitem`,
- * `option`) on the container as your composition requires.
+ * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`.
+ * Styled by the `comp.item.*` tokens. Renders a plain `<div>`, so set a role
+ * (e.g. `listitem`, `option`) on the container as your composition requires.
  */
 export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
   { variant = 'default', selected = false, children, style, ...rest },
@@ -67,14 +66,14 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
   } = useSketch<HTMLDivElement>({
     roughness: item.sketch.roughness,
     bowing: item.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the rounded (selected/muted) background instead of squaring it off.
     radius: outlineRadius(style?.borderRadius, item.radius),
     // Only the outline variant renders a sketch; keep measuring, skip geometry.
     enabled: outline,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const background = selected ? c.bg.selected : variant === 'muted' ? c.bg.hover : undefined;
 
@@ -100,7 +99,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
           width={size.width}
           height={size.height}
           strokeColor={c.stroke.default}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
         />
       )}
       {selected && (
@@ -156,10 +155,7 @@ export const ItemTitle = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElemen
   function ItemTitle({ children, style, ...rest }, forwardedRef) {
     const titleStyle: CSSProperties = {
       color: c.text.title,
-      fontFamily: tokens.sys.typography.label.fontFamily,
-      fontSize: tokens.sys.typography.label.fontSize,
-      fontWeight: tokens.sys.typography.label.fontWeight,
-      lineHeight: String(tokens.sys.typography.label.lineHeight),
+      ...textStyle('label', { weight: true }),
       ...style,
     };
     return (
@@ -175,10 +171,7 @@ export const ItemDescription = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDiv
   function ItemDescription({ children, style, ...rest }, forwardedRef) {
     const descriptionStyle: CSSProperties = {
       color: c.text.description,
-      fontFamily: tokens.sys.typography.caption.fontFamily,
-      fontSize: tokens.sys.typography.caption.fontSize,
-      fontWeight: tokens.sys.typography.caption.fontWeight,
-      lineHeight: String(tokens.sys.typography.caption.lineHeight),
+      ...textStyle('caption', { weight: true }),
       ...style,
     };
     return (

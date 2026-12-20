@@ -9,11 +9,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** One tab and its panel content. */
 export interface TabItem {
@@ -41,8 +43,6 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
 
 const tabs = tokens.comp.tabs;
 const c = cssVars.comp.tabs;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface TabButtonProps {
   item: TabItem;
@@ -71,9 +71,9 @@ function TabButton({
     fillStyle: 'solid',
     roughness: tabs.sketch.roughness,
     bowing: tabs.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
-  const ref = mergeRefs(sketchRef, buttonRef);
+  const ref = useMergedRefs(sketchRef, buttonRef);
 
   const textColor = item.disabled
     ? c.tab.text.disabled
@@ -120,7 +120,7 @@ function TabButton({
           width={size.width}
           height={size.height}
           strokeColor={c.tab.stroke.selected}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.tab.bg.selected}
           fillRendering="fill"
         />
@@ -133,10 +133,9 @@ function TabButton({
 /**
  * A hand-drawn tabbed interface following the WAI-ARIA Tabs pattern: a
  * `role="tablist"` of `role="tab"` buttons driving `role="tabpanel"` regions.
- * Keyboard: Arrow keys / Home / End move between (and activate) tabs via roving
- * tabindex — DOM focus lives on the active tab only. The active tab is filled
- * with a sketchy box (`@ghds/sketch-core`); all colours and sketch parameters
- * come from `@ghds/tokens` (`comp.tabs.*`).
+ * Keyboard: Arrow keys / Home / End move between (and activate) tabs with a
+ * roving tabindex, so only the active tab takes focus. The active tab is filled
+ * with a sketchy box (`@ghds/sketch-core`). Styled by the `comp.tabs.*` tokens.
  */
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
   { items, value, defaultValue, onValueChange, label, style, ...rest },
@@ -163,35 +162,37 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const enabled = items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled);
-    const pos = enabled.findIndex((x) => x.i === index);
-    if (pos === -1 || enabled.length === 0) {
+    const enabled = enabledIndexes(items);
+    if (!enabled.includes(index)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = stepWrapped(enabled, index, 1, 'stay');
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = stepWrapped(enabled, index, -1, 'stay');
         break;
       case 'Home':
-        nextPos = 0;
+        next = firstEnabled(enabled);
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = lastEnabled(enabled);
         break;
       default:
         return;
     }
     event.preventDefault();
-    const nextItem = enabled[nextPos];
+    if (next === undefined) {
+      return;
+    }
+    const nextItem = items[next];
     if (nextItem) {
-      select(nextItem.item.value);
-      buttonsRef.current[nextItem.i]?.focus();
+      select(nextItem.value);
+      buttonsRef.current[next]?.focus();
     }
   };
 
@@ -203,9 +204,7 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
 
   const panelStyle: CSSProperties = {
     marginTop: tokens.sys.spacing.md,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
     color: cssVars.sys.color.text.primary,
   };
 

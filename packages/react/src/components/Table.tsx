@@ -1,11 +1,11 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Checkbox } from './Checkbox.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** A column definition. */
 export interface TableColumn {
@@ -21,7 +21,7 @@ export interface TableColumn {
 
 /**
  * A row: a stable `id` plus a cell value per column key. Cell values are any
- * `ReactNode`, so rich content works directly — e.g.
+ * `ReactNode`, so rich content works directly, e.g.
  * `{ id: 'bg', token: <code>sys.color.bg.primary</code>, preview: <span aria-hidden /> }`.
  */
 export interface TableRow {
@@ -50,16 +50,14 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, 'onCh
 
 const table = tokens.comp.table;
 const c = cssVars.comp.table;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn data table. A sketchy outline (`@ghds/sketch-core`) frames a
- * semantic `<table>` with sortable column headers (`aria-sort`) and optional row
- * selection (a leading checkbox column with a select-all header). Sorting and
- * selection are **controlled** — the table emits intent via `onSortChange` /
- * `onSelectionChange` and renders the `rows` in the order given. Colours,
- * padding, and sketch parameters come from `@ghds/tokens` (`comp.table.*`).
+ * semantic `<table>` with sortable column headers (`aria-sort`) and optional
+ * row selection (a leading checkbox column with a select-all header). Sorting
+ * and selection are controlled: the table emits intent via `onSortChange` /
+ * `onSelectionChange` and renders the `rows` in the order given. Styled by the
+ * `comp.table.*` tokens.
  */
 export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
   { columns, rows, caption, sort, onSortChange, selectedIds, onSelectionChange, style, ...rest },
@@ -73,7 +71,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
     fillStyle: 'solid',
     roughness: table.sketch.roughness,
     bowing: table.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const selectable = selectedIds !== undefined && onSelectionChange !== undefined;
@@ -114,7 +112,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
 
   const cellBase: CSSProperties = {
     padding: `${table.padding.vertical} ${table.padding.horizontal}`,
-    borderBottom: `${STROKE_WIDTH}px solid ${c.rowBorder}`,
+    borderBottom: `${SKETCH_STROKE_WIDTH}px solid ${c.rowBorder}`,
   };
 
   return (
@@ -124,7 +122,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

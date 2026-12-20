@@ -7,8 +7,8 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 
 export interface MessageScrollerProps extends HTMLAttributes<HTMLDivElement> {
   /**
@@ -27,9 +27,9 @@ const NEAR_BOTTOM_THRESHOLD = 32;
 /**
  * A hand-drawn auto-scrolling chat log. Lays its children out as a vertical
  * stack in a scroll viewport and, while the reader is at the bottom, keeps the
- * newest message in view as content grows — pausing the moment they scroll up.
- * Spacing and the themed scrollbar come from `@ghds/tokens`
- * (`comp.messageScroller.*`). Constrain the height via `style`.
+ * newest message in view as content grows. It stops following as soon as they
+ * scroll up. Styled by the `comp.messageScroller.*` tokens, scrollbar included.
+ * Constrain the height via `style`.
  */
 export const MessageScroller = forwardRef<HTMLDivElement, MessageScrollerProps>(
   function MessageScroller(
@@ -53,7 +53,7 @@ export const MessageScroller = forwardRef<HTMLDivElement, MessageScrollerProps>(
       el.scrollTop = el.scrollHeight;
     });
 
-    const ref = mergeRefs(viewportRef, forwardedRef);
+    const ref = useMergedRefs(viewportRef, forwardedRef);
 
     const viewportStyle: CSSProperties = {
       display: 'flex',

@@ -6,15 +6,18 @@ import {
   type CSSProperties,
   forwardRef,
   type InputHTMLAttributes,
-  useId,
   useMemo,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
@@ -23,8 +26,6 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 
 const slider = tokens.comp.slider;
 const c = cssVars.comp.slider;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_HEIGHT = toPx(tokens.comp.slider.track.height);
 const THUMB_SIZE = toPx(tokens.comp.slider.thumb.size);
 
@@ -43,17 +44,15 @@ function resolveThumbStroke(hovered: boolean, focused: boolean, disabled: boolea
 }
 
 /**
- * A hand-drawn range slider. A real `<input type="range">` — invisible,
- * spanning the full track — carries every interaction: dragging, clicking the
- * track, and the browser's own Arrow/Home/End/PageUp/PageDown keyboard
- * behavior, with zero custom keydown/pointer handling. The rail, fill, and
- * thumb are three shapes computed directly from `@ghds/sketch-core`, sharing
- * one measured box and seed — the same multi-shape trick `Radio`/`Switch`
- * already use for their dot/thumb (the thumb is drawn taller than the thin
- * rail, so all geometry is derived manually rather than via `useSketch`'s own
- * single default rectangle).
+ * A hand-drawn range slider. An invisible `<input type="range">` spans the
+ * track and handles dragging, track clicks and the browser's own arrow, Home,
+ * End and Page keys, so the component adds no key or pointer handlers. The
+ * rail, fill and thumb are drawn from one measured box and seed with
+ * `@ghds/sketch-core`, like the dot of `Radio` and the thumb of `Switch`. The
+ * thumb is taller than the rail, so the three shapes share one viewBox with
+ * their own vertical bounds instead of the hook's single rectangle.
  *
- * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
+ * It has one thumb and is horizontal only.
  */
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   {
@@ -75,16 +74,17 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  // A real `<input type="range">` with neither a `value` nor `defaultValue`
-  // attribute defaults to the midpoint between min/max per the HTML spec —
-  // not `min` — so the JS-tracked fallback (driving the decorative
-  // rail/fill/thumb) must match, or the sketch would show the thumb at the
-  // wrong end until the first interaction corrects it.
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
+  // With no `value` or `defaultValue`, the HTML spec puts a range input at the
+  // midpoint of min and max. The drawn thumb starts there too, or it would sit
+  // at the wrong end until the first interaction.
   const [internalValue, setInternalValue] = useState(() =>
     defaultValue !== undefined ? Number(defaultValue) : (Number(min) + Number(max)) / 2,
   );
@@ -97,10 +97,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
       ? Math.min(1, Math.max(0, (currentValue - numericMin) / (numericMax - numericMin)))
       : 0;
 
-  // Only `size`/`seed` are used — the rail/fill/thumb geometry is computed
-  // manually below (not via the hook's own default rectangle) because the
-  // thumb is deliberately taller than the thin rail, so all three shapes must
-  // share one viewBox with independently chosen vertical bounds.
+  // Only `size` and `seed` are used; the shapes are built below.
   const {
     ref: sketchRef,
     size,
@@ -110,13 +107,13 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     roughness: slider.sketch.roughness,
     bowing: slider.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const railX = INSET;
-  const railY = (size.height - TRACK_HEIGHT) / 2 + INSET;
-  const railWidth = size.width - INSET * 2;
-  const railHeight = Math.max(1, TRACK_HEIGHT - INSET * 2);
+  const railX = SKETCH_INSET;
+  const railY = (size.height - TRACK_HEIGHT) / 2 + SKETCH_INSET;
+  const railWidth = size.width - SKETCH_INSET * 2;
+  const railHeight = Math.max(1, TRACK_HEIGHT - SKETCH_INSET * 2);
   const thumbCenterX = percent * (size.width - THUMB_SIZE) + THUMB_SIZE / 2;
   const thumbX = thumbCenterX - THUMB_SIZE / 2;
   const thumbY = (size.height - THUMB_SIZE) / 2;
@@ -184,33 +181,16 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     boxSizing: 'border-box',
     width: '100%',
     height: THUMB_SIZE,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.thumb.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.thumb.stroke.focus),
     ...style,
   };
 
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: disabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-  };
-
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(disabled, c.text)}>
           {label}
         </Label>
       )}
@@ -220,7 +200,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
           width={size.width}
           height={size.height}
           strokeColor={railStroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={railFill}
           fillRendering="fill"
         />
@@ -230,7 +210,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
             width={size.width}
             height={size.height}
             strokeColor={fillColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={fillColor}
             fillRendering="fill"
           />
@@ -241,7 +221,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
             width={size.width}
             height={size.height}
             strokeColor={thumbStroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={thumbFill}
             fillRendering="fill"
           />
@@ -257,24 +237,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
           value={value}
           defaultValue={value === undefined ? defaultValue : undefined}
           disabled={disabled}
-          style={inputStyle}
+          style={hiddenInputStyle(disabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
         />
       </span>
     </span>

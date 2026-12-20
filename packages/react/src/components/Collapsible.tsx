@@ -1,6 +1,8 @@
 import { tokens } from '@ghds/tokens';
-import { type CSSProperties, type ReactNode, useCallback, useId, useState } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 export interface CollapsibleProps {
@@ -22,10 +24,9 @@ const c = cssVars.comp.collapsible;
 
 /**
  * A single hand-drawn disclosure. A `<button>` (`aria-expanded` +
- * `aria-controls`) toggles a content region; the region is unmounted from the
- * a11y tree (`hidden`) while collapsed. Colours, spacing and typography come
- * from `@ghds/tokens` (`comp.collapsible.*`). Non-sketchy chrome — pair it with
- * hand-drawn content.
+ * `aria-controls`) toggles a content region; the region is removed from the
+ * a11y tree (`hidden`) while collapsed. Styled by the `comp.collapsible.*`
+ * tokens. It draws no sketch itself, so pair it with hand-drawn content.
  */
 export function Collapsible({
   label,
@@ -36,17 +37,11 @@ export function Collapsible({
   disabled = false,
 }: CollapsibleProps) {
   const contentId = useId();
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : internalOpen;
-
-  const toggle = useCallback(() => {
-    const next = !open;
-    if (!isControlled) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
-  }, [open, isControlled, onOpenChange]);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const triggerStyle: CSSProperties = {
     display: 'inline-flex',
@@ -57,18 +52,13 @@ export function Collapsible({
     background: 'transparent',
     color: c.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
   };
 
   const contentStyle: CSSProperties = {
     marginTop: tokens.sys.spacing.sm,
     color: c.text,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (
@@ -80,7 +70,7 @@ export function Collapsible({
         disabled={disabled}
         data-state={open ? 'open' : 'closed'}
         style={triggerStyle}
-        onClick={toggle}
+        onClick={() => setOpen(!open)}
       >
         <Icon
           name="chevron-down"
