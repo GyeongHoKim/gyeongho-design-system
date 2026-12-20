@@ -81,6 +81,26 @@ describe('gh-table', () => {
     );
   });
 
+  it('gives aria-sort only to sortable columns', async () => {
+    const el = await mountTable({ sort: { key: 'name', direction: 'asc' } });
+    const headers = [...(el.shadowRoot?.querySelectorAll('thead th') ?? [])];
+    expect(headers.map((h) => h.getAttribute('aria-sort'))).toEqual(['ascending', null]);
+  });
+
+  it('aligns a column header and its cells the same way', async () => {
+    const columns: GhTableColumn[] = [
+      { key: 'name', header: 'Name' },
+      { key: 'role', header: 'Role', align: 'right' },
+    ];
+    const el = await mountTable({ columns });
+    const alignOf = (cell: Element | null | undefined) =>
+      cell ? getComputedStyle(cell).textAlign : undefined;
+    const root = el.shadowRoot;
+    expect(alignOf(root?.querySelector('thead th:nth-child(1)'))).toBe('left');
+    expect(alignOf(root?.querySelector('thead th:nth-child(2)'))).toBe('right');
+    expect(alignOf(root?.querySelector('tbody tr td:nth-child(2)'))).toBe('right');
+  });
+
   it('toggles the sort direction when the sorted column is clicked again', async () => {
     const el = await mountTable({ sort: { key: 'name', direction: 'asc' } });
     const handler = vi.fn();

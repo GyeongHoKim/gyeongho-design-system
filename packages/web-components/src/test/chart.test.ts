@@ -9,9 +9,10 @@ const SERIES = [
 ];
 const LABELS = ['Q1', 'Q2', 'Q3', 'Q4'];
 
-async function mountChart(type: 'bar' | 'line'): Promise<GhChart> {
+async function mountChart(type: 'bar' | 'line', seed?: number): Promise<GhChart> {
   const el = new GhChart();
   el.type = type;
+  el.seed = seed;
   el.series = SERIES;
   el.labels = LABELS;
   await mount(el);
@@ -38,6 +39,21 @@ describe('gh-chart', () => {
     expect(el.shadowRoot?.querySelectorAll('.series-stroke').length).toBeGreaterThan(0);
     expect(el.shadowRoot?.querySelectorAll('.grid path').length).toBeGreaterThan(0);
     expect(el.shadowRoot?.querySelectorAll('text.label').length).toBe(4);
+  });
+
+  it('hatches every bar as well as outlining it', async () => {
+    const el = await mountChart('bar');
+    expect(el.shadowRoot?.querySelectorAll('.series-fill').length).toBeGreaterThan(0);
+  });
+
+  it('draws the same sketch for the same seed', async () => {
+    const first = await mountChart('bar', 7);
+    const second = await mountChart('bar', 7);
+    const pathsOf = (el: GhChart) =>
+      Array.from(el.shadowRoot?.querySelectorAll('svg.plot path') ?? [], (p) =>
+        p.getAttribute('d'),
+      );
+    expect(pathsOf(second)).toEqual(pathsOf(first));
   });
 
   it('draws sketchy line segments and dots for a line chart', async () => {
