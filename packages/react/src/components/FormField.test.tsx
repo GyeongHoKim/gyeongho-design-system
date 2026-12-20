@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FormField } from './FormField.js';
+import { FormField, FormFieldContext } from './FormField.js';
 import { Input } from './Input.js';
+import { NativeSelect } from './NativeSelect.js';
 
 describe('FormField', () => {
   it('associates the label with the wrapped input', () => {
@@ -113,5 +114,38 @@ describe('FormField', () => {
       </FormField>,
     );
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
+  });
+
+  it('wires aria-invalid/aria-describedby onto a wrapped NativeSelect', () => {
+    render(
+      <FormField label="Country" error="Required">
+        <NativeSelect error="Something else">
+          <option value="kr">Korea</option>
+        </NativeSelect>
+      </FormField>,
+    );
+    const select = screen.getByRole('combobox', { name: 'Country' });
+    expect(select).toHaveAttribute('aria-invalid', 'true');
+    expect(select).toHaveAttribute('aria-describedby', screen.getByRole('alert').id);
+    expect(screen.queryByText('Something else')).not.toBeInTheDocument();
+  });
+
+  it('exports the same context the controls read', () => {
+    render(
+      <FormFieldContext.Provider
+        value={{
+          id: 'custom-field',
+          describedByIds: ['custom-help'],
+          invalid: true,
+          hasLabel: false,
+        }}
+      >
+        <Input aria-label="Email" />
+      </FormFieldContext.Provider>,
+    );
+    const field = screen.getByLabelText('Email');
+    expect(field).toHaveAttribute('id', 'custom-field');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAttribute('aria-describedby', 'custom-help');
   });
 });
