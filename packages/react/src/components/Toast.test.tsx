@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toast, Toaster, toast } from './Toast.js';
 
-// Renders an input with autoFocus when `showEditor()` is called, so a test can
-// move the focus in the same commit that removes a toast.
+// `showEditor(true)` mounts MaybeEditor and MaybeNotifier, so a test can move
+// the focus or raise a toast in the same commit that removes one.
 let editorShown = false;
 const editorListeners = new Set<() => void>();
 function showEditor(shown: boolean) {
@@ -140,6 +140,7 @@ function mountShadowButton() {
 afterEach(() => {
   act(() => {
     for (const id of raised.splice(0)) toast.dismiss(id);
+    showEditor(false);
   });
   for (const host of shadowHosts.splice(0)) host.remove();
 });
@@ -470,7 +471,6 @@ describe('Toaster focus return (GHD-126)', () => {
         track(toast.info('Another', { duration: 0 }));
       });
       expect(save).not.toHaveFocus();
-      act(() => showEditor(false));
     });
 
     it('returns the focus when a layout effect raises a toast as the focused one goes', () => {
@@ -494,7 +494,6 @@ describe('Toaster focus return (GHD-126)', () => {
       });
       expect(screen.getByText('Next')).toBeInTheDocument();
       expect(save).toHaveFocus();
-      act(() => showEditor(false));
     });
 
     it('keeps the place to return to when the focus moves to another toast in the same commit', () => {
@@ -681,7 +680,6 @@ describe('Toaster focus return (GHD-126)', () => {
       expect(screen.getByRole('button', { name: 'Review' })).toHaveFocus();
       act(() => toast.dismiss(second));
       expect(screen.getByRole('textbox', { name: 'Editor' })).toHaveFocus();
-      act(() => showEditor(false));
     });
 
     it('does not return the focus to an earlier control after the origin removed itself', () => {
