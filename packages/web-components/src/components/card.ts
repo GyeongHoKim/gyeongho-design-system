@@ -766,11 +766,8 @@ export class GhCard extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    const base: SketchParams = {
-      roughness: tokens.sys.sketch.roughness,
-      bowing: tokens.sys.sketch.bowing,
-    };
-    return this.elevated ? { ...base, elevation: tokens.sys.sketch.elevation } : base;
+    const sketch = tokens.comp.card.sketch;
+    return this.elevated ? { ...sketch, elevation: tokens.sys.sketch.elevation } : sketch;
   }
 
   private renderFastener(): unknown {
@@ -801,14 +798,14 @@ export class GhCard extends SketchyBase {
     return nothing;
   }
 
+  /** Sticky and lined cards are CSS paper, drawn without a sketch outline. */
+  private get isPaper(): boolean {
+    return this.variant === 'sticky' || this.variant === 'lined';
+  }
+
   protected override render(): unknown {
     const surface: TemplateResult = html`
-      ${
-        this.variant === 'sticky' || this.variant === 'lined'
-          ? html`<span class="edge" aria-hidden="true"></span>`
-          : nothing
-      }
-      ${this.variant === 'sticky' || this.variant === 'lined' ? nothing : this.renderSketch()}
+      ${this.isPaper ? html`<span class="edge" aria-hidden="true"></span>` : this.renderSketch()}
       ${this.renderFastener()}
       ${
         this.variant === 'lined'
