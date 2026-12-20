@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -263,28 +264,40 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       setSizes(next);
     };
 
+    const endDrag = useRef<(() => void) | null>(null);
+    // A group can unmount mid-drag, on a route change for example. Ending the
+    // drag here stops the window listeners and gives the page its text
+    // selection back instead of waiting for a pointerup that may never come.
+    useEffect(() => () => endDrag.current?.(), []);
+
     const startDrag = (before: number, event: ReactPointerEvent<HTMLDivElement>) => {
       const group = groupRef.current;
       if (!group) {
         return;
       }
       event.preventDefault();
+      // A second pointer can press a handle before the first lets go. Ending
+      // that drag first keeps the saved userSelect the page's own, not 'none'.
+      endDrag.current?.();
       const extent = horizontal ? group.clientWidth : group.clientHeight;
       const startPos = horizontal ? event.clientX : event.clientY;
       const startSizes = [...sizes];
+      const bodyUserSelect = document.body.style.userSelect;
       const onMove = (moveEvent: PointerEvent) => {
         const pos = horizontal ? moveEvent.clientX : moveEvent.clientY;
         const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
         resizePair(before, startSizes, deltaPct);
       };
-      const onUp = () => {
+      const stop = () => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        document.body.style.userSelect = '';
+        window.removeEventListener('pointerup', stop);
+        document.body.style.userSelect = bodyUserSelect;
+        endDrag.current = null;
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointerup', stop);
       document.body.style.userSelect = 'none';
+      endDrag.current = stop;
     };
 
     const groupStyle: CSSProperties = {
