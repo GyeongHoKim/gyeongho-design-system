@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { syncModalDialog } from '../dialog.js';
 import { highlightedRow } from '../forced-colors.js';
 import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
@@ -189,7 +190,10 @@ export class GhCommand extends SketchyBase {
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has('open')) {
-      this.syncDialog();
+      if (syncModalDialog(this.dialogEl, this.open) === 'opened') {
+        this.measure();
+        this.updateComplete.then(() => this.searchEl?.focus());
+      }
       this.stopWatchingHeight?.();
       this.stopWatchingHeight = this.open
         ? watchListHeight(this.listElement, () => this.showOption(this.highlightedValue))
@@ -209,25 +213,6 @@ export class GhCommand extends SketchyBase {
 
   private get listElement(): HTMLElement | null {
     return this.renderRoot.querySelector('.list');
-  }
-
-  /** Shows or closes the native dialog to match `open`. */
-  private syncDialog(): void {
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
-      this.measure();
-      this.updateComplete.then(() => this.searchEl?.focus());
-    } else if (!this.open && dialog.open) {
-      dialog.close();
-    }
   }
 
   private requestClose(): void {

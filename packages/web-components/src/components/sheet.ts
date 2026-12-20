@@ -1,8 +1,8 @@
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { css, html, nothing } from 'lit';
+import { customElement, property } from 'lit/decorators.js';
+import { SketchyDialog } from '../dialog.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-import { uniqueId } from '../unique-id.js';
 
 export type GhSheetSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -17,7 +17,7 @@ export type GhSheetSide = 'left' | 'right' | 'top' | 'bottom';
  * `@ghds/tokens` (`comp.sheet.*`).
  */
 @customElement('gh-sheet')
-export class GhSheet extends SketchyBase {
+export class GhSheet extends SketchyDialog {
   static override styles = [
     SketchyBase.sketchStyles,
     css`
@@ -88,75 +88,8 @@ export class GhSheet extends SketchyBase {
     `,
   ];
 
-  /** Whether the sheet is shown. */
-  @property({ type: Boolean, reflect: true }) open = false;
   /** Edge the sheet is anchored to. */
   @property({ type: String, reflect: true }) side: GhSheetSide = 'right';
-  /** Accessible title, rendered as a heading and wired to `aria-labelledby`. */
-  @property({ type: String }) heading = '';
-  /**
-   * Accessible name for a sheet without a `heading`. A `heading` wins, as it is what people see.
-   * Use this, not `aria-label` on the host, which has no role to name (GHD-138).
-   */
-  @property({ type: String }) label?: string | null;
-  /** Close when the backdrop is clicked. */
-  @property({ type: Boolean }) closeOnScrimClick = true;
-
-  @query('dialog') private dialogEl?: HTMLDialogElement;
-
-  private readonly titleId = `${uniqueId('gh-sheet')}-title`;
-
-  protected override get frame(): HTMLElement {
-    return this.dialogEl ?? this;
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    if (!changed.has('open')) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
-      this.measure();
-    } else if (!this.open && dialog.open) {
-      dialog.close();
-    }
-  }
-
-  private readonly requestClose = (): void => {
-    this.dispatchEvent(new CustomEvent('close', { bubbles: true, composed: true }));
-  };
-
-  private readonly onCancel = (event: Event): void => {
-    event.preventDefault();
-    this.requestClose();
-  };
-
-  private readonly onDialogClick = (event: MouseEvent): void => {
-    if (!this.closeOnScrimClick) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog || event.target !== dialog) {
-      return;
-    }
-    const rect = dialog.getBoundingClientRect();
-    const inside =
-      event.clientX >= rect.left &&
-      event.clientX <= rect.right &&
-      event.clientY >= rect.top &&
-      event.clientY <= rect.bottom;
-    if (!inside) {
-      this.requestClose();
-    }
-  };
 
   protected override sketchParams(): SketchParams {
     return { ...tokens.comp.sheet.sketch, fillStyle: 'solid' };
@@ -171,7 +104,7 @@ export class GhSheet extends SketchyBase {
       @click=${this.onDialogClick}
     >
       ${this.renderSketch()}
-      ${this.heading ? html`<h2 class="title" id=${this.titleId}>${this.heading}</h2>` : nothing}
+      ${this.renderTitle()}
       <div class="body"><slot></slot></div>
     </dialog>`;
   }

@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { syncModalDialog } from '../dialog.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import './button.js';
@@ -98,22 +99,9 @@ export class GhAlertDialog extends SketchyBase {
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (!changed.has('open')) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
+    super.updated(changed);
+    if (changed.has('open') && syncModalDialog(this.dialogEl, this.open) === 'opened') {
       this.measure();
-    } else if (!this.open && dialog.open) {
-      dialog.close();
     }
   }
 
