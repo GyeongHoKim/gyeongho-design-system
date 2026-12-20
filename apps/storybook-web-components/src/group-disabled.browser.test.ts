@@ -17,7 +17,11 @@ type Control = Disableable & { checked: boolean };
 
 /** The native input that takes a click on the control's box. */
 function inputOf(control: Control): HTMLInputElement {
-  return control.shadowRoot?.querySelector('input') as HTMLInputElement;
+  const input = control.shadowRoot?.querySelector('input');
+  if (!input) {
+    throw new Error('input not rendered');
+  }
+  return input;
 }
 
 describe.each([

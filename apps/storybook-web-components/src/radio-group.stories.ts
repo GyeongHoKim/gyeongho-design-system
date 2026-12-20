@@ -29,6 +29,8 @@ const meta: Meta<RadioGroupArgs> = {
 };
 
 export default meta;
+type Story = StoryObj<RadioGroupArgs>;
+
 /** The native input that takes a click on the control's box. */
 function requireInput(control: Element): HTMLInputElement {
   const input = control.shadowRoot?.querySelector('input');
@@ -37,8 +39,6 @@ function requireInput(control: Element): HTMLInputElement {
   }
   return input;
 }
-
-type Story = StoryObj<RadioGroupArgs>;
 
 export const Default: Story = {};
 
