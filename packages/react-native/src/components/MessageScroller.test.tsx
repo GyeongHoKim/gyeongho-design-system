@@ -1,54 +1,14 @@
 import { act, screen } from '@testing-library/react';
-import { forwardRef, type ReactNode, useImperativeHandle } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetScrollViewDouble, scrollView } from '../test/scrollViewDouble.js';
 import { renderWithTheme } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { MessageScroller } from './MessageScroller.js';
 
-/**
- * jsdom has no layout, so react-native-web's ScrollView never fires
- * `onContentSizeChange`. Swap in a ScrollView double that records its latest
- * props and exposes a spied `scrollToEnd` through the ref, so tests can drive
- * content-size changes and scroll events and observe how the component scrolls.
- */
-interface ScrollEventDouble {
-  nativeEvent: {
-    contentOffset: { x: number; y: number };
-    contentSize: { width: number; height: number };
-    layoutMeasurement: { width: number; height: number };
-  };
-}
-
-const scrollView = vi.hoisted(() => ({
-  scrollToEnd: vi.fn(),
-  onContentSizeChange: undefined as ((width: number, height: number) => void) | undefined,
-  onScroll: undefined as ((event: ScrollEventDouble) => void) | undefined,
-}));
-
 vi.mock('react-native', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-native')>();
-  interface ScrollViewDoubleProps {
-    testID?: string;
-    focusable?: boolean;
-    children?: ReactNode;
-    onContentSizeChange?: (width: number, height: number) => void;
-    onScroll?: (event: ScrollEventDouble) => void;
-  }
-  const ScrollView = forwardRef<
-    { scrollToEnd: typeof scrollView.scrollToEnd },
-    ScrollViewDoubleProps
-  >(function ScrollViewDouble({ testID, focusable, children, onContentSizeChange, onScroll }, ref) {
-    scrollView.onContentSizeChange = onContentSizeChange;
-    scrollView.onScroll = onScroll;
-    useImperativeHandle(ref, () => ({ scrollToEnd: scrollView.scrollToEnd }));
-    return (
-      <actual.View testID={testID} focusable={focusable}>
-        {children}
-      </actual.View>
-    );
-  });
-  return { ...actual, ScrollView };
+  const { withScrollViewDouble } = await import('../test/scrollViewDouble.js');
+  return withScrollViewDouble(await importOriginal());
 });
 
 function growContent() {
@@ -73,9 +33,7 @@ function scrollTo(offsetY: number) {
 describe('MessageScroller', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-    scrollView.scrollToEnd.mockReset();
-    scrollView.onContentSizeChange = undefined;
-    scrollView.onScroll = undefined;
+    resetScrollViewDouble();
   });
 
   it('renders its children', () => {
