@@ -77,7 +77,6 @@ function supportsSlottedPlaceholder(): boolean {
  * group adds equivalent rules to the document or shadow root it is rendered in
  * (GHD-112); other browsers get no extra styles. Those rules reach an `<input>` that
  * is a child of the group, not one a wrapping component forwards through a `<slot>`.
- * The fallback is tested in Chromium with support reported as missing, not in Safari.
  */
 @customElement('gh-input-group')
 export class GhInputGroup extends SketchyBase {

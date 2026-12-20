@@ -63,14 +63,15 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * the component renders no inner `<button>`/`<a>` and styles the slotted anchor
  * to fill the button. Whenever any child is an `<a href>` (even next to other
  * content), the button never wraps it in its own `<button>`/`<a>`, so controls
- * never nest, even with `href` set. The
- * consumer owns its `href`/`target`/`rel` and ARIA (host ARIA is not forwarded
- * to it). `disabled` cannot remove a light-DOM link, so, like React
- * `Button asChild`, it marks the anchor `aria-disabled="true"` and blocks
- * clicks, middle-clicks and Enter, but leaves it in the tab order so assistive
- * technology can still discover it. The anchor's own `aria-disabled` is
- * restored when the button is re-enabled. Blocking needs the upgraded
- * component: before JavaScript runs, the anchor navigates like any link.
+ * never nest, even with `href` set. The consumer owns the anchor's
+ * `href`/`target`/`rel` and ARIA (host ARIA is not forwarded to it).
+ *
+ * `disabled` cannot remove a light-DOM link, so, like React `Button asChild`,
+ * it marks the anchor `aria-disabled="true"` and blocks clicks, middle-clicks
+ * and Enter, but leaves it in the tab order so assistive technology can still
+ * discover it. The anchor's own `aria-disabled` is restored when the button is
+ * re-enabled. Blocking needs the upgraded component: before JavaScript runs,
+ * the anchor navigates like any link.
  */
 @customElement('gh-button')
 export class GhButton extends SketchyBase {
