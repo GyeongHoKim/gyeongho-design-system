@@ -27,6 +27,9 @@ pnpm test --filter @ghds/tokens
 # Regenerate the Penpot export (see "Penpot export" below)
 pnpm --filter @ghds/tokens penpot:tokens
 
+# List ref tokens that nothing references (informational, never fails)
+pnpm --filter @ghds/tokens orphans
+
 # Lint
 pnpm lint --filter @ghds/tokens
 ```
@@ -321,4 +324,4 @@ Run the validation suite before committing: `pnpm test --filter @ghds/tokens`.
 - Tier 3 must only reference Tier 2. Tier 2 must only reference Tier 1.
 - No circular references.
 - Color contrast ratios must meet WCAG 2.1 AA minimum (4.5:1 for normal text, 3:1 for large text) for all text/background token pairings.
-- No orphaned tokens: every token should be referenced by at least one downstream consumer (warning, not error).
+- The test suite does not check for unused ref tokens, because the palette keeps spare steps. `pnpm --filter @ghds/tokens orphans` lists them when you want to prune.

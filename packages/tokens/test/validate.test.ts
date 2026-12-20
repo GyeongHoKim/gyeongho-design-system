@@ -376,7 +376,7 @@ describe('card radius', () => {
   }
 });
 
-describe('token map integrity & orphans', () => {
+describe('token map integrity', () => {
   it('loads a non-empty token map with the expected core roles', () => {
     const map = loadTheme('light');
     // A glob/path regression that returns zero (or too few) tokens must FAIL here.
@@ -390,26 +390,6 @@ describe('token map integrity & orphans', () => {
     ]) {
       expect(map.has(required), `missing required token ${required}`).toBe(true);
     }
-  });
-
-  it('reports ref tokens that no sys/comp token consumes (warning only)', () => {
-    const referenced = new Set<string>();
-    for (const theme of THEMES) {
-      for (const value of loadTheme(theme).values()) {
-        for (const ref of referencesIn(value)) {
-          referenced.add(ref);
-        }
-      }
-    }
-    const map = loadTheme('light');
-    const orphans = [...map.keys()].filter(
-      (tokenPath) => tierOf(tokenPath) === 'ref' && !referenced.has(tokenPath),
-    );
-    if (orphans.length > 0) {
-      // Orphan ref tokens are allowed (palette completeness) — warn, do not fail.
-      console.warn(`[tokens] ${orphans.length} orphan ref token(s):\n  ${orphans.join('\n  ')}`);
-    }
-    expect(referenced.size).toBeGreaterThan(0);
   });
 });
 
