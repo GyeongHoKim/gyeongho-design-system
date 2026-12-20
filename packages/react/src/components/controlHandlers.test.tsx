@@ -1,21 +1,28 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { InputHTMLAttributes, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { outlineStroke } from '../test/sketch.js';
 import { Checkbox } from './Checkbox.js';
+import { Input } from './Input.js';
+import { NativeSelect } from './NativeSelect.js';
 import { Radio } from './Radio.js';
 import { Slider } from './Slider.js';
 import { Switch } from './Switch.js';
+import { Textarea } from './Textarea.js';
+import { Toggle } from './Toggle.js';
 
-type Handlers = Pick<
-  InputHTMLAttributes<HTMLInputElement>,
-  'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur'
->;
+interface Handlers {
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+}
 
 interface ControlCase {
   name: string;
-  role: 'checkbox' | 'radio' | 'switch' | 'slider';
+  role: 'checkbox' | 'radio' | 'switch' | 'slider' | 'button';
   focusToken: string;
   renderControl: (handlers: Handlers) => ReactElement;
 }
@@ -46,6 +53,12 @@ const controls: ControlCase[] = [
     role: 'slider',
     focusToken: cssVars.comp.slider.thumb.stroke.focus,
     renderControl: (handlers) => <Slider label="Option" {...handlers} />,
+  },
+  {
+    name: 'Toggle',
+    role: 'button',
+    focusToken: cssVars.comp.toggle.focus.ring,
+    renderControl: (handlers) => <Toggle {...handlers}>Option</Toggle>,
   },
 ];
 
@@ -93,5 +106,58 @@ describe.each(controls)('$name hover and focus', ({ role, focusToken, renderCont
 
     await user.tab();
     expect(focusRing(input)).toBe('none');
+  });
+});
+
+interface FieldCase {
+  name: string;
+  role: 'textbox' | 'combobox';
+  focusStroke: string;
+  renderField: (handlers: Pick<Handlers, 'onFocus' | 'onBlur'>) => ReactElement;
+}
+
+// These fields show focus by changing their sketch outline, so they wrap the
+// consumer's focus handlers the same way.
+const fields: FieldCase[] = [
+  {
+    name: 'Input',
+    role: 'textbox',
+    focusStroke: cssVars.comp.input.stroke.focus,
+    renderField: (handlers) => <Input label="Field" {...handlers} />,
+  },
+  {
+    name: 'Textarea',
+    role: 'textbox',
+    focusStroke: cssVars.comp.textarea.stroke.focus,
+    renderField: (handlers) => <Textarea label="Field" {...handlers} />,
+  },
+  {
+    name: 'NativeSelect',
+    role: 'combobox',
+    focusStroke: cssVars.comp.nativeSelect.stroke.focus,
+    renderField: (handlers) => (
+      <NativeSelect label="Field" {...handlers}>
+        <option>One</option>
+      </NativeSelect>
+    ),
+  },
+];
+
+describe.each(fields)('$name focus', ({ role, focusStroke, renderField }) => {
+  it('outlines the field in its focus stroke only while focused, and still calls the consumer', async () => {
+    const user = userEvent.setup();
+    const handlers = { onFocus: vi.fn(), onBlur: vi.fn() };
+    const { container } = render(renderField(handlers));
+    const field = screen.getByRole(role, { name: 'Field' });
+    expect(outlineStroke(container)).not.toBe(focusStroke);
+
+    await user.tab();
+    expect(field).toHaveFocus();
+    expect(outlineStroke(container)).toBe(focusStroke);
+    expect(handlers.onFocus).toHaveBeenCalledTimes(1);
+
+    await user.tab();
+    expect(outlineStroke(container)).not.toBe(focusStroke);
+    expect(handlers.onBlur).toHaveBeenCalledTimes(1);
   });
 });

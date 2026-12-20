@@ -88,4 +88,32 @@ describe('Switch', () => {
     await user.unhover(screen.getByRole('switch', { name: 'Notifications' }));
     expect(sketchPaints(container).fills).not.toContain(hover);
   });
+
+  describe('track fill', () => {
+    const c = cssVars.comp.switch.bg;
+    /** The colours of the track, the first sketch in the switch. */
+    const trackFills = (container: HTMLElement): Set<string> =>
+      sketchPaints(container.querySelector('svg') as SVGSVGElement).fills;
+
+    it.each([
+      ['off', {}, c.off.default],
+      ['on', { defaultChecked: true }, c.on.default],
+      ['off and disabled', { disabled: true }, c.off.disabled],
+      ['on and disabled', { defaultChecked: true, disabled: true }, c.on.disabled],
+    ])('uses its token while %s', (_state, props, fill) => {
+      const { container } = render(<Switch label="Notifications" {...props} />);
+      expect(trackFills(container)).toEqual(new Set([fill]));
+    });
+
+    it('keeps the off and disabled fills while hovered', async () => {
+      const user = userEvent.setup();
+      const off = render(<Switch label="Off" />);
+      await user.hover(screen.getByRole('switch', { name: 'Off' }));
+      expect(trackFills(off.container)).toEqual(new Set([c.off.default]));
+
+      const disabled = render(<Switch label="Locked" defaultChecked disabled />);
+      await user.hover(screen.getByRole('switch', { name: 'Locked' }));
+      expect(trackFills(disabled.container)).toEqual(new Set([c.on.disabled]));
+    });
+  });
 });
