@@ -123,7 +123,7 @@ describe('animateUnlessReducedMotion', () => {
   it('animates to the target when reduce motion is off', async () => {
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const timing = vi.spyOn(Animated, 'timing');
-    const { value } = trackedValue();
+    const { value, seen } = trackedValue();
     animateUnlessReducedMotion(value, 1, { duration: 200, useNativeDriver: false });
     await settle();
     expect(timing).toHaveBeenCalledExactlyOnceWith(value, {
@@ -131,6 +131,7 @@ describe('animateUnlessReducedMotion', () => {
       duration: 200,
       useNativeDriver: false,
     });
+    await vi.waitFor(() => expect(seen.at(-1)).toBe(1));
   });
 
   it('jumps to the target when reduce motion is on', async () => {
