@@ -47,6 +47,7 @@
     "clean": "rm -rf dist .turbo"
   },
   "devDependencies": {
+    "@ghds/sketch-core": "workspace:*",
     "@ghds/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "tsdown": "catalog:",
