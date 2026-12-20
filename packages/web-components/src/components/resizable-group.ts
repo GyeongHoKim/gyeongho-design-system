@@ -1,20 +1,16 @@
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import type { GhResizableDirection } from './resizable-handle.js';
-import { GhResizableHandle } from './resizable-handle.js';
+import {
+  type GhResizableDirection,
+  GhResizableHandle,
+  HANDLE_KEY_EVENT,
+  HANDLE_POINTERDOWN_EVENT,
+  type PointerDownDetail,
+  type ResizeKeyDetail,
+} from './resizable-handle.js';
 import { GhResizablePanel } from './resizable-panel.js';
 import './resizable-handle.js';
 import './resizable-panel.js';
-
-interface PointerDownDetail {
-  clientX: number;
-  clientY: number;
-  pointerId: number;
-}
-
-interface ResizeKeyDetail {
-  delta: number;
-}
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -67,19 +63,13 @@ export class GhResizableGroup extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener(
-      'gh-resizable-handle-pointerdown',
-      this.handlePointerDown as EventListener,
-    );
-    this.addEventListener('gh-resizable-handle-key', this.handleResizeKey as EventListener);
+    this.addEventListener(HANDLE_POINTERDOWN_EVENT, this.handlePointerDown);
+    this.addEventListener(HANDLE_KEY_EVENT, this.handleResizeKey);
   }
 
   override disconnectedCallback(): void {
-    this.removeEventListener(
-      'gh-resizable-handle-pointerdown',
-      this.handlePointerDown as EventListener,
-    );
-    this.removeEventListener('gh-resizable-handle-key', this.handleResizeKey as EventListener);
+    this.removeEventListener(HANDLE_POINTERDOWN_EVENT, this.handlePointerDown);
+    this.removeEventListener(HANDLE_KEY_EVENT, this.handleResizeKey);
     super.disconnectedCallback();
   }
 

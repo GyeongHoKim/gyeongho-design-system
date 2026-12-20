@@ -12,6 +12,22 @@ export type GhResizableDirection = 'horizontal' | 'vertical';
 /** Percentage step applied per arrow-key press. */
 const KEYBOARD_STEP = 5;
 
+/** Fired when a drag starts on the handle. The group tracks the pointer from there. */
+export const HANDLE_POINTERDOWN_EVENT = 'gh-resizable-handle-pointerdown';
+/** Fired when an arrow key asks the group to move the handle. */
+export const HANDLE_KEY_EVENT = 'gh-resizable-handle-key';
+
+export interface PointerDownDetail {
+  clientX: number;
+  clientY: number;
+  pointerId: number;
+}
+
+export interface ResizeKeyDetail {
+  /** Percentage points to add to the panel before the handle. */
+  delta: number;
+}
+
 /**
  * `<gh-resizable-handle>` — the draggable divider between two
  * `<gh-resizable-panel>`s.
@@ -20,7 +36,7 @@ const KEYBOARD_STEP = 5;
  * for the group's axis. It is a focusable `role="separator"` with
  * `aria-orientation` and live `aria-valuenow`/`min`/`max`; pointer drag and arrow
  * keys are surfaced to the parent group via composed events
- * (`gh-resizable-handle-pointerdown` / `gh-resizable-handle-key`), which owns the
+ * (`HANDLE_POINTERDOWN_EVENT` / `HANDLE_KEY_EVENT`), which owns the
  * layout maths. Colours and sketch parameters come from `comp.resizable.*` tokens.
  */
 @customElement('gh-resizable-handle')
@@ -132,7 +148,7 @@ export class GhResizableHandle extends SketchyBase {
   private readonly handlePointerDown = (event: PointerEvent): void => {
     event.preventDefault();
     this.dispatchEvent(
-      new CustomEvent('gh-resizable-handle-pointerdown', {
+      new CustomEvent<PointerDownDetail>(HANDLE_POINTERDOWN_EVENT, {
         detail: { clientX: event.clientX, clientY: event.clientY, pointerId: event.pointerId },
         bubbles: true,
         composed: true,
@@ -153,7 +169,7 @@ export class GhResizableHandle extends SketchyBase {
     }
     event.preventDefault();
     this.dispatchEvent(
-      new CustomEvent('gh-resizable-handle-key', {
+      new CustomEvent<ResizeKeyDetail>(HANDLE_KEY_EVENT, {
         detail: { delta },
         bubbles: true,
         composed: true,
@@ -171,5 +187,9 @@ export class GhResizableHandle extends SketchyBase {
 declare global {
   interface HTMLElementTagNameMap {
     'gh-resizable-handle': GhResizableHandle;
+  }
+  interface HTMLElementEventMap {
+    [HANDLE_POINTERDOWN_EVENT]: CustomEvent<PointerDownDetail>;
+    [HANDLE_KEY_EVENT]: CustomEvent<ResizeKeyDetail>;
   }
 }
