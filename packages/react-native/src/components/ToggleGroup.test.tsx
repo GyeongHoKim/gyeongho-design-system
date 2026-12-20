@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
+import { darkTheme, paddedStyle, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup.js';
@@ -134,7 +134,7 @@ describe('ToggleGroup', () => {
       { toggleGroupGap: 7, toggleHorizontal: 21, toggleVertical: 13 },
     );
     expect(getComputedStyle(screen.getByTestId('grp')).gap).toBe('7px');
-    const face = getComputedStyle(screen.getByText('Left').parentElement as HTMLElement);
+    const face = paddedStyle(screen.getByRole('button', { name: 'Left' }));
     expect(face.paddingLeft).toBe('21px');
     expect(face.paddingTop).toBe('13px');
   });

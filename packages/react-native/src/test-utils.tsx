@@ -56,6 +56,19 @@ export function renderWithSpacing(
 }
 
 /**
+ * The computed style of the first element in `root` (itself included) with a
+ * left padding. Padding tests look it up this way so they keep passing when a
+ * wrapper is added or moved inside the component.
+ */
+export function paddedStyle(root: HTMLElement): CSSStyleDeclaration {
+  const padded = [root, ...root.querySelectorAll<HTMLElement>('*')]
+    .map((el) => getComputedStyle(el))
+    .find((style) => style.paddingLeft !== '' && style.paddingLeft !== '0px');
+  if (!padded) throw new Error('No element inside root has a left padding');
+  return padded;
+}
+
+/**
  * The overlay react-native-web renders for a shown `Modal`: the outermost
  * element with `aria-modal`, or null when no Modal is shown.
  */

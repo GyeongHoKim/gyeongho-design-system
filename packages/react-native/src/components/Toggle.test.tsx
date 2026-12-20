@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
+import { darkTheme, paddedStyle, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import { Toggle } from './Toggle.js';
@@ -84,8 +84,7 @@ describe('Toggle', () => {
 
   it('pads the label with the toggle spacing keys', () => {
     renderWithSpacing(<Toggle label="Bold" />, { toggleHorizontal: 21, toggleVertical: 13 });
-    // The label sits directly in the padded face, so its parent carries the padding.
-    const face = getComputedStyle(screen.getByText('Bold').parentElement as HTMLElement);
+    const face = paddedStyle(screen.getByRole('button', { name: 'Bold' }));
     expect(face.paddingLeft).toBe('21px');
     expect(face.paddingTop).toBe('13px');
   });
