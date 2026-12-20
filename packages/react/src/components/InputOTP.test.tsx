@@ -81,6 +81,16 @@ describe('InputOTP', () => {
     expect(screen.getByLabelText('Digit 3')).toHaveValue('');
   });
 
+  it.each([
+    ['default', { defaultValue: '1a2-345' }],
+    ['controlled', { value: '1a2-345' }],
+  ])('drops characters the mode rejects from a %s value and keeps the first cells', (_, props) => {
+    render(<InputOTP length={4} aria-label="code" {...props} />);
+    for (const [index, digit] of ['1', '2', '3', '4'].entries()) {
+      expect(screen.getByLabelText(`Digit ${index + 1}`)).toHaveValue(digit);
+    }
+  });
+
   it('moves between cells with the arrow keys, Home and End', async () => {
     const user = userEvent.setup();
     render(<InputOTP length={4} aria-label="code" defaultValue="12" />);

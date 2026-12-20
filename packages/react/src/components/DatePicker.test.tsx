@@ -40,6 +40,35 @@ describe('DatePicker', () => {
     expect(onChange.mock.calls[0]?.[0].getDate()).toBe(15);
   });
 
+  it('keeps a controlled value and reports the picked date', async () => {
+    const onChange = vi.fn<(date: Date) => void>();
+    render(
+      <DatePicker
+        label="Due date"
+        value={new Date(2026, 5, 10)}
+        onChange={onChange}
+        format={(date) => `day ${date.getDate()}`}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mon Jun 15 2026' }));
+    expect(onChange.mock.calls[0]?.[0].getDate()).toBe(15);
+    expect(screen.getByText('day 10')).toBeInTheDocument();
+  });
+
+  it('shows the picked date when uncontrolled', async () => {
+    render(
+      <DatePicker
+        label="Due date"
+        defaultValue={new Date(2026, 5, 10)}
+        format={(date) => `day ${date.getDate()}`}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mon Jun 15 2026' }));
+    expect(screen.getByText('day 15')).toBeInTheDocument();
+  });
+
   it('sizes the field from the comp.datePicker.field.minWidth token', () => {
     render(<DatePicker label="Due date" />);
     expect(screen.getByRole('button', { name: 'Due date' }).style.minWidth).toBe(
