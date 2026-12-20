@@ -31,15 +31,13 @@ export class SlottedDisabledController implements ReactiveController {
   }
 
   hostConnected(): void {
+    // Never removed: a control moved out of a detached host must still get its
+    // `disabled` back. Adding the same listener again on reconnect is a no-op.
     this.host.renderRoot.addEventListener('slotchange', this.sync);
     // The slotted elements may have changed while the host was detached.
     if (this.host.hasUpdated) {
       this.sync();
     }
-  }
-
-  hostDisconnected(): void {
-    this.host.renderRoot.removeEventListener('slotchange', this.sync);
   }
 
   hostUpdated(): void {
