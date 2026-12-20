@@ -100,7 +100,7 @@ export function Drawer({
             }}
           />
           <PanelName title={title} label={accessibilityLabel} />
-          {title !== undefined && (
+          {title && (
             <Text variant="title" color="textPrimary" marginBottom="md">
               {title}
             </Text>

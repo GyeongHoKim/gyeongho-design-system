@@ -89,6 +89,21 @@ describe('Drawer overlay on the web (GHD-117)', () => {
     expectNamedOverlay('Quick actions');
   });
 
+  // The name already skips an empty title, so the panel shows no empty heading either.
+  it('renders an empty title as no title', () => {
+    const overlayWith = (title?: string) => {
+      const { unmount } = renderWithTheme(
+        <Drawer open onClose={() => {}} title={title} accessibilityLabel="Quick actions">
+          Body
+        </Drawer>,
+      );
+      const html = modalOverlay()?.innerHTML;
+      unmount();
+      return html;
+    };
+    expect(overlayWith('')).toBe(overlayWith(undefined));
+  });
+
   it('keeps the visible title as the name when accessibilityLabel is also set (GHD-138)', () => {
     renderWithTheme(
       <Drawer open onClose={() => {}} title="Settings" accessibilityLabel="Quick actions">
