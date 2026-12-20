@@ -16,7 +16,7 @@ import '@ghds/web-components/switch';
 import '@ghds/web-components/textarea';
 import '@ghds/web-components/toggle';
 import { userEvent } from '@vitest/browser/context';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 type Control = HTMLElement & { updateComplete: Promise<boolean> } & Record<string, unknown>;
 
@@ -129,10 +129,10 @@ describe.each(cases)(
       document.body.replaceChildren();
     });
 
+    const markup = `<${tag} label="Field" name="field" ${attributes ?? ''}></${tag}>`;
+
     async function render(): Promise<{ fieldset: HTMLFieldSetElement; el: Control }> {
-      document.body.innerHTML = `<form><fieldset disabled>
-      <${tag} label="Field" name="field" ${attributes ?? ''}></${tag}>
-    </fieldset></form>`;
+      document.body.innerHTML = `<form><fieldset disabled>${markup}</fieldset></form>`;
       const fieldset = document.querySelector('fieldset') as HTMLFieldSetElement;
       const el = document.querySelector(tag) as Control;
       setup?.(el);
@@ -148,15 +148,27 @@ describe.each(cases)(
 
     it('looks like a control with its own disabled', async () => {
       const { el } = await render();
-      const own = document.createElement(tag) as Control;
-      own.setAttribute('disabled', '');
-      document.body.append(own);
+      document.body.insertAdjacentHTML('beforeend', markup);
+      const own = document.body.lastElementChild as Control;
+      own.toggleAttribute('disabled', true);
+      setup?.(own);
       await own.updateComplete;
+      // A pointer an earlier test left over the control would paint its hover look.
+      const away = document.createElement('p');
+      away.textContent = 'Away';
+      document.body.append(away);
+      await userEvent.hover(away);
+      // Every part's paint, so a disabled rule on an inner part counts too. Sketches
+      // draw once sized, so wait for both controls to settle.
       const look = (control: Control) => {
-        const style = getComputedStyle(control);
-        return [style.color, style.opacity, style.getPropertyValue('--ghds-sketch-fill-color')];
+        const parts = [control, ...(control.shadowRoot?.querySelectorAll('*') ?? [])];
+        const paints = parts.map((part) => {
+          const style = getComputedStyle(part);
+          return [part.localName, style.color, style.opacity, style.fill, style.stroke].join(' ');
+        });
+        return [...new Set(paints)].sort();
       };
-      expect(look(el)).toEqual(look(own));
+      await vi.waitFor(() => expect(look(el)).toEqual(look(own)));
     });
 
     it('can be used again once the fieldset is enabled', async () => {
@@ -173,6 +185,7 @@ describe.each(cases)(
       fieldset.disabled = false;
       await el.updateComplete;
       expect(el.matches(':disabled')).toBe(true);
+      expect(el.shadowRoot?.querySelector(':enabled')).toBeNull();
     });
   },
 );
