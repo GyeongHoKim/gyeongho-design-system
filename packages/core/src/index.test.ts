@@ -7,7 +7,6 @@ describe('@ghds/core', () => {
     expect(Object.keys(core).sort()).toEqual([
       'DEFAULT_PANEL_BOUNDS',
       'TOAST_DEFAULT_DURATION',
-      'clamp',
       'createTypeahead',
       'enabledIndexes',
       'findTypeaheadMatch',
