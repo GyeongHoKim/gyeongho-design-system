@@ -7,14 +7,14 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { childLink, SlottedLinkController, slottedLink } from '../slotted-link.js';
 
 /** Host ARIA attributes copied verbatim onto the inner `<button>`/`<a>` (GHD-67). */
-const FORWARDED_ARIA = [
+const BUTTON_FORWARDED_ARIA = [
   'aria-label',
   'aria-expanded',
   'aria-pressed',
   'aria-haspopup',
   'aria-current',
 ] as const;
-type ForwardedAria = (typeof FORWARDED_ARIA)[number];
+type ButtonForwardedAria = (typeof BUTTON_FORWARDED_ARIA)[number];
 
 /** Host ID-reference ARIA attributes and the element-reflection property each maps to. */
 const FORWARDED_ARIA_REFS = [
@@ -313,7 +313,7 @@ export class GhButton extends SketchyBase {
   static override get observedAttributes(): string[] {
     return [
       ...super.observedAttributes,
-      ...FORWARDED_ARIA,
+      ...BUTTON_FORWARDED_ARIA,
       ...FORWARDED_ARIA_REFS.map(([attribute]) => attribute),
     ];
   }
@@ -333,7 +333,7 @@ export class GhButton extends SketchyBase {
    * (or link) in the accessibility tree, and ARIA set on the host describes
    * that one control.
    */
-  private hostAria(name: ForwardedAria): string | undefined {
+  private hostAria(name: ButtonForwardedAria): string | undefined {
     return this.getAttribute(name) ?? undefined;
   }
 
