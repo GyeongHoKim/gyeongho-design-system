@@ -1,9 +1,9 @@
+import { toPx } from '@ghds/core';
 import { roundedRectangle, type SketchOptions, setForcedSeed } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type RenderResult, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { expect } from 'vitest';
-import { toPx } from '../lib/units.js';
 import { MOCK_HEIGHT, MOCK_WIDTH } from './layout.js';
 
 const SEED = 0x5eed;

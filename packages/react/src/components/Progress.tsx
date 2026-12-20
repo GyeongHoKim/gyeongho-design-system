@@ -1,9 +1,10 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { outlineRadius, toPx } from '../lib/units.js';
+import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { useSketch } from '../sketch/useSketch.js';

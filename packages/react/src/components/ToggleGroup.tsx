@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -8,7 +9,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { Toggle } from './Toggle.js';
 
 /** One item in a {@link ToggleGroup}. */

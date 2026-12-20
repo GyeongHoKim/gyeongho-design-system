@@ -1,9 +1,9 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { sketchHostStyle } from '../sketch/SketchSurface.js';
 import { useInlineSketch } from '../sketch/useInlineSketch.js';
 

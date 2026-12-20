@@ -1,3 +1,4 @@
+import { type OtpMode, sanitizeOtp } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import {
@@ -18,7 +19,7 @@ import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { useSketch } from '../sketch/useSketch.js';
 
 /** Which characters an {@link InputOTP} accepts. */
-export type InputOTPMode = 'numeric' | 'text';
+export type InputOTPMode = OtpMode;
 
 export interface InputOTPProps {
   /** Number of segments/cells. Defaults to `6`. */
@@ -48,16 +49,6 @@ export interface InputOTPProps {
 const otp = tokens.comp.inputOtp;
 const c = cssVars.comp.inputOtp;
 const CELL_SIZE = otp.size;
-
-function isAllowed(char: string, mode: InputOTPMode): boolean {
-  return mode === 'numeric' ? /^[0-9]$/.test(char) : /^\S$/.test(char);
-}
-
-function sanitize(raw: string, mode: InputOTPMode): string {
-  return Array.from(raw)
-    .filter((ch) => isAllowed(ch, mode))
-    .join('');
-}
 
 interface OtpCellProps {
   id: string;
@@ -196,7 +187,7 @@ export function InputOTP({
   'aria-label': ariaLabel,
 }: InputOTPProps) {
   const groupId = useFieldId(id);
-  const toCode = (raw: string) => sanitize(raw, mode).slice(0, length);
+  const toCode = (raw: string) => sanitizeOtp(raw, mode).slice(0, length);
   const [current, setCurrent] = useControllableState({
     value: value === undefined ? undefined : toCode(value),
     defaultValue: () => toCode(defaultValue),
@@ -223,7 +214,7 @@ export function InputOTP({
     if (disabled) {
       return;
     }
-    const char = sanitize(raw, mode).slice(-1);
+    const char = sanitizeOtp(raw, mode).slice(-1);
     if (char === '') {
       return;
     }

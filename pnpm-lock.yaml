@@ -468,6 +468,9 @@ importers:
       '@floating-ui/react-dom':
         specifier: ^2.1.8
         version: 2.1.8(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@ghds/core':
+        specifier: workspace:*
+        version: link:../core
       '@ghds/icons':
         specifier: workspace:*
         version: link:../icons

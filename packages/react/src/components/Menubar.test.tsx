@@ -1,9 +1,9 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { Menubar, type MenubarMenu } from './Menubar.js';

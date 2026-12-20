@@ -1,8 +1,8 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';

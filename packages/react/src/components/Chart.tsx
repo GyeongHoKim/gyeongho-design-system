@@ -1,8 +1,8 @@
+import { toPx } from '@ghds/core';
 import { line, rectangle, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useMemo } from 'react';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 
 /** Kind of chart to render. */
 export type ChartType = 'bar' | 'line';

@@ -1,3 +1,4 @@
+import { createTypeahead, findTypeaheadMatch } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import {
@@ -22,7 +23,6 @@ import { fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { optionRowStateStyle } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
-import { createTypeahead, findTypeaheadMatch } from '../lib/typeahead.js';
 import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';

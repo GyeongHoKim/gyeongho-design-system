@@ -1,9 +1,9 @@
+import { toPx } from '@ghds/core';
 import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useMemo } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { useSketch } from '../sketch/useSketch.js';
 

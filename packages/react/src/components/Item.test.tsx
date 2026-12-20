@@ -1,8 +1,8 @@
+import { toPx } from '@ghds/core';
 import { rectangle, roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toPx } from '../lib/units.js';
 import {
   expectDecorativeSketchLayer,
   expectTracesRoundedRect,

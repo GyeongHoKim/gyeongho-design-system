@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -20,7 +21,6 @@ import {
   menuTriggerStyle,
   menuTriggerSurface,
 } from '../lib/menuChrome.js';
-import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SketchSurface } from '../sketch/SketchSurface.js';
 import { useSketch } from '../sketch/useSketch.js';
 

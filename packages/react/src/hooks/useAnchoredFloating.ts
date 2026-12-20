@@ -7,9 +7,9 @@ import {
   useFloating,
   offset as withOffset,
 } from '@floating-ui/react-dom';
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { type RefObject, useEffect } from 'react';
-import { toPx } from '../lib/units.js';
 
 type Floating = ReturnType<typeof useFloating>;
 

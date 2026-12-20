@@ -1,3 +1,4 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import {
@@ -34,7 +35,6 @@ export type ToasterPosition =
 
 const toast_ = tokens.comp.toast;
 const c = cssVars.comp.toast;
-const DEFAULT_DURATION = 5000;
 
 const ICON: Record<ToastVariant, IconName> = {
   info: 'info',
@@ -128,7 +128,7 @@ function addToast(message: ReactNode, options: ToastOptions = {}): string {
       message,
       title: options.title,
       variant: options.variant ?? 'info',
-      duration: options.duration ?? DEFAULT_DURATION,
+      duration: options.duration ?? TOAST_DEFAULT_DURATION,
     },
   ];
   emit();

@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -10,7 +11,6 @@ import {
 } from 'react';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
-import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';

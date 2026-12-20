@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -20,7 +21,6 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
-import { enabledIndexes, firstEnabled, stepWrapped } from '../lib/roving.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { textStyle } from '../lib/typography.js';
 import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';

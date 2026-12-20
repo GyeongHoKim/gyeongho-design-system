@@ -1,3 +1,4 @@
+import { initialPanelSizes, panelBounds, resizePair, toPx } from '@ghds/core';
 import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import {
@@ -17,7 +18,6 @@ import {
 } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { SketchSurface } from '../sketch/SketchSurface.js';
 import { useSketch } from '../sketch/useSketch.js';
 
@@ -27,10 +27,6 @@ export type ResizableDirection = 'horizontal' | 'vertical';
 const c = cssVars.comp.resizable;
 const STROKE_WIDTH = toPx(tokens.comp.resizable.size);
 const KEYBOARD_STEP = 5;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /* ------------------------------------------------------------------ Panel */
 
@@ -206,10 +202,6 @@ export interface ResizablePanelGroupProps extends HTMLAttributes<HTMLDivElement>
   direction: ResizableDirection;
 }
 
-function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; max: number } {
-  return { min: panel.props.minSize ?? 10, max: panel.props.maxSize ?? 90 };
-}
-
 /**
  * A hand-drawn resizable split view built on pointer events, with no
  * third-party engine. Lay out {@link ResizablePanel}s separated by
@@ -228,41 +220,16 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       (item) => item.type === ResizablePanel,
     ) as ReactElement<ResizablePanelProps>[];
 
-    const [sizes, setSizes] = useState<number[]>(() => {
-      const count = panels.length;
-      if (count === 0) {
-        return [];
-      }
-      const even = 100 / count;
-      const raw = panels.map((panel) => panel.props.defaultSize ?? even);
-      const total = raw.reduce((sum, value) => sum + value, 0);
-      return total > 0 ? raw.map((value) => (value / total) * 100) : raw;
-    });
+    const [sizes, setSizes] = useState<number[]>(() =>
+      initialPanelSizes(panels.map((panel) => panel.props.defaultSize)),
+    );
 
-    const resizePair = (before: number, startSizes: number[], deltaPct: number) => {
-      const a = before;
-      const b = before + 1;
-      const sizeA = startSizes[a];
-      const sizeB = startSizes[b];
-      const panelA = panels[a];
-      const panelB = panels[b];
-      if (a < 0 || b >= startSizes.length || sizeA === undefined || sizeB === undefined) {
-        return;
+    const resize = (before: number, startSizes: number[], deltaPct: number) => {
+      const bounds = panels.map((panel) => panelBounds(panel.props));
+      const next = resizePair(startSizes, before, deltaPct, bounds);
+      if (next) {
+        setSizes(next);
       }
-      if (!panelA || !panelB) {
-        return;
-      }
-      const pairTotal = sizeA + sizeB;
-      const boundsA = panelBounds(panelA);
-      const boundsB = panelBounds(panelB);
-      let nextA = clamp(sizeA + deltaPct, boundsA.min, boundsA.max);
-      // Keep the pair's combined size constant, then re-clamp against B.
-      const nextB = clamp(pairTotal - nextA, boundsB.min, boundsB.max);
-      nextA = pairTotal - nextB;
-      const next = [...startSizes];
-      next[a] = nextA;
-      next[b] = nextB;
-      setSizes(next);
     };
 
     const endDrag = useRef<(() => void) | null>(null);
@@ -286,7 +253,7 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       const onMove = (moveEvent: PointerEvent) => {
         const pos = horizontal ? moveEvent.clientX : moveEvent.clientY;
         const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
-        resizePair(before, startSizes, deltaPct);
+        resize(before, startSizes, deltaPct);
       };
       const stop = () => {
         window.removeEventListener('pointermove', onMove);
@@ -328,7 +295,7 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
           __direction: direction,
           __valueNow: sizes[before],
           __onResizeStart: (event: ReactPointerEvent<HTMLDivElement>) => startDrag(before, event),
-          __onResizeKey: (deltaPct: number) => resizePair(before, sizes, deltaPct),
+          __onResizeKey: (deltaPct: number) => resize(before, sizes, deltaPct),
         });
       }
       return item;

@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
@@ -14,7 +15,6 @@ import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { useSketch } from '../sketch/useSketch.js';

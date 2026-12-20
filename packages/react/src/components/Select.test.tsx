@@ -1,10 +1,10 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
 import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
 import { stubMatchMedia } from '../test/matchMedia.js';
 import { Select, SelectOption } from './Select.js';

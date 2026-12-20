@@ -1,9 +1,9 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { toPx } from '../lib/units.js';
 import {
   expectDecorativeSketchLayer,
   expectTracesRoundedRect,

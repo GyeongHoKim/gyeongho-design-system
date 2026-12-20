@@ -1,7 +1,7 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { toPx } from '../lib/units.js';
 import { expectTracesRoundedRect, renderWithPinnedSeed } from '../test/sketch.js';
 import { Progress } from './Progress.js';
 

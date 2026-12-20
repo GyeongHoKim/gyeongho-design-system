@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { Slot, Slottable } from '@radix-ui/react-slot';
 import {
@@ -34,7 +35,7 @@ import {
   tiltAngle,
 } from '../lib/card/cardPaper.js';
 import { cssVars } from '../lib/cssVars.js';
-import { outlineRadius, toPx } from '../lib/units.js';
+import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { useSketch } from '../sketch/useSketch.js';

@@ -1,3 +1,4 @@
+import { paginationRange } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cssVars } from '../lib/cssVars.js';
@@ -21,51 +22,11 @@ export interface PaginationProps
   label?: string;
 }
 
+export { paginationRange };
+
 const pagination = tokens.comp.pagination;
 const c = cssVars.comp.pagination;
 const ITEM_SIZE = pagination.size;
-
-/**
- * Build the list of pages to show, collapsing large gaps to a single ellipsis.
- * Always keeps the first and last page plus `siblingCount` pages around the
- * current one; a gap of exactly one page is filled with that page rather than
- * an ellipsis.
- */
-export function paginationRange(
-  count: number,
-  page: number,
-  siblingCount = 1,
-): (number | 'ellipsis')[] {
-  if (count < 1) {
-    return [];
-  }
-  // Show every page when they all fit without saving space via an ellipsis
-  // (first + last + current ± siblings + two ellipses).
-  const threshold = 2 * siblingCount + 5;
-  if (count <= threshold) {
-    return Array.from({ length: count }, (_, i) => i + 1);
-  }
-  const clamped = Math.min(Math.max(page, 1), count);
-  const pages = new Set<number>([1, count]);
-  for (let p = clamped - siblingCount; p <= clamped + siblingCount; p++) {
-    if (p >= 1 && p <= count) {
-      pages.add(p);
-    }
-  }
-  const sorted = [...pages].sort((a, b) => a - b);
-  const result: (number | 'ellipsis')[] = [];
-  let prev = 0;
-  for (const p of sorted) {
-    if (p - prev === 2) {
-      result.push(prev + 1);
-    } else if (p - prev > 2) {
-      result.push('ellipsis');
-    }
-    result.push(p);
-    prev = p;
-  }
-  return result;
-}
 
 const listStyle: CSSProperties = {
   display: 'flex',
