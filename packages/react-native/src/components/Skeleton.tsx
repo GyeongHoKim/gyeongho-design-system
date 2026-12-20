@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useRef } from 'react';
 import { Animated, type DimensionValue, Easing } from 'react-native';
+import { HIDDEN_FROM_ACCESSIBILITY } from '../a11y.js';
 import { useReducedMotionLoop } from '../motion.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
@@ -88,9 +89,7 @@ export function Skeleton({ variant = 'rect', width, height, testID }: SkeletonPr
           overflow: 'hidden',
         }}
         testID={testID}
-        aria-hidden={true}
-        accessibilityElementsHidden={true}
-        importantForAccessibility="no-hide-descendants"
+        {...HIDDEN_FROM_ACCESSIBILITY}
       >
         <SketchBackground
           drawable={drawable}

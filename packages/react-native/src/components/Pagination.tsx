@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { HIDDEN_FROM_ACCESSIBILITY } from '../a11y.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -189,9 +190,7 @@ export function Pagination({
             // biome-ignore lint/suspicious/noArrayIndexKey: ellipsis positions are stable within a render
             key={`ellipsis-${index}`}
             paddingRight="xs"
-            aria-hidden={true}
-            accessibilityElementsHidden={true}
-            importantForAccessibility="no-hide-descendants"
+            {...HIDDEN_FROM_ACCESSIBILITY}
           >
             <Text variant="body" color="paginationItemTextDefault">
               …

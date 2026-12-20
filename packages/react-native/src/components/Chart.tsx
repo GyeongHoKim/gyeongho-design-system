@@ -3,6 +3,7 @@ import { useTheme } from '@shopify/restyle';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { labelledImageProps } from '../a11y.js';
 import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
@@ -103,17 +104,7 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
   ]);
 
   return (
-    <Box
-      testID={testID}
-      accessible={accessibilityLabel ? true : undefined}
-      accessibilityRole={accessibilityLabel ? 'image' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityElementsHidden={accessibilityLabel ? undefined : true}
-      importantForAccessibility={accessibilityLabel ? undefined : 'no-hide-descendants'}
-      // react-native-web drops the two native-only props above; `aria-hidden`
-      // keeps an unlabelled chart's axis text out of the browser tree.
-      aria-hidden={accessibilityLabel ? undefined : true}
-    >
+    <Box testID={testID} {...labelledImageProps(accessibilityLabel)}>
       <View onLayout={onLayout} style={{ width: '100%', height: plotHeight }}>
         {width > 0 && (
           <Svg width={width} height={plotHeight}>
