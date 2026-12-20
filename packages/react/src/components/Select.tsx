@@ -27,6 +27,7 @@ import {
 } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { createTypeahead, findTypeaheadMatch } from '../lib/typeahead.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -130,10 +131,7 @@ export function Select({
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [highlightedValue, setHighlightedValue] = useState<string | undefined>(undefined);
   const optionsRef = useRef<RegisteredOption[]>([]);
-  const typeaheadRef = useRef<{ buffer: string; timeout: ReturnType<typeof setTimeout> | null }>({
-    buffer: '',
-    timeout: null,
-  });
+  const [typeahead] = useState(() => createTypeahead(TYPEAHEAD_RESET_MS));
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -192,6 +190,8 @@ export function Select({
     },
     [disabled, isControlled, onValueChange],
   );
+
+  useEffect(() => typeahead.reset, [typeahead]);
 
   // A select disabled while open closes, so no option can be chosen (GHD-145).
   useEffect(() => {
@@ -346,17 +346,7 @@ export function Select({
           if (!open) {
             openWithoutHighlight();
           }
-          const typeahead = typeaheadRef.current;
-          typeahead.buffer += event.key.toLowerCase();
-          if (typeahead.timeout) {
-            clearTimeout(typeahead.timeout);
-          }
-          typeahead.timeout = setTimeout(() => {
-            typeahead.buffer = '';
-          }, TYPEAHEAD_RESET_MS);
-          const match = getEnabledOptions().find((option) =>
-            option.label.toLowerCase().startsWith(typeahead.buffer),
-          );
+          const match = findTypeaheadMatch(getEnabledOptions(), typeahead.push(event.key));
           if (match) {
             highlight(match.value);
           }
@@ -503,11 +493,9 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
     throw new Error('SelectOption must be rendered inside a Select');
   }
 
-  // Only a plain string `children` gives a meaningful typeahead label — for
-  // JSX children (e.g. an icon + text), `String(children)` would stringify to
-  // `"[object Object]"` and silently break/collide typeahead matching, so this
-  // option is simply excluded from typeahead instead (a graceful v1
-  // degradation, not a workaround for an error case).
+  // Typeahead can only match text. `String(children)` would turn JSX children
+  // (an icon and text, say) into "[object Object]", so they get an empty label,
+  // which typeahead never matches.
   const labelText = typeof children === 'string' ? children : '';
 
   useEffect(() => {
