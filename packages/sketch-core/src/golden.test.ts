@@ -32,7 +32,7 @@ const shapes: Array<[name: string, draw: (o: SketchOptions) => SketchDrawable]> 
   ['roundedRectangle', (o) => roundedRectangle(0, 0, 40, 30, 8, o)],
   ['polygon', (o) => polygon(triangle, o)],
   ['path', (o) => path('M0 0 L40 0 L20 30 Z', o)],
-  // The inner square is a hole, so this case runs the even-odd fill.
+  // Only a hole makes the even-odd rule change the fill.
   ['compound path', (o) => path('M0 0H40V40H0Z M10 10H30V30H10Z', o)],
 ];
 
