@@ -8,7 +8,7 @@ import {
 
 type TriggerProps = HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> };
 
-export type TriggerHandlers = Pick<
+type TriggerHandlers = Pick<
   HTMLAttributes<HTMLElement>,
   'onMouseEnter' | 'onMouseLeave' | 'onFocus' | 'onBlur' | 'onKeyDown' | 'onClick'
 >;
@@ -23,14 +23,14 @@ export interface TriggerOverrides {
 }
 
 function chain<E>(
-  own: ((event: E) => void) | undefined,
+  ours: ((event: E) => void) | undefined,
   theirs: ((event: E) => void) | undefined,
 ): ((event: E) => void) | undefined {
-  if (!own || !theirs) {
-    return own ?? theirs;
+  if (!ours || !theirs) {
+    return ours ?? theirs;
   }
   return (event) => {
-    own(event);
+    ours(event);
     theirs(event);
   };
 }
@@ -46,15 +46,15 @@ export function cloneTrigger(
 ): ReactElement {
   // Any element can be a trigger; an overlay needs it to accept DOM handlers and a ref.
   const element = trigger as ReactElement<TriggerProps>;
-  const own = element.props;
+  const theirs = element.props;
   return cloneElement(element, {
     ...attrs,
     ref,
-    onMouseEnter: chain(handlers.onMouseEnter, own.onMouseEnter),
-    onMouseLeave: chain(handlers.onMouseLeave, own.onMouseLeave),
-    onFocus: chain(handlers.onFocus, own.onFocus),
-    onBlur: chain(handlers.onBlur, own.onBlur),
-    onKeyDown: chain(handlers.onKeyDown, own.onKeyDown),
-    onClick: chain(handlers.onClick, own.onClick),
+    onMouseEnter: chain(handlers.onMouseEnter, theirs.onMouseEnter),
+    onMouseLeave: chain(handlers.onMouseLeave, theirs.onMouseLeave),
+    onFocus: chain(handlers.onFocus, theirs.onFocus),
+    onBlur: chain(handlers.onBlur, theirs.onBlur),
+    onKeyDown: chain(handlers.onKeyDown, theirs.onKeyDown),
+    onClick: chain(handlers.onClick, theirs.onClick),
   });
 }

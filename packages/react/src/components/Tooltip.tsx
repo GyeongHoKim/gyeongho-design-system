@@ -42,8 +42,8 @@ const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.slow);
 export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipProps) {
   const tooltipId = useId();
   const { open, setOpenNow, openAfter } = useDelayedOpen();
-  // The WAI-ARIA tooltip pattern keeps the tooltip up while its trigger has
-  // keyboard focus, so a mouse-leave then must not hide it.
+  // A mouse-leave must not hide the tooltip while its trigger has keyboard
+  // focus (WAI-ARIA tooltip pattern).
   const focusedRef = useRef(false);
 
   const { refs, floatingStyles } = useAnchoredFloating({
