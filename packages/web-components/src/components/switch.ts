@@ -13,9 +13,9 @@ import { toPx } from '../units.js';
  *
  * Renders a native `<input type="checkbox" role="switch">`; browsers derive
  * `aria-checked` from its `checked`, so Space and screen-reader state work
- * natively. The track comes from `@ghds/sketch-core` (filled
- * solid); the thumb is a second, smaller ellipse computed directly from
- * `@ghds/sketch-core`, positioned left/right based on checked state.
+ * natively. The track comes from `@ghds/sketch-core` (filled solid); the thumb
+ * is a second, smaller ellipse computed directly from `@ghds/sketch-core`,
+ * positioned left/right based on checked state.
  */
 @customElement('gh-switch')
 export class GhSwitch extends FormControlBase {

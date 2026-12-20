@@ -12,12 +12,11 @@ import { uniqueId } from '../unique-id.js';
  *
  * The sketchy box comes from `@ghds/sketch-core` (filled solid when checked
  * or indeterminate); the check and minus marks are `<gh-icon>`s. A real
- * `<input type="checkbox">` in the
- * shadow DOM carries all native keyboard/click behavior; `ElementInternals`
- * bridges its boolean state to real `<form>` participation (form value present
- * only when checked, matching native `<input type="checkbox">` submission
- * semantics) and exposes `:state(checked)`/`:state(indeterminate)` for
- * consumers to style by.
+ * `<input type="checkbox">` in the shadow DOM carries all native keyboard/click
+ * behavior; `ElementInternals` bridges its boolean state to real `<form>`
+ * participation (form value present only when checked, matching native
+ * `<input type="checkbox">` submission semantics) and exposes
+ * `:state(checked)`/`:state(indeterminate)` for consumers to style by.
  */
 @customElement('gh-checkbox')
 export class GhCheckbox extends FormControlBase {

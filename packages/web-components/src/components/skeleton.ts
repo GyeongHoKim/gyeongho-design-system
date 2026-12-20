@@ -15,7 +15,7 @@ export type GhSkeletonVariant = 'rect' | 'text' | 'circle';
  * A sketchy filled shape (`@ghds/sketch-core`) that gently pulses opacity while
  * content loads; the pulse is suppressed under `prefers-reduced-motion: reduce`.
  * The host is `aria-hidden`, so announce the busy state on the region it
- * replaces. Styled by the `comp.skeleton.*` tokens, dimming to
+ * replaces. Styled by the `comp.skeleton.*` tokens; the pulse dims to
  * `sys.opacity.disabled`.
  *
  * The host element itself is the sized box (`inline-block`, matching the React

@@ -12,9 +12,9 @@ export type GhMarkerVariant = 'default' | 'success' | 'info' | 'danger';
  * `<gh-marker>` — a hand-drawn highlighter.
  *
  * Wraps inline slotted text in a semantic `<mark>` and paints a sketchy hachure
- * scribble (`@ghds/sketch-core`) with no hard box behind each line of it, so the
- * words stay readable through the highlight, including text that wraps across
- * lines. The highlight colour comes from
+ * scribble (`@ghds/sketch-core`) behind each line of it, including text that
+ * wraps across lines. The scribble has no hard box, so the words stay readable
+ * through the highlight. The highlight colour comes from
  * `comp.marker.color.<variant>`; the text colour is inherited, never set.
  */
 @customElement('gh-marker')

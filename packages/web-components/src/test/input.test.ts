@@ -476,7 +476,7 @@ describe('gh-input', () => {
       ).toBe(true);
     });
 
-    it('no longer paints the placeholder with the disabled text colour while enabled', () => {
+    it('does not paint the enabled placeholder with the disabled text colour', () => {
       expect(css).not.toMatch(/(^|[}\s])input::placeholder\s*\{[^}]*--sys-color-text-disabled/);
     });
   });
