@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { GhMenu } from '../components/menu.js';
 import type { GhMenubarSelectDetail } from '../components/menubar.js';
 import { GhMenubar } from '../components/menubar.js';
 import { cleanup, eventDetails, mount } from './fixture.js';
@@ -22,6 +23,32 @@ async function mountBar(): Promise<GhMenubar> {
   await el.updateComplete;
   return el;
 }
+
+function firstMenu(bar: GhMenubar): GhMenu {
+  const menu = bar.shadowRoot?.querySelector<GhMenu>('gh-menu');
+  if (!menu) throw new Error('expected a gh-menu in the menubar');
+  return menu;
+}
+
+function triggerOf(menu: GhMenu): HTMLButtonElement {
+  const trigger = menu.shadowRoot?.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]');
+  if (!trigger) throw new Error('expected a menu trigger');
+  return trigger;
+}
+
+function menuitemsOf(menu: GhMenu): HTMLElement[] {
+  return Array.from(menu.shadowRoot?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+}
+
+async function openFirstMenu(bar: GhMenubar): Promise<GhMenu> {
+  const menu = firstMenu(bar);
+  triggerOf(menu).click();
+  await menu.updateComplete;
+  expect(triggerOf(menu).getAttribute('aria-expanded')).toBe('true');
+  return menu;
+}
+
+const pointerdown = (): Event => new Event('pointerdown', { bubbles: true, composed: true });
 
 describe('gh-menubar', () => {
   afterEach(cleanup);
@@ -47,5 +74,29 @@ describe('gh-menubar', () => {
     await el.updateComplete;
     const detail = eventDetails<GhMenubarSelectDetail>(handler)[0];
     expect(detail).toEqual({ menu: 'File', value: 'open' });
+  });
+
+  // A mouse press reaches the menu's document listener before the click does,
+  // so the press must not close the panel it landed in.
+  it('selects an item picked with a mouse press and click', async () => {
+    const el = await mountBar();
+    const handler = vi.fn();
+    el.addEventListener('menu-select', handler);
+    const menu = await openFirstMenu(el);
+    const item = menuitemsOf(menu)[1];
+    item?.dispatchEvent(pointerdown());
+    await menu.updateComplete;
+    expect(triggerOf(menu).getAttribute('aria-expanded')).toBe('true');
+    item?.click();
+    await el.updateComplete;
+    expect(eventDetails<GhMenubarSelectDetail>(handler)).toEqual([{ menu: 'File', value: 'open' }]);
+  });
+
+  it('closes an open menu on a pointerdown outside the menubar', async () => {
+    const el = await mountBar();
+    const menu = await openFirstMenu(el);
+    document.body.dispatchEvent(pointerdown());
+    await menu.updateComplete;
+    expect(triggerOf(menu).getAttribute('aria-expanded')).toBe('false');
   });
 });

@@ -163,9 +163,10 @@ export class GhMenu extends SketchyBase {
     super.disconnectedCallback();
   }
 
+  // Inside another shadow root such as gh-menubar's, the document sees the
+  // press retargeted to that host, so event.target can't tell an item from outside.
   private readonly onPointerDown = (event: PointerEvent): void => {
-    const target = event.target as Node;
-    if (!this.contains(target)) {
+    if (!event.composedPath().includes(this)) {
       this.close(false);
     }
   };
