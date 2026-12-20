@@ -15,8 +15,14 @@ import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { itemKeys } from '../lib/itemKeys.js';
+import {
+  menuPanelStyle,
+  menuTriggerSketch,
+  menuTriggerStyle,
+  menuTriggerSurface,
+} from './menuChrome.js';
+import { SketchSurface } from './SketchSurface.js';
 
 /** One navigation link in a `NavMenu` panel. */
 export interface NavMenuItem {
@@ -80,20 +86,11 @@ function isSamePath(current: string, href: string): boolean {
 const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
 
-/**
- * Stable, unique React keys for the panel links. `href` alone is not unique —
- * two `#` placeholders, or one page listed under two labels, would collide —
- * so the key combines `href` and `label` and numbers any exact repeat.
- */
-function itemKeys(items: readonly NavMenuItem[]): string[] {
-  const seen = new Map<string, number>();
-  return items.map(({ href, label }) => {
-    const base = `${href}\u0000${label}`;
-    const count = seen.get(base) ?? 0;
-    seen.set(base, count + 1);
-    return count === 0 ? base : `${base}\u0000${count}`;
-  });
-}
+type Edge = 'first' | 'last';
+
+// `href` alone is not unique: two `#` placeholders, or one page listed under
+// two labels, would collide.
+const linkKey = ({ href, label }: NavMenuItem) => `${href}\u0000${label}`;
 
 /**
  * A hand-drawn site-navigation dropdown.
@@ -125,9 +122,9 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
   const panelRef = useRef<HTMLDivElement>(null);
   const linksRef = useRef<(HTMLAnchorElement | null)[]>([]);
   // Link to focus once the panel has rendered open (set by Arrow keys on the trigger).
-  const pendingFocus = useRef<'first' | 'last' | null>(null);
+  const pendingFocus = useRef<Edge | null>(null);
 
-  const keys = useMemo(() => itemKeys(items), [items]);
+  const keys = useMemo(() => itemKeys(items, linkKey), [items]);
   const isExactCurrent = (href: string): boolean =>
     current !== undefined && current !== '' && isSamePath(current, href);
   const groupCurrent =
@@ -144,16 +141,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     offset: menu.panel.offset,
   });
 
-  const {
-    ref: sketchRef,
-    drawable,
-    size,
-  } = useSketch<HTMLButtonElement>({
-    fillStyle: 'solid',
-    roughness: menu.sketch.roughness,
-    bowing: menu.sketch.bowing,
-    inset: SKETCH_INSET,
-  });
+  const { ref: sketchRef, drawable, size } = useSketch<HTMLButtonElement>(menuTriggerSketch);
 
   const close = (restoreFocus = false) => {
     setOpen(false);
@@ -163,24 +151,28 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     }
   };
 
+  // The ref array keeps stale entries after `items` shrinks.
+  const currentLinks = () => linksRef.current.slice(0, items.length);
+
+  const focusEdgeLink = (edge: Edge) => {
+    const links = currentLinks();
+    (edge === 'first' ? links[0] : links[links.length - 1])?.focus();
+  };
+
   useEffect(() => {
-    if (!open || pendingFocus.current === null) {
-      return;
+    if (open && pendingFocus.current !== null) {
+      focusEdgeLink(pendingFocus.current);
+      pendingFocus.current = null;
     }
-    const links = linksRef.current.slice(0, items.length);
-    (pendingFocus.current === 'first' ? links[0] : links[links.length - 1])?.focus();
-    pendingFocus.current = null;
-  }, [open, items.length]);
+  });
 
   useClickOutside([triggerRef, panelRef], open, () => close());
 
-  const openWithFocus = (focus: 'first' | 'last') => {
-    pendingFocus.current = focus;
+  const openWithFocus = (edge: Edge) => {
     if (open) {
-      const links = linksRef.current.slice(0, items.length);
-      (focus === 'first' ? links[0] : links[links.length - 1])?.focus();
-      pendingFocus.current = null;
+      focusEdgeLink(edge);
     } else {
+      pendingFocus.current = edge;
       setOpen(true);
     }
   };
@@ -215,7 +207,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
   };
 
   const handlePanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const links = linksRef.current.slice(0, items.length);
+    const links = currentLinks();
     const activeIndex = links.indexOf(document.activeElement as HTMLAnchorElement);
     let next: HTMLAnchorElement | null | undefined;
     switch (event.key) {
@@ -243,34 +235,10 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     next?.focus();
   };
 
-  const triggerStyle: CSSProperties = {
-    ...sketchHostStyle,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: tokens.sys.spacing.xs,
-    boxSizing: 'border-box',
-    padding: `${menu.trigger.padding.vertical} ${menu.trigger.padding.horizontal}`,
-    border: 'none',
-    background: 'transparent',
-    color: c.trigger.text.default,
-    cursor: 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
-
   const panelStyle: CSSProperties = {
     ...floatingStyles,
+    ...menuPanelStyle,
     display: open ? 'block' : 'none',
-    zIndex: menu.panel.zIndex,
-    minWidth: menu.panel.minWidth,
-    boxSizing: 'border-box',
-    padding: menu.panel.padding,
-    background: c.panel.bg,
-    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
-    borderRadius: menu.panel.radius,
-    boxShadow: c.panel.shadow,
   };
 
   const listStyle: CSSProperties = {
@@ -293,7 +261,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
         id={triggerId}
         aria-expanded={open}
         aria-controls={panelId}
-        style={triggerStyle}
+        style={menuTriggerStyle}
         onClick={() => (open ? close() : setOpen(true))}
         onKeyDown={handleTriggerKeyDown}
         onBlur={handleBlur}
@@ -302,10 +270,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
           drawable={drawable}
           width={size.width}
           height={size.height}
-          strokeColor={c.trigger.stroke.default}
-          strokeWidth={SKETCH_STROKE_WIDTH}
-          fillColor={c.trigger.bg.default}
-          fillRendering="fill"
+          {...menuTriggerSurface}
         />
         <span style={{ position: 'relative', ...(groupCurrent ? currentMark : {}) }}>{label}</span>
       </button>

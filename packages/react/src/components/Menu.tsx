@@ -16,8 +16,13 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import {
+  menuPanelStyle,
+  menuTriggerSketch,
+  menuTriggerStyle,
+  menuTriggerSurface,
+} from './menuChrome.js';
+import { SketchSurface } from './SketchSurface.js';
 
 /** One menu entry. */
 export interface MenuItem {
@@ -85,16 +90,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     offset: menu.panel.offset,
   });
 
-  const {
-    ref: sketchRef,
-    drawable,
-    size,
-  } = useSketch<HTMLButtonElement>({
-    fillStyle: 'solid',
-    roughness: menu.sketch.roughness,
-    bowing: menu.sketch.bowing,
-    inset: SKETCH_INSET,
-  });
+  const { ref: sketchRef, drawable, size } = useSketch<HTMLButtonElement>(menuTriggerSketch);
 
   const openMenu = (index: number) => {
     setOpen(true);
@@ -200,36 +196,16 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   };
 
-  const triggerStyle: CSSProperties = {
-    ...sketchHostStyle,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: tokens.sys.spacing.xs,
-    boxSizing: 'border-box',
-    padding: `${menu.trigger.padding.vertical} ${menu.trigger.padding.horizontal}`,
-    border: 'none',
-    background: 'transparent',
-    color: c.trigger.text.default,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const triggerStyle: CSSProperties = disabled
+    ? { ...menuTriggerStyle, cursor: 'not-allowed' }
+    : menuTriggerStyle;
 
   const panelStyle: CSSProperties = {
     ...floatingStyles,
+    ...menuPanelStyle,
     display: open ? 'flex' : 'none',
     flexDirection: 'column',
     gap: menu.panel.gap,
-    zIndex: menu.panel.zIndex,
-    minWidth: menu.panel.minWidth,
-    boxSizing: 'border-box',
-    padding: menu.panel.padding,
-    background: c.panel.bg,
-    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
-    borderRadius: menu.panel.radius,
-    boxShadow: c.panel.shadow,
   };
 
   const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
@@ -253,10 +229,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
           drawable={drawable}
           width={size.width}
           height={size.height}
-          strokeColor={c.trigger.stroke.default}
-          strokeWidth={SKETCH_STROKE_WIDTH}
-          fillColor={c.trigger.bg.default}
-          fillRendering="fill"
+          {...menuTriggerSurface}
         />
         <span style={{ position: 'relative' }}>{label}</span>
       </button>
