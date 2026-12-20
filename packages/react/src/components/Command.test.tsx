@@ -1,10 +1,11 @@
 import { tokens } from '@ghds/tokens';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
 import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
 
@@ -146,6 +147,20 @@ describe('Command', () => {
     expect(onSelect).toHaveBeenCalledExactlyOnceWith('billing');
   });
 
+  it('keeps groups that share a heading apart, with no duplicate keys', async () => {
+    const files = (value: string) => ({ heading: 'Files', items: [{ value, label: value }] });
+    const warnings = await duplicateKeyWarnings(() => {
+      const view = render(<Command groups={[files('a'), files('b')]} autoFocus={false} />);
+      view.rerender(<Command groups={[files('b'), files('c')]} autoFocus={false} />);
+    });
+    const groups = screen.getAllByRole('group', { name: 'Files' });
+    expect(groups.map((group) => within(group).getByRole('option').textContent)).toEqual([
+      'b',
+      'c',
+    ]);
+    expect(warnings).toEqual([]);
+  });
+
   it('shows the empty message when nothing matches', async () => {
     render(
       <Command
@@ -200,21 +215,22 @@ describe('Command', () => {
     it('keeps the highlight when the parent passes equal groups again, and resets it for new ones', async () => {
       const view = render(<Command groups={GROUPS} autoFocus={false} />);
       const input = screen.getByRole('combobox');
+      const highlighted = (name: string) =>
+        expect(input).toHaveAttribute(
+          'aria-activedescendant',
+          screen.getByRole('option', { name }).id,
+        );
       await userEvent.type(input, '{ArrowDown}{ArrowDown}');
-      const profile = screen.getByRole('option', { name: 'Profile' });
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
 
       view.rerender(<Command groups={structuredClone(GROUPS)} autoFocus={false} />);
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
 
       view.rerender(<Command groups={GROUPS.slice(1)} autoFocus={false} />);
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
       await userEvent.type(input, '{ArrowDown}');
       view.rerender(<Command groups={GROUPS} autoFocus={false} />);
-      expect(input).toHaveAttribute(
-        'aria-activedescendant',
-        screen.getByRole('option', { name: 'Calendar' }).id,
-      );
+      highlighted('Calendar');
     });
 
     it('never points to another row while the commands change', async () => {

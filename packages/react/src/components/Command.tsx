@@ -56,6 +56,20 @@ export interface CommandProps {
   autoFocus?: boolean;
 }
 
+interface CommandRow {
+  item: CommandItem;
+  heading: string;
+  optionId: string;
+  /** Position in the flat list of visible rows. */
+  index: number;
+}
+
+interface CommandSection {
+  heading: string;
+  groupIndex: number;
+  rows: CommandRow[];
+}
+
 const command = tokens.comp.command;
 const c = cssVars.comp.command;
 const { fontSize, lineHeight } = tokens.sys.typography.body;
@@ -95,19 +109,27 @@ export function Command({
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  // The flat list of visible (matching) commands, with their group headings.
-  const visible = useMemo(() => {
-    const out: { item: CommandItem; heading: string; optionId: string }[] = [];
+  // The matching rows by group for the list, and the same rows in one list for the
+  // keyboard and `aria-activedescendant`.
+  const { sections, visible } = useMemo(() => {
+    const sections: CommandSection[] = [];
+    const visible: CommandRow[] = [];
     for (const [groupIndex, group] of groups.entries()) {
+      const rows: CommandRow[] = [];
       for (const item of group.items) {
         if (matches(item, query)) {
           // The group is part of the id: a command can be in two, such as "Recent" and "All".
           const optionId = `${baseId}-option-${groupIndex}-${item.value}`;
-          out.push({ item, heading: group.heading, optionId });
+          const row = { item, heading: group.heading, optionId, index: visible.length };
+          rows.push(row);
+          visible.push(row);
         }
       }
+      if (rows.length > 0) {
+        sections.push({ heading: group.heading, groupIndex, rows });
+      }
     }
-    return out;
+    return { sections, visible };
   }, [groups, query, baseId]);
 
   const enabled = useMemo(() => enabledIndexes(visible.map(({ item }) => item)), [visible]);
@@ -220,9 +242,6 @@ export function Command({
     ...placeholderColor(c.input.placeholder),
   };
 
-  // Track a running index so option ids line up with the flat `visible` list.
-  let flatIndex = -1;
-
   const mergedInputRef = useMergedRefs(inputRef, placeholderRuleRef);
 
   return (
@@ -268,61 +287,53 @@ export function Command({
             {emptyMessage}
           </div>
         ) : (
-          groups.map((group) => {
-            const groupVisible = group.items.filter((item) => matches(item, query));
-            if (groupVisible.length === 0) {
-              return null;
-            }
-            return (
-              // biome-ignore lint/a11y/useSemanticElements: this is a listbox option group; a <fieldset> would be invalid inside role="listbox"
-              <div key={group.heading} role="group" aria-label={group.heading}>
-                <div
-                  style={{
-                    padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
-                    color: c.text.muted,
-                    fontSize: tokens.sys.typography.caption.fontSize,
-                    fontWeight: tokens.sys.typography.label.fontWeight,
-                  }}
-                >
-                  {group.heading}
-                </div>
-                {groupVisible.map((item) => {
-                  flatIndex += 1;
-                  const isHighlighted = flatIndex === highlight;
-                  const optionStyle: CSSProperties = {
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: `${tokens.sys.spacing.sm} ${tokens.sys.spacing.sm}`,
-                    borderRadius: tokens.sys.radius.sm,
-                    cursor: item.disabled ? 'not-allowed' : 'pointer',
-                    color: c.text.default,
-                    opacity: item.disabled ? 0.5 : 1,
-                    background: isHighlighted && !item.disabled ? c.item.selected : 'transparent',
-                    ...(isHighlighted && !item.disabled ? highlightedRowStyle : {}),
-                  };
-                  const rowIndex = flatIndex;
-                  return (
-                    // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the combobox input (aria-activedescendant); options are pointer targets
-                    // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the input by design
-                    <div
-                      key={item.value}
-                      id={visible[rowIndex]?.optionId}
-                      role="option"
-                      aria-selected={isHighlighted}
-                      aria-disabled={item.disabled || undefined}
-                      style={optionStyle}
-                      onClick={() => run(item)}
-                      // Not `onMouseEnter`: it also fires when the list scrolls under a
-                      // pointer that is still (GHD-131).
-                      onMouseMove={() => !item.disabled && setHighlight(rowIndex)}
-                    >
-                      {item.label}
-                    </div>
-                  );
-                })}
+          sections.map(({ heading, groupIndex, rows }) => (
+            // biome-ignore lint/a11y/useSemanticElements: this is a listbox option group; a <fieldset> would be invalid inside role="listbox"
+            <div key={groupIndex} role="group" aria-label={heading}>
+              <div
+                style={{
+                  padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
+                  color: c.text.muted,
+                  fontSize: tokens.sys.typography.caption.fontSize,
+                  fontWeight: tokens.sys.typography.label.fontWeight,
+                }}
+              >
+                {heading}
               </div>
-            );
-          })
+              {rows.map(({ item, optionId, index }) => {
+                const isHighlighted = index === highlight;
+                const optionStyle: CSSProperties = {
+                  display: 'flex',
+                  alignItems: 'center',
+                  padding: `${tokens.sys.spacing.sm} ${tokens.sys.spacing.sm}`,
+                  borderRadius: tokens.sys.radius.sm,
+                  cursor: item.disabled ? 'not-allowed' : 'pointer',
+                  color: c.text.default,
+                  opacity: item.disabled ? 0.5 : 1,
+                  background: isHighlighted && !item.disabled ? c.item.selected : 'transparent',
+                  ...(isHighlighted && !item.disabled ? highlightedRowStyle : {}),
+                };
+                return (
+                  // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the combobox input (aria-activedescendant); options are pointer targets
+                  // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the input by design
+                  <div
+                    key={item.value}
+                    id={optionId}
+                    role="option"
+                    aria-selected={isHighlighted}
+                    aria-disabled={item.disabled || undefined}
+                    style={optionStyle}
+                    onClick={() => run(item)}
+                    // Not `onMouseEnter`: it also fires when the list scrolls under a
+                    // pointer that is still (GHD-131).
+                    onMouseMove={() => !item.disabled && setHighlight(index)}
+                  >
+                    {item.label}
+                  </div>
+                );
+              })}
+            </div>
+          ))
         )}
       </div>
     </div>
