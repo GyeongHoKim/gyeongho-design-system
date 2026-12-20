@@ -51,8 +51,8 @@ describe('useSketch', () => {
   });
 
   it('uses the host-pinned seed for snapshot determinism (GHD-45)', () => {
-    // With a forced seed, separate mounts must produce byte-identical geometry —
-    // this is what stops Chromatic from reporting false diffs every run.
+    // With a pinned seed, separate mounts draw identical geometry, so visual
+    // regression snapshots stay stable.
     setForcedSeed(0x5eed);
     const a: ResultHolder = { current: null };
     const b: ResultHolder = { current: null };
