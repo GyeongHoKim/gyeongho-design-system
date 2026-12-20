@@ -1,20 +1,11 @@
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
-import { type CSSProperties, createContext, type ReactNode, useMemo } from 'react';
+import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { cssVars } from '../lib/cssVars.js';
+import { FormFieldContext, type FormFieldContextValue } from '../lib/formFieldContext.js';
 
-export interface FormFieldContextValue {
-  readonly id: string;
-  /** Ids of every helper/error element currently rendered — join for `aria-describedby`. */
-  readonly describedByIds: readonly string[];
-  readonly invalid: boolean;
-  /** Whether `FormField` itself was given a `label` — see `useFormFieldWiring`. */
-  readonly hasLabel: boolean;
-}
-
-/** Internal — read by `Input`/`Textarea` when rendered inside a `FormField`. */
-export const FormFieldContext = createContext<FormFieldContextValue | null>(null);
+export { FormFieldContext, type FormFieldContextValue };
 
 export interface FormFieldProps {
   /** Visible label for the wrapped control. */
@@ -30,18 +21,13 @@ export interface FormFieldProps {
 }
 
 /**
- * Composes a Label + HelperText + ErrorText around a single form control,
- * auto-wiring `aria-describedby`/`aria-invalid` via context. Only `Input` and
- * `Textarea` consume this context today — Checkbox/Radio/Switch/Select/Slider
- * have no error concept yet, so wrapping them in `FormField` renders the
- * label/helper/error text but does not (yet) suppress their own rendering or
- * wire anything into them.
+ * Wraps one form control in a Label, helper text and error text, and passes the
+ * id, `aria-invalid` and `aria-describedby` to it through context. Input,
+ * Textarea and NativeSelect read that context; other controls get the text
+ * around them but nothing wired in.
  *
- * When wrapping `Input`/`Textarea`, prefer passing `label`/`error` to
- * `FormField` rather than the wrapped control — but if the control's own
- * `label`/`error` is set and `FormField` didn't supply one, the control's own
- * still renders (see `useFormFieldWiring`) rather than being silently
- * dropped.
+ * Prefer giving `label` and `error` to FormField. A control's own `label` or
+ * `error` still renders when FormField has none (see `useFormFieldWiring`).
  */
 export function FormField({ label, helperText, error, id, children }: FormFieldProps) {
   const fieldId = useFieldId(id);

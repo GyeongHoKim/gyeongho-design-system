@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { FormFieldContext } from '../components/FormField.js';
+import { FormFieldContext } from '../lib/formFieldContext.js';
 import { useFieldId } from './useFieldId.js';
 
 export interface FormFieldWiring {
@@ -18,16 +18,10 @@ export interface FormFieldWiring {
 }
 
 /**
- * Resolves a form control's id/label/error wiring, reading a wrapping
- * `FormField`'s context when present and falling back to today's standalone
- * behavior otherwise. Shared by `Input`/`Textarea` so a fix here (like the
- * fallback rules below) never drifts between the two copies.
- *
- * When wrapped, `FormField`'s id/invalid state take precedence (the `Label`
- * it already rendered points at its own id, so the control must use that
- * same id regardless of its own `id` prop) — but the control's own
- * `label`/`error` still render if `FormField` didn't supply one, so passing
- * both by mistake never silently loses the field's label or error.
+ * Resolves a form control's id, label and error wiring from a wrapping
+ * FormField, or from its own props when there is none. FormField's id and
+ * invalid state win, because its Label already points at its id. The
+ * control's own label or error still renders when FormField has none.
  */
 export function useFormFieldWiring(
   id: string | undefined,
