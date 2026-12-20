@@ -341,6 +341,14 @@ describe('gh-select', () => {
       expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
     });
 
+    it('closes the list when its fieldset disables it', async () => {
+      const el = await mountOpen();
+      el.formDisabledCallback(true);
+      await el.updateComplete;
+      expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
+    });
+
     it('ignores an option chosen before the list closes', async () => {
       const el = await mountOpen();
       const change = vi.fn();

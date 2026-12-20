@@ -582,6 +582,17 @@ describe('gh-combobox', () => {
       expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
     });
 
+    it('closes the listbox when its fieldset disables it while open', async () => {
+      const el = await mountCombobox();
+      const field = input(el);
+      field.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+      await el.updateComplete;
+      el.formDisabledCallback(true);
+      await el.updateComplete;
+      expect(field.getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
+    });
+
     it('restores the selected label and drops the typed filter when disabled mid-search', async () => {
       const el = await mountCombobox();
       el.value = 'apple';
