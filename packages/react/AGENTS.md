@@ -67,7 +67,8 @@ left to a component, all in `src/lib/forcedColors.ts`:
   plate in the page colour, where it cannot be seen.
 - A row that only its background marks as highlighted or selected needs `highlightedRowStyle`, because the browser
   removes the background. On a row that can take focus itself, put it on a layer inside the row, as `Item`
-  does: an inline outline replaces the focus ring.
+  does: an inline outline replaces the focus ring. A listbox option row, as in `Select` and `Combobox`, takes
+  `optionRowStateStyle` instead, which also handles a row that is both selected and highlighted.
 - A surface that only its fill and shadow set apart, such as paper, needs `paperEdgeStyle`, because the browser
   removes both. Put it on a layer inside the surface, as `Card` does, so the surface keeps its focus ring.
 - A state that only the danger outline shows needs `invalidStrokeDasharray`, because every outline has the

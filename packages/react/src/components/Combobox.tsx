@@ -17,11 +17,7 @@ import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import {
-  highlightedRowStyle,
-  highlightedSelectedRowStyle,
-  onFillStyle,
-} from '../lib/forcedColors.js';
+import { optionRowStateStyle } from '../lib/forcedColors.js';
 import { isComposing } from '../lib/isComposing.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
@@ -374,12 +370,12 @@ export function Combobox({
                 : highlighted
                   ? c.option.bg.hover
                   : 'transparent',
-              ...(selected && !option.disabled ? onFillStyle : {}),
-              ...(highlighted
-                ? selected && forcedColors
-                  ? highlightedSelectedRowStyle
-                  : highlightedRowStyle
-                : {}),
+              ...optionRowStateStyle({
+                selected,
+                highlighted,
+                disabled: Boolean(option.disabled),
+                forcedColors,
+              }),
             };
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the input (aria-activedescendant); options are pointer targets only

@@ -20,11 +20,7 @@ import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import {
-  highlightedRowStyle,
-  highlightedSelectedRowStyle,
-  onFillStyle,
-} from '../lib/forcedColors.js';
+import { optionRowStateStyle } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { createTypeahead, findTypeaheadMatch } from '../lib/typeahead.js';
@@ -518,12 +514,12 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
         ? c.option.text.selected
         : c.option.text.default,
     background: disabled ? c.option.bg.default : resolveOptionBg(isSelected, isHighlighted),
-    ...(isSelected && !disabled ? onFillStyle : {}),
-    ...(isHighlighted && !disabled
-      ? isSelected && ctx.forcedColors
-        ? highlightedSelectedRowStyle
-        : highlightedRowStyle
-      : {}),
+    ...optionRowStateStyle({
+      selected: isSelected,
+      highlighted: isHighlighted,
+      disabled,
+      forcedColors: ctx.forcedColors,
+    }),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
   };
