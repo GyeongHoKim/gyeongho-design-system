@@ -737,6 +737,12 @@ describe('gh-card', () => {
         const [, , anchor] = await move('');
         expect(anchor.hasAttribute('aria-label')).toBe(false);
       });
+
+      it('keeps the link stretched over the new card', async () => {
+        const [, second, anchor] = await move('New card');
+        expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+        expect(surfaceState(second).stretched).toBe(true);
+      });
     });
 
     it('leaves the link to the card it moved into while the old card was detached', async () => {
