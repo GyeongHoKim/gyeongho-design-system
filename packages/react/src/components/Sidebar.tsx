@@ -71,7 +71,7 @@ export function Sidebar({
     flexDirection: 'column',
     gap: tokens.sys.spacing.md,
     boxSizing: 'border-box',
-    width: collapsed ? '3.5rem' : '15rem',
+    width: collapsed ? sidebar.rail : sidebar.width,
     height: '100%',
     padding: sidebar.padding,
     background: c.bg,

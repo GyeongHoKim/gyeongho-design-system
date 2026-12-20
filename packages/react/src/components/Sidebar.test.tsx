@@ -1,3 +1,4 @@
+import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -75,5 +76,13 @@ describe('Sidebar', () => {
     );
     // Collapsed items expose their label via aria-label instead of visible text.
     expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument();
+  });
+
+  it('is comp.sidebar.width wide, and comp.sidebar.rail wide once collapsed', async () => {
+    render(<Sidebar sections={SECTIONS} aria-label="Primary" />);
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(nav.style.width).toBe(tokens.comp.sidebar.width);
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    expect(nav.style.width).toBe(tokens.comp.sidebar.rail);
   });
 });
