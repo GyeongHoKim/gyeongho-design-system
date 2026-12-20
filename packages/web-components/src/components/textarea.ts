@@ -191,8 +191,6 @@ export class GhTextarea extends FormControlBase {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   };
 
-  // --- Form-associated lifecycle callbacks ---------------------------------
-
   formResetCallback(): void {
     this.value = this.defaultValue;
   }

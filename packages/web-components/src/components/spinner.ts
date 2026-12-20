@@ -12,9 +12,9 @@ export type GhSpinnerSize = 'sm' | 'md' | 'lg';
  * `<gh-spinner>` — a hand-drawn loading spinner.
  *
  * A sketchy ellipse ring (`@ghds/sketch-core`) that rotates; the wobble of the
- * hand-drawn outline makes the spin legible. Colour, size and the spin duration
- * are token-driven (`comp.spinner.*`). Rotation is suppressed under
+ * hand-drawn outline makes the spin legible. Rotation is suppressed under
  * `prefers-reduced-motion: reduce`. Exposed as `role="status"` with a label.
+ * Styled by the `comp.spinner.*` tokens.
  */
 @customElement('gh-spinner')
 export class GhSpinner extends SketchyBase {

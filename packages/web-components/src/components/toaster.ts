@@ -46,7 +46,7 @@ let activeToaster: GhToaster | undefined;
  * helper) and remove them with {@link dismiss}. Auto-dismiss timing is owned
  * here (each `gh-toast` is rendered with `duration=0`). The `position`
  * attribute anchors the stack; enter animation is skipped under
- * `prefers-reduced-motion`. Token-driven (`comp.toast.*`).
+ * `prefers-reduced-motion`. Styled by the `comp.toast.*` tokens.
  */
 @customElement('gh-toaster')
 export class GhToaster extends LitElement {

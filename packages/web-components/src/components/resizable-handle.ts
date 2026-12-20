@@ -37,7 +37,7 @@ export interface ResizeKeyDetail {
  * `aria-orientation` and live `aria-valuenow`/`min`/`max`; pointer drag and arrow
  * keys are surfaced to the parent group via composed events
  * (`HANDLE_POINTERDOWN_EVENT` / `HANDLE_KEY_EVENT`), which owns the
- * layout maths. Colours and sketch parameters come from `comp.resizable.*` tokens.
+ * layout maths. Styled by the `comp.resizable.*` tokens.
  */
 @customElement('gh-resizable-handle')
 export class GhResizableHandle extends SketchyBase {

@@ -14,7 +14,7 @@ import './button.js';
  * backdrop click. Escape cancels. Renders a title, description and Cancel /
  * Confirm actions (`gh-button`); the confirm action uses the `danger` variant
  * when `variant="danger"`. Dispatches `confirm` and `cancel` `CustomEvent`s.
- * Colours and sketch parameters come from `@ghds/tokens` (`comp.alertDialog.*`).
+ * Styled by the `comp.alertDialog.*` tokens.
  */
 @customElement('gh-alert-dialog')
 export class GhAlertDialog extends SketchyBase {

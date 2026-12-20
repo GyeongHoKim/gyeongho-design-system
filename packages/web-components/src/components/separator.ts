@@ -12,7 +12,7 @@ export type GhSeparatorOrientation = 'horizontal' | 'vertical';
  * Draws a single sketchy line (`@ghds/sketch-core`) across the measured box,
  * horizontally or vertically. Exposes `role="separator"` with the matching
  * `aria-orientation`; set `decorative` to remove it from the accessibility tree.
- * Colour and thickness come from `@ghds/tokens` (`comp.separator.*`).
+ * Styled by the `comp.separator.*` tokens.
  */
 @customElement('gh-separator')
 export class GhSeparator extends SketchyBase {

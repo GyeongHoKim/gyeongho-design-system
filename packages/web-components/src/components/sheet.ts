@@ -13,8 +13,7 @@ export type GhSheetSide = 'left' | 'right' | 'top' | 'bottom';
  * trapping, top layer and Escape-to-close, but anchored to an edge via the
  * `side` attribute (default `right`). The panel is a sketchy, solid box
  * (`@ghds/sketch-core`). Reflects `open`, dispatches a `close` `CustomEvent` on
- * Escape / backdrop click. Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.sheet.*`).
+ * Escape / backdrop click. Styled by the `comp.sheet.*` tokens.
  */
 @customElement('gh-sheet')
 export class GhSheet extends SketchyDialog {

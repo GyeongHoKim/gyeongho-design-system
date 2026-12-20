@@ -14,8 +14,8 @@ import { toPx } from '../units.js';
  * A `<button>` trigger (slot `trigger`, or the `label` prop) toggles a floating
  * `role="dialog"` panel that renders the default slot inside a sketchy, solid
  * box (`@ghds/sketch-core`). Positioned with `@floating-ui/dom`; closes on
- * outside pointer-down and Escape (restoring trigger focus). Colours, padding
- * and sketch parameters come from `@ghds/tokens` (`comp.popover.*`).
+ * outside pointer-down and Escape (restoring trigger focus). Styled by the
+ * `comp.popover.*` tokens.
  */
 @customElement('gh-popover')
 export class GhPopover extends SketchyBase {

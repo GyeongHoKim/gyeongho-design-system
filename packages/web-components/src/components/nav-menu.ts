@@ -22,9 +22,8 @@ export interface GhNavMenuItem {
  * A disclosure, not an action menu: a `<button aria-expanded aria-controls>`
  * trigger shows / hides a floating panel holding a plain list (`<ul>` / `<li>`)
  * of real `<a href>` links, so every entry keeps native link behaviour (open in
- * new tab, copy link address, crawlability). There is deliberately **no**
- * `role="menu"` / `role="menuitem"` anywhere — those roles are for command
- * sets (ARIA APG), use `gh-menu` for actions.
+ * new tab, copy link address, crawlability). It uses no `menu`/`menuitem`
+ * roles; those are for actions (`gh-menu`).
  *
  * Keyboard: Enter / Space on the trigger toggle the panel; ArrowDown / ArrowUp
  * on the trigger open it and focus the first / last link; Tab moves through
@@ -36,9 +35,8 @@ export interface GhNavMenuItem {
  * matches exactly gets `aria-current="page"`, and the trigger is underlined
  * when any link is the current path or an ancestor of it (`/components/` on
  * `/components/button/`). Query strings, hashes and trailing slashes are
- * ignored when comparing. Positioned with `@floating-ui/dom`;
- * colours and sketch parameters come from `comp.menu.*` (the same visual
- * family as `gh-menu`).
+ * ignored when comparing. Positioned with `@floating-ui/dom`. Styled by the
+ * `comp.menu.*` tokens, like `gh-menu`.
  */
 @customElement('gh-nav-menu')
 export class GhNavMenu extends SketchyBase {
@@ -146,7 +144,7 @@ export class GhNavMenu extends SketchyBase {
     `,
   ];
 
-  /** Panel links (property only — `attribute: false`, like `gh-menu`'s `items`). */
+  /** Panel links. */
   @property({ attribute: false }) items: GhNavMenuItem[] = [];
   /** Trigger text. Slotted content, when given, replaces it visually. */
   @property({ type: String }) label = '';

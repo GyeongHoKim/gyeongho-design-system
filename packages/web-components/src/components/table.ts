@@ -38,7 +38,7 @@ export interface GhTableSort {
  * `<table>` with sortable headers (`aria-sort`) and optional row selection
  * (a `<gh-checkbox>` column + select-all). Controlled: dispatches
  * `sort-change` (`{ key, direction }`) and `selection-change` (`string[]`) and
- * renders the rows as given. Token-driven (`comp.table.*`).
+ * renders the rows as given. Styled by the `comp.table.*` tokens.
  */
 @customElement('gh-table')
 export class GhTable extends SketchyBase {

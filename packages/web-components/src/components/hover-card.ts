@@ -13,8 +13,8 @@ import { toPx } from '../units.js';
  * Wraps a focusable trigger (slot `trigger`) and reveals a floating panel of
  * rich content (default slot) on hover (after `delay`) or focus, hiding on
  * leave / blur / Escape. Positioned with `@floating-ui/dom`; the trigger is
- * linked to the panel via `aria-describedby`. Colours, padding and sketch
- * parameters come from `@ghds/tokens` (`comp.hoverCard.*`).
+ * linked to the panel via `aria-describedby`. Styled by the `comp.hoverCard.*`
+ * tokens.
  */
 @customElement('gh-hover-card')
 export class GhHoverCard extends SketchyBase {

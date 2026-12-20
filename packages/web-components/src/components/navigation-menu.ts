@@ -28,8 +28,8 @@ export interface GhNavigationItem {
  * Renders a `role="navigation"` row of links; items with `children` open a
  * shared floating panel of sub-links on hover / click, positioned with
  * `@floating-ui/dom` and drawn as a sketchy, solid box (`@ghds/sketch-core`).
- * Arrow Left/Right rove the top-level items, Escape closes. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.navigationMenu.*`).
+ * Arrow Left/Right rove the top-level items, Escape closes. Styled by the
+ * `comp.navigationMenu.*` tokens.
  *
  * Set `current` to the active page's path to highlight the matching item. A
  * standalone top-level link matches its path exactly (so a root `/` link is

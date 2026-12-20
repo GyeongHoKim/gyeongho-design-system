@@ -22,10 +22,9 @@ import './icon.js';
  * ```
  *
  * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` over a
- * token-driven fill. The outline stroke uses `currentColor`: the host resolves
- * it to `comp.nativeSelect.stroke.default`, switches to the focus colour on
- * `:focus-within`, and to the danger colour when `invalid`. Every colour,
- * padding, radius and sketch parameter comes from `comp.nativeSelect.*` tokens.
+ * solid fill. The sketchy outline follows the field state: the focus colour on
+ * `:focus-within`, danger when `invalid`. Styled by the `comp.nativeSelect.*`
+ * tokens.
  */
 @customElement('gh-native-select')
 export class GhNativeSelect extends SketchyBase {

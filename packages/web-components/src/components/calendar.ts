@@ -50,8 +50,7 @@ function addDays(date: Date, days: number): Date {
  * week, Home/End jump to the week edges, PageUp/PageDown change month, Enter or
  * Space selects. Selection is an ISO `YYYY-MM-DD` string in `value`; changes
  * dispatch a `select` `CustomEvent<string>`. The frame is drawn as a sketchy
- * box (`@ghds/sketch-core`). Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.calendar.*`).
+ * box (`@ghds/sketch-core`). Styled by the `comp.calendar.*` tokens.
  */
 @customElement('gh-calendar')
 export class GhCalendar extends SketchyBase {

@@ -100,9 +100,8 @@ export class GhInputOtpCell extends SketchyBase {
 /**
  * `<gh-input-otp>` — a hand-drawn one-time-code field: a row of single-character
  * cells backed by a left-filled string `value`. Each cell is its own sketchy box
- * (`<gh-input-otp-cell>`); the focused cell shows the active stroke, filled cells
- * a stronger stroke, and every colour, size and sketch parameter comes from
- * `comp.inputOtp.*` tokens.
+ * (`<gh-input-otp-cell>`); the focused cell shows the active stroke and filled
+ * cells a stronger one. Styled by the `comp.inputOtp.*` tokens.
  *
  * Entry is sequential: typing advances to the next cell, `Backspace` deletes the
  * last character, arrows/Home/End move between cells, and pasting distributes

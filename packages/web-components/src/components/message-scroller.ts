@@ -10,9 +10,8 @@ const NEAR_BOTTOM_THRESHOLD = 32;
  * Lays its slotted children out as a vertical stack in a scroll viewport and,
  * while the reader is at the bottom, keeps the newest message in view as content
  * grows (tracked with a `MutationObserver` + a scroll listener) — pausing the
- * moment they scroll up to read history. The themed scrollbar, gap and padding
- * come from `comp.messageScroller.*` tokens. Constrain the height by setting
- * `max-height` on the host.
+ * moment they scroll up to read history. Constrain the height by setting
+ * `max-height` on the host. Styled by the `comp.messageScroller.*` tokens.
  */
 @customElement('gh-message-scroller')
 export class GhMessageScroller extends LitElement {

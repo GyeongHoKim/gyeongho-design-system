@@ -14,8 +14,8 @@ import { toPx } from '../units.js';
  * Wraps a slotted trigger and shows a sketchy bubble (`@ghds/sketch-core`) on
  * hover (after `delay`) or focus, hiding on leave / blur / Escape. Positioned
  * with `@floating-ui/dom`. While open, the first slotted element is linked to
- * the bubble via `aria-describedby`, unless it already has its own. Colours,
- * padding, and sketch parameters come from `@ghds/tokens` (`comp.tooltip.*`).
+ * the bubble via `aria-describedby`, unless it already has its own. Styled by
+ * the `comp.tooltip.*` tokens.
  */
 @customElement('gh-tooltip')
 export class GhTooltip extends SketchyBase {

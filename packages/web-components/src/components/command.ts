@@ -25,8 +25,7 @@ export interface GhCommandItem {
  * layer. A search `<input role="combobox">` filters `items` (by label and
  * `keywords`) into a `role="listbox"`, optionally grouped. Arrow keys move the
  * highlight, Enter runs (dispatches a `command` `CustomEvent<string>`), Escape
- * closes (dispatches `close`). Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.command.*`).
+ * closes (dispatches `close`). Styled by the `comp.command.*` tokens.
  */
 @customElement('gh-command')
 export class GhCommand extends SketchyBase {

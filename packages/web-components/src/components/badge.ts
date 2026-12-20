@@ -13,12 +13,12 @@ export type GhBadgeVariant = 'neutral' | 'primary' | 'success' | 'warning' | 'da
 /**
  * `<gh-badge>` — a small hand-drawn status/label pill.
  *
- * Draws a sketchy pill outline (`@ghds/sketch-core` `roundedRectangle`, tracing
- * the rendered `comp.badge.radius`, so a CSS override reshapes it too) over a token-driven solid background of the same
- * shape. The outline stroke uses `currentColor`, set per `variant`
- * to the badge's stroke token; the label text and background come from the
- * matching `comp.badge.*` tokens. Presentational by default — pass `label` to
- * expose it as an ARIA `status` region for live values.
+ * Draws a sketchy pill outline (`@ghds/sketch-core` `roundedRectangle`) over a
+ * solid background of the same shape. The outline traces the rendered
+ * `comp.badge.radius`, so a CSS override reshapes it too. Each `variant` picks
+ * its stroke, text and background from the `comp.badge.*` tokens.
+ * Presentational by default; pass `label` to expose it as an ARIA `status`
+ * region for live values.
  */
 @customElement('gh-badge')
 export class GhBadge extends SketchyBase {

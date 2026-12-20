@@ -24,7 +24,7 @@ const ICON: Record<GhToastVariant, IconName> = {
  * standalone it can still auto-dismiss after `duration` (a `gh-toaster` sets
  * `duration=0` and owns the timing instead). `danger` exposes `role="alert"`;
  * the rest `role="status"`. Reflects `open` and dispatches a `close` event on
- * auto-dismiss / close button. Token-driven (`comp.toast.*`).
+ * auto-dismiss / close button. Styled by the `comp.toast.*` tokens.
  */
 @customElement('gh-toast')
 export class GhToast extends SketchyBase {

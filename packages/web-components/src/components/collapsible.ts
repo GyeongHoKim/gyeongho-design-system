@@ -11,8 +11,7 @@ import './icon.js';
  * A header `<button>` (slot `trigger`, or the `label` prop) toggles a content
  * region drawn inside a sketchy outlined box (`@ghds/sketch-core`). Wires
  * `aria-expanded` / `aria-controls`, dispatches a `toggle` `CustomEvent<boolean>`.
- * Colours, padding and sketch parameters come from `@ghds/tokens`
- * (`comp.collapsible.*`).
+ * Styled by the `comp.collapsible.*` tokens.
  */
 @customElement('gh-collapsible')
 export class GhCollapsible extends SketchyBase {

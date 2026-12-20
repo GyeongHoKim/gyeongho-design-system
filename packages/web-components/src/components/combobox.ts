@@ -30,8 +30,7 @@ export type { GhSelectOption };
  * option, and closing without choosing drops the typed text (GHD-116).
  * A click, ArrowDown or typing opens the list; focus alone does not (GHD-135).
  * Arrow keys move the highlight, Enter selects, Escape closes. Form-associated
- * (submits `value` under `name`). Colours, padding and sketch parameters come
- * from `@ghds/tokens` (`comp.combobox.*`).
+ * (submits `value` under `name`). Styled by the `comp.combobox.*` tokens.
  *
  * `label` is shown above the field and names the input, as on `gh-select`
  * (GHD-114). To name it without a visible label, set `aria-label` on the host.
@@ -52,7 +51,7 @@ export class GhCombobox extends FormControlBase {
         color: var(--comp-combobox-stroke-default);
       }
 
-      /* Disabled tokens, like gh-input and gh-select, not a faded host (GHD-110). */
+      /* Disabled tokens, as on gh-input and gh-select (GHD-110). */
       :host([disabled]) {
         color: var(--comp-combobox-stroke-disabled);
       }

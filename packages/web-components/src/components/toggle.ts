@@ -12,8 +12,7 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * (`@ghds/sketch-core`, solid fill) changes fill with the pressed state. The
  * pressed state is also exposed via `internals.states` (`:state(pressed)`).
  * Form-associated: when `name` is set it contributes `value` while pressed.
- * Colours, padding and sketch parameters come from `@ghds/tokens`
- * (`comp.toggle.*`).
+ * Styled by the `comp.toggle.*` tokens.
  */
 @customElement('gh-toggle')
 export class GhToggle extends SketchyBase {

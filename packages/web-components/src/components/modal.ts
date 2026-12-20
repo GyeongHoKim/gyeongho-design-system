@@ -11,8 +11,8 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * trapping, focus restoration, the top layer, and Escape-to-close for free; the
  * `::backdrop` is styled as the token scrim and the panel is a sketchy box
  * (`@ghds/sketch-core`). Reflects `open` and dispatches a `close` `CustomEvent`
- * on Escape / backdrop click / dialog close. Colours and sketch parameters come
- * from `@ghds/tokens` (`comp.modal.*`).
+ * on Escape / backdrop click / dialog close. Styled by the `comp.modal.*`
+ * tokens.
  */
 @customElement('gh-modal')
 export class GhModal extends SketchyDialog {

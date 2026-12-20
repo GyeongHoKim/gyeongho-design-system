@@ -10,8 +10,7 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * Built on the native `<dialog>` (`showModal()`) like `gh-modal`, anchored to
  * the bottom edge with a grabber handle. The panel is a sketchy, solid box
  * (`@ghds/sketch-core`). Reflects `open`, dispatches a `close` `CustomEvent` on
- * Escape / backdrop click. Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.drawer.*`).
+ * Escape / backdrop click. Styled by the `comp.drawer.*` tokens.
  */
 @customElement('gh-drawer')
 export class GhDrawer extends SketchyDialog {

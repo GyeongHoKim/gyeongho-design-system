@@ -24,8 +24,8 @@ const SEED_STRIDE = 101;
  * Renders `series` against `labels` as sketchy bars or lines
  * (`@ghds/sketch-core`), with a grid and axes. Series cycle through
  * `sys.color.chart.1..5` (via `comp.chart.series.*`). Exposes `role="img"` with
- * an `aria-label` summary. All colours and sketch parameters come from
- * `@ghds/tokens` (`comp.chart.*`); the pixel `height` is a public layout prop.
+ * an `aria-label` summary. Styled by the `comp.chart.*` tokens; the pixel
+ * `height` is a public layout prop.
  */
 @customElement('gh-chart')
 export class GhChart extends SketchyBase {

@@ -13,8 +13,8 @@ export type GhAvatarSize = 'sm' | 'md' | 'lg';
  *
  * Shows an image when `src` loads, otherwise the initials derived from `name`,
  * otherwise an empty sketched circle. The sketchy ellipse outline comes from
- * `@ghds/sketch-core`; every colour, size and sketch parameter is token-driven
- * (`comp.avatar.*`). Exposed to assistive tech as an `img` with `name`/`alt`.
+ * `@ghds/sketch-core`. Exposed to assistive tech as an `img` with `name`/`alt`.
+ * Styled by the `comp.avatar.*` tokens.
  */
 @customElement('gh-avatar')
 export class GhAvatar extends SketchyBase {

@@ -28,7 +28,7 @@ const VALIDITY_FLAGS = [
  * The box is a sketchy rectangle outline from `@ghds/sketch-core`; a real
  * `<input>` provides editing, caret and keyboard behaviour. Via `ElementInternals`
  * the element participates in `<form>` submission, reset, disabling and
- * constraint validation. All colours, spacing and typography come from tokens.
+ * constraint validation. Styled by the `comp.input.*` tokens.
  */
 @customElement('gh-input')
 export class GhInput extends FormControlBase {
@@ -227,8 +227,6 @@ export class GhInput extends FormControlBase {
       }
     });
   };
-
-  // --- Form-associated lifecycle callbacks ---------------------------------
 
   formResetCallback(): void {
     this.value = '';

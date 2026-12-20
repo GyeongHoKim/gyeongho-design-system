@@ -16,7 +16,7 @@ export type GhCarouselOrientation = 'horizontal' | 'vertical';
  * one viewport per step and disable at the track ends. The root is a
  * `role="region"` labelled as a carousel; arrow keys scroll along the
  * orientation axis, and indicator dots (shown when there is more than one slide)
- * jump to a slide. Gap and indicator colours come from `comp.carousel.*` tokens.
+ * jump to a slide. Styled by the `comp.carousel.*` tokens.
  */
 @customElement('gh-carousel')
 export class GhCarousel extends LitElement {

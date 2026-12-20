@@ -11,8 +11,8 @@ import { uniqueId } from '../unique-id.js';
  * `<gh-checkbox>` — a hand-drawn checkbox.
  *
  * The sketchy box comes from `@ghds/sketch-core` (filled solid when checked
- * or indeterminate); the check/indeterminate mark reuses `<gh-icon>` rather
- * than inventing new glyph geometry. A real `<input type="checkbox">` in the
+ * or indeterminate); the check and minus marks are `<gh-icon>`s. A real
+ * `<input type="checkbox">` in the
  * shadow DOM carries all native keyboard/click behavior; `ElementInternals`
  * bridges its boolean state to real `<form>` participation (form value present
  * only when checked, matching native `<input type="checkbox">` submission

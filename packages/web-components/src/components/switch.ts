@@ -11,10 +11,9 @@ import { toPx } from '../units.js';
 /**
  * `<gh-switch>` — a hand-drawn toggle switch.
  *
- * Renders a real `<input type="checkbox" role="switch">` in the shadow DOM —
- * browsers compute `aria-checked` from the native `checked` property
- * regardless of the role override, so Space toggles and correct AT
- * announcement come free. The track comes from `@ghds/sketch-core` (filled
+ * Renders a native `<input type="checkbox" role="switch">`; browsers derive
+ * `aria-checked` from its `checked`, so Space and screen-reader state work
+ * natively. The track comes from `@ghds/sketch-core` (filled
  * solid); the thumb is a second, smaller ellipse computed directly from
  * `@ghds/sketch-core`, positioned left/right based on checked state.
  */

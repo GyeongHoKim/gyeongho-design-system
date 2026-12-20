@@ -30,7 +30,7 @@ const DEFAULT_VARIANT_LABEL: Record<GhCalloutVariant, string> = {
  * Unlike `<gh-alert>` it is not a live region and cannot be dismissed: it
  * exposes `role="note"` and dispatches no events. The variant icon carries an
  * accessible name (`variant-label`, localizable) so the kind of aside is
- * announced even without a heading. Token-driven (`comp.callout.*`).
+ * announced even without a heading. Styled by the `comp.callout.*` tokens.
  */
 @customElement('gh-callout')
 export class GhCallout extends SketchyBase {

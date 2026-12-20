@@ -9,7 +9,7 @@ import { uniqueId } from '../unique-id.js';
  * `aria-invalid` onto it.
  *
  * The label and the helper/error text live in this element's shadow root,
- * while the control is a light-DOM child — a different tree scope. ID
+ * while the control is a light-DOM child, in a different tree scope. ID
  * references (`<label for>`, `aria-labelledby`, `aria-describedby`) never cross
  * that boundary, and reflected element references may not point into a
  * descendant shadow root either, so an id-based association resolves to
@@ -172,10 +172,8 @@ export class GhFormField extends LitElement {
       this.describedByObserver.observe(control, { attributeFilter: ['aria-describedby'] });
     }
 
-    // Assign `baseId` unless the control already carries its own id we didn't
-    // set — that's a consumer-chosen id (e.g. targeted elsewhere) and must be
-    // left alone. An id we previously assigned is fair game to refresh (e.g.
-    // `for` changed after mount), since it's not consumer-chosen.
+    // Keep an id the consumer chose, since something else may target it. An id
+    // this field assigned is refreshed, e.g. when `for` changes after mount.
     if (!control.id || control.id === this.lastAssignedId) {
       control.id = this.baseId;
       this.lastAssignedId = this.baseId;

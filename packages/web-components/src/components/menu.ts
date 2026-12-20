@@ -39,8 +39,8 @@ function isLinkItem(item: GhMenuItem): boolean {
  * of `role="menuitem"`s. Enter/Space/ArrowDown open; Arrow/Home/End move focus;
  * Enter/Space activate; Escape closes and restores trigger focus. Dispatches a
  * `select` `CustomEvent<string>` for action items; items with an `href` render
- * as real links and navigate natively instead. Colours and sketch parameters are token-driven
- * (`comp.menu.*`).
+ * as real links and navigate natively instead. Styled by the `comp.menu.*`
+ * tokens.
  */
 @customElement('gh-menu')
 export class GhMenu extends SketchyBase {

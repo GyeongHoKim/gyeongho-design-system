@@ -24,9 +24,8 @@ export interface GhMenubarSelectDetail {
  *
  * Renders a `role="menubar"` row of `<gh-menu>` dropdowns (reused). Arrow
  * Left/Right roves focus between the top-level triggers. Re-emits child menu
- * selections as a `menu-select` `CustomEvent<GhMenubarSelectDetail>`. Colours
- * and sketch parameters come from `@ghds/tokens` (`comp.menubar.*` /
- * `comp.menu.*`).
+ * selections as a `menu-select` `CustomEvent<GhMenubarSelectDetail>`. Styled
+ * by the `comp.menubar.*` and `comp.menu.*` tokens.
  */
 @customElement('gh-menubar')
 export class GhMenubar extends LitElement {

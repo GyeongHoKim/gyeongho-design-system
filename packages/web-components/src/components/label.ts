@@ -6,8 +6,8 @@ import { customElement, property } from 'lit/decorators.js';
  *
  * Renders a `<label>` around its slotted content. When `for` names an element,
  * clicking the label focuses/activates that control (resolved against the
- * document so it works across the shadow boundary). Typography comes from
- * `sys.typography.label`; colours from `@ghds/tokens` (`comp.label.*`).
+ * document so it works across the shadow boundary). Styled by the
+ * `comp.label.*` tokens and `sys.typography.label`.
  */
 @customElement('gh-label')
 export class GhLabel extends LitElement {

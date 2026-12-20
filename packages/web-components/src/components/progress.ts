@@ -13,11 +13,10 @@ const INDETERMINATE_FRACTION = 0.4;
 /**
  * `<gh-progress>` — a hand-drawn progress bar.
  *
- * The rail and fill are sketchy pills (`@ghds/sketch-core`); colours,
- * height and sketch parameters are token-driven (`comp.progress.*`). Set `value`
- * for a determinate bar or leave it unset for an indeterminate sweep
- * (suppressed under `prefers-reduced-motion: reduce`). Exposed as
- * `role="progressbar"` with the appropriate `aria-value*`.
+ * The rail and fill are sketchy pills (`@ghds/sketch-core`). Set `value` for a
+ * determinate bar or leave it unset for an indeterminate sweep (suppressed
+ * under `prefers-reduced-motion: reduce`). Exposed as `role="progressbar"` with
+ * the appropriate `aria-value*`. Styled by the `comp.progress.*` tokens.
  */
 @customElement('gh-progress')
 export class GhProgress extends SketchyBase {

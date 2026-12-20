@@ -18,8 +18,8 @@ export type { GhMenuItem };
  * Wraps a slotted target; a `contextmenu` (right-click) over it opens a floating
  * `role="menu"` of `role="menuitem"`s at the pointer, positioned with
  * `@floating-ui/dom`. Arrow / Home / End move the highlight, Enter/Space
- * activate, Escape closes. Dispatches a `select` `CustomEvent<string>`. Colours
- * and sketch parameters come from `@ghds/tokens` (`comp.contextMenu.*`).
+ * activate, Escape closes. Dispatches a `select` `CustomEvent<string>`. Styled
+ * by the `comp.contextMenu.*` tokens.
  */
 @customElement('gh-context-menu')
 export class GhContextMenu extends SketchyBase {

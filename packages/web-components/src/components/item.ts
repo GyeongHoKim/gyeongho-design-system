@@ -17,8 +17,8 @@ export type GhItemVariant = 'default' | 'muted' | 'outline';
  *
  * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`;
  * `'muted'` fills a subtle hover background; `'default'` is transparent. The
- * `selected` state fills the selected background. All colours, spacing and
- * sketch parameters come from `@ghds/tokens` (`comp.item.*`).
+ * `selected` state fills the selected background. Styled by the `comp.item.*`
+ * tokens.
  */
 @customElement('gh-item')
 export class GhItem extends SketchyBase {

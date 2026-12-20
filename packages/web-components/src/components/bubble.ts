@@ -13,11 +13,11 @@ export type GhBubbleVariant = 'received' | 'sent';
 /**
  * `<gh-bubble>` — a hand-drawn chat bubble.
  *
- * The sketchy rounded box (outline from `@ghds/sketch-core` over a token-driven
- * fill) frames slotted content. `'received'` (default) is a muted incoming
- * bubble; `'sent'` is a filled outgoing bubble in the primary colour. Alignment
- * within a conversation is the caller's concern (see `<gh-message>`); the bubble
- * only paints itself. Colours come from `comp.bubble.*` tokens.
+ * The sketchy rounded box (outline from `@ghds/sketch-core` over a solid fill)
+ * frames slotted content. `'received'` (default) is a muted incoming bubble;
+ * `'sent'` is a filled outgoing bubble in the primary colour. Alignment within a
+ * conversation is the caller's concern (see `<gh-message>`); the bubble only
+ * paints itself. Styled by the `comp.bubble.*` tokens.
  */
 @customElement('gh-bubble')
 export class GhBubble extends SketchyBase {

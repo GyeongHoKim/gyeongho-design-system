@@ -84,8 +84,8 @@ export type CardTilt = 'none' | 'left' | 'right';
  * Draws a sketchy rounded-rectangle outline (radius `comp.card.radius`, matching
  * the background) around slotted content. When `elevated`,
  * the sketch engine emits an offset "drop shadow" outline (`shadowPaths`) using
- * the `sys.sketch.elevation` token to fake depth. Background, padding, radius
- * and text colour are all token-driven.
+ * the `sys.sketch.elevation` token to fake depth. Styled by the `comp.card.*`
+ * tokens.
  *
  * Set `href` to make the whole card a link: the surface renders as
  * `<a class="content">` (with `target` / `rel`), gains a hover stroke and a

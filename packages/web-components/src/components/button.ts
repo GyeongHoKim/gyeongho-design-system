@@ -36,9 +36,8 @@ export type GhButtonType = 'button' | 'submit' | 'reset';
  * The visible box is a sketchy rectangle from `@ghds/sketch-core` (filled for
  * `primary`/`danger`, outline-only for `neutral` until hovered); a
  * real (focusable, keyboard-operable) `<button>` sits on top and owns the
- * semantics. Colors, padding and sketch roughness/bowing all come from
- * `comp.button.*` / `sys.*` tokens. Form-associated, so `type="submit"`/`"reset"`
- * drive the containing form.
+ * semantics. Form-associated, so `type="submit"`/`"reset"` drive the containing
+ * form. Styled by the `comp.button.*` tokens.
  *
  * Accessibility: the host is role-less and the inner `<button>`/`<a>` is the
  * single control in the accessibility tree. ARIA set on the host is forwarded
@@ -364,7 +363,6 @@ export class GhButton extends SketchyBase {
     }
   }
 
-  /** Roughness/bowing come from the button's own component tokens. */
   protected override sketchParams(): SketchParams {
     return { ...tokens.comp.button.sketch, fillStyle: 'solid' };
   }

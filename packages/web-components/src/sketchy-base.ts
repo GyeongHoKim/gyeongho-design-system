@@ -12,9 +12,10 @@ export type SketchParams = Omit<SketchOptions, 'seed'>;
 
 /**
  * Read an element's rendered top-left corner radius in CSS px, or `undefined`
- * when it is unavailable (detached, no layout engine — e.g. jsdom — or a value
- * that does not resolve to a length). A percentage resolves against the shorter
- * side, as for the single uniform radius the rounded-rectangle primitive draws.
+ * when it is unavailable: the element is detached, there is no layout engine
+ * (jsdom), or the value does not resolve to a length. A percentage resolves
+ * against the shorter side, as for the single uniform radius the
+ * rounded-rectangle primitive draws.
  */
 function computedRadius(el: Element | null, width: number, height: number): number | undefined {
   if (!el?.isConnected || typeof globalThis.getComputedStyle !== 'function') {
@@ -84,10 +85,9 @@ function unwatchRoot(el: SketchyBase): void {
  * - Calls `@ghds/sketch-core` (color-agnostic, returns SVG path `d` strings) and
  *   injects the result into an `<svg>` overlay in the shadow DOM.
  *
- * Styling is token-driven: strokes paint with `currentColor`, and `color` plus
- * every other design value resolves from `@ghds/tokens` CSS custom properties,
- * which inherit through the shadow boundary. Nothing here hardcodes a design
- * value, and this module imports no framework other than Lit.
+ * Strokes paint with `currentColor`; every design value comes from inherited
+ * `@ghds/tokens` custom properties. This module imports no framework other
+ * than Lit.
  */
 export abstract class SketchyBase extends LitElement {
   /**
@@ -216,10 +216,10 @@ export abstract class SketchyBase extends LitElement {
   }
 
   /**
-   * The effective corner radius (px) for outline geometry: the surface's
-   * rendered radius — so `--sys-*` / `--comp-*` overrides are honoured — with
-   * the token as fallback, clamped to half the shorter side (as both CSS and the
-   * rounded-rectangle primitive do for pill-sized values). Call from
+   * The effective corner radius (px) for outline geometry. It reads the
+   * surface's rendered radius, so `--sys-*` / `--comp-*` overrides apply, falls
+   * back to the token, and is clamped to half the shorter side (as both CSS and
+   * the rounded-rectangle primitive do for pill-sized values). Call from
    * {@link sketch} / render so the value is read in the current update.
    */
   protected cornerRadius(width = this.sketchWidth, height = this.sketchHeight): number {

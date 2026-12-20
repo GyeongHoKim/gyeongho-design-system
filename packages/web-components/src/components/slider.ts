@@ -16,15 +16,10 @@ const INSET = STROKE_WIDTH;
 /**
  * `<gh-slider>` — a hand-drawn range slider.
  *
- * Renders a real, invisible `<input type="range">` spanning the full track —
- * it carries every interaction (dragging, clicking the track, and the
- * browser's own Arrow/Home/End/PageUp/PageDown keyboard behavior) with zero
- * custom pointer/keydown handling, the same "real native element drives
- * behavior" rule every sibling component follows. The rail is the base
- * `sketch()` rectangle (a thin strip centered in the taller frame); the fill
- * and thumb are two further shapes computed directly from
- * `@ghds/sketch-core`, sharing the frame's measured size and seed — the same
- * multi-shape trick `gh-switch`'s thumb already uses.
+ * An invisible native `<input type="range">` covers the track and handles
+ * pointer and keyboard input. The rail is the base `sketch()` rectangle; the
+ * fill and thumb are two more sketch-core shapes sharing the frame's size and
+ * seed, like `gh-switch`'s thumb.
  *
  * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
  */

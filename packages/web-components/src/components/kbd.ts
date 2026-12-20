@@ -7,8 +7,8 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * `<gh-kbd>` — a hand-drawn keyboard key.
  *
  * Wraps slotted key text in a small sketchy, solid-filled box
- * (`@ghds/sketch-core`). Rendered as an inline `<kbd>` element. Colours, padding
- * and sketch parameters come from `@ghds/tokens` (`comp.kbd.*`).
+ * (`@ghds/sketch-core`). Rendered as an inline `<kbd>` element. Styled by the
+ * `comp.kbd.*` tokens.
  */
 @customElement('gh-kbd')
 export class GhKbd extends SketchyBase {

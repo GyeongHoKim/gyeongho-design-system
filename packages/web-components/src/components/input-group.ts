@@ -55,12 +55,10 @@ function supportsSlottedPlaceholder(): boolean {
  * `<gh-input-group>` — a hand-drawn field that wraps addons (icons, text,
  * buttons) and a bare `<input>` / `<gh-*>` control inside a single sketchy box.
  *
- * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` drawn over a
- * token-driven solid background. The outline stroke uses `currentColor`: the
- * host resolves it to `comp.inputGroup.stroke.default`, switches to the focus
- * colour on `:focus-within`, and to the danger colour when `invalid`. When
- * `disabled` the surface mutes to the disabled background. Every colour,
- * padding, radius and sketch parameter comes from `comp.inputGroup.*` tokens.
+ * The box is a sketchy rounded-rectangle outline from `@ghds/sketch-core` over a
+ * solid background. The sketchy outline follows the field state: the focus
+ * colour on `:focus-within`, danger when `invalid`, and a muted surface when
+ * `disabled`. Styled by the `comp.inputGroup.*` tokens.
  *
  * `disabled` also disables every `<input>` slotted directly into the group, as a
  * `<fieldset disabled>` would, and enabling the group takes that back without

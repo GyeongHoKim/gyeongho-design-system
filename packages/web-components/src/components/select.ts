@@ -418,14 +418,9 @@ export class GhSelect extends FormControlBase {
         this.outsidePress.stop();
       }
     }
-    // No host-level `internals.role`/`ariaExpanded`/`ariaHasPopup` here — the
-    // real, fully-functional ARIA contract already lives on the inner
-    // `<button class="trigger">` (delegatesFocus makes it the actual
-    // interactive target). Duplicating role="combobox" on the host too would
-    // expose two nested combobox-role nodes for one visual control.
+    // The ARIA lives on the inner trigger button. A combobox role on the host
+    // too would put two nested comboboxes in the tree.
   }
-
-  // --- Form-associated lifecycle callbacks ---------------------------------
 
   formResetCallback(): void {
     this.value = this.defaultValue;

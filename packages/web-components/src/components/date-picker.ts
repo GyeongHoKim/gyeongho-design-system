@@ -17,8 +17,8 @@ import './icon.js';
  * A read-only `<input>` shows the selected ISO date; a trigger opens a floating
  * `<gh-calendar>` (reused) positioned with `@floating-ui/dom`. Selecting a day
  * sets `value` (ISO `YYYY-MM-DD`), dispatches `change`, and closes the popover;
- * Escape and outside pointer-down also close. Form-associated. Colours, padding
- * and sketch parameters come from `@ghds/tokens` (`comp.datePicker.*`).
+ * Escape and outside pointer-down also close. Form-associated. Styled by the
+ * `comp.datePicker.*` tokens.
  */
 @customElement('gh-date-picker')
 export class GhDatePicker extends FormControlBase {
@@ -39,7 +39,7 @@ export class GhDatePicker extends FormControlBase {
         color: var(--comp-datePicker-field-stroke-focus);
       }
 
-      /* Disabled tokens, like gh-combobox and gh-input, not a faded host (GHD-144). */
+      /* Disabled tokens, as on gh-combobox and gh-input (GHD-144). */
       :host([disabled]) {
         color: var(--comp-datePicker-field-stroke-disabled);
       }
