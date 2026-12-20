@@ -1,15 +1,8 @@
 import type { IconName } from '@ghds/icons';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo,
-  Animated,
-  Platform,
-  Pressable,
-  StyleSheet,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { animateUnlessReducedMotion } from '../motion.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text, TextColorReset } from '../theme/primitives.js';
@@ -245,22 +238,10 @@ function ToasterItem({ record }: { record: ToastRecord }) {
   const opacity = useRef(new Animated.Value(0)).current;
   const duration = theme.animationDuration.fast;
 
-  useEffect(() => {
-    let cancelled = false;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) {
-        return;
-      }
-      if (reduce) {
-        opacity.setValue(1);
-        return;
-      }
-      Animated.timing(opacity, { toValue: 1, duration, useNativeDriver: true }).start();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [opacity, duration]);
+  useEffect(
+    () => animateUnlessReducedMotion(opacity, 1, { duration, useNativeDriver: true }),
+    [opacity, duration],
+  );
 
   return (
     // The row spans the region, wider than the card on a wide screen; let

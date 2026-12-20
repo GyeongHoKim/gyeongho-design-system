@@ -134,6 +134,14 @@ describe('Toaster entrance motion', () => {
     expect(timing).not.toHaveBeenCalled();
     expect(screen.getByRole('status')).toBeVisible();
   });
+
+  // React Native rejects the query when its native accessibility module is
+  // unavailable.
+  it('shows a toast when the reduce-motion query fails', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+    await showToast();
+    expect(screen.getByRole('status')).toBeVisible();
+  });
 });
 
 // React and Web Components show toasts in a fixed region that leaves the page

@@ -114,6 +114,21 @@ describe('Collapsible', () => {
     expect(region?.style.height).toBe('120px');
   });
 
+  // React Native rejects the query when its native accessibility module is
+  // unavailable.
+  it('shows the content when the reduce-motion query fails', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+    renderWithTheme(
+      <Collapsible label="Details" testID="details">
+        Hidden body
+      </Collapsible>,
+    );
+    fireEvent.click(trigger());
+    fireLayoutAll(screen.getByTestId('details'), { width: 300, height: 120 });
+    await act(async () => {});
+    expect(screen.getByText('Hidden body')).toBeVisible();
+  });
+
   it('animates the opening over the normal duration', async () => {
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const timing = vi.spyOn(Animated, 'timing');

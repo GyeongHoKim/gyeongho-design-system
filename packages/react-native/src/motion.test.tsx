@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
-import { AccessibilityInfo, type Animated } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useReducedMotionLoop } from './motion.js';
+import { animateUnlessReducedMotion, useReducedMotionLoop } from './motion.js';
 
 function fakeLoop() {
   return { start: vi.fn(), stop: vi.fn(), reset: vi.fn() };
@@ -81,6 +81,15 @@ describe('useReducedMotionLoop', () => {
     expect(createLoop).not.toHaveBeenCalled();
   });
 
+  // React Native rejects the query when its native accessibility module is
+  // unavailable. A rejection nobody handles fails the test run.
+  it('builds no loop when the reduce-motion query fails', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+    const { createLoop } = renderProbe();
+    await settle();
+    expect(createLoop).not.toHaveBeenCalled();
+  });
+
   it('makes no query and builds no loop while disabled', async () => {
     const query = vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const { createLoop } = renderProbe(false);
@@ -95,5 +104,64 @@ describe('useReducedMotionLoop', () => {
     await settle();
     setEnabled(false);
     expect(loops[0]?.stop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('animateUnlessReducedMotion', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A value at 0 that records every value it is set to. */
+  function trackedValue() {
+    const value = new Animated.Value(0);
+    const seen: number[] = [];
+    value.addListener(({ value: next }) => seen.push(next));
+    return { value, seen };
+  }
+
+  it('animates to the target when reduce motion is off', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const timing = vi.spyOn(Animated, 'timing');
+    const { value } = trackedValue();
+    animateUnlessReducedMotion(value, 1, { duration: 200, useNativeDriver: false });
+    await settle();
+    expect(timing).toHaveBeenCalledExactlyOnceWith(value, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: false,
+    });
+  });
+
+  it('jumps to the target when reduce motion is on', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = vi.spyOn(Animated, 'timing');
+    const { value, seen } = trackedValue();
+    animateUnlessReducedMotion(value, 1, { duration: 200, useNativeDriver: false });
+    await settle();
+    expect(timing).not.toHaveBeenCalled();
+    expect(seen).toEqual([1]);
+  });
+
+  it('jumps to the target when the reduce-motion query fails', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+    const timing = vi.spyOn(Animated, 'timing');
+    const { value, seen } = trackedValue();
+    animateUnlessReducedMotion(value, 1, { duration: 200, useNativeDriver: false });
+    await settle();
+    expect(timing).not.toHaveBeenCalled();
+    expect(seen).toEqual([1]);
+  });
+
+  it.each([
+    ['answers', () => Promise.resolve(true)],
+    ['fails', () => Promise.reject(null)],
+  ])('leaves the value alone when cancelled before the query %s', async (_, answer) => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockImplementation(answer);
+    const { value, seen } = trackedValue();
+    const cancel = animateUnlessReducedMotion(value, 1, { duration: 200, useNativeDriver: false });
+    cancel();
+    await settle();
+    expect(seen).toEqual([]);
   });
 });
