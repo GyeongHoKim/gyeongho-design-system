@@ -48,6 +48,10 @@ class GhButton extends LitElement {
 
 Before starting work on a component, confirm the required tokens exist in `@ghds/tokens`. If they are missing, add them in a separate changeset before the component changeset.
 
+Logic that does not touch the DOM and that the React or React Native package needs too, such as
+`paginationRange`, `sanitizeOtp`, the resizable panel math and `toPx`, lives in `@ghds/core`. Import
+it from there instead of copying it into `src/`.
+
 ### Boolean toggle state — `ElementInternals.states`
 
 Form-associated components with genuine boolean toggle state (`gh-checkbox`, `gh-radio`,
@@ -106,13 +110,10 @@ controller owns the hover timer and the pointer, focus and Escape listeners on t
 ### Menus and lists — `@ghds/core`
 
 A menu or list that moves its highlight with the arrow keys gets the next index from
-`enabledIndexes` and `stepWrapped` in `@ghds/core`, which skip disabled items and wrap. A list that
+`enabledIndexes` and `stepWrapped`, which skip disabled items and wrap. Menus pass `'fromEnds'`, so
+an arrow key pressed with no active item lands on the first or last item. A list that
 jumps to an option as the user types keeps a `createTypeahead(500)` and looks the result up with
 `findTypeaheadMatch`. Each component still handles Escape, Tab and Enter itself.
-
-Logic that does not touch the DOM and that the React or React Native package needs too, such as
-`paginationRange`, `sanitizeOtp`, the resizable panel math and `toPx`, lives in `@ghds/core`. Import
-it from there instead of copying it into `src/`.
 
 ### Navigation links — `src/current-path.ts`
 
