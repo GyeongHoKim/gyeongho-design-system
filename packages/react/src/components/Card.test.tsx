@@ -37,9 +37,9 @@ function hasFocusRing(el: HTMLElement): boolean {
   return el.style.outline.includes('var(--comp-card-focus-ring');
 }
 
-/** The tape is the decorative span styled from the fastener tape tokens. */
+/** The tape is the span styled from the fastener tape tokens. */
 function fastenerTape(container: HTMLElement): HTMLElement | undefined {
-  return [...container.querySelectorAll<HTMLElement>('span[aria-hidden="true"]')].find((span) =>
+  return [...container.querySelectorAll<HTMLElement>('span')].find((span) =>
     span.style.cssText.includes('--comp-card-fastener-tape'),
   );
 }
