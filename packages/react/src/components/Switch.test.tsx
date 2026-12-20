@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketchPaints.js';
 import { Switch } from './Switch.js';
 
 describe('Switch', () => {
@@ -87,5 +88,16 @@ describe('Switch', () => {
         new Set([cssVars.comp.switch.thumb.color.disabled]),
       );
     });
+  });
+
+  it('fills the on track with the hover token while hovered', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Switch label="Notifications" defaultChecked />);
+    const { hover } = cssVars.comp.switch.bg.on;
+    expect(sketchPaints(container, 'fill')).not.toContain(hover);
+    await user.hover(screen.getByRole('switch', { name: 'Notifications' }));
+    expect(sketchPaints(container, 'fill')).toContain(hover);
+    await user.unhover(screen.getByRole('switch', { name: 'Notifications' }));
+    expect(sketchPaints(container, 'fill')).not.toContain(hover);
   });
 });

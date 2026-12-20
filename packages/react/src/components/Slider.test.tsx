@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketchPaints.js';
 import { Slider } from './Slider.js';
 
 describe('Slider', () => {
@@ -29,6 +31,8 @@ describe('Slider', () => {
     expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
   });
 
+  // jsdom does not derive aria-valuenow/min/max from a range input's value/min/max
+  // (a browser does), so they are not asserted here.
   it('defaults min/max/step to 0/100/1', () => {
     render(<Slider label="Volume" />);
     const field = screen.getByRole('slider') as HTMLInputElement;
@@ -53,28 +57,17 @@ describe('Slider', () => {
     expect(field.value).toBe('60');
   });
 
-  it('does not move a controlled value without a parent re-render', () => {
+  it('calls onChange for a controlled value', () => {
     const onChange = vi.fn();
     render(<Slider label="Volume" value={30} onChange={onChange} />);
     const field = screen.getByRole('slider') as HTMLInputElement;
     fireEvent.change(field, { target: { value: '70' } });
     expect(onChange).toHaveBeenCalled();
-    // jsdom reflects the raw DOM `.value` write regardless of React's
-    // controlled-prop reconciliation (no real re-render loop in this test),
-    // so this only asserts `onChange` fired — the controlled/uncontrolled
-    // branch itself is exercised by the two tests above/below via
-    // `internalValue` only advancing when `value` is `undefined`.
+    // jsdom keeps the raw .value write, so the controlled value itself is not checked here.
   });
 
   it('is keyboard-focusable and honors the step attribute via stepUp()', async () => {
-    // jsdom has no layout/rendering engine, so it does not implement the real
-    // browser behavior of Arrow keys stepping a focused `<input
-    // type="range">` (that logic lives in the browser's rendering engine, not
-    // jsdom's DOM emulation) — `userEvent.keyboard('{ArrowRight}')` here would
-    // silently no-op. `stepUp()`/`stepDown()` ARE plain spec'd `HTMLInputElement`
-    // methods jsdom does implement, so this asserts the native `step` wiring
-    // reaches the DOM correctly; real Arrow-key behavior is verified by the
-    // `KeyboardInteraction` Storybook story, which runs in a real browser.
+    // jsdom doesn't step a range input on Arrow keys; the KeyboardInteraction story covers that.
     const user = userEvent.setup();
     render(<Slider label="Volume" defaultValue={50} step={5} />);
     await user.tab();
@@ -94,12 +87,19 @@ describe('Slider', () => {
     render(<Slider label="Volume" ref={ref} />);
     expect(ref.current).toBeInstanceOf(HTMLInputElement);
   });
-});
 
-// jsdom has no layout engine, so it never builds a real accessibility tree —
-// it exposes the implicit `role="slider"` for `<input type="range">` (tested
-// above), but does NOT synthesize `aria-valuenow`/`aria-valuemin`/
-// `aria-valuemax` from the `value`/`min`/`max` DOM properties the way a real
-// browser does. Asserting those ARIA attributes here would test jsdom's gap,
-// not this component — real browser behavior is covered by Storybook/
-// Chromatic, not this unit suite.
+  it('strokes the thumb with the hover token while hovered and not focused', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Slider label="Volume" />);
+    const field = screen.getByRole('slider', { name: 'Volume' });
+    const { hover, focus } = cssVars.comp.slider.thumb.stroke;
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+
+    await user.hover(field);
+    expect(sketchPaints(container, 'stroke')).toContain(hover);
+
+    await user.tab();
+    expect(sketchPaints(container, 'stroke')).toContain(focus);
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+  });
+});

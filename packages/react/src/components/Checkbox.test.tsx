@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketchPaints.js';
 import { Checkbox } from './Checkbox.js';
 
 describe('Checkbox', () => {
@@ -123,5 +124,16 @@ describe('Checkbox', () => {
       expect(emitted).toEqual([true]);
       expect(boxColors(container).fill).toEqual(new Set([c.bg.unchecked.default]));
     });
+  });
+
+  it('outlines the box in the hover stroke while hovered', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Checkbox label="Subscribe" />);
+    const hover = cssVars.comp.checkbox.stroke.hover;
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    await user.hover(screen.getByLabelText('Subscribe'));
+    expect(sketchPaints(container, 'stroke')).toContain(hover);
+    await user.unhover(screen.getByLabelText('Subscribe'));
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
   });
 });

@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketchPaints.js';
 import { Radio } from './Radio.js';
 
 describe('Radio', () => {
@@ -45,5 +47,16 @@ describe('Radio', () => {
   it('disables the field', () => {
     render(<Radio label="Small" value="sm" disabled />);
     expect(screen.getByLabelText('Small')).toBeDisabled();
+  });
+
+  it('outlines the ring in the hover stroke while hovered', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Radio label="Small" value="sm" />);
+    const hover = cssVars.comp.radio.stroke.hover;
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    await user.hover(screen.getByLabelText('Small'));
+    expect(sketchPaints(container, 'stroke')).toContain(hover);
+    await user.unhover(screen.getByLabelText('Small'));
+    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
   });
 });
