@@ -41,7 +41,7 @@ describe('gh-chart', () => {
     expect(el.shadowRoot?.querySelectorAll('text.label').length).toBe(4);
   });
 
-  it('hatches every bar as well as outlining it', async () => {
+  it('hatches the bars as well as outlining them', async () => {
     const el = await mountChart('bar');
     expect(el.shadowRoot?.querySelectorAll('.series-fill').length).toBeGreaterThan(0);
   });
