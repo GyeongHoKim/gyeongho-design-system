@@ -5,6 +5,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Who sent the message a {@link Bubble} holds. */
@@ -52,10 +53,7 @@ export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
     padding: `${bubble.padding.vertical} ${bubble.padding.horizontal}`,
     color: c.text[variant],
     ...(variant === 'sent' ? onFillStyle : {}),
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     ...style,
   };
 

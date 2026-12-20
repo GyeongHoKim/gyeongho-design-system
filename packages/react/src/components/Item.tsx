@@ -5,6 +5,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -155,10 +156,7 @@ export const ItemTitle = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElemen
   function ItemTitle({ children, style, ...rest }, forwardedRef) {
     const titleStyle: CSSProperties = {
       color: c.text.title,
-      fontFamily: tokens.sys.typography.label.fontFamily,
-      fontSize: tokens.sys.typography.label.fontSize,
-      fontWeight: tokens.sys.typography.label.fontWeight,
-      lineHeight: String(tokens.sys.typography.label.lineHeight),
+      ...textStyle('label', { weight: true }),
       ...style,
     };
     return (
@@ -174,10 +172,7 @@ export const ItemDescription = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDiv
   function ItemDescription({ children, style, ...rest }, forwardedRef) {
     const descriptionStyle: CSSProperties = {
       color: c.text.description,
-      fontFamily: tokens.sys.typography.caption.fontFamily,
-      fontSize: tokens.sys.typography.caption.fontSize,
-      fontWeight: tokens.sys.typography.caption.fontWeight,
-      lineHeight: String(tokens.sys.typography.caption.lineHeight),
+      ...textStyle('caption', { weight: true }),
       ...style,
     };
     return (

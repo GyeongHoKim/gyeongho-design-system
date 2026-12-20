@@ -21,6 +21,7 @@ import { elementRef } from '../lib/elementRef.js';
 import { FOCUSABLE } from '../lib/focusable.js';
 import { isComposing } from '../lib/isComposing.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface PopoverProps {
@@ -137,9 +138,7 @@ export function Popover({
     maxWidth: '20rem',
     padding: `${popover.padding.vertical} ${popover.padding.horizontal}`,
     color: c.text,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (

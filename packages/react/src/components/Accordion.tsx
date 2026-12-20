@@ -13,6 +13,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -88,10 +89,7 @@ function AccordionItemView({
     background: 'transparent',
     color: item.disabled ? cssVars.sys.color.text.disabled : c.text.header,
     cursor: item.disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
     textAlign: 'left',
   };
 
@@ -99,9 +97,7 @@ function AccordionItemView({
     position: 'relative',
     padding: `0 ${accordion.padding} ${accordion.padding}`,
     color: c.text.content,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (

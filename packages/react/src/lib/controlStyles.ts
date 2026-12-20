@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
 import { SKETCH_STROKE_WIDTH } from './sketchStroke.js';
+import { textStyle } from './typography.js';
 
 /**
  * Lays a native input invisibly over the sketch that draws it, so the browser
@@ -39,4 +40,14 @@ export function controlLabelStyle(
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
   };
+}
+
+/** The label above a text field, select or one-time-code input. */
+export function fieldLabelStyle(color: string): CSSProperties {
+  return { color, ...textStyle('label', { weight: true }) };
+}
+
+/** The error text under a field. */
+export function fieldErrorStyle(color: string): CSSProperties {
+  return { color, ...textStyle('caption', { weight: true }) };
 }

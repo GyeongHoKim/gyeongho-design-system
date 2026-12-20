@@ -16,6 +16,7 @@ import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Visual intent of the button. */
@@ -177,10 +178,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     cursor: disabled ? 'not-allowed' : 'pointer',
     color: colors.text,
     ...(VARIANTS[variant].filledAtRest && !disabled ? onFillStyle : {}),
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
     ...focusRingStyle(focused, c.focus.ring),
     ...style,
   };

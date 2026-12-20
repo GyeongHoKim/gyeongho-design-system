@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 
 /** Which side of the conversation a {@link Message} sits on. */
 export type MessageSide = 'received' | 'sent';
@@ -76,10 +77,7 @@ export const MessageAuthor = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpan
   function MessageAuthor({ children, style, ...rest }, forwardedRef) {
     const authorStyle: CSSProperties = {
       color: c.text.author,
-      fontFamily: tokens.sys.typography.label.fontFamily,
-      fontSize: tokens.sys.typography.label.fontSize,
-      fontWeight: tokens.sys.typography.label.fontWeight,
-      lineHeight: String(tokens.sys.typography.label.lineHeight),
+      ...textStyle('label', { weight: true }),
       ...style,
     };
     return (
@@ -95,10 +93,7 @@ export const MessageTimestamp = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLS
   function MessageTimestamp({ children, style, ...rest }, forwardedRef) {
     const timestampStyle: CSSProperties = {
       color: c.text.timestamp,
-      fontFamily: tokens.sys.typography.caption.fontFamily,
-      fontSize: tokens.sys.typography.caption.fontSize,
-      fontWeight: tokens.sys.typography.caption.fontWeight,
-      lineHeight: String(tokens.sys.typography.caption.lineHeight),
+      ...textStyle('caption', { weight: true }),
       ...style,
     };
     return (

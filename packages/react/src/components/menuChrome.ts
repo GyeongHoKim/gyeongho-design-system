@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import type { UseSketchParams } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { type SketchSurfaceProps, sketchHostStyle } from './SketchSurface.js';
 
 // Menu and NavMenu look the same and differ only in semantics, so they share
@@ -39,10 +40,7 @@ export const menuTriggerStyle: CSSProperties = {
   background: 'transparent',
   color: c.trigger.text.default,
   cursor: 'pointer',
-  fontFamily: tokens.sys.typography.label.fontFamily,
-  fontSize: tokens.sys.typography.label.fontSize,
-  fontWeight: tokens.sys.typography.label.fontWeight,
-  lineHeight: String(tokens.sys.typography.label.lineHeight),
+  ...textStyle('label', { weight: true }),
 };
 
 /**

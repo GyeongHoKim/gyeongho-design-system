@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
 import { cssVars } from '../lib/cssVars.js';
 import { paperEdgeStyle } from '../lib/forcedColors.js';
+import { textStyle } from '../lib/typography.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';
@@ -20,10 +21,7 @@ export const cardBodyStyle: CSSProperties = {
   gap: tokens.comp.card.gap,
   boxSizing: 'border-box',
   color: c.text.body,
-  fontFamily: tokens.sys.typography.body.fontFamily,
-  fontSize: tokens.sys.typography.body.fontSize,
-  fontWeight: tokens.sys.typography.body.fontWeight,
-  lineHeight: String(tokens.sys.typography.body.lineHeight),
+  ...textStyle('body', { weight: true }),
 };
 
 const body = cssVars.sys.typography.body;

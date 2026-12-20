@@ -27,6 +27,7 @@ import {
 } from '../lib/placeholder.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -264,9 +265,7 @@ export function Combobox({
     color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'text',
     ...placeholderColor(disabled ? c.text.disabled : c.text.placeholder),
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const panelStyle: CSSProperties = {

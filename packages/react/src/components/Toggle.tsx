@@ -13,6 +13,7 @@ import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface ToggleProps
@@ -92,10 +93,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     cursor: disabled ? 'not-allowed' : 'pointer',
     color: isPressed ? c.text.pressed : c.text.default,
     ...(isPressed ? onFillStyle : {}),
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
     ...focusRingStyle(focused, c.focus.ring),
     opacity: disabled ? 0.5 : 1,
     ...style,

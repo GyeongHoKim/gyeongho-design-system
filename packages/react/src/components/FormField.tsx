@@ -2,8 +2,10 @@ import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import { type CSSProperties, type ReactNode, useMemo } from 'react';
 import { useFieldId } from '../hooks/useFieldId.js';
+import { fieldErrorStyle, fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { FormFieldContext, type FormFieldContextValue } from '../lib/formFieldContext.js';
+import { textStyle } from '../lib/typography.js';
 
 export { FormFieldContext, type FormFieldContextValue };
 
@@ -61,29 +63,14 @@ export function FormField({ label, helperText, error, id, children }: FormFieldP
     fontFamily: tokens.sys.typography.body.fontFamily,
   };
 
-  const labelStyle: CSSProperties = {
-    color: cssVars.sys.color.text.primary,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(cssVars.sys.color.text.primary);
 
   const helperStyle: CSSProperties = {
     color: cssVars.sys.color.text.secondary,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
+    ...textStyle('caption', { weight: true }),
   };
 
-  const errorStyle: CSSProperties = {
-    color: cssVars.sys.color.text.danger,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
-  };
+  const errorStyle = fieldErrorStyle(cssVars.sys.color.text.danger);
 
   return (
     <div style={fieldStyle}>

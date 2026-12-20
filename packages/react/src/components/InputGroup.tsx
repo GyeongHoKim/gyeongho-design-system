@@ -21,6 +21,7 @@ import {
   placeholderRuleRef,
 } from '../lib/placeholder.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 const inputGroup = tokens.comp.inputGroup;
@@ -137,10 +138,7 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
       outline: 'none',
       background: 'transparent',
       color: isDisabled ? c.text.disabled : c.text.value,
-      fontFamily: tokens.sys.typography.body.fontFamily,
-      fontSize: tokens.sys.typography.body.fontSize,
-      fontWeight: tokens.sys.typography.body.fontWeight,
-      lineHeight: String(tokens.sys.typography.body.lineHeight),
+      ...textStyle('body', { weight: true }),
       cursor: isDisabled ? 'not-allowed' : 'text',
       position: 'relative',
       ...placeholderColor(isDisabled ? c.text.disabled : c.text.placeholder),
@@ -177,10 +175,7 @@ export const InputGroupAddon = forwardRef<HTMLSpanElement, InputGroupAddonProps>
       gap: tokens.sys.spacing.xs,
       flexShrink: 0,
       color: c.addon.text,
-      fontFamily: tokens.sys.typography.label.fontFamily,
-      fontSize: tokens.sys.typography.label.fontSize,
-      fontWeight: tokens.sys.typography.label.fontWeight,
-      lineHeight: String(tokens.sys.typography.label.lineHeight),
+      ...textStyle('label', { weight: true }),
       position: 'relative',
       ...style,
     };

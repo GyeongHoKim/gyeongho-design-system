@@ -7,6 +7,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface ModalProps {
@@ -88,19 +89,14 @@ export function Modal({
     overflow: 'auto',
     padding: modal.panel.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const titleStyle: CSSProperties = {
     position: 'relative',
     margin: `0 0 ${modal.panel.gap}`,
     color: c.text.title,
-    fontFamily: tokens.sys.typography.title.fontFamily,
-    fontSize: tokens.sys.typography.title.fontSize,
-    fontWeight: tokens.sys.typography.title.fontWeight,
-    lineHeight: String(tokens.sys.typography.title.lineHeight),
+    ...textStyle('title', { weight: true }),
   };
 
   return createPortal(

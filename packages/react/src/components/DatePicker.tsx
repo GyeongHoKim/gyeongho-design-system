@@ -4,6 +4,7 @@ import { useControllableState } from '../hooks/useControllableState.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';
 import { Label } from './Label.js';
@@ -104,9 +105,7 @@ export function DatePicker({
     background: 'transparent',
     color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const trigger = (

@@ -5,6 +5,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -60,18 +61,12 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
 
   const nameStyle: CSSProperties = {
     color: c.text.name,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
   };
 
   const metaStyle: CSSProperties = {
     color: c.text.meta,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
+    ...textStyle('caption', { weight: true }),
   };
 
   const removeButtonStyle: CSSProperties = {

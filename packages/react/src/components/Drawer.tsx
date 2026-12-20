@@ -6,6 +6,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface DrawerProps {
@@ -81,9 +82,7 @@ export function Drawer({
     overflow: 'auto',
     padding: drawer.padding,
     color: cssVars.sys.color.text.primary,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const handleStyle: CSSProperties = {
@@ -99,10 +98,7 @@ export function Drawer({
     position: 'relative',
     margin: `0 0 ${tokens.sys.spacing.md}`,
     color: cssVars.sys.color.text.primary,
-    fontFamily: tokens.sys.typography.title.fontFamily,
-    fontSize: tokens.sys.typography.title.fontSize,
-    fontWeight: tokens.sys.typography.title.fontWeight,
-    lineHeight: String(tokens.sys.typography.title.lineHeight),
+    ...textStyle('title', { weight: true }),
   };
 
   return createPortal(

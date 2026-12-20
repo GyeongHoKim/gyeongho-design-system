@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 export interface CollapsibleProps {
@@ -52,18 +53,13 @@ export function Collapsible({
     background: 'transparent',
     color: c.text,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
   };
 
   const contentStyle: CSSProperties = {
     marginTop: tokens.sys.spacing.sm,
     color: c.text,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (

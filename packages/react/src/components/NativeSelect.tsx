@@ -4,8 +4,10 @@ import { type CSSProperties, forwardRef, type SelectHTMLAttributes } from 'react
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
 import { useFocusState } from '../hooks/useInteractionState.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { fieldErrorStyle, fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -81,13 +83,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     ...style,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.text.label,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.text.label);
 
   const controlStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -110,10 +106,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     WebkitAppearance: 'none',
     MozAppearance: 'none',
     color: disabled ? c.text.disabled : c.text.value,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     cursor: disabled ? 'not-allowed' : 'pointer',
   };
 
@@ -126,13 +119,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     color: disabled ? c.icon.disabled : c.icon.default,
   };
 
-  const errorStyle: CSSProperties = {
-    color: c.text.danger,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
-  };
+  const errorStyle = fieldErrorStyle(c.text.danger);
 
   return (
     <div style={fieldStyle}>

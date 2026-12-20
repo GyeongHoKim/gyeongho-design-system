@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useState } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 /** One entry in a {@link Breadcrumb} trail. */
@@ -32,9 +33,7 @@ const listStyle: CSSProperties = {
   margin: 0,
   padding: 0,
   listStyle: 'none',
-  fontFamily: tokens.sys.typography.body.fontFamily,
-  fontSize: tokens.sys.typography.body.fontSize,
-  lineHeight: String(tokens.sys.typography.body.lineHeight),
+  ...textStyle('body'),
 };
 
 const itemStyle: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap };

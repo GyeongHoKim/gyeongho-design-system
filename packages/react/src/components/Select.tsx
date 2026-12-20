@@ -19,11 +19,13 @@ import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { optionRowStateStyle } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { createTypeahead, findTypeaheadMatch } from '../lib/typeahead.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -359,13 +361,7 @@ export function Select({
     fontFamily: tokens.sys.typography.body.fontFamily,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.trigger.text.label,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.trigger.text.label);
 
   const triggerStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -381,10 +377,7 @@ export function Select({
     outline: 'none',
     background: 'transparent',
     color: disabled ? c.trigger.text.disabled : c.trigger.text.default,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     cursor: disabled ? 'not-allowed' : 'pointer',
   };
 

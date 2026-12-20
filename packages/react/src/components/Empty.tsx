@@ -2,6 +2,7 @@ import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { cssVars } from '../lib/cssVars.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 
 export interface EmptyProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -51,10 +52,7 @@ export const Empty = forwardRef<HTMLDivElement, EmptyProps>(function Empty(
         <div
           style={{
             color: c.text.default,
-            fontFamily: tokens.sys.typography.title.fontFamily,
-            fontSize: tokens.sys.typography.title.fontSize,
-            fontWeight: tokens.sys.typography.title.fontWeight,
-            lineHeight: String(tokens.sys.typography.title.lineHeight),
+            ...textStyle('title', { weight: true }),
           }}
         >
           {title}

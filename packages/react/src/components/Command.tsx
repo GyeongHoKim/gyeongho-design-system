@@ -23,6 +23,7 @@ import {
 import { enabledIndexes, firstEnabled, stepWrapped } from '../lib/roving.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
 
@@ -236,9 +237,7 @@ export function Command({
     outline: 'none',
     background: 'transparent',
     color: c.text.default,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
     ...placeholderColor(c.input.placeholder),
   };
 

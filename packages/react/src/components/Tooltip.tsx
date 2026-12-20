@@ -15,6 +15,7 @@ import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { textStyle } from '../lib/typography.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface TooltipProps {
@@ -106,9 +107,7 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
     maxWidth: '16rem',
     padding: `${tooltip.padding.vertical} ${tooltip.padding.horizontal}`,
     color: c.text,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
+    ...textStyle('caption'),
     pointerEvents: 'none',
   };
 
