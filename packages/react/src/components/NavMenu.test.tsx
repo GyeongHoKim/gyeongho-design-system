@@ -62,7 +62,7 @@ describe('NavMenu', () => {
     expect(list.tagName).toBe('UL');
   });
 
-  it('never renders role="menu" or role="menuitem" (regression guard)', async () => {
+  it('never renders role="menu" or role="menuitem"', async () => {
     const { container, trigger } = renderNavMenu();
     expect(container.querySelectorAll(MENU_ROLES)).toHaveLength(0);
     await userEvent.click(trigger);

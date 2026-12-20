@@ -72,8 +72,8 @@ describe('Textarea', () => {
   it('syncs height on mount for an uncontrolled defaultValue, not just after the first keystroke', () => {
     render(<Textarea label="Bio" autoResize defaultValue={'line1\nline2\nline3'} />);
     const field = screen.getByLabelText('Bio') as HTMLTextAreaElement;
-    // jsdom's scrollHeight is always 0, but a non-empty height proves the sync
-    // ran on mount — before this fix it stayed '' until the user's first keystroke.
+    // jsdom's scrollHeight is always 0, so a height of 0px shows that the sync
+    // ran on mount, before any keystroke.
     expect(field.style.height).toBe('0px');
   });
 
@@ -99,7 +99,7 @@ describe('Textarea', () => {
     expect(field).toHaveAttribute('aria-describedby', screen.getByRole('alert').id);
   });
 
-  it('remains unaffected by FormField when not wrapped (regression guard)', () => {
+  it('remains unaffected by FormField when not wrapped', () => {
     render(<Textarea label="Bio" error="Required" />);
     const field = screen.getByLabelText('Bio');
     expect(field).toHaveAttribute('aria-invalid', 'true');

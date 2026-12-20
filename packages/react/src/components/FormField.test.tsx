@@ -81,9 +81,7 @@ describe('FormField', () => {
   });
 
   it("uses FormField's id even when the wrapped Input has its own explicit id", () => {
-    // Regression: FormField's <label for> already targets FormField's own
-    // id — the wrapped control must render with that same id regardless of
-    // its own `id` prop, or the label/control association breaks.
+    // FormField's <label for> points at its own id.
     render(
       <FormField label="Email" id="email-field">
         <Input id="custom-input" />
@@ -96,8 +94,6 @@ describe('FormField', () => {
   });
 
   it("falls back to the wrapped Input's own error when FormField has none", () => {
-    // Regression: FormField wrapping shouldn't silently drop a control's own
-    // error just because FormField itself wasn't given one.
     render(
       <FormField label="Email">
         <Input error="Required" />
@@ -111,8 +107,6 @@ describe('FormField', () => {
   });
 
   it("falls back to the wrapped Input's own label when FormField has none", () => {
-    // Regression: FormField wrapping shouldn't silently drop a control's own
-    // label just because FormField itself wasn't given one.
     render(
       <FormField error="Required">
         <Input label="Email" />

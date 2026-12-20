@@ -55,7 +55,7 @@ describe('Input', () => {
     expect(field).toHaveAttribute('aria-describedby', screen.getByRole('alert').id);
   });
 
-  it('remains unaffected by FormField when not wrapped (regression guard)', () => {
+  it('remains unaffected by FormField when not wrapped', () => {
     render(<Input label="Email" error="Required" />);
     const field = screen.getByLabelText('Email');
     expect(field).toHaveAttribute('aria-invalid', 'true');
