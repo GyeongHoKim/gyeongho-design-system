@@ -90,4 +90,13 @@ describe.each([
     await settle(el);
     expect(moved.disabled).toBe(false);
   });
+
+  it('enables a control moved out of a group that stays detached', async () => {
+    const el = await render(`<${control}></${control}>`, true);
+    const moved = only(el);
+    el.remove();
+    document.body.append(moved);
+    await settle(el);
+    expect(moved.disabled).toBe(false);
+  });
 });

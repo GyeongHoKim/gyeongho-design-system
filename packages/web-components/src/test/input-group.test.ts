@@ -250,6 +250,15 @@ describe('gh-input-group', () => {
       expect(input.hasAttribute('disabled')).toBe(false);
     });
 
+    it('releases an input moved out of a group that stays detached', async () => {
+      const el = await group('<input />', true);
+      const input = inputOf(el);
+      el.remove();
+      document.body.append(input);
+      await settle(el);
+      expect(input.hasAttribute('disabled')).toBe(false);
+    });
+
     it('enables the input of a cloned group', async () => {
       const el = await group('<input />', true);
       const clone = el.cloneNode(true) as GhInputGroup;
