@@ -5,7 +5,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { itemKeys, linkKey } from '../lib/itemKeys.js';
-import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 /** A link inside a {@link NavigationMenu} dropdown panel. */

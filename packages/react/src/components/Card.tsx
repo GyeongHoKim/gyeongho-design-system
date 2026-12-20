@@ -20,11 +20,7 @@ import {
 } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
-import { useSketch } from '../hooks/useSketch.js';
-import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { outlineRadius, toPx } from '../lib/units.js';
-import { CardFastenerMark } from './CardFastener.js';
+import { CardFastenerMark } from '../lib/card/CardFastener.js';
 import {
   type CardFastener,
   type CardTilt,
@@ -36,8 +32,12 @@ import {
   paperEdgeLayerStyle,
   paperStyle,
   tiltAngle,
-} from './cardPaper.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+} from '../lib/card/cardPaper.js';
+import { cssVars } from '../lib/cssVars.js';
+import { outlineRadius, toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export type { CardFastener, CardTilt, CardTone, CardVariant };
 

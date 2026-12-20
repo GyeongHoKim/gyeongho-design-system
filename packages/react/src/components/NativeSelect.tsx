@@ -3,13 +3,13 @@ import { Label } from '@radix-ui/react-label';
 import { type CSSProperties, forwardRef, type SelectHTMLAttributes } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
 import { useFocusState } from '../hooks/useInteractionState.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { fieldErrorStyle, fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface NativeSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   /** Visible label. Associated to the select via Radix `Label` for accessibility. */

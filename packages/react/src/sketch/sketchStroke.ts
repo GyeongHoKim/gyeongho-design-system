@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { toPx } from './units.js';
+import { toPx } from '../lib/units.js';
 
 /** Width (px) of a sketch outline, and of any CSS border drawn to match one. */
 export const SKETCH_STROKE_WIDTH = toPx(tokens.sys.border.width.default);

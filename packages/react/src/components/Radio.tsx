@@ -13,13 +13,13 @@ import {
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { RadioGroupContext } from './RadioGroup.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */

@@ -1,6 +1,6 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
-import { SKETCH_STROKE_WIDTH } from './sketchStroke.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { textStyle } from './typography.js';
 
 /**

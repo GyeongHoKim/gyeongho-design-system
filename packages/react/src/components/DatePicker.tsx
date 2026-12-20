@@ -1,15 +1,15 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useEffect, useId, useState } from 'react';
 import { useControllableState } from '../hooks/useControllableState.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';
 import { Label } from './Label.js';
 import { Popover } from './Popover.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface DatePickerProps {
   /** Controlled selected date. */

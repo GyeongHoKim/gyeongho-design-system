@@ -2,7 +2,7 @@ import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useState } from 'react';
 import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 /** A single navigable entry in a {@link Sidebar}. */

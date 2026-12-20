@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { cssVars } from '../lib/cssVars.js';
+import { cssVars } from '../cssVars.js';
 import type { CardTone } from './cardPaper.js';
 
 const f = cssVars.comp.card.fastener;

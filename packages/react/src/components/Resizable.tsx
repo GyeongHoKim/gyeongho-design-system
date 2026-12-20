@@ -16,10 +16,10 @@ import {
   useState,
 } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { toPx } from '../lib/units.js';
-import { SketchSurface } from './SketchSurface.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Layout axis a {@link ResizablePanelGroup} splits along. */
 export type ResizableDirection = 'horizontal' | 'vertical';

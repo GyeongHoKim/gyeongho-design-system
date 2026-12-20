@@ -13,7 +13,6 @@ import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { itemKeys, linkKey } from '../lib/itemKeys.js';
 import {
@@ -21,8 +20,9 @@ import {
   menuTriggerSketch,
   menuTriggerStyle,
   menuTriggerSurface,
-} from './menuChrome.js';
-import { SketchSurface } from './SketchSurface.js';
+} from '../lib/menuChrome.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** One navigation link in a `NavMenu` panel. */
 export interface NavMenuItem {

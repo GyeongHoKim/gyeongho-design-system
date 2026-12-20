@@ -10,13 +10,13 @@ import {
 import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useDelayedOpen } from '../hooks/useDelayedOpen.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { textStyle } from '../lib/typography.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface HoverCardProps {
   /** The element that reveals the card on hover / focus. */

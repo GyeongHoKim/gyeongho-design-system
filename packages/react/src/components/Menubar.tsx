@@ -15,7 +15,7 @@ import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { itemKeys } from '../lib/itemKeys.js';
 import { enabledIndexes, firstEnabled, stepWrapped } from '../lib/roving.js';
-import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import type { MenuItem } from './Menu.js';
 
 /** One top-level menu in a {@link Menubar}. */

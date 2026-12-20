@@ -1,10 +1,10 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
-import type { UseSketchParams } from '../hooks/useSketch.js';
-import { cssVars } from '../lib/cssVars.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { textStyle } from '../lib/typography.js';
-import { type SketchSurfaceProps, sketchHostStyle } from './SketchSurface.js';
+import { type SketchSurfaceProps, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import type { UseSketchParams } from '../sketch/useSketch.js';
+import { cssVars } from './cssVars.js';
+import { textStyle } from './typography.js';
 
 // Menu and NavMenu look the same and differ only in semantics, so they share
 // the trigger and panel styles from comp.menu.

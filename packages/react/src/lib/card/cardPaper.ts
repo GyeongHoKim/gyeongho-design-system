@@ -1,8 +1,8 @@
 import { tokens } from '@ghds/tokens';
 import type { CSSProperties } from 'react';
-import { cssVars } from '../lib/cssVars.js';
-import { paperEdgeStyle } from '../lib/forcedColors.js';
-import { textStyle } from '../lib/typography.js';
+import { cssVars } from '../cssVars.js';
+import { paperEdgeStyle } from '../forcedColors.js';
+import { textStyle } from '../typography.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 export type CardTone = 'neutral' | 'primary' | 'success' | 'warning' | 'danger' | 'info';

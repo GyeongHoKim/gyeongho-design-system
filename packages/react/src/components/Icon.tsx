@@ -2,7 +2,7 @@ import { ICON_VIEWBOX, type IconName, iconPaths, iconSeed } from '@ghds/icons';
 import { path } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type SVGAttributes, useMemo } from 'react';
-import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 
 /** Semantic icon size, mapped to `sys.icon.size.*` tokens. */
 export type IconSize = 'sm' | 'md' | 'lg';

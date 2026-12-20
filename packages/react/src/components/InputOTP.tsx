@@ -10,12 +10,12 @@ import {
 import { useControllableState } from '../hooks/useControllableState.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useSketch } from '../hooks/useSketch.js';
 import { fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { invalidStrokeDasharray } from '../lib/forcedColors.js';
-import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Which characters an {@link InputOTP} accepts. */
 export type InputOTPMode = 'numeric' | 'text';

@@ -1,11 +1,11 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useInlineSketch } from '../hooks/useInlineSketch.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { toPx } from '../lib/units.js';
-import { sketchHostStyle } from './SketchSurface.js';
+import { sketchHostStyle } from '../sketch/SketchSurface.js';
+import { useInlineSketch } from '../sketch/useInlineSketch.js';
 
 /** Highlight tone of a {@link Marker}. */
 export type MarkerVariant = 'default' | 'success' | 'info' | 'danger';
