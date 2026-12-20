@@ -14,6 +14,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { RadioGroupContext } from './RadioGroup.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -27,8 +28,6 @@ export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 const radio = tokens.comp.radio;
 const c = cssVars.comp.radio;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SIZE = toPx(tokens.comp.radio.size);
 const DOT_INSET = SIZE / 4;
 
@@ -95,7 +94,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     roughness: radio.sketch.roughness,
     bowing: radio.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const dot = useMemo(() => {
@@ -137,7 +136,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     height: SIZE,
     flexShrink: 0,
     borderRadius: '50%',
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     ...style,
   };
@@ -168,7 +167,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
           width={size.width}
           height={size.height}
           strokeColor={stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
         />
         {dot && (
           <SketchSurface
@@ -176,7 +175,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
             width={size.width}
             height={size.height}
             strokeColor={dotColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={dotColor}
             fillRendering="fill"
           />

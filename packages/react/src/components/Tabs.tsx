@@ -12,7 +12,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** One tab and its panel content. */
@@ -41,8 +41,6 @@ export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChang
 
 const tabs = tokens.comp.tabs;
 const c = cssVars.comp.tabs;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface TabButtonProps {
   item: TabItem;
@@ -71,7 +69,7 @@ function TabButton({
     fillStyle: 'solid',
     roughness: tabs.sketch.roughness,
     bowing: tabs.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
   const ref = useMergedRefs(sketchRef, buttonRef);
 
@@ -120,7 +118,7 @@ function TabButton({
           width={size.width}
           height={size.height}
           strokeColor={c.tab.stroke.selected}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.tab.bg.selected}
           fillRendering="fill"
         />

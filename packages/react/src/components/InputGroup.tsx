@@ -20,13 +20,11 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 const inputGroup = tokens.comp.inputGroup;
 const c = cssVars.comp.inputGroup;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface InputGroupContextValue {
   disabled: boolean;
@@ -70,7 +68,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
     fillStyle: 'solid',
     roughness: inputGroup.sketch.roughness,
     bowing: inputGroup.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const rootStyle: CSSProperties = {
@@ -109,7 +107,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, invalid)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"

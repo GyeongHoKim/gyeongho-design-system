@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -42,8 +42,6 @@ export interface AccordionProps
 
 const accordion = tokens.comp.accordion;
 const c = cssVars.comp.accordion;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface AccordionItemViewProps {
   item: AccordionItem;
@@ -68,7 +66,7 @@ function AccordionItemView({
     fillStyle: 'solid',
     roughness: accordion.sketch.roughness,
     bowing: accordion.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const rootStyle: CSSProperties = {
@@ -112,7 +110,7 @@ function AccordionItemView({
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

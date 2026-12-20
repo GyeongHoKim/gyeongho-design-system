@@ -4,7 +4,7 @@ import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -23,8 +23,6 @@ export interface AttachmentProps extends HTMLAttributes<HTMLDivElement> {
 
 const attachment = tokens.comp.attachment;
 const c = cssVars.comp.attachment;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn attachment chip: an optional leading icon, a file name with
@@ -44,7 +42,7 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
     fillStyle: 'solid',
     roughness: attachment.sketch.roughness,
     bowing: attachment.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -95,7 +93,7 @@ export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function A
         width={size.width}
         height={size.height}
         strokeColor={c.stroke.default}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg.default}
         fillRendering="fill"
       />

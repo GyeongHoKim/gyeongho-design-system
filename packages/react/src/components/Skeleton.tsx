@@ -4,7 +4,8 @@ import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { outlineRadius, toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Shape of a {@link Skeleton} placeholder. */
@@ -21,8 +22,6 @@ export interface SkeletonProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'ch
 
 const skeleton = tokens.comp.skeleton;
 const c = cssVars.comp.skeleton;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const DURATION_MS = Number.parseFloat(skeleton.duration);
 const PULSE_MIN = tokens.sys.opacity.disabled;
 const RECT_HEIGHT = tokens.sys.spacing.lg;
@@ -55,7 +54,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     roughness: skeleton.sketch.roughness,
     bowing: skeleton.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the rounded clip (ignored for the circle's ellipse).
     radius: outlineRadius(style?.borderRadius, radius),
   });
@@ -95,7 +94,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

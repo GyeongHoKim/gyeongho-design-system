@@ -33,6 +33,7 @@ import {
   onFillStyle,
 } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -82,8 +83,6 @@ export interface SelectOptionProps {
 
 const select = tokens.comp.select;
 const c = cssVars.comp.select;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TYPEAHEAD_RESET_MS = 500;
 
 function resolveTriggerStroke(focused: boolean, hovered: boolean, disabled: boolean): string {
@@ -185,7 +184,7 @@ export function Select({
     fillStyle: 'solid',
     roughness: select.sketch.roughness,
     bowing: select.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const getEnabledOptions = useCallback(
@@ -448,7 +447,7 @@ export function Select({
     display: open ? 'flex' : 'none',
     zIndex: select.panel.zIndex,
     background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
     borderRadius: select.panel.radius,
     boxShadow: c.panel.shadow,
     padding: select.panel.padding,
@@ -493,7 +492,7 @@ export function Select({
           width={size.width}
           height={size.height}
           strokeColor={resolveTriggerStroke(focused, hovered, disabled)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.trigger.bg.disabled : c.trigger.bg.default}
           fillRendering="fill"
         />

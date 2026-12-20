@@ -21,7 +21,7 @@ import {
   placeholderRuleRef,
 } from '../lib/placeholder.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { Modal } from './Modal.js';
 
@@ -57,7 +57,6 @@ export interface CommandProps {
 
 const command = tokens.comp.command;
 const c = cssVars.comp.command;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const { fontSize, lineHeight } = tokens.sys.typography.body;
 const OPTION_HEIGHT = `calc(${fontSize} * ${lineHeight} + 2 * ${tokens.sys.spacing.sm})`;
 
@@ -216,7 +215,7 @@ export function Command({
     alignItems: 'center',
     gap: tokens.sys.spacing.sm,
     padding: `${tokens.sys.spacing.sm} ${tokens.sys.spacing.md}`,
-    borderBottom: `${STROKE_WIDTH}px solid ${c.input.stroke}`,
+    borderBottom: `${SKETCH_STROKE_WIDTH}px solid ${c.input.stroke}`,
     color: c.text.muted,
   };
 

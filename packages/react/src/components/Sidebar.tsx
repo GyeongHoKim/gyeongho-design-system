@@ -2,7 +2,7 @@ import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useState } from 'react';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 /** A single navigable entry in a {@link Sidebar}. */
@@ -38,7 +38,6 @@ export interface SidebarProps {
 
 const sidebar = tokens.comp.sidebar;
 const c = cssVars.comp.sidebar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn collapsible app sidebar. Renders a `<nav>` of sections and items
@@ -76,7 +75,7 @@ export function Sidebar({
     height: '100%',
     padding: sidebar.padding,
     background: c.bg,
-    borderRight: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    borderRight: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     color: c.text,
     fontFamily: tokens.sys.typography.body.fontFamily,
     transition: `width ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.standard}`,

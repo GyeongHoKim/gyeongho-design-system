@@ -2,7 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useEffect, useId, useState } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';
 import { Label } from './Label.js';
@@ -29,8 +29,6 @@ export interface DatePickerProps {
 
 const datePicker = tokens.comp.datePicker;
 const c = cssVars.comp.datePicker;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, disabled: boolean): string {
   if (disabled) {
@@ -74,7 +72,7 @@ export function DatePicker({
     fillStyle: 'solid',
     roughness: datePicker.sketch.roughness,
     bowing: datePicker.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   // A field disabled while open closes, so no date can be picked (GHD-145).
@@ -126,7 +124,7 @@ export function DatePicker({
         width={size.width}
         height={size.height}
         strokeColor={resolveStroke(focused, disabled)}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={disabled ? c.field.bg.disabled : c.field.bg.default}
         fillRendering="fill"
       />

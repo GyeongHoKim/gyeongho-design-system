@@ -14,6 +14,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import type { MenuItem } from './Menu.js';
 
@@ -34,7 +35,6 @@ export interface MenubarProps {
 
 const menubar = tokens.comp.menubar;
 const c = cssVars.comp.menubar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn menubar: a horizontal `role="menubar"` of menu buttons, each
@@ -201,7 +201,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     boxSizing: 'border-box',
     padding: menubar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: menubar.radius,
   };
 
@@ -215,7 +215,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     boxSizing: 'border-box',
     padding: menubar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: menubar.radius,
   };
 

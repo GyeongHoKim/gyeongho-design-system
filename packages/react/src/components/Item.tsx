@@ -4,7 +4,8 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { outlineRadius, toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Visual treatment of an {@link Item} row. */
@@ -22,8 +23,6 @@ export interface ItemProps extends HTMLAttributes<HTMLDivElement> {
 
 const item = tokens.comp.item;
 const c = cssVars.comp.item;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * Rings a selected row in high contrast mode, where the browser removes its background
@@ -67,7 +66,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
   } = useSketch<HTMLDivElement>({
     roughness: item.sketch.roughness,
     bowing: item.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the rounded (selected/muted) background instead of squaring it off.
     radius: outlineRadius(style?.borderRadius, item.radius),
     // Only the outline variant renders a sketch; keep measuring, skip geometry.
@@ -100,7 +99,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
           width={size.width}
           height={size.height}
           strokeColor={c.stroke.default}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
         />
       )}
       {selected && (

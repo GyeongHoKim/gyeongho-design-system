@@ -14,7 +14,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Visual intent of the button. */
@@ -54,8 +54,6 @@ interface CaptureHandlers {
 // object; colors come from `c` as CSS-variable references so dark mode applies.
 const button = tokens.comp.button;
 const c = cssVars.comp.button;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface ButtonColors {
   readonly stroke: string;
@@ -158,7 +156,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     fillStyle: 'solid',
     roughness: button.sketch.roughness,
     bowing: button.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const colors = resolveColors(variant, state, disabled);
@@ -182,7 +180,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     fontSize: tokens.sys.typography.label.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,
     lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     ...style,
   };
@@ -193,7 +191,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       width={size.width}
       height={size.height}
       strokeColor={colors.stroke}
-      strokeWidth={STROKE_WIDTH}
+      strokeWidth={SKETCH_STROKE_WIDTH}
       fillColor={colors.fill}
       fillRendering="fill"
       placeholderRadius={0}

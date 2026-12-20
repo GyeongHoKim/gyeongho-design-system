@@ -5,7 +5,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Button } from './Button.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -30,8 +30,6 @@ export interface AlertDialogProps {
 
 const alertDialog = tokens.comp.alertDialog;
 const c = cssVars.comp.alertDialog;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn alert dialog. Like {@link Modal} but `role="alertdialog"` with a
@@ -62,7 +60,7 @@ export function AlertDialog({
     fillStyle: 'solid',
     roughness: alertDialog.sketch.roughness,
     bowing: alertDialog.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const panelRef = useMergedRefs(containerRef, sketchRef);
@@ -129,7 +127,7 @@ export function AlertDialog({
           width={size.width}
           height={size.height}
           strokeColor={destructive ? c.danger.stroke : c.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.bg}
           fillRendering="fill"
           shadowColor={c.stroke}

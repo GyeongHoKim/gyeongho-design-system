@@ -2,7 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Checkbox } from './Checkbox.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -50,8 +50,6 @@ export interface TableProps extends Omit<HTMLAttributes<HTMLTableElement>, 'onCh
 
 const table = tokens.comp.table;
 const c = cssVars.comp.table;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn data table. A sketchy outline (`@ghds/sketch-core`) frames a
@@ -73,7 +71,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
     fillStyle: 'solid',
     roughness: table.sketch.roughness,
     bowing: table.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const selectable = selectedIds !== undefined && onSelectionChange !== undefined;
@@ -114,7 +112,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
 
   const cellBase: CSSProperties = {
     padding: `${table.padding.vertical} ${table.padding.horizontal}`,
-    borderBottom: `${STROKE_WIDTH}px solid ${c.rowBorder}`,
+    borderBottom: `${SKETCH_STROKE_WIDTH}px solid ${c.rowBorder}`,
   };
 
   return (
@@ -124,7 +122,7 @@ export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

@@ -16,7 +16,7 @@ import { useMenuFloating } from '../hooks/useMenuFloating.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** One navigation link in a `NavMenu` panel. */
@@ -80,8 +80,6 @@ function isSamePath(current: string, href: string): boolean {
 
 const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * Stable, unique React keys for the panel links. `href` alone is not unique —
@@ -153,7 +151,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     fillStyle: 'solid',
     roughness: menu.sketch.roughness,
     bowing: menu.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const close = useCallback((restoreFocus = false) => {
@@ -274,7 +272,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     boxSizing: 'border-box',
     padding: menu.panel.padding,
     background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
     borderRadius: menu.panel.radius,
     boxShadow: c.panel.shadow,
   };
@@ -309,7 +307,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
           width={size.width}
           height={size.height}
           strokeColor={c.trigger.stroke.default}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.trigger.bg.default}
           fillRendering="fill"
         />

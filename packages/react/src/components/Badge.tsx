@@ -4,7 +4,8 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { outlineRadius, toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
+import { outlineRadius } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Semantic colour of a {@link Badge}. */
@@ -17,8 +18,6 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
 
 const badge = tokens.comp.badge;
 const c = cssVars.comp.badge;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A small hand-drawn status/label pill. The sketchy pill outline and solid fill
@@ -44,7 +43,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
     fillStyle: 'solid',
     roughness: badge.sketch.roughness,
     bowing: badge.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
     radius,
   });
 
@@ -76,7 +75,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg[variant]}
         fillRendering="fill"
         placeholderRadius={radius}

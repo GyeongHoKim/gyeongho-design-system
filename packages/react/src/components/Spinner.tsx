@@ -4,7 +4,7 @@ import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Rendered diameter of a {@link Spinner}. */
@@ -19,8 +19,6 @@ export interface SpinnerProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chi
 
 const spinner = tokens.comp.spinner;
 const c = cssVars.comp.spinner;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SPIN_DURATION_MS = Number.parseFloat(spinner.duration);
 
 /**
@@ -45,7 +43,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
     shape: 'ellipse',
     roughness: spinner.sketch.roughness,
     bowing: spinner.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);
@@ -74,7 +72,7 @@ export const Spinner = forwardRef<HTMLSpanElement, SpinnerProps>(function Spinne
         width={measured.width}
         height={measured.height}
         strokeColor={c.indicator}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
       />
     </span>
   );

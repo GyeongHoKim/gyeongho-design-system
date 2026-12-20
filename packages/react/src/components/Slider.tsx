@@ -13,6 +13,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -23,8 +24,6 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
 
 const slider = tokens.comp.slider;
 const c = cssVars.comp.slider;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_HEIGHT = toPx(tokens.comp.slider.track.height);
 const THUMB_SIZE = toPx(tokens.comp.slider.thumb.size);
 
@@ -110,13 +109,13 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     roughness: slider.sketch.roughness,
     bowing: slider.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const railX = INSET;
-  const railY = (size.height - TRACK_HEIGHT) / 2 + INSET;
-  const railWidth = size.width - INSET * 2;
-  const railHeight = Math.max(1, TRACK_HEIGHT - INSET * 2);
+  const railX = SKETCH_INSET;
+  const railY = (size.height - TRACK_HEIGHT) / 2 + SKETCH_INSET;
+  const railWidth = size.width - SKETCH_INSET * 2;
+  const railHeight = Math.max(1, TRACK_HEIGHT - SKETCH_INSET * 2);
   const thumbCenterX = percent * (size.width - THUMB_SIZE) + THUMB_SIZE / 2;
   const thumbX = thumbCenterX - THUMB_SIZE / 2;
   const thumbY = (size.height - THUMB_SIZE) / 2;
@@ -184,7 +183,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     boxSizing: 'border-box',
     width: '100%',
     height: THUMB_SIZE,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.thumb.stroke.focus}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.thumb.stroke.focus}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     ...style,
   };
@@ -220,7 +219,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
           width={size.width}
           height={size.height}
           strokeColor={railStroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={railFill}
           fillRendering="fill"
         />
@@ -230,7 +229,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
             width={size.width}
             height={size.height}
             strokeColor={fillColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={fillColor}
             fillRendering="fill"
           />
@@ -241,7 +240,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
             width={size.width}
             height={size.height}
             strokeColor={thumbStroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={thumbFill}
             fillRendering="fill"
           />

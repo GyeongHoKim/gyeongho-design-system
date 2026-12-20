@@ -20,6 +20,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { CardFastenerMark } from './CardFastener.js';
 import {
@@ -85,8 +86,6 @@ export interface CardProps extends HTMLAttributes<HTMLDivElement> {
 
 const card = tokens.comp.card;
 const c = cssVars.comp.card;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const FOCUS_RING_WIDTH = toPx(tokens.sys.border.width.thick);
 
 /** Whether `element` shows keyboard focus; true where `:focus-visible` is unsupported. */
@@ -131,7 +130,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     bowing: card.sketch.bowing,
     hachureGap: tokens.sys.sketch.hachureGap,
     hachureAngle: tokens.sys.sketch.hachureAngle,
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Same corner radius as gh-card's and the RN Card's plain surface, unless a
     // caller's `style.borderRadius` reshapes the root (and its focus ring).
     radius: outlineRadius(style?.borderRadius, card.radius),
@@ -349,7 +348,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       width={size.width}
       height={size.height}
       strokeColor={linkCard && hovered ? c.stroke.hover : c.stroke.default}
-      strokeWidth={STROKE_WIDTH}
+      strokeWidth={SKETCH_STROKE_WIDTH}
       fillColor={fill === 'solid' ? c.bg.default : c.bg.muted}
       fillRendering={fill === 'solid' ? 'fill' : 'stroke'}
       fillStrokeWidth={toPx(tokens.sys.border.width.thin)}

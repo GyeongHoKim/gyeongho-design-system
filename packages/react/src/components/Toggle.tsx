@@ -10,7 +10,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface ToggleProps
@@ -25,8 +25,6 @@ export interface ToggleProps
 
 const toggle = tokens.comp.toggle;
 const c = cssVars.comp.toggle;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn two-state toggle button. Renders a `<button>` with
@@ -67,7 +65,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     fillStyle: 'solid',
     roughness: toggle.sketch.roughness,
     bowing: toggle.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -92,7 +90,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     fontSize: tokens.sys.typography.label.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,
     lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     opacity: disabled ? 0.5 : 1,
     ...style,
@@ -138,7 +136,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
         placeholderRadius={0}

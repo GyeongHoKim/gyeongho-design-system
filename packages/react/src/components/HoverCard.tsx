@@ -22,6 +22,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -40,8 +41,6 @@ export interface HoverCardProps {
 
 const hoverCard = tokens.comp.hoverCard;
 const c = cssVars.comp.hoverCard;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.normal);
 
 /**
@@ -92,7 +91,7 @@ export function HoverCard({
     fillStyle: 'solid',
     roughness: hoverCard.sketch.roughness,
     bowing: hoverCard.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const clearTimer = () => {
@@ -174,7 +173,7 @@ export function HoverCard({
             width={size.width}
             height={size.height}
             strokeColor={c.stroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg}
             fillRendering="fill"
             shadowColor={c.stroke}

@@ -10,7 +10,7 @@ import {
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -23,8 +23,6 @@ export interface NativeSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectE
 
 const nativeSelect = tokens.comp.nativeSelect;
 const c = cssVars.comp.nativeSelect;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, hasError: boolean): string {
   if (hasError) {
@@ -77,7 +75,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     fillStyle: 'solid',
     roughness: nativeSelect.sketch.roughness,
     bowing: nativeSelect.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const fieldStyle: CSSProperties = {
@@ -154,7 +152,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, hasError)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />

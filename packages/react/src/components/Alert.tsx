@@ -4,7 +4,7 @@ import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } f
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -39,8 +39,6 @@ const alert = tokens.comp.alert;
 
 const DEFAULT_DISMISS_LABEL = 'Dismiss';
 const c = cssVars.comp.alert;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 const ICON: Record<AlertVariant, IconName> = {
   info: 'info',
@@ -77,7 +75,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     fillStyle: 'solid',
     roughness: alert.sketch.roughness,
     bowing: alert.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
   const ref = useMergedRefs(sketchRef, forwardedRef);
 
@@ -109,7 +107,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

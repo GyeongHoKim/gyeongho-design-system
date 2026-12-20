@@ -4,7 +4,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Who sent the message a {@link Bubble} holds. */
@@ -20,8 +20,6 @@ export interface BubbleProps extends HTMLAttributes<HTMLDivElement> {
 
 const bubble = tokens.comp.bubble;
 const c = cssVars.comp.bubble;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn chat bubble. The sketchy rounded box (outline + fill) comes from
@@ -41,7 +39,7 @@ export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
     fillStyle: 'solid',
     roughness: bubble.sketch.roughness,
     bowing: bubble.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -68,7 +66,7 @@ export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg[variant]}
         fillRendering="fill"
         placeholderRadius={0}

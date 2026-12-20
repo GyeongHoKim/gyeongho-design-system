@@ -15,6 +15,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 
 /** One entry in a {@link ContextMenu}. */
@@ -37,7 +38,6 @@ export interface ContextMenuProps {
 
 const contextMenu = tokens.comp.contextMenu;
 const c = cssVars.comp.contextMenu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn context menu. Right-clicking (or the context-menu key on) the
@@ -171,7 +171,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     boxSizing: 'border-box',
     padding: contextMenu.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: contextMenu.radius,
     boxShadow: c.shadow,
   };

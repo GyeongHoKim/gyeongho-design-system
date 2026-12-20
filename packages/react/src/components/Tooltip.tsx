@@ -15,6 +15,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -29,8 +30,6 @@ export interface TooltipProps {
 
 const tooltip = tokens.comp.tooltip;
 const c = cssVars.comp.tooltip;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 /** Default hover-show delay, sourced from the motion scale. */
 const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.slow);
 
@@ -80,7 +79,7 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
     fillStyle: 'solid',
     roughness: tooltip.sketch.roughness,
     bowing: tooltip.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const clearTimer = () => {
@@ -170,7 +169,7 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
             width={size.width}
             height={size.height}
             strokeColor={c.stroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg}
             fillRendering="fill"
           />

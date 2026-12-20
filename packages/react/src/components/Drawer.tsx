@@ -5,7 +5,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface DrawerProps {
@@ -25,8 +25,6 @@ export interface DrawerProps {
 
 const drawer = tokens.comp.drawer;
 const c = cssVars.comp.drawer;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn bottom drawer (bottom sheet). Slides up from the bottom edge
@@ -54,7 +52,7 @@ export function Drawer({
     fillStyle: 'solid',
     roughness: drawer.sketch.roughness,
     bowing: drawer.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const panelRef = useMergedRefs(containerRef, sketchRef);
@@ -91,7 +89,7 @@ export function Drawer({
   const handleStyle: CSSProperties = {
     position: 'relative',
     width: '2.5rem',
-    height: STROKE_WIDTH * 2,
+    height: SKETCH_STROKE_WIDTH * 2,
     margin: `0 auto ${tokens.sys.spacing.md}`,
     borderRadius: tokens.sys.radius.pill,
     background: cssVars.sys.color.border.strong,
@@ -129,7 +127,7 @@ export function Drawer({
           width={size.width}
           height={size.height}
           strokeColor={c.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.bg}
           fillRendering="fill"
         />

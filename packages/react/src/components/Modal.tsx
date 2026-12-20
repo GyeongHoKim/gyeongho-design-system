@@ -6,7 +6,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { isComposing } from '../lib/isComposing.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface ModalProps {
@@ -26,8 +26,6 @@ export interface ModalProps {
 
 const modal = tokens.comp.modal;
 const c = cssVars.comp.modal;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -59,7 +57,7 @@ export function Modal({
     fillStyle: 'solid',
     roughness: modal.sketch.roughness,
     bowing: modal.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
   const ref = useMergedRefs(panelRef, sketchRef);
 
@@ -183,7 +181,7 @@ export function Modal({
           width={size.width}
           height={size.height}
           strokeColor={c.panel.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.panel.bg}
           fillRendering="fill"
         />

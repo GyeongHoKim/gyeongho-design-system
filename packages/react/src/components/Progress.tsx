@@ -4,6 +4,7 @@ import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -21,8 +22,6 @@ export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 
 const progress = tokens.comp.progress;
 const c = cssVars.comp.progress;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_HEIGHT = toPx(tokens.comp.progress.track.height);
 /** Pill radius shared with the clip; `roundedRectangle` clamps it to half the height. */
 const RADIUS = toPx(progress.radius);
@@ -57,7 +56,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     roughness: progress.sketch.roughness,
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the pill clip (or a caller's `style.borderRadius` on the track)
     // instead of drawing square ends it cuts off.
     radius: outlineRadius(style?.borderRadius, progress.radius),
@@ -71,7 +70,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     roughness: progress.sketch.roughness,
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the pill clip instead of drawing square ends it cuts off.
     radius: RADIUS,
   });
@@ -123,7 +122,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
         width={railSize.width}
         height={railSize.height}
         strokeColor={c.stroke.rail}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg.rail}
         fillRendering="fill"
       />
@@ -134,7 +133,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
             width={fillSize.width}
             height={fillSize.height}
             strokeColor={c.stroke.fill}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg.fill}
             fillRendering="fill"
           />

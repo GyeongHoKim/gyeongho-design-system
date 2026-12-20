@@ -3,7 +3,7 @@ import { type CSSProperties, forwardRef, type HTMLAttributes, useState } from 'r
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Rendered diameter of an {@link Avatar}. */
@@ -22,8 +22,6 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chil
 
 const avatar = tokens.comp.avatar;
 const c = cssVars.comp.avatar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface TypographyRole {
   readonly fontFamily: string;
@@ -72,7 +70,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
     shape: 'ellipse',
     roughness: avatar.sketch.roughness,
     bowing: avatar.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -115,7 +113,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
         width={measured.width}
         height={measured.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
       />
       {showImage ? (
         <img

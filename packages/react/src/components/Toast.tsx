@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -32,8 +32,6 @@ export type ToasterPosition =
 
 const toast_ = tokens.comp.toast;
 const c = cssVars.comp.toast;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const DEFAULT_DURATION = 5000;
 
 const ICON: Record<ToastVariant, IconName> = {
@@ -205,7 +203,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     fillStyle: 'solid',
     roughness: toast_.sketch.roughness,
     bowing: toast_.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
   const ref = useMergedRefs(sketchRef, forwardedRef);
 
@@ -237,7 +235,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
         shadowColor={c.stroke[variant]}

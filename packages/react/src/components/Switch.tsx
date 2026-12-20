@@ -13,6 +13,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -24,8 +25,6 @@ export interface SwitchProps
 
 const sw = tokens.comp.switch;
 const c = cssVars.comp.switch;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_WIDTH = toPx(tokens.comp.switch.track.width);
 const TRACK_HEIGHT = toPx(tokens.comp.switch.track.height);
 const THUMB_SIZE = toPx(tokens.comp.switch.thumb.size);
@@ -76,7 +75,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     roughness: sw.sketch.roughness,
     bowing: sw.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const thumb = useMemo(() => {
@@ -136,7 +135,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     width: TRACK_WIDTH,
     height: TRACK_HEIGHT,
     flexShrink: 0,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     ...style,
   };
@@ -167,7 +166,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
           width={size.width}
           height={size.height}
           strokeColor={trackStroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={trackFill}
           fillRendering="fill"
         />
@@ -177,7 +176,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
             width={size.width}
             height={size.height}
             strokeColor={thumbColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={thumbColor}
             fillRendering="fill"
           />

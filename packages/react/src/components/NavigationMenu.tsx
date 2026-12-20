@@ -13,6 +13,7 @@ import {
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 
@@ -43,7 +44,6 @@ export interface NavigationMenuProps {
 
 const navigationMenu = tokens.comp.navigationMenu;
 const c = cssVars.comp.navigationMenu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn navigation menu: a `<nav>` of top-level entries. A plain entry
@@ -127,7 +127,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
     boxSizing: 'border-box',
     padding: navigationMenu.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: navigationMenu.radius,
     boxShadow: c.shadow,
   };

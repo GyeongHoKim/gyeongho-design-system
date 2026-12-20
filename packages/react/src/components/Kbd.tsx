@@ -3,15 +3,13 @@ import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface KbdProps extends HTMLAttributes<HTMLElement> {}
 
 const kbd = tokens.comp.kbd;
 const c = cssVars.comp.kbd;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn keyboard key. Renders a `<kbd>` with a sketchy outline + fill
@@ -31,7 +29,7 @@ export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
     fillStyle: 'solid',
     roughness: kbd.sketch.roughness,
     bowing: kbd.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -60,7 +58,7 @@ export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

@@ -20,7 +20,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
@@ -38,8 +38,6 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
 
 const textarea = tokens.comp.textarea;
 const c = cssVars.comp.textarea;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, hasError: boolean): string {
   if (hasError) {
@@ -101,7 +99,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     fillStyle: 'solid',
     roughness: textarea.sketch.roughness,
     bowing: textarea.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   // Syncs on mount (so an uncontrolled `defaultValue` is measured immediately,
@@ -195,7 +193,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, hasError)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />

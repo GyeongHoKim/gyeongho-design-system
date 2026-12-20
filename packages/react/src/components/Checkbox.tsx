@@ -14,6 +14,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { CheckboxGroupContext } from './CheckboxGroup.js';
 import { Icon } from './Icon.js';
@@ -35,8 +36,6 @@ export interface CheckboxProps
 
 const checkbox = tokens.comp.checkbox;
 const c = cssVars.comp.checkbox;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SIZE = toPx(tokens.comp.checkbox.size);
 
 /**
@@ -124,7 +123,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     roughness: checkbox.sketch.roughness,
     bowing: checkbox.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const colors = resolveColors(isChecked || internalIndeterminate, hovered, isDisabled);
@@ -158,7 +157,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     width: SIZE,
     height: SIZE,
     flexShrink: 0,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
+    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
     outlineOffset: tokens.sys.spacing.xs,
     ...style,
   };
@@ -189,7 +188,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           width={size.width}
           height={size.height}
           strokeColor={colors.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={colors.fill}
           fillRendering="fill"
         />

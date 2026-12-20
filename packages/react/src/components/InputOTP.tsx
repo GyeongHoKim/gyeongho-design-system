@@ -12,7 +12,7 @@ import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { invalidStrokeDasharray } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Which characters an {@link InputOTP} accepts. */
@@ -45,8 +45,6 @@ export interface InputOTPProps {
 
 const otp = tokens.comp.inputOtp;
 const c = cssVars.comp.inputOtp;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const CELL_SIZE = otp.size;
 
 function isAllowed(char: string, mode: InputOTPMode): boolean {
@@ -109,7 +107,7 @@ function OtpCell({
     fillStyle: 'solid',
     roughness: otp.sketch.roughness,
     bowing: otp.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const cellStyle: CSSProperties = {
@@ -146,7 +144,7 @@ function OtpCell({
         width={size.width}
         height={size.height}
         strokeColor={resolveStroke(active, filled, invalid)}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         strokeDasharray={invalid && forcedColors ? invalidStrokeDasharray : undefined}
         fillColor={disabled ? c.cell.bg.disabled : c.cell.bg.default}
         fillRendering="fill"

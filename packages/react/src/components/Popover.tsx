@@ -27,6 +27,7 @@ import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { isComposing } from '../lib/isComposing.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -49,8 +50,6 @@ export interface PopoverProps {
 
 const popover = tokens.comp.popover;
 const c = cssVars.comp.popover;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -109,7 +108,7 @@ export function Popover({
     fillStyle: 'solid',
     roughness: popover.sketch.roughness,
     bowing: popover.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
@@ -193,7 +192,7 @@ export function Popover({
             width={size.width}
             height={size.height}
             strokeColor={c.stroke}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg}
             fillRendering="fill"
             shadowColor={c.stroke}

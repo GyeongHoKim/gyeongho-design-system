@@ -16,7 +16,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** One menu entry. */
@@ -56,8 +56,6 @@ export interface MenuProps {
 
 const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn menu (dropdown). A `<button>` trigger (`aria-haspopup="menu"`)
@@ -96,7 +94,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     fillStyle: 'solid',
     roughness: menu.sketch.roughness,
     bowing: menu.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const openMenu = (index: number) => {
@@ -239,7 +237,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     boxSizing: 'border-box',
     padding: menu.panel.padding,
     background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
     borderRadius: menu.panel.radius,
     boxShadow: c.panel.shadow,
   };
@@ -266,7 +264,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
           width={size.width}
           height={size.height}
           strokeColor={c.trigger.stroke.default}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.trigger.bg.default}
           fillRendering="fill"
         />

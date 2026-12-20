@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 export interface CalendarProps {
@@ -33,7 +33,6 @@ export interface CalendarProps {
 
 const calendar = tokens.comp.calendar;
 const c = cssVars.comp.calendar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MONTHS = [
   'January',
@@ -219,7 +218,7 @@ export function Calendar({
     boxSizing: 'border-box',
     padding: calendar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: calendar.radius,
     color: c.text.default,
     fontFamily: tokens.sys.typography.body.fontFamily,
@@ -296,8 +295,10 @@ export function Calendar({
                   background: isSelected ? c.cell.selected : 'transparent',
                   color: isSelected ? c.cell.selectedText : inMonth ? c.text.default : c.text.muted,
                   outline:
-                    isToday && !isSelected ? `${STROKE_WIDTH}px solid ${c.cell.today}` : 'none',
-                  outlineOffset: `-${STROKE_WIDTH}px`,
+                    isToday && !isSelected
+                      ? `${SKETCH_STROKE_WIDTH}px solid ${c.cell.today}`
+                      : 'none',
+                  outlineOffset: `-${SKETCH_STROKE_WIDTH}px`,
                   ...(isSelected ? onFillStyle : {}),
                   opacity: isDisabled ? 0.4 : 1,
                   cursor: isDisabled ? 'not-allowed' : 'pointer',

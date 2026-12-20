@@ -3,7 +3,7 @@ import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } f
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -23,8 +23,6 @@ export interface PaginationProps
 
 const pagination = tokens.comp.pagination;
 const c = cssVars.comp.pagination;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const ITEM_SIZE = pagination.size;
 
 /**
@@ -109,7 +107,7 @@ function PageButton({
     fillStyle: 'solid',
     roughness: pagination.sketch.roughness,
     bowing: pagination.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const stroke = disabled
@@ -157,7 +155,7 @@ function PageButton({
         width={size.width}
         height={size.height}
         strokeColor={stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
         placeholderRadius={0}

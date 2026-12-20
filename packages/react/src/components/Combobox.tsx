@@ -36,6 +36,7 @@ import {
   placeholderRuleRef,
 } from '../lib/placeholder.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
 import { Label } from './Label.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -68,8 +69,6 @@ export interface ComboboxProps {
 
 const combobox = tokens.comp.combobox;
 const c = cssVars.comp.combobox;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, disabled: boolean): string {
   if (disabled) {
@@ -162,7 +161,7 @@ export function Combobox({
     fillStyle: 'solid',
     roughness: combobox.sketch.roughness,
     bowing: combobox.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   // Close without choosing, and drop the search so the selected label shows again.
@@ -308,7 +307,7 @@ export function Combobox({
     boxSizing: 'border-box',
     padding: tokens.sys.spacing.xs,
     background: c.listbox.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke.default}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.default}`,
     borderRadius: combobox.radius,
     overflowY: 'auto',
   };
@@ -327,7 +326,7 @@ export function Combobox({
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, disabled)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />

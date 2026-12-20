@@ -5,7 +5,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Edge the sheet slides in from. */
@@ -30,8 +30,6 @@ export interface SheetProps {
 
 const sheet = tokens.comp.sheet;
 const c = cssVars.comp.sheet;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function panelPosition(side: SheetSide): CSSProperties {
   const horizontal = side === 'left' || side === 'right';
@@ -79,7 +77,7 @@ export function Sheet({
     fillStyle: 'solid',
     roughness: sheet.sketch.roughness,
     bowing: sheet.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const panelRef = useMergedRefs(containerRef, sketchRef);
@@ -143,7 +141,7 @@ export function Sheet({
           width={size.width}
           height={size.height}
           strokeColor={c.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.bg}
           fillRendering="fill"
         />
