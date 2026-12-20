@@ -1,4 +1,5 @@
 import { initialPanelSizes, panelBounds, resizePair, toPx } from '@ghds/core';
+import { lockTextSelection } from '@ghds/core/dom';
 import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import {
@@ -243,13 +244,12 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
         return;
       }
       event.preventDefault();
-      // A second pointer can press a handle before the first lets go. End the
-      // first drag before saving userSelect, or we would save its 'none'.
+      // A second pointer can press a handle before the first lets go.
       endDrag.current?.();
       const extent = horizontal ? group.clientWidth : group.clientHeight;
       const startPos = horizontal ? event.clientX : event.clientY;
       const startSizes = [...sizes];
-      const bodyUserSelect = document.body.style.userSelect;
+      const releaseTextSelection = lockTextSelection();
       const onMove = (moveEvent: PointerEvent) => {
         const pos = horizontal ? moveEvent.clientX : moveEvent.clientY;
         const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
@@ -258,12 +258,11 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       const stop = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', stop);
-        document.body.style.userSelect = bodyUserSelect;
+        releaseTextSelection();
         endDrag.current = null;
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', stop);
-      document.body.style.userSelect = 'none';
       endDrag.current = stop;
     };
 
