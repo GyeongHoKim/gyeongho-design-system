@@ -9,10 +9,10 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * A `<nav>` region with `header`, default (navigation) and `footer` slots and a
  * built-in collapse toggle. `collapsed` narrows it to an icon rail and is
  * reflected so slotted content can restyle via `:host([collapsed])`; toggling
- * dispatches a `toggle` `CustomEvent<boolean>`. Expanded, it is 16rem wide;
- * override that with the `--gh-sidebar-width` custom property. The frame is a
- * sketchy, solid box (`@ghds/sketch-core`). Styled by the `comp.sidebar.*`
- * tokens.
+ * dispatches a `toggle` `CustomEvent<boolean>`. Expanded, it is
+ * `comp.sidebar.width` wide unless `--gh-sidebar-width` is set; collapsed, it
+ * is `comp.sidebar.rail` wide. The frame is a sketchy, solid box
+ * (`@ghds/sketch-core`). Styled by the `comp.sidebar.*` tokens.
  */
 @customElement('gh-sidebar')
 export class GhSidebar extends SketchyBase {
@@ -24,17 +24,13 @@ export class GhSidebar extends SketchyBase {
         flex-direction: column;
         box-sizing: border-box;
         height: 100%;
-        /*
-         * 16rem is the current layout width, kept equal to comp.sidebar.width
-         * (256px at the default root font size).
-         */
-        width: var(--gh-sidebar-width, 16rem);
+        width: var(--gh-sidebar-width, var(--comp-sidebar-width));
         color: var(--comp-sidebar-stroke);
         transition: width var(--sys-animation-duration-fast) var(--sys-animation-easing-standard);
       }
 
       :host([collapsed]) {
-        width: var(--sys-spacing-2xl);
+        width: var(--comp-sidebar-rail);
       }
 
       @media (prefers-reduced-motion: reduce) {
