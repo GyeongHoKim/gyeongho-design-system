@@ -258,11 +258,13 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       const stop = () => {
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', stop);
+        window.removeEventListener('pointercancel', stop);
         releaseTextSelection();
         endDrag.current = null;
       };
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
       endDrag.current = stop;
     };
 
