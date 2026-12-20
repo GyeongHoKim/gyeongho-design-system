@@ -4,7 +4,7 @@ import { useAnchoredFloating, useAnchorToOpenTrigger } from '../hooks/useAnchore
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { itemKeys } from '../lib/itemKeys.js';
+import { itemKeys, linkKey } from '../lib/itemKeys.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 
@@ -37,7 +37,6 @@ const navigationMenu = tokens.comp.navigationMenu;
 const c = cssVars.comp.navigationMenu;
 
 const entryKey = (item: NavigationMenuItem) => item.label;
-const linkKey = (link: NavigationMenuLink) => `${link.href}\u0000${link.label}`;
 
 /**
  * A hand-drawn navigation menu: a `<nav>` of top-level entries. A plain entry

@@ -13,3 +13,10 @@ export function itemKeys<T>(items: readonly T[], keyOf: (item: T) => string): st
     return count === 0 ? base : `${base}\u0000${count}`;
   });
 }
+
+/**
+ * Key extractor for links. One page listed under two labels shares an `href`,
+ * so the label goes into the key too and the counter is left for exact repeats.
+ */
+export const linkKey = ({ href, label }: { href: string; label: string }): string =>
+  `${href}\u0000${label}`;

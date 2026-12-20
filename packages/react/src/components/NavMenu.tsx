@@ -15,7 +15,7 @@ import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { itemKeys } from '../lib/itemKeys.js';
+import { itemKeys, linkKey } from '../lib/itemKeys.js';
 import {
   menuPanelStyle,
   menuTriggerSketch,
@@ -87,10 +87,6 @@ const menu = tokens.comp.menu;
 const c = cssVars.comp.menu;
 
 type Edge = 'first' | 'last';
-
-// `href` alone is not unique: two `#` placeholders, or one page listed under
-// two labels, would collide.
-const linkKey = ({ href, label }: NavMenuItem) => `${href}\u0000${label}`;
 
 /**
  * A hand-drawn site-navigation dropdown.

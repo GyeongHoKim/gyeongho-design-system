@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { itemKeys } from './itemKeys.js';
+import { itemKeys, linkKey } from './itemKeys.js';
 
 const byLabel = (item: { label: string }) => item.label;
 
@@ -22,5 +22,16 @@ describe('itemKeys', () => {
 
   it('is empty for an empty list', () => {
     expect(itemKeys([], byLabel)).toEqual([]);
+  });
+});
+
+describe('linkKey', () => {
+  it('keys one page listed under two labels without relying on order', () => {
+    const home = { href: '/', label: 'Home' };
+    const start = { href: '/', label: 'Start' };
+    const forward = itemKeys([home, start], linkKey);
+    const reversed = itemKeys([start, home], linkKey);
+    expect(new Set(forward).size).toBe(2);
+    expect(reversed).toEqual([forward[1], forward[0]]);
   });
 });
