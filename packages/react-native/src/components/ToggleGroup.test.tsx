@@ -101,4 +101,28 @@ describe('ToggleGroup', () => {
     );
     expect(new Set(iconStrokes('ico'))).toEqual(new Set([lightTheme.colors.toggleTextPressed]));
   });
+
+  it('reports presses but follows a controlled value', () => {
+    const onValueChange = vi.fn();
+    const { rerender } = renderWithTheme(
+      <ToggleGroup type="single" value={['left']} onValueChange={onValueChange}>
+        <ToggleGroupItem value="left" label="Left" />
+        <ToggleGroupItem value="center" label="Center" />
+      </ToggleGroup>,
+    );
+    const left = screen.getByRole('button', { name: 'Left' });
+    const center = screen.getByRole('button', { name: 'Center' });
+    fireEvent.click(center);
+    expect(onValueChange).toHaveBeenCalledWith(['center']);
+    expect(left).toHaveAttribute('aria-pressed', 'true');
+    expect(center).toHaveAttribute('aria-pressed', 'false');
+    rerender(
+      <ToggleGroup type="single" value={['center']} onValueChange={onValueChange}>
+        <ToggleGroupItem value="left" label="Left" />
+        <ToggleGroupItem value="center" label="Center" />
+      </ToggleGroup>,
+    );
+    expect(left).toHaveAttribute('aria-pressed', 'false');
+    expect(center).toHaveAttribute('aria-pressed', 'true');
+  });
 });

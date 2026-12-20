@@ -124,4 +124,27 @@ describe('Popover overlay on the web (GHD-117)', () => {
     fireEvent.click(screen.getByTestId('pop-scrim'));
     expect(modalOverlay()).toBeNull();
   });
+
+  it('stays closed under a controlled open={false} until the parent opens it', () => {
+    const onOpenChange = vi.fn();
+    const popover = (open: boolean) => (
+      <Popover
+        triggerLabel="More"
+        trigger={<Text>More</Text>}
+        open={open}
+        onOpenChange={onOpenChange}
+        testID="pop"
+      >
+        <Text>Panel body</Text>
+      </Popover>
+    );
+    const { rerender } = renderWithTheme(popover(false));
+    fireEvent.click(screen.getByTestId('pop'));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.getByTestId('pop')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Panel body')).toBeNull();
+    rerender(popover(true));
+    expect(screen.getByTestId('pop')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Panel body')).toBeInTheDocument();
+  });
 });
