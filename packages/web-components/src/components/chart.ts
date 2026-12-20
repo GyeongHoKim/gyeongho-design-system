@@ -1,4 +1,4 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
+import type { SketchOptions } from '@ghds/sketch-core';
 import { ellipse, line, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
@@ -132,26 +132,12 @@ export class GhChart extends SketchyBase {
     return `${this.type} chart${names ? ` of ${names}` : ''}`;
   }
 
-  // Abstract member of SketchyBase; unused because this component paints many
-  // shapes itself in render() rather than a single frame drawable.
-  protected override sketch(): SketchDrawable {
-    return { strokePaths: [], fillPaths: [] };
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.chart.sketch.roughness,
-      bowing: tokens.comp.chart.sketch.bowing,
-    };
+    return tokens.comp.chart.sketch;
   }
 
   private options(index: number, extra?: Partial<SketchOptions>): SketchOptions {
-    return {
-      roughness: tokens.comp.chart.sketch.roughness,
-      bowing: tokens.comp.chart.sketch.bowing,
-      seed: this.effectiveSeed + index * 101,
-      ...extra,
-    };
+    return { ...this.sketchParams(), seed: this.effectiveSeed + index * 101, ...extra };
   }
 
   private renderPlot(): unknown {

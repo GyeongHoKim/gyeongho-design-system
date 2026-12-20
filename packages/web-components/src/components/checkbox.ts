@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -155,16 +153,8 @@ export class GhCheckbox extends SketchyBase {
     return this.internals.form;
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.checkbox.sketch.roughness,
-      bowing: tokens.comp.checkbox.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.checkbox.sketch, fillStyle: 'solid' };
   }
 
   protected override firstUpdated(): void {

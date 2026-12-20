@@ -1,7 +1,7 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, type PropertyValues, svg } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -218,11 +218,12 @@ export class GhSlider extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.slider.sketch, fillStyle: 'solid' };
+  }
+
+  /** Inset by half a thumb at each end, so the thumb stays inside the frame at 0% and 100%. */
+  private thumbCenterX(): number {
+    return this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
   }
 
   private renderFill(): unknown {
@@ -230,38 +231,24 @@ export class GhSlider extends SketchyBase {
       return nothing;
     }
     const { railY, railWidth, railHeight } = this.railGeometry(this.sketchWidth, this.sketchHeight);
-    const thumbCenterX = this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
-    const fillWidth = Math.max(0, Math.min(railWidth, thumbCenterX - INSET));
+    const fillWidth = Math.max(0, Math.min(railWidth, this.thumbCenterX() - INSET));
     if (fillWidth <= 0) {
       return nothing;
     }
-    const drawable = rectangle(INSET, railY, fillWidth, railHeight, {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="fill" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    const drawable = rectangle(INSET, railY, fillWidth, railHeight, this.sketchOptions());
+    return this.renderFillLayer('fill', drawable);
   }
 
   private renderThumb(): unknown {
     if (this.sketchWidth <= 0 || this.sketchHeight <= 0) {
       return nothing;
     }
-    const thumbCenterX = this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
-    const x = thumbCenterX - THUMB_SIZE / 2;
+    const x = this.thumbCenterX() - THUMB_SIZE / 2;
     const y = (this.sketchHeight - THUMB_SIZE) / 2;
-    const drawable = ellipse(x, y, THUMB_SIZE, THUMB_SIZE, {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="thumb" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer(
+      'thumb',
+      ellipse(x, y, THUMB_SIZE, THUMB_SIZE, this.sketchOptions()),
+    );
   }
 
   private readonly handleInput = (): void => {

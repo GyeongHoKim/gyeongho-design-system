@@ -1,7 +1,6 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { ellipse, rectangle } from '@ghds/sketch-core';
+import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, svg } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -164,16 +163,8 @@ export class GhSwitch extends SketchyBase {
     return this.internals.form;
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.switch.sketch.roughness,
-      bowing: tokens.comp.switch.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.switch.sketch, fillStyle: 'solid' };
   }
 
   protected override updated(): void {
@@ -195,15 +186,7 @@ export class GhSwitch extends SketchyBase {
     const thumbInset = Number.parseFloat(tokens.comp.switch.thumb.inset);
     const y = (this.sketchHeight - size) / 2;
     const x = this.checked ? this.sketchWidth - size - thumbInset : thumbInset;
-    const drawable = ellipse(x, y, size, size, {
-      roughness: tokens.comp.switch.sketch.roughness,
-      bowing: tokens.comp.switch.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="thumb" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer('thumb', ellipse(x, y, size, size, this.sketchOptions()));
   }
 
   private readonly handleChange = (): void => {

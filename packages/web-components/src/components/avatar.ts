@@ -131,10 +131,7 @@ export class GhAvatar extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.avatar.sketch.roughness,
-      bowing: tokens.comp.avatar.sketch.bowing,
-    };
+    return tokens.comp.avatar.sketch;
   }
 
   protected override render(): unknown {

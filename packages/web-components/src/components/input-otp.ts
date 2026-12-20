@@ -89,10 +89,7 @@ export class GhInputOtpCell extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.inputOtp.sketch.roughness,
-      bowing: tokens.comp.inputOtp.sketch.bowing,
-    };
+    return tokens.comp.inputOtp.sketch;
   }
 
   protected override render(): unknown {

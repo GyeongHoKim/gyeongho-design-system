@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -326,16 +324,8 @@ export class GhNavMenu extends SketchyBase {
     next?.focus();
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.menu.sketch.roughness,
-      bowing: tokens.comp.menu.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.menu.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

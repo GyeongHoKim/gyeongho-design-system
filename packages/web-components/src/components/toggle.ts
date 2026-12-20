@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -127,16 +125,8 @@ export class GhToggle extends SketchyBase {
     this.internals.setFormValue(this.pressed ? this.value : null);
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.toggle.sketch.roughness,
-      bowing: tokens.comp.toggle.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.toggle.sketch, fillStyle: 'solid' };
   }
 
   private readonly onClick = (): void => {

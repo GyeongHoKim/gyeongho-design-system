@@ -121,11 +121,7 @@ export class GhSkeleton extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.skeleton.sketch.roughness,
-      bowing: tokens.comp.skeleton.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.skeleton.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

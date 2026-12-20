@@ -127,11 +127,7 @@ export class GhBadge extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.badge.sketch.roughness,
-      bowing: tokens.comp.badge.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.badge.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

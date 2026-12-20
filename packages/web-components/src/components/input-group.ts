@@ -233,10 +233,7 @@ export class GhInputGroup extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.inputGroup.sketch.roughness,
-      bowing: tokens.comp.inputGroup.sketch.bowing,
-    };
+    return tokens.comp.inputGroup.sketch;
   }
 
   protected override render(): unknown {

@@ -111,10 +111,7 @@ export class GhAttachment extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.attachment.sketch.roughness,
-      bowing: tokens.comp.attachment.sketch.bowing,
-    };
+    return tokens.comp.attachment.sketch;
   }
 
   private readonly handleRemove = (): void => {

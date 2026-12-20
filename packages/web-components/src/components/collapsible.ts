@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -110,15 +108,8 @@ export class GhCollapsible extends SketchyBase {
     );
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.collapsible.sketch.roughness,
-      bowing: tokens.comp.collapsible.sketch.bowing,
-    };
+    return tokens.comp.collapsible.sketch;
   }
 
   protected override render(): unknown {

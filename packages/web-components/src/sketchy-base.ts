@@ -1,4 +1,4 @@
-import { forcedSeed, type SketchDrawable, type SketchOptions } from '@ghds/sketch-core';
+import { forcedSeed, rectangle, type SketchDrawable, type SketchOptions } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSResultGroup, css, html, LitElement, nothing, svg } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -274,10 +274,20 @@ export abstract class SketchyBase extends LitElement {
   }
 
   /**
-   * Produce the drawable for the current size. Subclasses pick the shape
-   * (`rectangle`, `ellipse`, …) from `@ghds/sketch-core`.
+   * {@link sketchParams} plus this instance's seed. Draw extra layers with it
+   * too, so a thumb or dot on top uses the same tokens as the outline.
    */
-  protected abstract sketch(width: number, height: number, options: SketchOptions): SketchDrawable;
+  protected sketchOptions(overrides?: Partial<SketchParams>): SketchOptions {
+    return { ...this.sketchParams(), seed: this.effectiveSeed, ...overrides };
+  }
+
+  /**
+   * The drawable for the current size. Defaults to a rectangle over the whole
+   * frame; components with another shape (ellipse, rounded box, line) override it.
+   */
+  protected sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
+    return rectangle(0, 0, width, height, options);
+  }
 
   /**
    * Render the `<svg>` overlay for the current measured size. Always returns an
@@ -289,9 +299,7 @@ export abstract class SketchyBase extends LitElement {
     const width = this.sketchWidth;
     const height = this.sketchHeight;
     const drawable =
-      width > 0 && height > 0
-        ? this.sketch(width, height, { ...this.sketchParams(), seed: this.effectiveSeed })
-        : null;
+      width > 0 && height > 0 ? this.sketch(width, height, this.sketchOptions()) : null;
     return html`<svg
       class="sketch"
       part="sketch"
@@ -313,6 +321,17 @@ export abstract class SketchyBase extends LitElement {
             ]
           : nothing
       }
+    </svg>`;
+  }
+
+  /**
+   * A fill-only `<svg>` over the measured box, for a part drawn apart from the
+   * outline such as a switch thumb. The component's CSS places and colours it
+   * through `className`.
+   */
+  protected renderFillLayer(className: string, drawable: SketchDrawable): unknown {
+    return html`<svg class=${className} viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
+      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
     </svg>`;
   }
 }

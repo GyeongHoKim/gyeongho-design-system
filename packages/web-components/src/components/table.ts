@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -131,16 +129,8 @@ export class GhTable extends SketchyBase {
     );
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.table.sketch.roughness,
-      bowing: tokens.comp.table.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.table.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

@@ -1,4 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
@@ -136,16 +135,9 @@ export class GhMarker extends SketchyBase {
     }
   }
 
-  /** A hachure-filled rectangle with the outline box stripped — fill only. */
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    const drawable = rectangle(0, 0, width, height, options);
-    return { ...drawable, strokePaths: [] };
-  }
-
   protected override sketchParams(): SketchParams {
     return {
-      roughness: tokens.comp.marker.sketch.roughness,
-      bowing: tokens.comp.marker.sketch.bowing,
+      ...tokens.comp.marker.sketch,
       fillStyle: 'hachure',
       hachureGap: tokens.sys.sketch.hachureGap,
       hachureAngle: tokens.sys.sketch.hachureAngle,

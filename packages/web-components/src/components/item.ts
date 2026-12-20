@@ -127,10 +127,7 @@ export class GhItem extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.item.sketch.roughness,
-      bowing: tokens.comp.item.sketch.bowing,
-    };
+    return tokens.comp.item.sketch;
   }
 
   protected override render(): unknown {

@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -365,18 +363,9 @@ export class GhButton extends SketchyBase {
     }
   }
 
-  /** Button box: a sketchy rectangle (outline + solid fill) filling the measured box. */
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   /** Roughness/bowing come from the button's own component tokens. */
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.button.sketch.roughness,
-      bowing: tokens.comp.button.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.button.sketch, fillStyle: 'solid' };
   }
 
   /** The form this button belongs to, like a native button's `form`. */

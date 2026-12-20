@@ -1,7 +1,7 @@
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, svg } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -147,10 +147,7 @@ export class GhRadio extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.radio.sketch.roughness,
-      bowing: tokens.comp.radio.sketch.bowing,
-    };
+    return tokens.comp.radio.sketch;
   }
 
   protected override updated(): void {
@@ -174,16 +171,9 @@ export class GhRadio extends SketchyBase {
       inset,
       this.sketchWidth - inset * 2,
       this.sketchHeight - inset * 2,
-      {
-        roughness: tokens.comp.radio.sketch.roughness,
-        bowing: tokens.comp.radio.sketch.bowing,
-        seed: this.effectiveSeed,
-        fillStyle: 'solid',
-      },
+      this.sketchOptions({ fillStyle: 'solid' }),
     );
-    return html`<svg class="dot" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer('dot', drawable);
   }
 
   private readonly handleChange = (): void => {

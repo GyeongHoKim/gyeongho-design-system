@@ -117,6 +117,8 @@ export class GhSelectListbox extends SketchyBase {
     return Number.parseFloat(tokens.comp.select.panel.radius);
   }
 
+  // Picked by hand: comp.select.sketch also holds an elevation, which this
+  // panel does not draw.
   protected override sketchParams(): SketchParams {
     return {
       roughness: tokens.comp.select.sketch.roughness,

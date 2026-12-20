@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -292,16 +290,8 @@ export class GhCalendar extends SketchyBase {
     return weeks;
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.calendar.sketch.roughness,
-      bowing: tokens.comp.calendar.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.calendar.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

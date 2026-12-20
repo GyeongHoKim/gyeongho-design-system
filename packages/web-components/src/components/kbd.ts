@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement } from 'lit/decorators.js';
@@ -48,16 +46,8 @@ export class GhKbd extends SketchyBase {
     `,
   ];
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.kbd.sketch.roughness,
-      bowing: tokens.comp.kbd.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.kbd.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

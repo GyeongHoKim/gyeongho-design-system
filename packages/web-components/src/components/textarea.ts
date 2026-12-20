@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
@@ -149,10 +147,6 @@ export class GhTextarea extends SketchyBase {
   /** Mirrors the control's validity (e.g. for `:host` constraint styling). */
   get validity(): ValidityState {
     return this.internals.validity;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
   }
 
   protected override firstUpdated(): void {

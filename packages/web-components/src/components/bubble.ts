@@ -77,10 +77,7 @@ export class GhBubble extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.bubble.sketch.roughness,
-      bowing: tokens.comp.bubble.sketch.bowing,
-    };
+    return tokens.comp.bubble.sketch;
   }
 
   protected override render(): unknown {

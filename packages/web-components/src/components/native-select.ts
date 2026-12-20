@@ -192,10 +192,7 @@ export class GhNativeSelect extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.nativeSelect.sketch.roughness,
-      bowing: tokens.comp.nativeSelect.sketch.bowing,
-    };
+    return tokens.comp.nativeSelect.sketch;
   }
 
   protected override render(): unknown {

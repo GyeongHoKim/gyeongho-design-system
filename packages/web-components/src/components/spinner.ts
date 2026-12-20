@@ -81,10 +81,7 @@ export class GhSpinner extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.spinner.sketch.roughness,
-      bowing: tokens.comp.spinner.sketch.bowing,
-    };
+    return tokens.comp.spinner.sketch;
   }
 
   protected override render(): unknown {

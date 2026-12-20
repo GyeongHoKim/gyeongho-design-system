@@ -1,4 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
@@ -135,11 +134,6 @@ export class GhProgress extends SketchyBase {
     }
   }
 
-  // Required by SketchyBase; unused because `render()` draws two layers directly.
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
-  }
-
   /** The `.track` / `.fill` clip carries the (pill) radius; trace its rendered value. */
   protected override get radiusSurface(): Element | null {
     return this.renderRoot.querySelector('.track');
@@ -151,11 +145,7 @@ export class GhProgress extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.progress.sketch.roughness,
-      bowing: tokens.comp.progress.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.progress.sketch, fillStyle: 'solid' };
   }
 
   private renderLayer(
@@ -176,7 +166,7 @@ export class GhProgress extends SketchyBase {
       Math.max(1, width - INSET * 2),
       Math.max(1, height - INSET * 2),
       radius,
-      { ...this.sketchParams(), seed: this.effectiveSeed },
+      this.sketchOptions(),
     );
     return html`<svg
       width=${width}

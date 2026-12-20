@@ -126,10 +126,7 @@ export class GhResizableHandle extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.resizable.sketch.roughness,
-      bowing: tokens.comp.resizable.sketch.bowing,
-    };
+    return tokens.comp.resizable.sketch;
   }
 
   private readonly handlePointerDown = (event: PointerEvent): void => {
