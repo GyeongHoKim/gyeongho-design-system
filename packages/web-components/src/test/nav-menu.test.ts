@@ -287,6 +287,17 @@ describe('gh-nav-menu', () => {
     expect(trigger(el).classList.contains('current')).toBe(true);
   });
 
+  it('clears the marks when the current attribute is removed', async () => {
+    const el = await mountNavMenu();
+    el.setAttribute('current', '/foundations');
+    await el.updateComplete;
+    expect(trigger(el).classList.contains('current')).toBe(true);
+    el.removeAttribute('current');
+    await el.updateComplete;
+    expect(links(el).some((a) => a.hasAttribute('aria-current'))).toBe(false);
+    expect(trigger(el).classList.contains('current')).toBe(false);
+  });
+
   it('marks nothing when current matches no link or is empty', async () => {
     const el = await mountNavMenu();
     expect(trigger(el).classList.contains('current')).toBe(false);

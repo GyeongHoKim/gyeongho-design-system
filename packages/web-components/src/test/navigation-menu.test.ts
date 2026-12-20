@@ -232,6 +232,16 @@ describe('gh-navigation-menu', () => {
       expect(topItem(el, 'Home').hasAttribute('aria-current')).toBe(false);
       expect(isMarkedCurrent(products(el))).toBe(false);
     });
+
+    it('clears the highlight when the current attribute is removed', async () => {
+      const el = await mountNav();
+      el.setAttribute('current', '/');
+      await el.updateComplete;
+      expect(homeIsCurrent(el)).toBe(true);
+      el.removeAttribute('current');
+      await el.updateComplete;
+      expect(homeIsCurrent(el)).toBe(false);
+    });
   });
 
   it('sizes the panel from the --comp-navigationMenu-panel-minWidth token', () => {
