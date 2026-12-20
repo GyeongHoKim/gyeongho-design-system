@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhToggle } from '../components/toggle.js';
 import { GhToggleGroup } from '../components/toggle-group.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 const ITEMS = [
   { value: 'left', label: 'Left' },
@@ -27,8 +28,7 @@ describe('gh-toggle-group', () => {
 
   it('exposes group semantics and renders a toggle per item', async () => {
     const el = await mountGroup('single');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('group');
+    expect(internalsOf(el).role).toBe('group');
     expect(el.shadowRoot?.querySelectorAll('gh-toggle').length).toBe(3);
   });
 

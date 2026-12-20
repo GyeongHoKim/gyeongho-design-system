@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhMenubarSelectDetail } from '../components/menubar.js';
 import { GhMenubar } from '../components/menubar.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 const MENUS = [
   {
@@ -31,8 +32,7 @@ describe('gh-menubar', () => {
 
   it('exposes menubar semantics and renders a menu per entry', async () => {
     const el = await mountBar();
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('menubar');
+    expect(internalsOf(el).role).toBe('menubar');
     expect(el.shadowRoot?.querySelectorAll('gh-menu').length).toBe(2);
   });
 

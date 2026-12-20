@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhChart } from '../components/chart.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 const SERIES = [
   { name: 'Revenue', values: [10, 20, 15, 30] },
@@ -27,8 +28,7 @@ describe('gh-chart', () => {
 
   it('exposes an img role with an accessible label', async () => {
     const el = await mountChart('bar');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    const internals = (el as any).internals as ElementInternals;
+    const internals = internalsOf(el);
     expect(internals.role).toBe('img');
     expect(internals.ariaLabel).toContain('Revenue');
   });

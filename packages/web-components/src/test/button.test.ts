@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
 import { cleanup, mount, setSize, settle } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-button', () => {
   afterEach(cleanup);
@@ -184,9 +185,6 @@ describe('gh-button', () => {
   });
 
   describe('accessibility tree (GHD-67)', () => {
-    const internalsOf = (el: GhButton): ElementInternals =>
-      (el as unknown as { internals: ElementInternals }).internals;
-
     it('leaves the host role-less so the inner <button> is the only button', async () => {
       const el = await mount(new GhButton());
       expect(internalsOf(el).role).toBeNull();

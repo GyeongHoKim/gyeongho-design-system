@@ -3,6 +3,7 @@ import '../components/radio.js';
 import type { GhRadio } from '../components/radio.js';
 import { GhRadioGroup } from '../components/radio-group.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 function select(el: GhRadio): void {
   const input = el.shadowRoot?.querySelector('input');
@@ -25,7 +26,7 @@ describe('gh-radio-group', () => {
     el.label = 'Size';
     await el.updateComplete;
     expect(el.getAttribute('role')).toBeNull(); // role is set via ElementInternals, not a reflected attribute
-    const internals = (el as unknown as { internals: ElementInternals }).internals;
+    const internals = internalsOf(el);
     expect(internals.role).toBe('radiogroup');
     expect(internals.ariaLabel).toBe('Size');
   });
