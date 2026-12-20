@@ -100,6 +100,11 @@ export function Sidebar({
             )}
             {section.items.map((item) => {
               const active = item.value === activeValue;
+              const color = item.disabled
+                ? theme.colors.textDisabled
+                : active
+                  ? theme.colors.sidebarItemActiveText
+                  : theme.colors.sidebarText;
               return (
                 <Pressable
                   key={item.value}
@@ -122,29 +127,8 @@ export function Sidebar({
                       : theme.colors.transparent,
                   }}
                 >
-                  {item.icon !== undefined && (
-                    <Icon
-                      name={item.icon}
-                      size="sm"
-                      color={
-                        item.disabled
-                          ? theme.colors.textDisabled
-                          : active
-                            ? theme.colors.sidebarItemActiveText
-                            : theme.colors.sidebarText
-                      }
-                    />
-                  )}
-                  <Text
-                    variant="label"
-                    style={{
-                      color: item.disabled
-                        ? theme.colors.textDisabled
-                        : active
-                          ? theme.colors.sidebarItemActiveText
-                          : theme.colors.sidebarText,
-                    }}
-                  >
+                  {item.icon !== undefined && <Icon name={item.icon} size="sm" color={color} />}
+                  <Text variant="label" style={{ color }}>
                     {item.label}
                   </Text>
                 </Pressable>
