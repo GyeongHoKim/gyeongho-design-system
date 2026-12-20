@@ -43,8 +43,8 @@ const c = cssVars.comp.contextMenu;
  * A hand-drawn context menu. Right-clicking (or the context-menu key on) the
  * wrapped area opens a floating `role="menu"` at the pointer, positioned via a
  * `@floating-ui/react-dom` virtual reference. Arrow keys / Home / End move a
- * roving focus, Enter / Space activate, Escape closes. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.contextMenu.*`).
+ * roving focus, Enter / Space activate, Escape closes. Styled by the
+ * `comp.contextMenu.*` tokens.
  */
 export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   const menuId = useId();

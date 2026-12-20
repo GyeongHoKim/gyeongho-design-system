@@ -27,9 +27,9 @@ export interface CheckboxProps
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
   label?: string;
   /**
-   * DOM-only tri-state indicator — not a native HTML attribute. Set imperatively
-   * on the underlying `<input>` via `element.indeterminate`, matching native
-   * checkbox behavior. Purely visual; does not affect `checked`/form value.
+   * Shows the mixed state. DOM-only; there is no HTML attribute for it, so it
+   * is set as `element.indeterminate` on the `<input>`. It leaves `checked` and
+   * the form value alone.
    */
   indeterminate?: boolean;
   /** Identifies this checkbox within a `CheckboxGroup`. Ignored standalone. */
@@ -41,9 +41,9 @@ const c = cssVars.comp.checkbox;
 const SIZE = toPx(tokens.comp.checkbox.size);
 
 /**
- * Box colours. `marked` is true when the box shows a mark — checked *or*
- * indeterminate — so the mixed state uses the checked palette like native
- * checkboxes, and its `minus` keeps contrast against the fill (GHD-97).
+ * Box colours. `marked` is true when the box is checked or indeterminate, so
+ * the mixed state uses the checked palette like a native checkbox and its
+ * `minus` keeps contrast against the fill (GHD-97).
  */
 function resolveColors(marked: boolean, hovered: boolean, disabled: boolean) {
   if (disabled) {
@@ -59,16 +59,15 @@ function resolveColors(marked: boolean, hovered: boolean, disabled: boolean) {
 }
 
 /**
- * A hand-drawn checkbox. The sketchy box comes from `@ghds/sketch-core` (via
- * {@link useSketch}); the check/indeterminate mark reuses the existing `Icon`
- * component (`check`/`minus`) rather than inventing new glyph geometry. A real
- * `<input type="checkbox">` carries all native keyboard/focus/form behavior;
- * the sketch box and mark are purely decorative (`aria-hidden`).
+ * A hand-drawn checkbox. The box comes from `@ghds/sketch-core` (via
+ * {@link useSketch}) and the mark is the `check` or `minus` {@link Icon}. A
+ * real `<input type="checkbox">` handles keyboard, focus and form behavior;
+ * the box and mark are `aria-hidden`.
  *
  * Works controlled (`checked`/`onChange`) or uncontrolled (`defaultChecked`),
- * like a native input. Inside a `CheckboxGroup`, `checked` is derived from the
- * group's `value` array via `value` — the group's own `onValueChange` still
- * fires alongside any `onChange` passed directly to this Checkbox.
+ * like a native input. Inside a `CheckboxGroup`, `checked` follows whether the
+ * group's `value` array holds this checkbox's `value`, and the group's
+ * `onValueChange` fires alongside any `onChange` passed here.
  */
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   {

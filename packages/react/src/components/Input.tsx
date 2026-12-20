@@ -36,10 +36,10 @@ function resolveStroke(focused: boolean, hasError: boolean): string {
 
 /**
  * A hand-drawn text field. The sketchy box (outline + paper fill) is generated
- * by `@ghds/sketch-core` (via {@link useSketch}); every color, padding, radius,
- * typography and sketch parameter comes from `@ghds/tokens` (`comp.input.*`).
- * A Radix `Label` is associated with the native `<input>`, and error state is
- * exposed via `aria-invalid` + `aria-describedby` and an `role="alert"` message.
+ * by `@ghds/sketch-core` (via {@link useSketch}). Styled by the `comp.input.*`
+ * tokens. A Radix `Label` is associated with the native `<input>`, and error
+ * state is exposed via `aria-invalid` + `aria-describedby` and an
+ * `role="alert"` message.
  */
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   {
@@ -90,8 +90,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   const labelStyle = fieldLabelStyle(c.text.label);
 
   const controlStyle: CSSProperties = {
-    // Scopes the `SketchSurface` (`z-index: -1`) to this control so an opaque
-    // ancestor can't paint over it (see `sketchHostStyle`).
     ...sketchHostStyle,
     display: 'flex',
     boxSizing: 'border-box',

@@ -29,13 +29,12 @@ function resolveStroke(focused: boolean, hasError: boolean): string {
 }
 
 /**
- * A hand-drawn wrapper around a real native `<select>`. Unlike {@link Select}
- * (a fully custom listbox), this keeps the platform's native dropdown — useful
- * on touch devices and for long option lists — and only restyles the closed
- * control with the sketchy box and a chevron. Every colour, padding, radius and
- * sketch parameter comes from `@ghds/tokens` (`comp.nativeSelect.*`). A Radix
- * `Label` is associated with the `<select>`, and error state is exposed via
- * `aria-invalid` + `aria-describedby` and a `role="alert"` message.
+ * A hand-drawn wrapper around a real native `<select>`. {@link Select} builds
+ * its own listbox; this keeps the platform's native dropdown, which suits touch
+ * devices and long option lists, and only restyles the closed control with the
+ * sketchy box and a chevron. Styled by the `comp.nativeSelect.*` tokens. A
+ * Radix `Label` is associated with the `<select>`, and error state is exposed
+ * via `aria-invalid` + `aria-describedby` and a `role="alert"` message.
  */
 export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(function NativeSelect(
   {

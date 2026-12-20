@@ -24,7 +24,7 @@ import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
   label?: string;
-  /** This radio's own value — required, since a radio must identify itself within a group. */
+  /** This radio's own value. Required, since a radio must identify itself within a group. */
   value: string;
 }
 
@@ -48,8 +48,8 @@ function resolveStroke(checked: boolean, hovered: boolean, disabled: boolean): s
  * {@link useSketch}, `shape: 'ellipse'`); the checked dot is a second, smaller
  * ellipse computed directly from `@ghds/sketch-core`, sharing the ring's
  * measured box and seed. A real `<input type="radio">` carries all native
- * keyboard/focus/mutual-exclusivity behavior — inside a `RadioGroup`, sharing
- * `name` gives arrow-key roving between radios for free.
+ * keyboard, focus and mutual-exclusion behavior. Inside a `RadioGroup`, the
+ * shared `name` gives arrow-key roving between radios for free.
  *
  * Used standalone (controlled via `checked`/`onChange`, or uncontrolled via
  * `defaultChecked`) or inside a `RadioGroup`, which supplies `name` and derives

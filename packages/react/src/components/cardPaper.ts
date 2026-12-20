@@ -12,8 +12,8 @@ export type CardTilt = 'none' | 'left' | 'right';
 const c = cssVars.comp.card;
 
 /**
- * Layout and body typography of the `plain` Card. Resolved token values, as the
- * plain card has always rendered them.
+ * Layout and body typography of the `plain` Card. Its gap and typography are
+ * resolved token values; the paper variants read CSS variables instead.
  */
 export const cardBodyStyle: CSSProperties = {
   display: 'flex',

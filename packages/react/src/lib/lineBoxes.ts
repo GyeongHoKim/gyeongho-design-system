@@ -4,10 +4,10 @@
  * `getClientRects()` returns one viewport-space, axis-aligned rect per line
  * fragment of an inline element. The highlight is drawn in a decorative `<svg>`
  * that may itself be scaled or rotated by an ancestor's CSS transform, so those
- * rects are mapped into the svg's **local** coordinate space through its screen
+ * rects are mapped into the svg's local coordinate space through its screen
  * CTM. The CTM's translation is where the svg's own origin lands on screen,
- * which does not depend on the svg's size — so drawing into it can never move
- * what is measured next (no feedback loop).
+ * which does not depend on the svg's size, so drawing into it can never move
+ * what is measured next.
  *
  * Mirrored in `@ghds/web-components` (`src/line-boxes.ts`); keep them in sync.
  */
@@ -149,7 +149,7 @@ function flatParent(el: Element): Element | null {
 }
 
 /**
- * The nearest flat-tree ancestor that lays out the inline host's lines — the
+ * The nearest flat-tree ancestor that lays out the inline host's lines: the
  * first one that is not itself an inline (or `display: contents`) box. Inline
  * boxes never report a resize, so this is the element to observe for reflow.
  */

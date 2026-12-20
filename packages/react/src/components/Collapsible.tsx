@@ -24,10 +24,9 @@ const c = cssVars.comp.collapsible;
 
 /**
  * A single hand-drawn disclosure. A `<button>` (`aria-expanded` +
- * `aria-controls`) toggles a content region; the region is unmounted from the
- * a11y tree (`hidden`) while collapsed. Colours, spacing and typography come
- * from `@ghds/tokens` (`comp.collapsible.*`). Non-sketchy chrome — pair it with
- * hand-drawn content.
+ * `aria-controls`) toggles a content region; the region is removed from the
+ * a11y tree (`hidden`) while collapsed. Styled by the `comp.collapsible.*`
+ * tokens. It draws no sketch itself, so pair it with hand-drawn content.
  */
 export function Collapsible({
   label,

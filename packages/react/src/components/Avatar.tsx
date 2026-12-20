@@ -12,7 +12,7 @@ export type AvatarSize = 'sm' | 'md' | 'lg';
 export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** Image URL. Falls back to initials (then an empty circle) if it fails to load. */
   src?: string;
-  /** Person/entity name — used for the accessible label and the initials fallback. */
+  /** Person/entity name, used for the accessible label and the initials fallback. */
   name?: string;
   /** Overrides the accessible label (defaults to `name`). */
   alt?: string;
@@ -50,9 +50,8 @@ export function initialsFrom(name: string): string {
 /**
  * A hand-drawn circular avatar. Shows an image when `src` loads, otherwise the
  * initials derived from `name`, otherwise an empty sketched circle. The sketchy
- * ellipse outline comes from `@ghds/sketch-core` (via {@link useSketch}); every
- * colour, size and sketch parameter is sourced from `@ghds/tokens`
- * (`comp.avatar.*`).
+ * ellipse outline comes from `@ghds/sketch-core` (via {@link useSketch}).
+ * Styled by the `comp.avatar.*` tokens.
  */
 export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   { src, name, alt, size = 'md', style, ...rest },
@@ -80,7 +79,6 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   const font = FONT[size];
 
   const rootStyle: CSSProperties = {
-    // Scopes the `SketchSurface` (`z-index: -1`) to this avatar.
     ...sketchHostStyle,
     display: 'inline-flex',
     alignItems: 'center',

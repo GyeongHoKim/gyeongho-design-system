@@ -15,8 +15,8 @@ const group = tokens.comp.buttonGroup;
 
 /**
  * A segmented group of related buttons. Renders `role="group"` and lays its
- * `Button`/`Toggle` children out along one axis with the spacing from
- * `@ghds/tokens` (`comp.buttonGroup.*`). Purely a layout/semantics wrapper — the
+ * `Button`/`Toggle` children out along one axis, spaced by the
+ * `comp.buttonGroup.*` tokens. It only adds layout and the group role; the
  * hand-drawn look comes from the buttons it contains.
  */
 export const ButtonGroup = forwardRef<HTMLDivElement, ButtonGroupProps>(function ButtonGroup(

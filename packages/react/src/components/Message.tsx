@@ -16,9 +16,9 @@ const c = cssVars.comp.message;
 
 /**
  * A hand-drawn chat message row: an optional {@link MessageAvatar}, then a
- * {@link MessageContent} column (author + timestamp header and a
- * {@link Bubble}). `side` flips the layout so outgoing messages align to the
- * end. Spacing and text colours come from `@ghds/tokens` (`comp.message.*`).
+ * {@link MessageContent} column (author + timestamp header and a {@link
+ * Bubble}). `side` flips the layout so outgoing messages align to the end.
+ * Styled by the `comp.message.*` tokens.
  */
 export const Message = forwardRef<HTMLDivElement, MessageProps>(function Message(
   { side = 'received', children, style, ...rest },

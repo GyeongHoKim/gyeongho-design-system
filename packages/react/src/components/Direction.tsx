@@ -13,7 +13,7 @@ export interface DirectionProviderProps {
 
 /**
  * Propagates a reading direction (`ltr` / `rtl`) to descendant GHDS components
- * through React context. Behavioral only — it renders no DOM element and owns
+ * through React context. Behavioral only: it renders no DOM element and owns
  * no design values, so there is no sketch layer.
  *
  * Set the matching `dir` attribute on your document/root element for CSS logical

@@ -144,8 +144,8 @@ function AccordionItemView({
  * A hand-drawn accordion (disclosure pattern). Each section is a sketchy box
  * (`@ghds/sketch-core`) with a header button (`aria-expanded` /
  * `aria-controls`) and a collapsible `role="region"`. `type="single"` keeps at
- * most one section open; `"multiple"` allows many. All colours, padding, and
- * sketch parameters come from `@ghds/tokens` (`comp.accordion.*`).
+ * most one section open; `"multiple"` allows many. Styled by the
+ * `comp.accordion.*` tokens.
  */
 export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Accordion(
   { items, type = 'single', value, defaultValue, onValueChange, style, ...rest },

@@ -36,8 +36,8 @@ const c = cssVars.comp.alertDialog;
  * A hand-drawn alert dialog. Like {@link Modal} but `role="alertdialog"` with a
  * required title, an optional description and a Cancel/Confirm action pair.
  * Rendered through a portal with a scrim, focus trapping, Escape-to-cancel,
- * scroll lock and focus restoration (see {@link useFocusTrap}). Colours and
- * sketch parameters come from `@ghds/tokens` (`comp.alertDialog.*`).
+ * scroll lock and focus restoration (see {@link useFocusTrap}). Styled by the
+ * `comp.alertDialog.*` tokens.
  */
 export function AlertDialog({
   open,

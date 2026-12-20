@@ -169,8 +169,7 @@ function PageButton({
  * A hand-drawn pager. Renders Previous/Next controls around a list of page
  * buttons, collapsing large ranges with an ellipsis. Each button is a sketchy
  * box (`@ghds/sketch-core`); the current page is filled and marked
- * `aria-current="page"`. Colours, size, and sketch parameters come from
- * `@ghds/tokens` (`comp.pagination.*`).
+ * `aria-current="page"`. Styled by the `comp.pagination.*` tokens.
  */
 export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination(
   { count, page, onPageChange, siblingCount = 1, label = 'Pagination', style, ...rest },

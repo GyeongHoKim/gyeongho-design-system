@@ -133,10 +133,9 @@ function TabButton({
 /**
  * A hand-drawn tabbed interface following the WAI-ARIA Tabs pattern: a
  * `role="tablist"` of `role="tab"` buttons driving `role="tabpanel"` regions.
- * Keyboard: Arrow keys / Home / End move between (and activate) tabs via roving
- * tabindex — DOM focus lives on the active tab only. The active tab is filled
- * with a sketchy box (`@ghds/sketch-core`); all colours and sketch parameters
- * come from `@ghds/tokens` (`comp.tabs.*`).
+ * Keyboard: Arrow keys / Home / End move between (and activate) tabs with a
+ * roving tabindex, so only the active tab takes focus. The active tab is filled
+ * with a sketchy box (`@ghds/sketch-core`). Styled by the `comp.tabs.*` tokens.
  */
 export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
   { items, value, defaultValue, onValueChange, label, style, ...rest },

@@ -13,8 +13,8 @@ const c = cssVars.comp.label;
 /**
  * A form label. Wraps Radix `Label` so clicking it focuses/activates the
  * associated control (`htmlFor`, or a nested control). Typography comes from
- * `sys.typography.label` and colour from `@ghds/tokens` (`comp.label.*`). Not
- * sketchy — it is plain text that accompanies a hand-drawn control.
+ * `sys.typography.label` and colour from `comp.label.*`. It draws no sketch: it
+ * is plain text that accompanies a hand-drawn control.
  */
 export const Label = forwardRef<HTMLLabelElement, LabelProps>(function Label(
   { disabled = false, style, ...rest },

@@ -21,7 +21,7 @@ export interface TableColumn {
 
 /**
  * A row: a stable `id` plus a cell value per column key. Cell values are any
- * `ReactNode`, so rich content works directly — e.g.
+ * `ReactNode`, so rich content works directly, e.g.
  * `{ id: 'bg', token: <code>sys.color.bg.primary</code>, preview: <span aria-hidden /> }`.
  */
 export interface TableRow {
@@ -53,11 +53,11 @@ const c = cssVars.comp.table;
 
 /**
  * A hand-drawn data table. A sketchy outline (`@ghds/sketch-core`) frames a
- * semantic `<table>` with sortable column headers (`aria-sort`) and optional row
- * selection (a leading checkbox column with a select-all header). Sorting and
- * selection are **controlled** — the table emits intent via `onSortChange` /
- * `onSelectionChange` and renders the `rows` in the order given. Colours,
- * padding, and sketch parameters come from `@ghds/tokens` (`comp.table.*`).
+ * semantic `<table>` with sortable column headers (`aria-sort`) and optional
+ * row selection (a leading checkbox column with a select-all header). Sorting
+ * and selection are controlled: the table emits intent via `onSortChange` /
+ * `onSelectionChange` and renders the `rows` in the order given. Styled by the
+ * `comp.table.*` tokens.
  */
 export const Table = forwardRef<HTMLTableElement, TableProps>(function Table(
   { columns, rows, caption, sort, onSortChange, selectedIds, onSelectionChange, style, ...rest },

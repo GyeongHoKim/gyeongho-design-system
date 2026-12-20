@@ -3,7 +3,7 @@ import { FormFieldContext } from '../lib/formFieldContext.js';
 import { useFieldId } from './useFieldId.js';
 
 export interface FormFieldWiring {
-  /** Id to render on the control — the wrapping `FormField`'s id when present. */
+  /** Id to render on the control: the wrapping `FormField`'s id when present. */
   readonly fieldId: string;
   /** Id of this control's own error text, if it renders one (see `showOwnError`). */
   readonly errorId: string;

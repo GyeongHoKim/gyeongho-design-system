@@ -31,8 +31,8 @@ const c = cssVars.comp.drawer;
  * A hand-drawn bottom drawer (bottom sheet). Slides up from the bottom edge
  * with a drag-handle affordance. Rendered through a portal with a scrim,
  * `role="dialog"` + `aria-modal`, focus trapping, Escape-to-close, scroll lock
- * and focus restoration (see {@link useFocusTrap}). Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.drawer.*`).
+ * and focus restoration (see {@link useFocusTrap}). Styled by the
+ * `comp.drawer.*` tokens.
  */
 export function Drawer({
   open,

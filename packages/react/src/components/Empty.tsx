@@ -21,9 +21,9 @@ const empty = tokens.comp.empty;
 
 /**
  * An empty-state placeholder: an optional icon, a title, an optional
- * description and an optional action, stacked and centred. Colours, spacing and
- * typography come from `@ghds/tokens` (`comp.empty.*`). Not sketchy itself — it
- * composes hand-drawn children (`Icon`, `Button`).
+ * description and an optional action, stacked and centred. Styled by the
+ * `comp.empty.*` tokens. It draws no sketch itself and composes hand-drawn
+ * children (`Icon`, `Button`).
  */
 export const Empty = forwardRef<HTMLDivElement, EmptyProps>(function Empty(
   { icon, title, description, action, style, ...rest },

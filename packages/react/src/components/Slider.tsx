@@ -44,17 +44,15 @@ function resolveThumbStroke(hovered: boolean, focused: boolean, disabled: boolea
 }
 
 /**
- * A hand-drawn range slider. A real `<input type="range">` — invisible,
- * spanning the full track — carries every interaction: dragging, clicking the
- * track, and the browser's own Arrow/Home/End/PageUp/PageDown keyboard
- * behavior, with zero custom keydown/pointer handling. The rail, fill, and
- * thumb are three shapes computed directly from `@ghds/sketch-core`, sharing
- * one measured box and seed — the same multi-shape trick `Radio`/`Switch`
- * already use for their dot/thumb (the thumb is drawn taller than the thin
- * rail, so all geometry is derived manually rather than via `useSketch`'s own
- * single default rectangle).
+ * A hand-drawn range slider. An invisible `<input type="range">` spans the
+ * track and handles dragging, track clicks and the browser's own arrow, Home,
+ * End and Page keys, so the component adds no key or pointer handlers. The
+ * rail, fill and thumb are drawn from one measured box and seed with
+ * `@ghds/sketch-core`, like the dot of `Radio` and the thumb of `Switch`. The
+ * thumb is taller than the rail, so the three shapes share one viewBox with
+ * their own vertical bounds instead of the hook's single rectangle.
  *
- * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
+ * It has one thumb and is horizontal only.
  */
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   {
@@ -84,11 +82,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     onFocus,
     onBlur,
   });
-  // A real `<input type="range">` with neither a `value` nor `defaultValue`
-  // attribute defaults to the midpoint between min/max per the HTML spec —
-  // not `min` — so the JS-tracked fallback (driving the decorative
-  // rail/fill/thumb) must match, or the sketch would show the thumb at the
-  // wrong end until the first interaction corrects it.
+  // With no `value` or `defaultValue`, the HTML spec puts a range input at the
+  // midpoint of min and max. The drawn thumb starts there too, or it would sit
+  // at the wrong end until the first interaction.
   const [internalValue, setInternalValue] = useState(() =>
     defaultValue !== undefined ? Number(defaultValue) : (Number(min) + Number(max)) / 2,
   );
@@ -101,10 +97,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
       ? Math.min(1, Math.max(0, (currentValue - numericMin) / (numericMax - numericMin)))
       : 0;
 
-  // Only `size`/`seed` are used — the rail/fill/thumb geometry is computed
-  // manually below (not via the hook's own default rectangle) because the
-  // thumb is deliberately taller than the thin rail, so all three shapes must
-  // share one viewBox with independently chosen vertical bounds.
+  // Only `size` and `seed` are used; the shapes are built below.
   const {
     ref: sketchRef,
     size,

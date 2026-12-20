@@ -18,7 +18,7 @@ export interface FormFieldProps {
   error?: string;
   /** Id applied to the wrapped control (and used to derive helper/error ids). */
   id?: string;
-  /** A single form control — reads id/aria-invalid/aria-describedby from context. */
+  /** A single form control; reads id/aria-invalid/aria-describedby from context. */
   children: ReactNode;
 }
 

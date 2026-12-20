@@ -13,9 +13,8 @@ const c = cssVars.comp.kbd;
 
 /**
  * A hand-drawn keyboard key. Renders a `<kbd>` with a sketchy outline + fill
- * (`@ghds/sketch-core`); every colour, padding and sketch parameter comes from
- * `@ghds/tokens` (`comp.kbd.*`). The SVG is decorative (`aria-hidden`); the
- * `<kbd>` element carries the semantics.
+ * (`@ghds/sketch-core`), styled by the `comp.kbd.*` tokens. The SVG is
+ * decorative (`aria-hidden`); the `<kbd>` element carries the semantics.
  */
 export const Kbd = forwardRef<HTMLElement, KbdProps>(function Kbd(
   { children, style, ...rest },

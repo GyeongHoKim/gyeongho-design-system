@@ -16,9 +16,9 @@ function pxLength(value: string | number): number | undefined {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? Math.max(0, value) : undefined;
   }
-  // CSS requires the unit on any non-zero length. Parsed without the old
-  // `\d*\.?\d+px` regex, which backtracks polynomially on long digit runs
-  // (CodeQL js/polynomial-redos).
+  // CSS requires the unit on any non-zero length. A string scan, since a regex
+  // like `\d*\.?\d+px` backtracks polynomially on long digit runs (CodeQL
+  // js/polynomial-redos).
   const trimmed = value.trim();
   if (trimmed === '0') return 0;
   if (!trimmed.endsWith('px')) return undefined;

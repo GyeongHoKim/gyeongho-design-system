@@ -40,8 +40,7 @@ const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.normal);
  * trigger is hovered (after `openDelay`) or focused, and closes after
  * `closeDelay` once the pointer leaves both the trigger and the card. The
  * trigger is linked to the card via `aria-describedby`. Positioned with
- * `@floating-ui/react-dom`; colours and sketch parameters come from
- * `@ghds/tokens` (`comp.hoverCard.*`).
+ * `@floating-ui/react-dom` and styled by the `comp.hoverCard.*` tokens.
  */
 export function HoverCard({
   trigger,

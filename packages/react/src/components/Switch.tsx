@@ -44,9 +44,9 @@ function resolveTrackFill(checked: boolean, hovered: boolean, disabled: boolean)
 
 /**
  * A hand-drawn switch (toggle). Renders a real
- * `<input type="checkbox" role="switch">` — browsers compute `aria-checked`
- * from the native `checked` property regardless of the role override, so
- * Space toggles and correct AT announcement come free, no custom keydown
+ * `<input type="checkbox" role="switch">`. Browsers compute `aria-checked` from
+ * the native `checked` property even with the role override, so Space toggles
+ * it and assistive tech announces it correctly without a custom keydown
  * handler. The track comes from `@ghds/sketch-core` (via {@link useSketch});
  * the thumb is a second, smaller ellipse computed directly from
  * `@ghds/sketch-core`, positioned left/right based on checked state.

@@ -32,7 +32,7 @@ export interface MenuItem {
   /**
    * Optional link target. When set, the item renders as a real
    * `<a role="menuitem" href>` (inside a `role="none"` wrapper) so it keeps
-   * native link behaviour — open in new tab, copy link address, crawlability.
+   * native link behaviour: open in new tab, copy link address, crawlability.
    * Activating it navigates natively and closes the menu; `onSelect` is not
    * called for href items.
    */
@@ -41,7 +41,7 @@ export interface MenuItem {
 
 /**
  * Whether an item is a link item. An empty `href` counts as no link, so every
- * item is exactly one of link or action — never both.
+ * item is exactly one of link or action, never both.
  */
 function isLinkItem(item: MenuItem): boolean {
   return item.href !== undefined && item.href !== '';
@@ -65,12 +65,11 @@ const c = cssVars.comp.menu;
 /**
  * A hand-drawn menu (dropdown). A `<button>` trigger (`aria-haspopup="menu"`)
  * opens a floating `role="menu"` of `role="menuitem"`s. Keyboard: Enter / Space
- * / ArrowDown open and focus the first item; Arrow keys / Home / End move focus;
- * Enter / Space activate; Escape closes and restores focus to the trigger.
- * Items with an `href` render as real links and navigate natively instead of
- * calling `onSelect`.
- * Positioned with `@floating-ui/react-dom`; colours and sketch parameters come
- * from `@ghds/tokens` (`comp.menu.*`).
+ * / ArrowDown open and focus the first item; Arrow keys / Home / End move
+ * focus; Enter / Space activate; Escape closes and restores focus to the
+ * trigger. Items with an `href` render as real links and navigate natively
+ * instead of calling `onSelect`. Positioned with `@floating-ui/react-dom` and
+ * styled by the `comp.menu.*` tokens.
  */
 export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
   { label, items, onSelect, disabled = false, id },

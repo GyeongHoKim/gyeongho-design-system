@@ -55,8 +55,7 @@ function panelPosition(side: SheetSide): CSSProperties {
  * A hand-drawn side sheet. Like {@link Modal} but anchored to a screen edge
  * (`side`). Rendered through a portal with a scrim, `role="dialog"` +
  * `aria-modal`, focus trapping, Escape-to-close, scroll lock and focus
- * restoration (see {@link useFocusTrap}). Colours and sketch parameters come
- * from `@ghds/tokens` (`comp.sheet.*`).
+ * restoration (see {@link useFocusTrap}). Styled by the `comp.sheet.*` tokens.
  */
 export function Sheet({
   open,

@@ -90,10 +90,10 @@ function matches(item: CommandItem, query: string): boolean {
 /**
  * A hand-drawn command palette: a search input filtering a grouped
  * `role="listbox"`. DOM focus stays on the input (`role="combobox"`) while
- * `aria-activedescendant` drives a roving highlight over the visible commands.
- * ArrowUp/Down move the highlight, Enter runs the highlighted command. Colours
- * come from `@ghds/tokens` (`comp.command.*`). For a modal palette, use
- * {@link CommandDialog}.
+ * `aria-activedescendant` moves the highlight over the visible commands.
+ * ArrowUp/Down move the highlight, Enter runs the highlighted command. Styled
+ * by the `comp.command.*` tokens. For a modal palette, use {@link
+ * CommandDialog}.
  */
 export function Command({
   groups,
@@ -314,7 +314,7 @@ export function Command({
                 };
                 return (
                   // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the combobox input (aria-activedescendant); options are pointer targets
-                  // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the input by design
+                  // biome-ignore lint/a11y/useFocusableInteractive: options are never focused; DOM focus stays on the input
                   <div
                     key={item.value}
                     id={optionId}
@@ -359,7 +359,7 @@ const dialogContentStyle: CSSProperties = {
 /**
  * A {@link Command} palette in a modal dialog. Reuses {@link Modal} for the
  * portal, scrim, focus trap, Escape-to-close and scroll lock. Selecting a
- * command does not auto-close — call `onClose` from your `onSelect` if desired.
+ * command does not close it; call `onClose` from your `onSelect` if desired.
  */
 export function CommandDialog({ open, onClose, ...commandProps }: CommandDialogProps) {
   return (

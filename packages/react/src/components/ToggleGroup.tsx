@@ -55,9 +55,8 @@ const c = tokens.comp.toggleGroup;
  * A hand-drawn group of {@link Toggle}s with roving tabindex. In `single` mode
  * one value is pressed at a time (empty = none); in `multiple` mode any subset
  * can be pressed. Rendered as `role="group"`; only one item is tabbable and the
- * arrow keys (Home/End) move focus along `orientation`. Spacing comes from
- * `@ghds/tokens` (`comp.toggleGroup.*`); each item's sketch look comes from
- * `Toggle`.
+ * arrow keys (Home/End) move focus along `orientation`. Spaced by the
+ * `comp.toggleGroup.*` tokens; each item's sketch look comes from `Toggle`.
  */
 export function ToggleGroup(props: ToggleGroupProps) {
   const { items, orientation = 'horizontal', disabled = false } = props;

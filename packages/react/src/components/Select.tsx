@@ -47,7 +47,7 @@ interface SelectContextValue {
   readonly forcedColors: boolean;
 }
 
-/** Internal — read by {@link SelectOption} when rendered inside a {@link Select}. */
+/** Read by each {@link SelectOption} inside a {@link Select}. */
 const SelectContext = createContext<SelectContextValue | null>(null);
 
 export interface SelectProps {
@@ -94,14 +94,10 @@ function resolveOptionBg(selected: boolean, highlighted: boolean): string {
 }
 
 /**
- * A hand-drawn single-select dropdown. Unlike every other GHDS form control,
- * the trigger is a real `<button>` but the listbox panel and its keyboard
- * model are hand-implemented (no native `<select>` involved) — a real
- * `<select>`'s native dropdown UI can't be restyled to match the hand-drawn
- * aesthetic. Follows the WAI-ARIA "select-only combobox" pattern:
- * `role="combobox"` trigger + `role="listbox"` panel, with
- * `aria-activedescendant` driving a roving highlight — DOM focus never
- * leaves the trigger button while the panel is open.
+ * A hand-drawn single-select dropdown. A native `<select>` list cannot be
+ * restyled, so this follows the WAI-ARIA select-only combobox pattern: a
+ * `role="combobox"` button opens a `role="listbox"` panel, and
+ * `aria-activedescendant` moves the highlight while focus stays on the button.
  *
  * The panel is `position: fixed` and is not portalled, so an ancestor with
  * `transform`, `filter` or `contain` still clips it.
@@ -383,10 +379,8 @@ export function Select({
 
   const panelStyle: CSSProperties = {
     ...floatingStyles,
-    // Always mounted (see the render below) so `SelectOption` children register
-    // themselves on first render and the trigger can show the selected label
-    // before the panel has ever been opened — visibility is toggled here rather
-    // than by conditionally rendering the panel at all.
+    // Always mounted, so options register on first render and the trigger can
+    // show the selected label before the panel ever opens.
     display: open ? 'flex' : 'none',
     zIndex: select.panel.zIndex,
     background: c.panel.bg,
@@ -472,9 +466,8 @@ export function Select({
 }
 
 /**
- * One option inside a {@link Select}. Has no standalone meaning outside an
- * open `Select` panel — no native element backs it, and its highlight/
- * selected state is entirely driven by the parent's context.
+ * One option inside a {@link Select}. It throws outside one, since the Select
+ * owns its highlighted and selected state.
  */
 export function SelectOption({ value, disabled = false, children }: SelectOptionProps) {
   const ctx = useContext(SelectContext);
@@ -518,8 +511,8 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: intentionally not a keyboard focus target — Select's aria-activedescendant pattern keeps real DOM focus on the trigger button; Enter/Space there select the highlighted option.
-    // biome-ignore lint/a11y/useFocusableInteractive: same reason — options are never individually focusable by design (aria-activedescendant, not roving tabindex).
+    // biome-ignore lint/a11y/useKeyWithClickEvents: focus stays on the trigger (aria-activedescendant), where Enter and Space select the highlighted option.
+    // biome-ignore lint/a11y/useFocusableInteractive: options never take focus; the trigger points at the highlighted one with aria-activedescendant.
     <div
       id={ctx.getOptionId(value)}
       role="option"

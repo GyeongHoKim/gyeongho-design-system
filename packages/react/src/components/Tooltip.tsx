@@ -37,8 +37,8 @@ const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.slow);
  * bubble (`@ghds/sketch-core`) on hover (after `delay`) or focus, hiding on
  * leave / blur / Escape. The trigger is linked to the bubble via
  * `aria-describedby`; the bubble is `role="tooltip"`. Positioned with
- * `@floating-ui/react-dom` (`position: fixed`). Colours, padding, and sketch
- * parameters come from `@ghds/tokens` (`comp.tooltip.*`).
+ * `@floating-ui/react-dom` (`position: fixed`) and styled by the
+ * `comp.tooltip.*` tokens.
  */
 export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipProps) {
   const tooltipId = useId();

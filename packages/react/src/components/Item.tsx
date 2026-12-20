@@ -45,15 +45,14 @@ const OUTLINE_SELECTED_RING_STYLE: CSSProperties = {
 };
 
 /**
- * A flexible list-row primitive: a horizontal band of optional leading media,
- * a growing content column, and trailing actions. Compose it with
- * {@link ItemMedia}, {@link ItemContent}, {@link ItemTitle},
- * {@link ItemDescription} and {@link ItemActions}.
+ * A flexible list-row primitive: a horizontal band of optional leading media, a
+ * growing content column, and trailing actions. Compose it with {@link
+ * ItemMedia}, {@link ItemContent}, {@link ItemTitle}, {@link ItemDescription}
+ * and {@link ItemActions}.
  *
- * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`; all
- * colours, spacing and sketch parameters come from `@ghds/tokens`
- * (`comp.item.*`). Renders a plain `<div>` — set a role (e.g. `listitem`,
- * `option`) on the container as your composition requires.
+ * The `'outline'` variant paints a sketchy border via `@ghds/sketch-core`.
+ * Styled by the `comp.item.*` tokens. Renders a plain `<div>`, so set a role
+ * (e.g. `listitem`, `option`) on the container as your composition requires.
  */
 export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
   { variant = 'default', selected = false, children, style, ...rest },

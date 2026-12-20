@@ -42,8 +42,8 @@ const entryKey = (item: NavigationMenuItem) => item.label;
  * A hand-drawn navigation menu: a `<nav>` of top-level entries. A plain entry
  * renders an `<a>`; an entry with `links` renders a disclosure button that
  * opens a floating panel of links on hover/click, closing on Escape or outside
- * click. Positioned with `@floating-ui/react-dom`; colours come from
- * `@ghds/tokens` (`comp.navigationMenu.*`).
+ * click. Positioned with `@floating-ui/react-dom` and styled by the
+ * `comp.navigationMenu.*` tokens.
  */
 export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMenuProps) {
   const baseId = useId();

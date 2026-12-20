@@ -122,10 +122,9 @@ function resolveColors(
 
 /**
  * A hand-drawn button. Its sketchy outline + fill come from `@ghds/sketch-core`
- * (via {@link useSketch}); every color, padding, radius, typography and sketch
- * parameter is sourced from `@ghds/tokens` (`comp.button.*` / `sys.*`). The
- * accessible `<button>` (or a slotted element via `asChild`) carries all native
- * keyboard/focus behaviour; the SVG is purely decorative (`aria-hidden`).
+ * (via {@link useSketch}). Styled by the `comp.button.*` tokens. The accessible
+ * `<button>` (or a slotted element via `asChild`) carries all native
+ * keyboard/focus behaviour; the SVG is decorative (`aria-hidden`).
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -164,8 +163,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   const colors = resolveColors(variant, state, disabled);
 
   const rootStyle: CSSProperties = {
-    // `position: relative` + `isolation: isolate` — scopes the `SketchSurface`
-    // (`z-index: -1`) to this button so an opaque ancestor can't paint over it.
     ...sketchHostStyle,
     display: 'inline-flex',
     alignItems: 'center',

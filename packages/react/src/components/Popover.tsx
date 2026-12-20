@@ -49,8 +49,7 @@ const c = cssVars.comp.popover;
  * `@floating-ui/react-dom`. The trigger gets `aria-haspopup="dialog"` +
  * `aria-expanded`; opening moves focus into the panel, Escape / outside-click
  * close it and restore focus to the trigger. Non-modal (the rest of the page
- * stays interactive). Colours, padding and sketch parameters come from
- * `@ghds/tokens` (`comp.popover.*`).
+ * stays interactive). Styled by the `comp.popover.*` tokens.
  */
 export function Popover({
   trigger,

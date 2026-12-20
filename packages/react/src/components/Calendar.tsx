@@ -75,9 +75,8 @@ function keyOf(date: Date): string {
 /**
  * A hand-drawn month calendar. Renders a `role="grid"` of day buttons with a
  * roving tabindex: arrow keys move by day/week, PageUp/PageDown change month,
- * Home/End jump to the week's edges, Enter/Space select. Selected, today and
- * disabled days are styled from `@ghds/tokens` (`comp.calendar.*`). Uses only
- * the native `Date` — no date library.
+ * Home/End jump to the week's edges, Enter/Space select. Styled by the
+ * `comp.calendar.*` tokens. Uses the native `Date` and no date library.
  */
 export function Calendar({
   value,

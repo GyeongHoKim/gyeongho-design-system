@@ -61,8 +61,8 @@ const DEFAULT_VARIANT_LABEL: Record<AlertVariant, string> = {
  * severity-coloured outline and icon plus a message. Danger alerts use
  * `role="alert"` (assertive); the rest use `role="status"` (polite). The
  * severity icon carries an accessible name (`variantLabel`, localizable) so the
- * severity is announced even without a title. Colours,
- * padding, and sketch parameters come from `@ghds/tokens` (`comp.alert.*`).
+ * severity is announced even without a title. Styled by the `comp.alert.*`
+ * tokens.
  */
 export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   { variant = 'info', title, children, onDismiss, dismissLabel, variantLabel, style, ...rest },

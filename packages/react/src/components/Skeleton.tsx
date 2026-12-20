@@ -33,13 +33,12 @@ const TEXT_HEIGHT = tokens.sys.spacing.md;
 const CIRCLE_SIZE = tokens.sys.spacing['2xl'];
 
 /**
- * A hand-drawn loading placeholder: a sketchy filled shape (`@ghds/sketch-core`)
- * that gently pulses opacity while content loads. Colours, radius, the pulse
- * duration, and the dimmed opacity all come from `@ghds/tokens`
- * (`comp.skeleton.*` / `sys.opacity.disabled`). The pulse is suppressed under
- * `prefers-reduced-motion: reduce`.
+ * A hand-drawn loading placeholder: a sketchy filled shape
+ * (`@ghds/sketch-core`) that gently pulses opacity while content loads. Styled
+ * by the `comp.skeleton.*` tokens, with `sys.opacity.disabled` as the dimmed
+ * opacity. The pulse is suppressed under `prefers-reduced-motion: reduce`.
  *
- * Purely decorative (`aria-hidden`) — announce the busy state on the region it
+ * It is decorative (`aria-hidden`), so announce the busy state on the region it
  * replaces (e.g. `aria-busy` on a container), not on each placeholder.
  */
 export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skeleton(

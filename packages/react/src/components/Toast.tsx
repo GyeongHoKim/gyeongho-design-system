@@ -44,8 +44,8 @@ const ICON: Record<ToastVariant, IconName> = {
 };
 
 // ---------------------------------------------------------------------------
-// Store — a tiny module-level notification store the `toast()` API writes to
-// and every mounted `Toaster` subscribes to (react-hot-toast / sonner shape).
+// Store: a module-level notification store the `toast()` API writes to and
+// every mounted `Toaster` subscribes to (react-hot-toast / sonner shape).
 // ---------------------------------------------------------------------------
 
 /** A queued notification. */
@@ -171,7 +171,7 @@ export const toast: ToastFn = Object.assign(
 );
 
 // ---------------------------------------------------------------------------
-// Presentational Toast — renders a single notification card.
+// Toast: renders a single notification card.
 // ---------------------------------------------------------------------------
 
 export interface ToastProps {
@@ -188,10 +188,10 @@ export interface ToastProps {
 /**
  * A hand-drawn toast card: a sketchy, elevated box (`@ghds/sketch-core`) with a
  * severity icon, an optional title, a message and a dismiss button. This is the
- * presentational unit rendered by {@link Toaster} for each notification; use the
- * imperative {@link toast} API to enqueue them. `danger` uses `role="alert"`
- * (assertive); the rest use `role="status"` (polite). Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.toast.*`).
+ * presentational unit rendered by {@link Toaster} for each notification; use
+ * the imperative {@link toast} API to enqueue them. `danger` uses
+ * `role="alert"` (assertive); the rest use `role="status"` (polite). Styled by
+ * the `comp.toast.*` tokens.
  */
 export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
   { variant = 'info', title, children, onDismiss },
@@ -274,7 +274,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
 });
 
 // ---------------------------------------------------------------------------
-// Toaster — the portal viewport that renders and auto-dismisses queued toasts.
+// Toaster: the portal viewport that renders and auto-dismisses queued toasts.
 // ---------------------------------------------------------------------------
 
 export interface ToasterProps {

@@ -91,19 +91,18 @@ type Edge = 'first' | 'last';
 /**
  * A hand-drawn site-navigation dropdown.
  *
- * A disclosure, not an action menu: a `<button aria-expanded aria-controls>`
- * trigger shows / hides a floating panel holding a plain list (`<ul>` / `<li>`)
- * of real `<a href>` links, so every entry keeps native link behaviour (open in
- * new tab, copy link address, crawlability). There is deliberately **no**
- * `role="menu"` / `role="menuitem"` anywhere — those roles are for command
- * sets (ARIA APG); use `Menu` for actions.
+ * It is a disclosure: a `<button aria-expanded aria-controls>` trigger shows
+ * and hides a floating panel holding a plain `<ul>` of real `<a href>` links,
+ * so every entry keeps native link behaviour (open in new tab, copy link
+ * address, crawlability). It deliberately has no `role="menu"` or
+ * `role="menuitem"`, since the ARIA APG keeps those roles for sets of
+ * commands; use `Menu` for actions.
  *
  * Keyboard: Enter / Space on the trigger toggle the panel; ArrowDown / ArrowUp
  * on the trigger open it and focus the first / last link; Tab moves through
  * the links natively, and ArrowDown / ArrowUp / Home / End also move between
  * them; Escape closes and returns focus to the trigger. Clicking outside or
- * tabbing out closes it. Positioned with `@floating-ui/react-dom`; colours and
- * sketch parameters come from `comp.menu.*` (the same visual family as `Menu`).
+ * tabbing out closes it. Styled by the `comp.menu.*` tokens, like `Menu`.
  * Pass `current` to mark the active page (see the prop docs).
  */
 export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavMenu(

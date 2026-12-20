@@ -8,15 +8,15 @@ export interface RadioGroupContextValue {
   readonly disabled?: boolean;
 }
 
-/** Internal — read by `Radio` when rendered inside a `RadioGroup`. */
+/** Read by each `Radio` inside a `RadioGroup`. */
 export const RadioGroupContext = createContext<RadioGroupContextValue | null>(null);
 
 export interface RadioGroupProps {
   /**
    * Shared `name` for the underlying native radio inputs. Auto-generated when
-   * omitted — every `Radio` in the group must share the same `name` for native
-   * mutual exclusivity and arrow-key roving to work; this context is what lets
-   * a consumer skip repeating it on every `Radio`.
+   * omitted. Native mutual exclusivity and arrow-key roving need every `Radio`
+   * in the group to share one `name`, and the group passes it down so a
+   * consumer doesn't repeat it on each `Radio`.
    */
   name?: string;
   value: string;
@@ -32,9 +32,9 @@ export interface RadioGroupProps {
 
 /**
  * Groups related `Radio` controls under one shared `name`, so only one can be
- * checked at a time — native `<input type="radio">` semantics (mutual
- * exclusivity, arrow-key roving between radios sharing a `name`) apply for
- * free once every `Radio` shares this group's `name`.
+ * checked at a time. The native `<input type="radio">` behavior (mutual
+ * exclusivity, arrow-key roving between radios sharing a `name`) comes with
+ * the shared `name`.
  */
 export function RadioGroup({
   name,

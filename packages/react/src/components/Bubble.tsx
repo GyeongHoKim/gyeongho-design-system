@@ -24,9 +24,9 @@ const c = cssVars.comp.bubble;
 
 /**
  * A hand-drawn chat bubble. The sketchy rounded box (outline + fill) comes from
- * `@ghds/sketch-core`; colour, padding, radius and sketch parameters come from
- * `@ghds/tokens` (`comp.bubble.*`). Alignment within a conversation is the
- * caller's concern (see {@link Message}); the bubble only paints itself.
+ * `@ghds/sketch-core`. Styled by the `comp.bubble.*` tokens. Alignment within a
+ * conversation is the caller's concern (see {@link Message}); the bubble only
+ * paints itself.
  */
 export const Bubble = forwardRef<HTMLDivElement, BubbleProps>(function Bubble(
   { variant = 'received', children, style, ...rest },

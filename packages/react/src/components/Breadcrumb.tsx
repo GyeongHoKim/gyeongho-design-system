@@ -47,9 +47,9 @@ const separatorStyle: CSSProperties = { display: 'inline-flex', color: c.separat
 
 /**
  * A breadcrumb navigation trail. Renders a `<nav>` landmark wrapping an ordered
- * list of links; the last item is the current page (`aria-current="page"`, not a
- * link). Colours, gap, and typography come from `@ghds/tokens`
- * (`comp.breadcrumb.*`); separators are hand-drawn chevrons from `@ghds/icons`.
+ * list of links; the last item is the current page (`aria-current="page"`, not
+ * a link). Styled by the `comp.breadcrumb.*` tokens; separators are hand-drawn
+ * chevrons from `@ghds/icons`.
  */
 export const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(function Breadcrumb(
   { items, label = 'Breadcrumb', onSelect, style, ...rest },

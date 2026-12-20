@@ -34,11 +34,11 @@ const SURFACE_STYLE: CSSProperties = {
 
 /**
  * A hand-drawn highlighter. Wraps inline text in a semantic `<mark>` and paints
- * loose hachure strokes behind each line of it (`@ghds/sketch-core`) — a fill
- * with no outline box, matching `gh-marker` — so the words stay readable
+ * loose hachure strokes behind each line of it (`@ghds/sketch-core`). Like
+ * `gh-marker` it draws a fill with no outline box, so the words stay readable
  * through the scribble, including text that wraps across lines. The highlight
- * colour comes from `@ghds/tokens` (`comp.marker.*`); the text colour is
- * inherited, except in high contrast mode.
+ * colour comes from `comp.marker.*`; the text colour is inherited, except in
+ * high contrast mode.
  */
 export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
   { variant = 'default', children, style, ...rest },

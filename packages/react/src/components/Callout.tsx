@@ -52,8 +52,7 @@ const DEFAULT_VARIANT_LABEL: Record<CalloutVariant, string> = {
  * Unlike {@link Alert} it is not a live region and cannot be dismissed: it
  * renders `role="note"` (overridable through props). The variant icon carries
  * an accessible name (`variantLabel`, localizable) so the kind of aside is
- * announced even without a heading. Colours, padding, and
- * sketch parameters come from `@ghds/tokens` (`comp.callout.*`).
+ * announced even without a heading. Styled by the `comp.callout.*` tokens.
  */
 export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout(
   { variant = 'info', heading, children, variantLabel, style, ...rest },

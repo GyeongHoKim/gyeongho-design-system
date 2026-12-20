@@ -16,7 +16,7 @@ export interface IconProps
   /**
    * Accessible name. When provided, the icon is exposed as `role="img"` with
    * this label; when omitted, the icon is decorative (`aria-hidden`) and screen
-   * readers skip it — pair it with adjacent text in that case.
+   * readers skip it, so pair it with adjacent text.
    */
   label?: string;
 }
@@ -55,9 +55,8 @@ export const Icon = forwardRef<SVGSVGElement, IconProps>(function Icon(
   return (
     <svg
       ref={ref}
-      // `...rest` is spread first so the token-driven sizing and the computed
-      // accessibility contract below always win — a consumer can't silently
-      // override `role`/`aria-*` (use the `label` prop to name an icon).
+      // Spread first so the token sizing and the role and aria-* below win over
+      // consumer props. Name an icon with the `label` prop.
       {...rest}
       width={dimension}
       height={dimension}

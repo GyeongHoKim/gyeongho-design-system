@@ -51,8 +51,7 @@ function resolveStroke(focused: boolean, invalid: boolean): string {
  * A hand-drawn field that composes a bare {@link InputGroupInput} with leading
  * and/or trailing {@link InputGroupAddon}s (icons, text, buttons) inside a
  * single sketchy box. Focus within the group switches the outline to the focus
- * colour. Every colour, padding, radius and sketch parameter comes from
- * `@ghds/tokens` (`comp.inputGroup.*`).
+ * colour. Styled by the `comp.inputGroup.*` tokens.
  */
 export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function InputGroup(
   { disabled = false, invalid = false, children, style, onFocus, onBlur, ...rest },
@@ -87,7 +86,7 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
 
   return (
     <InputGroupContext.Provider value={{ disabled }}>
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the group only aggregates focus/blur bubbling from its inner controls to paint one shared focus outline — it is not itself an interactive target, so it takes no role. */}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: the group only collects focus/blur bubbling from its inner controls to paint one shared focus outline; it is not an interactive target, so it takes no role. */}
       <div
         ref={ref}
         data-disabled={disabled || undefined}
@@ -163,7 +162,7 @@ export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps
 export interface InputGroupAddonProps extends HTMLAttributes<HTMLSpanElement> {}
 
 /**
- * A leading or trailing addon slot inside an {@link InputGroup} — an icon,
+ * A leading or trailing addon slot inside an {@link InputGroup}: an icon,
  * short text, or a button. Rendered in muted text colour; place it before or
  * after {@link InputGroupInput} in the child order to position it.
  */

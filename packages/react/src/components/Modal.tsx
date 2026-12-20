@@ -32,8 +32,8 @@ const c = cssVars.comp.modal;
  * A hand-drawn modal dialog. Renders through a portal on `document.body` with a
  * scrim, a sketchy panel (`@ghds/sketch-core`), `role="dialog"` +
  * `aria-modal="true"`, focus trapping, focus restoration, Escape-to-close and
- * body scroll lock (see {@link useFocusTrap}). Colours and sketch parameters
- * come from `@ghds/tokens` (`comp.modal.*`).
+ * body scroll lock (see {@link useFocusTrap}). Styled by the `comp.modal.*`
+ * tokens.
  */
 export function Modal({
   open,

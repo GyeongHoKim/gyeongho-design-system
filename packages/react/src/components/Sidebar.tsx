@@ -43,7 +43,7 @@ const c = cssVars.comp.sidebar;
  * A hand-drawn collapsible app sidebar. Renders a `<nav>` of sections and items
  * with an active state (`aria-current`) and a collapse toggle that hides the
  * labels/headings (icons only). Controlled or uncontrolled via `collapsed`.
- * Colours, spacing and typography come from `@ghds/tokens` (`comp.sidebar.*`).
+ * Styled by the `comp.sidebar.*` tokens.
  */
 export function Sidebar({
   sections,

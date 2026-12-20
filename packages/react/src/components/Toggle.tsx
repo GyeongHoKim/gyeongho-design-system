@@ -32,9 +32,8 @@ const c = cssVars.comp.toggle;
 /**
  * A hand-drawn two-state toggle button. Renders a `<button>` with
  * `aria-pressed`; Space/Enter toggle it natively. The sketchy outline + fill
- * come from `@ghds/sketch-core` (via {@link useSketch}) — the same drawing the
- * `Button` uses — and every colour, padding and sketch parameter comes from
- * `@ghds/tokens` (`comp.toggle.*`). The SVG is decorative (`aria-hidden`).
+ * come from `@ghds/sketch-core` (via {@link useSketch}), drawn like `Button`'s.
+ * Styled by the `comp.toggle.*` tokens. The SVG is decorative (`aria-hidden`).
  */
 export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle(
   {

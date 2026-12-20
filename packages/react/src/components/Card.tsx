@@ -171,10 +171,10 @@ function useCardLinks({ rootRef, setFocused, setFocusVisible }: CardLinksOptions
 
 /**
  * A hand-drawn surface container. The sketchy border + paper fill are generated
- * by `@ghds/sketch-core` (via {@link useSketch}); every color, padding, radius,
- * typography and sketch parameter comes from `@ghds/tokens` (`comp.card.*`).
- * Renders a plain `<div>`, so any ARIA role/landmark is the caller's to set;
- * with `asChild` it renders as its single child element instead (e.g. a link).
+ * by `@ghds/sketch-core` (via {@link useSketch}). Styled by the `comp.card.*`
+ * tokens. Renders a plain `<div>`, so any ARIA role/landmark is the caller's to
+ * set; with `asChild` it renders as its single child element instead (e.g. a
+ * link).
  */
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   {
@@ -347,8 +347,6 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         ...style,
       }
     : {
-        // Scopes the `SketchSurface` (`z-index: -1`) to this card so an opaque
-        // ancestor can't paint over it (see `sketchHostStyle`).
         ...sketchHostStyle,
         ...cardBodyStyle,
         padding: card.padding,
@@ -451,9 +449,9 @@ export type CardLinkProps = Omit<
 >;
 
 /**
- * The link of a {@link Card}, named by its own text, whose area covers the
- * whole card (GHD-83), like a `gh-card` whose title holds its link. Put it in
- * the card's heading:
+ * The link of a {@link Card}. It is named by its own text and covers the whole
+ * card (GHD-83), like a `gh-card` title that holds a link. Put it in the card's
+ * heading:
  *
  * ```tsx
  * <Card>
@@ -462,19 +460,20 @@ export type CardLinkProps = Omit<
  * </Card>
  * ```
  *
- * A screen reader's link list reads the heading alone, where an `asChild`
- * link is named by every word on the card. Every point of the card follows
- * the link, new-tab clicks included: an `aria-hidden` span inside the link
- * covers the card. As the card's sole link it takes the text colour around it, and the card
- * hovers, lifts and draws its focus ring as an `asChild` card does. As the
- * link covers the card, its other text cannot be selected, and another
- * control in it needs `position: relative` and a `z-index` (such as 1) to sit
- * above the link and take its own clicks. Don't position the link, the
- * heading or anything else between the card and the link (`position:
- * relative`): the
- * link's area would cover that box instead of the card. A card stretches only a
- * sole CardLink: with two, neither covers it. Outside a Card (or portaled out
- * of one) it is a plain link, with no overlay and its own focus outline.
+ * A screen reader's link list reads only the heading, while an `asChild` card
+ * is named by every word on it. Any point of the card follows the link, new-tab
+ * clicks included, through an `aria-hidden` span inside the link. As the card's
+ * sole link it takes the surrounding text colour, and the card hovers, lifts
+ * and draws its focus ring as an `asChild` card does.
+ *
+ * Because the link covers the card, the rest of its text can't be selected, and
+ * another control in it needs `position: relative` and a `z-index` (such as 1)
+ * to sit above the link and get its own clicks. Don't give the link, the
+ * heading or anything between the card and the link `position: relative`, or
+ * the link covers that box instead of the card.
+ *
+ * Only a sole CardLink is stretched; with two, neither is. Outside a Card, or
+ * portaled out of one, it is a plain link with its own focus outline.
  */
 export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function CardLink(
   { children, style, ...rest },

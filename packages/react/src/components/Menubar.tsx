@@ -45,7 +45,7 @@ const c = cssVars.comp.menubar;
  * opening a `role="menu"` dropdown. ArrowLeft/Right move between menus (and
  * switch the open one), ArrowDown/Enter opens and focuses the first item,
  * ArrowUp/Down move within a menu, Escape closes. Positioned with
- * `@floating-ui/react-dom`; colours come from `@ghds/tokens` (`comp.menubar.*`).
+ * `@floating-ui/react-dom` and styled by the `comp.menubar.*` tokens.
  */
 export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarProps) {
   const baseId = useId();

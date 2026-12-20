@@ -35,10 +35,9 @@ const SWEEP_KEYFRAMES: Keyframe[] = [
 
 /**
  * A hand-drawn progress bar. The rail and fill are sketchy pills from
- * `@ghds/sketch-core`; every colour, height and sketch parameter comes from
- * `@ghds/tokens` (`comp.progress.*`). Pass a `value` for a determinate bar, or
- * omit it for an indeterminate sweep (suppressed under
- * `prefers-reduced-motion: reduce`).
+ * `@ghds/sketch-core`, styled by the `comp.progress.*` tokens. Pass a `value`
+ * for a determinate bar, or omit it for an indeterminate sweep (suppressed
+ * under `prefers-reduced-motion: reduce`).
  *
  * Exposed as `role="progressbar"` with the appropriate `aria-value*`.
  */
@@ -46,9 +45,8 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
   { value, max = 100, label, 'aria-label': ariaLabel = label, style, ...rest },
   forwardedRef,
 ) {
-  // A `NaN` value (e.g. `loaded / total` with `total === 0`) is treated as
-  // indeterminate — matching `<gh-progress>` — rather than rendering an invalid
-  // `NaN%` width and `aria-valuenow="NaN"`.
+  // A `NaN` value (e.g. `loaded / total` with `total === 0`) is indeterminate,
+  // as in `<gh-progress>`, so no `NaN%` width or `aria-valuenow="NaN"` renders.
   const indeterminate = value === undefined || Number.isNaN(value);
   const percent = indeterminate ? 0 : Math.min(1, Math.max(0, value / max));
 

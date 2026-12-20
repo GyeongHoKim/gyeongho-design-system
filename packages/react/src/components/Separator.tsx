@@ -28,9 +28,8 @@ const THICKNESS = STROKE_WIDTH * 3;
 /**
  * A hand-drawn separator (divider). Draws a single sketchy line
  * (`@ghds/sketch-core`) along its main axis. Exposed as `role="separator"` with
- * `aria-orientation` (or `role="none"` when `decorative`). Colour and thickness
- * come from `@ghds/tokens` (`comp.separator.*`); the SVG is decorative
- * (`aria-hidden`).
+ * `aria-orientation` (or `role="none"` when `decorative`). Styled by the
+ * `comp.separator.*` tokens; the SVG is decorative (`aria-hidden`).
  */
 export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Separator(
   { orientation = 'horizontal', decorative = false, style, ...rest },

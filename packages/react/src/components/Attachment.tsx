@@ -28,8 +28,7 @@ const c = cssVars.comp.attachment;
 /**
  * A hand-drawn attachment chip: an optional leading icon, a file name with
  * optional metadata, and an optional remove button. The sketchy box comes from
- * `@ghds/sketch-core`; every colour, padding, radius and sketch parameter comes
- * from `@ghds/tokens` (`comp.attachment.*`).
+ * `@ghds/sketch-core`. Styled by the `comp.attachment.*` tokens.
  */
 export const Attachment = forwardRef<HTMLDivElement, AttachmentProps>(function Attachment(
   { name, meta, icon, onRemove, removeLabel, style, ...rest },

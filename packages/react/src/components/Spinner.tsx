@@ -25,9 +25,9 @@ const SPIN_KEYFRAMES: Keyframe[] = [{ transform: 'rotate(0deg)' }, { transform: 
 /**
  * A hand-drawn loading spinner: a sketchy ellipse ring (`@ghds/sketch-core`)
  * that rotates. The wobble of the hand-drawn outline makes the rotation
- * legible. Every colour, size and the spin duration come from `@ghds/tokens`
- * (`comp.spinner.*`). Rotation is driven by the Web Animations API and is
- * automatically suppressed under `prefers-reduced-motion: reduce`.
+ * legible. Styled by the `comp.spinner.*` tokens, spin duration included.
+ * Rotation is driven by the Web Animations API and is automatically suppressed
+ * under `prefers-reduced-motion: reduce`.
  *
  * Exposed as `role="status"` with an accessible label so assistive tech
  * announces the busy state.

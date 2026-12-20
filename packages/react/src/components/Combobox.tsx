@@ -75,10 +75,9 @@ function filterOptions(options: ComboboxOption[], query: string): ComboboxOption
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
- * focus stays on the input while `aria-activedescendant` drives a roving
- * highlight. ArrowUp/Down move the highlight, Enter selects, Escape closes.
- * Positioned with `@floating-ui/react-dom`; colours and sketch parameters come
- * from `@ghds/tokens` (`comp.combobox.*`).
+ * focus stays on the input while `aria-activedescendant` moves the highlight.
+ * ArrowUp/Down move the highlight, Enter selects, Escape closes. Positioned
+ * with `@floating-ui/react-dom` and styled by the `comp.combobox.*` tokens.
  */
 export function Combobox({
   options,
@@ -378,7 +377,7 @@ export function Combobox({
             };
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the input (aria-activedescendant); options are pointer targets only
-              // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the combobox input by design
+              // biome-ignore lint/a11y/useFocusableInteractive: options are never focused; DOM focus stays on the combobox input
               <div
                 key={option.value}
                 id={getOptionId(option.value)}

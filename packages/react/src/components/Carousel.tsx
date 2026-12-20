@@ -45,7 +45,7 @@ export interface CarouselProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * A hand-drawn carousel built on native scroll-snap — no third-party engine.
+ * A hand-drawn carousel built on native scroll-snap, with no third-party engine.
  * Compose it with {@link CarouselContent}, {@link CarouselItem},
  * {@link CarouselPrevious} and {@link CarouselNext}. The root is a
  * `role="region"` labelled as a carousel and moves one viewport per step;
