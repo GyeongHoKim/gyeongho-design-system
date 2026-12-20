@@ -1,6 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { Platform } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   darkTheme,
   expectNamedOverlay,
@@ -8,6 +7,7 @@ import {
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  setPlatformOS,
 } from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
@@ -143,12 +143,9 @@ describe('NavigationMenu roles (GHD-125)', () => {
   });
 
   describe('on iOS and Android', () => {
-    const webOS = Platform.OS;
-    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
-
     // Native screen readers have no "current page"; they announce "selected".
     it.each(['ios', 'android'] as const)('marks the active entry as selected on %s', (os) => {
-      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      setPlatformOS(os);
       renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
       expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
         'aria-selected',

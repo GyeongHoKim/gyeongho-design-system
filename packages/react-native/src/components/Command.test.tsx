@@ -6,6 +6,7 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  focusBrackets,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
@@ -118,11 +119,7 @@ describe('Command overlay on the web (GHD-117)', () => {
       />,
     );
     expect(screen.getByRole('menuitem', { name: 'Quit' })).not.toHaveAttribute('tabindex');
-    const leading = screen.getByRole('dialog', { name: 'Type a command…' }).parentElement
-      ?.previousElementSibling;
-    if (!(leading instanceof HTMLElement)) {
-      throw new Error('focus trap bracket not found');
-    }
+    const { leading } = focusBrackets('Type a command…');
     // Shift+Tab from the search field focuses the trap's leading bracket, and
     // the trap moves focus to the last element in the panel it can focus: the
     // panel's Close button, after the items (GHD-120), never a disabled item.

@@ -1,6 +1,7 @@
 import { createRequire, Module } from 'node:module';
 import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
+import { Platform } from 'react-native';
 import { afterEach } from 'vitest';
 
 // `@shopify/restyle` is shipped as CommonJS and is loaded externally by Node,
@@ -28,6 +29,13 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
     disconnect(): void {}
   };
 }
+
+// Hooks run in reverse order of registration, so this runs after `cleanup()`:
+// a tree rendered under a faked OS (`setPlatformOS`) also unmounts under it.
+const defaultOS = Platform.OS;
+afterEach(() => {
+  Object.defineProperty(Platform, 'OS', { value: defaultOS, configurable: true });
+});
 
 afterEach(() => {
   cleanup();

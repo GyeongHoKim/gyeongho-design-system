@@ -9,6 +9,7 @@ import {
   within,
 } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { expect, vi } from 'vitest';
 import { darkTheme, lightTheme, type Theme } from './theme/theme.js';
 
@@ -87,6 +88,90 @@ export async function panelCloseButton(name: string): Promise<HTMLElement> {
   // dialog, not the trap's container around it.
   expect(overlay).toContainElement(document.activeElement as HTMLElement | null);
   return close;
+}
+
+/**
+ * The focusable brackets react-native-web's Modal focus trap puts before and
+ * after the Modal. Tab past the last element focuses the trailing one, and the
+ * trap then moves focus back into the Modal.
+ */
+export function focusBrackets(dialogName: string): { leading: HTMLElement; trailing: HTMLElement } {
+  const trap = screen.getByRole('dialog', { name: dialogName }).parentElement;
+  const leading = trap?.previousElementSibling;
+  const trailing = trap?.nextElementSibling;
+  if (!(leading instanceof HTMLElement && trailing instanceof HTMLElement)) {
+    throw new Error('focus trap brackets not found');
+  }
+  return { leading, trailing };
+}
+
+/** The box a layout event reports, in pixels. */
+export interface LayoutBox {
+  width: number;
+  height: number;
+  x?: number;
+  y?: number;
+}
+
+type LayoutHandler = (event: { nativeEvent: { layout: Required<LayoutBox> } }) => void;
+
+// react-native-web keeps a View's onLayout handler on its DOM node and calls it
+// from a ResizeObserver. The stub in vitest.setup.ts never calls back, so tests
+// call the stored handler themselves.
+function layoutHandlerOf(element: Element): LayoutHandler | undefined {
+  const handler = (element as Element & { __reactLayoutHandler?: unknown }).__reactLayoutHandler;
+  return typeof handler === 'function' ? (handler as LayoutHandler) : undefined;
+}
+
+/** Whether react-native-web will report layout for `element`, that is, whether it has `onLayout`. */
+export function hasLayoutHandler(element: Element): boolean {
+  return layoutHandlerOf(element) !== undefined;
+}
+
+function layoutEvent({ width, height, x = 0, y = 0 }: LayoutBox) {
+  return { nativeEvent: { layout: { x, y, width, height } } };
+}
+
+/** Fire `onLayout` on an element, or on the element with that testID. */
+export function fireLayout(target: HTMLElement | string, box: LayoutBox): void {
+  const element = typeof target === 'string' ? screen.getByTestId(target) : target;
+  const handler = layoutHandlerOf(element);
+  if (!handler) {
+    throw new Error('fireLayout: the element has no onLayout handler');
+  }
+  act(() => handler(layoutEvent(box)));
+}
+
+/**
+ * Fire `onLayout` with the same box on every element in `container` that has
+ * a handler, for components whose measured view has no testID.
+ */
+export function fireLayoutAll(container: HTMLElement, box: LayoutBox): void {
+  act(() => {
+    for (const element of Array.from(container.querySelectorAll('*'))) {
+      layoutHandlerOf(element)?.(layoutEvent(box));
+    }
+  });
+}
+
+/** A CSS colour as jsdom reports it in a computed style, for example `#ff0000` as `rgb(255, 0, 0)`. */
+export function cssColor(color: string): string {
+  const probe = document.createElement('span');
+  probe.style.color = color;
+  return probe.style.color;
+}
+
+/** The computed text colour of the element showing `text`. */
+export function textColorOf(text: string): string {
+  return getComputedStyle(screen.getByText(text)).color;
+}
+
+/**
+ * Make the components under test take the `os` branch. vitest.setup.ts puts
+ * the original value back after each test.
+ */
+export function setPlatformOS(os: typeof Platform.OS): void {
+  Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
 }
 
 /**

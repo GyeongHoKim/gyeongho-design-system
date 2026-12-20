@@ -1,8 +1,17 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { type ReactElement, StrictMode } from 'react';
-import { Modal, Platform } from 'react-native';
+import { Modal } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { lightTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
+import {
+  cssColor,
+  fireLayout,
+  focusBrackets,
+  hasLayoutHandler,
+  lightTheme,
+  panelCloseButton,
+  renderWithTheme,
+  setPlatformOS,
+} from '../test-utils.js';
 import { darkTheme, type Theme } from '../theme/theme.js';
 import { Select, type SelectOption } from './Select.js';
 
@@ -41,13 +50,6 @@ describe('Select', () => {
   });
 
   describe('trigger text colour (GHD-115)', () => {
-    /** The colour jsdom reports for a hex theme colour. */
-    const computed = (hex: string): string => {
-      const probe = document.createElement('span');
-      probe.style.color = hex;
-      return probe.style.color;
-    };
-
     describe.each([
       ['light', lightTheme],
       ['dark', darkTheme],
@@ -70,7 +72,7 @@ describe('Select', () => {
         );
         const trigger = within(screen.getByRole('combobox'));
         const text = trigger.getByText(value ? 'Banana' : 'Choose a fruit');
-        expect(getComputedStyle(text).color).toBe(computed(color));
+        expect(getComputedStyle(text).color).toBe(cssColor(color));
       });
     });
   });
@@ -144,14 +146,7 @@ describe('Select', () => {
     renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} testID="fruit-select" />);
     const trigger = screen.getByRole('combobox');
     // Give the trigger a size so its sketch outline is drawn.
-    act(() => {
-      const node = screen.getByTestId('fruit-select') as HTMLElement & {
-        __reactLayoutHandler?: (e: unknown) => void;
-      };
-      node.__reactLayoutHandler?.({
-        nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
-      });
-    });
+    fireLayout('fruit-select', { width: 200, height: 40 });
     const outline = () => strokesIn('svg:not([viewBox="0 0 24 24"])');
     const chevron = new Set([lightTheme.colors.selectTriggerTextDefault]);
 
@@ -203,19 +198,14 @@ describe('Select', () => {
     // services use to tell a scroll container. Native has no Close button in
     // the panel, so the menu role stays on the panel there (GHD-120).
     it('keeps the native menu role on the panel, not its scroll area', async () => {
-      const os = Platform.OS;
-      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
-      try {
-        renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
-        const trigger = screen.getByRole('combobox');
-        fireEvent.click(trigger);
-        await waitForOpen(trigger);
-        const menu = screen.getByRole('menu', { name: 'Fruit' });
-        // The panel is the positioned element.
-        expect(menu.style.position).toBe('absolute');
-      } finally {
-        Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
-      }
+      setPlatformOS('android');
+      renderWithTheme(<Select label="Fruit" options={FRUIT_OPTIONS} />);
+      const trigger = screen.getByRole('combobox');
+      fireEvent.click(trigger);
+      await waitForOpen(trigger);
+      const menu = screen.getByRole('menu', { name: 'Fruit' });
+      // The panel is the positioned element.
+      expect(menu.style.position).toBe('absolute');
     });
 
     it('names the panel dialog with the label', async () => {
@@ -410,24 +400,15 @@ describe('Select', () => {
       Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
     });
 
-    /** Fire react-native-web's stored onLayout handler (jsdom never lays out). */
     function layout(node: HTMLElement, y: number, height: number): void {
-      const target = node as HTMLElement & { __reactLayoutHandler?: (event: unknown) => void };
-      act(() => {
-        target.__reactLayoutHandler?.({
-          nativeEvent: { layout: { x: 0, y, width: 200, height } },
-        });
-      });
+      fireLayout(node, { y, width: 200, height });
     }
 
     /** The scroll container that holds the options. */
     function scroller(): HTMLElement {
       let node = content().parentElement;
       // react-native-web sets the property on every View, to undefined without onLayout.
-      while (
-        node &&
-        typeof (node as { __reactLayoutHandler?: unknown }).__reactLayoutHandler !== 'function'
-      ) {
+      while (node && !hasLayoutHandler(node)) {
         node = node.parentElement;
       }
       if (!node) {
@@ -672,18 +653,3 @@ describe('Select disabled while open (GHD-145)', () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 });
-
-/**
- * The focusable brackets react-native-web's Modal focus trap puts before and
- * after the Modal. Tab past the last element focuses the trailing one, and the
- * trap then moves focus back into the Modal.
- */
-function focusBrackets(dialogName: string): { leading: HTMLElement; trailing: HTMLElement } {
-  const trap = screen.getByRole('dialog', { name: dialogName }).parentElement;
-  const leading = trap?.previousElementSibling;
-  const trailing = trap?.nextElementSibling;
-  if (!(leading instanceof HTMLElement && trailing instanceof HTMLElement)) {
-    throw new Error('focus trap brackets not found');
-  }
-  return { leading, trailing };
-}

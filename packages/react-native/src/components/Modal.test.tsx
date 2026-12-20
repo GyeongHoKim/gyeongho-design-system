@@ -1,12 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   expectNamedOverlay,
   expectScrimOutOfFocus,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  setPlatformOS,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Modal } from './Modal.js';
@@ -106,11 +106,8 @@ describe('Modal overlay (GHD-117)', () => {
     expect(modalOverlay()).toBeNull();
   });
   describe('on iOS and Android', () => {
-    const webOS = Platform.OS;
-    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
-
     it('exposes the scrim as a Close dialog button', () => {
-      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      setPlatformOS('ios');
       renderWithTheme(modal(true));
       expect(screen.getByTestId('modal-scrim')).toHaveAttribute('role', 'button');
       expect(screen.getByTestId('modal-scrim')).toHaveAttribute('aria-label', 'Close dialog');
@@ -118,7 +115,7 @@ describe('Modal overlay (GHD-117)', () => {
 
     // A button that does nothing would mislead screen reader users.
     it('does not expose the scrim as a button when pressing it does not close', () => {
-      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      setPlatformOS('ios');
       renderWithTheme(
         <Modal open onClose={() => {}} title="Settings" closeOnScrimClick={false} testID="modal">
           <Text>Body</Text>

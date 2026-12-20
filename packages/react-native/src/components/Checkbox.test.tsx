@@ -1,6 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, lightTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, fireLayoutAll, lightTheme, renderWithTheme } from '../test-utils.js';
 import type { Theme } from '../theme/theme.js';
 import { Checkbox } from './Checkbox.js';
 
@@ -57,23 +57,12 @@ describe('Checkbox', () => {
   // GHD-97: an indeterminate checkbox drew its white mark on the white unchecked
   // fill (1:1). The mixed state uses the checked palette, like native controls.
   describe('indeterminate palette (GHD-97)', () => {
-    /** Lay out the box (react-native-web never fires onLayout under jsdom). */
-    function layoutBox(container: HTMLElement) {
-      act(() => {
-        for (const node of Array.from(container.querySelectorAll('*'))) {
-          const handler = (node as Element & { __reactLayoutHandler?: (e: unknown) => void })
-            .__reactLayoutHandler;
-          handler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 24, height: 24 } } });
-        }
-      });
-    }
-
     /** The fill and outline colours of the sketch box (the first svg). */
     function boxColors(container: HTMLElement): {
       fill: Set<string | null>;
       stroke: Set<string | null>;
     } {
-      layoutBox(container);
+      fireLayoutAll(container, { width: 24, height: 24 });
       const svg = container.querySelector('svg');
       expect(svg).not.toBeNull();
       const paths = Array.from(svg?.querySelectorAll('path') ?? []);

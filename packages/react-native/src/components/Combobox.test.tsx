@@ -1,6 +1,14 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, panelCloseButton, renderWithTheme } from '../test-utils.js';
+import {
+  cssColor,
+  darkTheme,
+  fireLayout,
+  focusBrackets,
+  panelCloseButton,
+  renderWithTheme,
+  textColorOf,
+} from '../test-utils.js';
 import { lightTheme, type Theme } from '../theme/theme.js';
 import { Combobox } from './Combobox.js';
 import type { SelectOption } from './Select.js';
@@ -10,24 +18,6 @@ const OPTIONS: SelectOption[] = [
   { value: 'banana', label: 'Banana' },
   { value: 'cherry', label: 'Cherry' },
 ];
-
-/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
-function rgb(hex: string): string {
-  const n = Number.parseInt(hex.slice(1, 7), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-}
-
-/** Give the trigger a size so its sketch outline is drawn. */
-function layout(testID: string) {
-  act(() => {
-    const node = screen.getByTestId(testID) as HTMLElement & {
-      __reactLayoutHandler?: (e: unknown) => void;
-    };
-    node.__reactLayoutHandler?.({
-      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
-    });
-  });
-}
 
 /** Stroke colours of the paths in `svgs`. */
 function strokesOf(svgs: Element[]): (string | null)[] {
@@ -55,10 +45,6 @@ function chevronStrokes(testID: string): (string | null)[] {
 function triggerBg(testID: string): string {
   return getComputedStyle(screen.getByTestId(testID).firstElementChild as HTMLElement)
     .backgroundColor;
-}
-
-function colorOf(text: string): string {
-  return getComputedStyle(screen.getByText(text)).color;
 }
 
 describe('Combobox', () => {
@@ -151,8 +137,8 @@ describe('Combobox', () => {
           <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" disabled />,
           theme,
         );
-        layout('cb');
-        expect(triggerBg('cb')).toBe(rgb(theme.colors.comboboxBgDisabled));
+        fireLayout('cb', { width: 200, height: 40 });
+        expect(triggerBg('cb')).toBe(cssColor(theme.colors.comboboxBgDisabled));
         const outline = outlineStrokes('cb');
         expect(outline.length).toBeGreaterThan(0);
         expect(new Set(outline)).toEqual(new Set([theme.colors.comboboxStrokeDisabled]));
@@ -163,31 +149,31 @@ describe('Combobox', () => {
       renderWithTheme(
         <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" disabled />,
       );
-      expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextDisabled));
+      expect(textColorOf('Pick one')).toBe(cssColor(lightTheme.colors.comboboxTextDisabled));
     });
 
     it('paints the selected value with comboboxTextDisabled', () => {
       renderWithTheme(
         <Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" disabled />,
       );
-      expect(colorOf('Banana')).toBe(rgb(lightTheme.colors.comboboxTextDisabled));
+      expect(textColorOf('Banana')).toBe(cssColor(lightTheme.colors.comboboxTextDisabled));
     });
 
     it('uses the enabled tokens when not disabled', () => {
       renderWithTheme(
         <Combobox label="Fruit" options={OPTIONS} placeholder="Pick one" testID="cb" />,
       );
-      layout('cb');
-      expect(triggerBg('cb')).toBe(rgb(lightTheme.colors.comboboxBgDefault));
+      fireLayout('cb', { width: 200, height: 40 });
+      expect(triggerBg('cb')).toBe(cssColor(lightTheme.colors.comboboxBgDefault));
       const outline = outlineStrokes('cb');
       expect(outline.length).toBeGreaterThan(0);
       expect(new Set(outline)).toEqual(new Set([lightTheme.colors.comboboxStrokeDefault]));
-      expect(colorOf('Pick one')).toBe(rgb(lightTheme.colors.comboboxTextPlaceholder));
+      expect(textColorOf('Pick one')).toBe(cssColor(lightTheme.colors.comboboxTextPlaceholder));
     });
 
     it('paints an enabled selected value with comboboxTextValue', () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} value="banana" testID="cb" />);
-      expect(colorOf('Banana')).toBe(rgb(lightTheme.colors.comboboxTextValue));
+      expect(textColorOf('Banana')).toBe(cssColor(lightTheme.colors.comboboxTextValue));
     });
   });
 
@@ -221,7 +207,7 @@ describe('Combobox', () => {
       );
       fireEvent.click(screen.getByTestId('cb'));
       fireEvent.change(screen.getByTestId('cb-search'), { target: { value: 'zzz' } });
-      expect(colorOf('Nothing found')).toBe(rgb(lightTheme.colors.comboboxTextEmpty));
+      expect(textColorOf('Nothing found')).toBe(cssColor(lightTheme.colors.comboboxTextEmpty));
     });
 
     it('paints a disabled option with comboboxOptionTextDisabled', () => {
@@ -233,8 +219,8 @@ describe('Combobox', () => {
         />,
       );
       fireEvent.click(screen.getByTestId('cb'));
-      expect(colorOf('Durian')).toBe(rgb(lightTheme.colors.comboboxOptionTextDisabled));
-      expect(colorOf('Apple')).toBe(rgb(lightTheme.colors.comboboxTextValue));
+      expect(textColorOf('Durian')).toBe(cssColor(lightTheme.colors.comboboxOptionTextDisabled));
+      expect(textColorOf('Apple')).toBe(cssColor(lightTheme.colors.comboboxTextValue));
     });
   });
 
@@ -312,11 +298,8 @@ describe('Combobox', () => {
         />,
       );
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
-      const trap = (await screen.findByRole('dialog', { name: 'Fruit' })).parentElement;
-      const leading = trap?.previousElementSibling;
-      if (!(leading instanceof HTMLElement)) {
-        throw new Error('focus trap bracket not found');
-      }
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const { leading } = focusBrackets('Fruit');
       // Shift+Tab from the search field focuses the trap's leading bracket, and
       // the trap moves focus to the last element in the panel it can focus: the
       // panel's Close button, after the options (GHD-120), never a disabled one.
@@ -329,11 +312,8 @@ describe('Combobox', () => {
     it('moves focus to the search field when Tab wraps around the panel', async () => {
       renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
       fireEvent.click(screen.getByRole('combobox', { name: 'Fruit' }));
-      const trap = (await screen.findByRole('dialog', { name: 'Fruit' })).parentElement;
-      const trailing = trap?.nextElementSibling;
-      if (!(trailing instanceof HTMLElement)) {
-        throw new Error('focus trap bracket not found');
-      }
+      await screen.findByRole('dialog', { name: 'Fruit' });
+      const { trailing } = focusBrackets('Fruit');
       // Tab past the last option focuses the trap's trailing bracket, and the
       // trap moves focus to the first element in the panel it can focus.
       act(() => screen.getByRole('option', { name: 'Cherry' }).focus());

@@ -1,8 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
-import { Platform, TextInput } from 'react-native';
+import { TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { modalOverlay, renderWithTheme } from '../test-utils.js';
+import { modalOverlay, renderWithTheme, setPlatformOS } from '../test-utils.js';
 import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -156,15 +156,10 @@ describe('Toaster is not modal (GHD-124)', () => {
   // A react-native `Modal` sits above the app on iOS and Android and takes the
   // touches there too, so the region is a plain absolutely positioned view.
   it.each(['ios', 'android'] as const)('places the region over the app on %s', (os) => {
-    const webOS = Platform.OS;
-    Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
-    try {
-      showToast();
-      expect(modalOverlay()).toBeNull();
-      expect(getComputedStyle(screen.getByTestId('toaster')).position).toBe('absolute');
-    } finally {
-      Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true });
-    }
+    setPlatformOS(os);
+    showToast();
+    expect(modalOverlay()).toBeNull();
+    expect(getComputedStyle(screen.getByTestId('toaster')).position).toBe('absolute');
   });
 
   it('renders nothing while no toast is shown', () => {

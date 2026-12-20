@@ -1,6 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, lightTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, fireLayout, lightTheme, renderWithTheme } from '../test-utils.js';
 import type { Theme } from '../theme/theme.js';
 import { Button } from './Button.js';
 
@@ -36,18 +36,6 @@ describe('Button', () => {
     expect(screen.getByTestId('danger-btn')).toBeInTheDocument();
   });
 
-  /** Lay out the button (react-native-web never fires onLayout under jsdom). */
-  function layout(testID: string) {
-    act(() => {
-      const node = screen.getByTestId(testID) as HTMLElement & {
-        __reactLayoutHandler?: (e: unknown) => void;
-      };
-      node.__reactLayoutHandler?.({
-        nativeEvent: { layout: { x: 0, y: 0, width: 120, height: 40 } },
-      });
-    });
-  }
-
   /** Paths painted as filled regions (the background), and their colours. */
   function filledRegions(container: HTMLElement): (string | null)[] {
     return Array.from(container.querySelectorAll('svg path'))
@@ -63,7 +51,7 @@ describe('Button', () => {
     ['dark', darkTheme],
   ] as const)('paints a solid primary background behind the label (%s)', (_name, theme: Theme) => {
     const { container } = renderWithTheme(<Button label="Save" testID="btn" />, theme);
-    layout('btn');
+    fireLayout('btn', { width: 120, height: 40 });
     const fills = filledRegions(container);
     expect(fills.length).toBeGreaterThan(0);
     expect(new Set(fills)).toEqual(new Set([theme.colors.buttonBgPrimary]));
@@ -71,7 +59,7 @@ describe('Button', () => {
 
   it('paints a solid danger background behind the label', () => {
     const { container } = renderWithTheme(<Button label="Delete" variant="danger" testID="btn" />);
-    layout('btn');
+    fireLayout('btn', { width: 120, height: 40 });
     expect(new Set(filledRegions(container))).toEqual(new Set([lightTheme.colors.buttonBgDanger]));
   });
 
@@ -96,7 +84,7 @@ describe('Button', () => {
         <Button label="Go" variant={variant} testID="btn" />,
         theme,
       );
-      layout('btn');
+      fireLayout('btn', { width: 120, height: 40 });
       const strokes = outlineStrokes(container);
       expect(strokes.length).toBeGreaterThan(0);
       expect(new Set(strokes)).toEqual(new Set([theme.colors[strokeKey]]));
@@ -104,7 +92,7 @@ describe('Button', () => {
 
     it('draws the disabled outline with comp.button.stroke.neutral', () => {
       const { container } = renderWithTheme(<Button label="Go" disabled testID="btn" />, theme);
-      layout('btn');
+      fireLayout('btn', { width: 120, height: 40 });
       expect(new Set(outlineStrokes(container))).toEqual(
         new Set([theme.colors.buttonStrokeNeutral]),
       );
@@ -120,7 +108,7 @@ describe('Button', () => {
           <Button label="Go" variant={variant} testID="btn" />,
           theme,
         );
-        layout('btn');
+        fireLayout('btn', { width: 120, height: 40 });
         const button = screen.getByTestId('btn');
         // react-native-web starts a press from Space on a focused button, and
         // ends it on the matching keyup, which it listens for on the document.
@@ -137,7 +125,7 @@ describe('Button', () => {
 
   it('paints the disabled background solid as well', () => {
     const { container } = renderWithTheme(<Button label="Save" disabled testID="btn" />);
-    layout('btn');
+    fireLayout('btn', { width: 120, height: 40 });
     expect(new Set(filledRegions(container))).toEqual(
       new Set([lightTheme.colors.buttonBgPrimaryDisabled]),
     );

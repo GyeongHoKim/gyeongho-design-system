@@ -1,23 +1,13 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { type ComponentType, useState } from 'react';
 import { View, type ViewProps } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
-import { lightTheme, renderWithTheme } from '../test-utils.js';
+import { fireLayout, hasLayoutHandler, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Card, type CardFastener, type CardVariant } from './Card.js';
 
 /** react-native-web's View takes `dir`, which sets the layout direction for its subtree. */
 const DirView = View as unknown as ComponentType<ViewProps & { dir: 'ltr' | 'rtl' }>;
-
-/** Fire react-native-web's stored onLayout handler (the jsdom ResizeObserver stub never does). */
-function layout(testID: string, width: number, height: number) {
-  act(() => {
-    const node = screen.getByTestId(testID) as HTMLElement & {
-      __reactLayoutHandler?: (e: unknown) => void;
-    };
-    node.__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width, height } } });
-  });
-}
 
 function Counter() {
   const [count, setCount] = useState(0);
@@ -69,12 +59,9 @@ describe('Card', () => {
     }
 
     it('sticky uses the tone background, fold radius and no sketch', () => {
-      // react-native-web warns once that the theme's native shadow* props are deprecated.
+      // Silences react-native-web's warning that the theme's native shadow* props are deprecated.
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
       renderWithTheme(<Card variant="sticky" tone="warning" testID="paper" />);
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('"shadow*" style props are deprecated'),
-      );
       warn.mockRestore();
       const s = style('paper');
       expect(s.backgroundColor).not.toBe('');
@@ -112,7 +99,9 @@ describe('Card', () => {
       expect(s.paddingTop).toBe('');
       expect(s.transform).toBe('');
       expect(screen.queryAllByTestId('card-rule')).toHaveLength(0);
-      expect(screen.getByTestId('paper').className).toContain('r-padding-');
+      expect(getComputedStyle(screen.getByTestId('paper')).paddingTop).toBe(
+        `${lightTheme.spacing.md}px`,
+      );
     });
 
     it('plain ignores tilt', () => {
@@ -122,15 +111,7 @@ describe('Card', () => {
 
     it('lined paints rules phase-aligned from the top edge to the bottom', () => {
       renderWithTheme(<Card variant="lined" testID="paper" />);
-      const height = 120;
-      act(() => {
-        // react-native-web stores the onLayout handler on the DOM node; the
-        // jsdom ResizeObserver stub never fires it, so invoke it directly.
-        const node = screen.getByTestId('paper') as HTMLElement & {
-          __reactLayoutHandler?: (e: unknown) => void;
-        };
-        node.__reactLayoutHandler?.({ nativeEvent: { layout: { width: 200, height } } });
-      });
+      fireLayout('paper', { width: 200, height: 120 });
       // padding.top 32, gap 24, rule width 1: rules sit at 32 + 24k - 1, starting inside the
       // top padding like the web gradient.
       expect(screen.getAllByTestId('card-rule').map((r) => r.style.top)).toEqual([
@@ -234,7 +215,7 @@ describe('Card', () => {
     it('plain with elevated still draws the sketch outline and elevation shadow', () => {
       renderWithTheme(<Card elevated testID="raised" />);
       expect(screen.queryByTestId('sketch-svg')).toBeNull();
-      layout('raised', 200, 120);
+      fireLayout('raised', { width: 200, height: 120 });
       const svg = screen.getByTestId('sketch-svg');
       const strokes = (color: string) => svg.querySelectorAll(`path[stroke="${color}"]`).length;
       expect(strokes(lightTheme.colors.borderDefault)).toBeGreaterThan(0);
@@ -243,7 +224,7 @@ describe('Card', () => {
 
     it('plain without elevated draws the outline but no elevation shadow', () => {
       renderWithTheme(<Card testID="flat" />);
-      layout('flat', 200, 120);
+      fireLayout('flat', { width: 200, height: 120 });
       const svg = screen.getByTestId('sketch-svg');
       expect(svg.querySelectorAll(`path[stroke="${lightTheme.colors.borderDefault}"]`).length).toBe(
         svg.querySelectorAll('path').length,
@@ -256,22 +237,21 @@ describe('Card', () => {
       'attaches a layout handler at mount (%s)',
       (variant) => {
         renderWithTheme(<Card variant={variant} testID="c" />);
-        const node = screen.getByTestId('c') as HTMLElement & { __reactLayoutHandler?: unknown };
-        expect(node.__reactLayoutHandler).toBeTypeOf('function');
+        expect(hasLayoutHandler(screen.getByTestId('c'))).toBe(true);
       },
     );
 
     it('measures a card mounted as sticky once it becomes lined', () => {
       const { rerender } = renderWithTheme(<Card variant="sticky" testID="c" />);
       rerender(<Card variant="lined" testID="c" />);
-      layout('c', 200, 120);
+      fireLayout('c', { width: 200, height: 120 });
       expect(screen.getAllByTestId('card-rule').length).toBeGreaterThan(0);
     });
 
     it('measures a card mounted as sticky once it becomes plain', () => {
       const { rerender } = renderWithTheme(<Card variant="sticky" testID="c" />);
       rerender(<Card variant="plain" testID="c" />);
-      layout('c', 200, 120);
+      fireLayout('c', { width: 200, height: 120 });
       expect(screen.getByTestId('sketch-svg').querySelectorAll('path').length).toBeGreaterThan(0);
     });
   });

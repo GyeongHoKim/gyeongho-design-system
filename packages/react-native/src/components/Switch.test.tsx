@@ -1,6 +1,6 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, lightTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, fireLayoutAll, lightTheme, renderWithTheme } from '../test-utils.js';
 import type { Theme } from '../theme/theme.js';
 import { Switch } from './Switch.js';
 
@@ -48,20 +48,9 @@ describe('Switch', () => {
   // GHD-98: a white thumb on the light-grey off track measured ~1.1:1. The thumb
   // colour follows the state, like the track, so each pairing keeps 3:1.
   describe('thumb colour (GHD-98)', () => {
-    /** Lay out the track (react-native-web never fires onLayout under jsdom). */
-    function layoutTrack(container: HTMLElement) {
-      act(() => {
-        for (const node of Array.from(container.querySelectorAll('*'))) {
-          const handler = (node as Element & { __reactLayoutHandler?: (e: unknown) => void })
-            .__reactLayoutHandler;
-          handler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 48, height: 24 } } });
-        }
-      });
-    }
-
     /** Every colour the thumb (the second sketch layer) paints with. */
     function thumbColors(container: HTMLElement): Set<string | null> {
-      layoutTrack(container);
+      fireLayoutAll(container, { width: 48, height: 24 });
       const svgs = container.querySelectorAll('svg');
       expect(svgs.length).toBe(2);
       return new Set(

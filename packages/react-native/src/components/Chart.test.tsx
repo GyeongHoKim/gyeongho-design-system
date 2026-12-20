@@ -1,6 +1,6 @@
-import { act, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, fireLayout, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Chart, type ChartDatum } from './Chart.js';
 
@@ -66,16 +66,9 @@ describe('Chart', () => {
   // regions, as the React Chart does; stroking them leaves hollow bars (GHD-96).
   it('paints bars as solid regions in the series color', () => {
     const { container } = renderWithTheme(<Chart type="bar" data={DATA} testID="chart" />);
-    act(() => {
-      // jsdom never lays out: fire react-native-web's stored onLayout handler
-      // on the plot view, the chart's first child.
-      const plot = screen.getByTestId('chart').firstElementChild as HTMLElement & {
-        __reactLayoutHandler?: (e: unknown) => void;
-      };
-      plot.__reactLayoutHandler?.({
-        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 160 } },
-      });
-    });
+    // The plot view, the chart's first child, is the one that measures itself.
+    const plot = screen.getByTestId('chart').firstElementChild as HTMLElement;
+    fireLayout(plot, { width: 300, height: 160 });
     const paths = Array.from(container.querySelectorAll('svg path'));
     // Precondition: the layout fired and the chart drew its marks.
     expect(paths.length).toBeGreaterThan(0);

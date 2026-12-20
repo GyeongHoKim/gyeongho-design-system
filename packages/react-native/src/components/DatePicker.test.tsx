@@ -1,13 +1,16 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  fireLayout,
   lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
 import { DatePicker } from './DatePicker.js';
 
@@ -91,24 +94,6 @@ describe.each([
   });
 });
 
-/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
-function rgb(hex: string): string {
-  const n = Number.parseInt(hex.slice(1, 7), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-}
-
-/** Give the field a size so its sketch outline is drawn. */
-function layout() {
-  act(() => {
-    const node = screen.getByTestId('dp') as HTMLElement & {
-      __reactLayoutHandler?: (e: unknown) => void;
-    };
-    node.__reactLayoutHandler?.({
-      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
-    });
-  });
-}
-
 /** The field's background, the stroke colours of its outline and its icon, and its text colour. */
 function fieldColors(text: string) {
   const field = screen.getByTestId('dp');
@@ -120,7 +105,7 @@ function fieldColors(text: string) {
     bg: getComputedStyle(field.firstElementChild as HTMLElement).backgroundColor,
     outline: [...new Set(strokes('svg:not([viewBox="0 0 24 24"]) path'))],
     icon: [...new Set(strokes('svg[viewBox="0 0 24 24"] path'))],
-    text: getComputedStyle(screen.getByText(text)).color,
+    text: textColorOf(text),
   };
 }
 
@@ -139,27 +124,27 @@ describe.each([
       <DatePicker label="Due" placeholder="Pick a day" value={value} testID="dp" disabled />,
       theme,
     );
-    layout();
+    fireLayout('dp', { width: 200, height: 40 });
     // The field formats the date for the locale of the machine.
     const text =
       value?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ??
       'Pick a day';
     expect(fieldColors(text)).toEqual({
-      bg: rgb(colors.datePickerFieldBgDisabled),
+      bg: cssColor(colors.datePickerFieldBgDisabled),
       outline: [colors.datePickerFieldStrokeDisabled],
       icon: [colors.datePickerTextDisabled],
-      text: rgb(colors.datePickerTextDisabled),
+      text: cssColor(colors.datePickerTextDisabled),
     });
   });
 
   it('uses the enabled tokens when not disabled', () => {
     renderWithTheme(<DatePicker label="Due" placeholder="Pick a day" testID="dp" />, theme);
-    layout();
+    fireLayout('dp', { width: 200, height: 40 });
     expect(fieldColors('Pick a day')).toEqual({
-      bg: rgb(colors.datePickerFieldBgDefault),
+      bg: cssColor(colors.datePickerFieldBgDefault),
       outline: [colors.datePickerFieldStrokeDefault],
       icon: [colors.datePickerTextValue],
-      text: rgb(colors.datePickerTextPlaceholder),
+      text: cssColor(colors.datePickerTextPlaceholder),
     });
   });
 });
