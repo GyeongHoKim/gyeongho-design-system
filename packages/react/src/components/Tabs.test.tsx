@@ -24,7 +24,7 @@ describe('Tabs', () => {
     expect(screen.queryByText('First panel')).toBeNull();
   });
 
-  it('uses roving tabindex — only the active tab is tabbable', () => {
+  it('uses a roving tabindex, so only the active tab is tabbable', () => {
     render(<Tabs items={ITEMS} defaultValue="a" />);
     expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('tab', { name: 'Second' })).toHaveAttribute('tabindex', '-1');
