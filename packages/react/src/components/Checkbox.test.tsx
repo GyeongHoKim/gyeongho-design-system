@@ -1,9 +1,36 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { expectDecorativeSketchLayer, sketchPaints } from '../test/sketch.js';
 import { Checkbox } from './Checkbox.js';
+
+interface CommitSnapshot {
+  property: boolean;
+  marked: boolean;
+}
+
+/**
+ * Reports the Checkbox rendered before it as the next frame will paint it. A
+ * later sibling's layout effect runs after the Checkbox's own and before paint.
+ */
+function CommitProbe({
+  label,
+  onCommit,
+}: {
+  label: string;
+  onCommit: (snapshot: CommitSnapshot) => void;
+}) {
+  useLayoutEffect(() => {
+    const field = screen.getByLabelText(label) as HTMLInputElement;
+    onCommit({
+      property: field.indeterminate,
+      marked: sketchPaints(document.body).fills.has(cssVars.comp.checkbox.bg.checked.default),
+    });
+  });
+  return null;
+}
 
 describe('Checkbox', () => {
   it('associates the label with the input', () => {
@@ -53,6 +80,26 @@ describe('Checkbox', () => {
 
     rerender(<Checkbox label="Select all" indeterminate={false} />);
     expect(field.indeterminate).toBe(false);
+  });
+
+  it('shows a new indeterminate prop in the same commit, mark and DOM property alike', () => {
+    const seen: CommitSnapshot[] = [];
+    const ui = (indeterminate: boolean) => (
+      <>
+        <Checkbox label="Select all" indeterminate={indeterminate} />
+        <CommitProbe label="Select all" onCommit={(snapshot) => seen.push(snapshot)} />
+      </>
+    );
+
+    const { rerender } = render(ui(false));
+    rerender(ui(true));
+    rerender(ui(false));
+
+    expect(seen).toEqual([
+      { property: false, marked: false },
+      { property: true, marked: true },
+      { property: false, marked: false },
+    ]);
   });
 
   it('disables the field', async () => {

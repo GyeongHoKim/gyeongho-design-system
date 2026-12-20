@@ -6,7 +6,7 @@ import {
   forwardRef,
   type InputHTMLAttributes,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -109,11 +109,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   // Mirrors native checkbox activation: clicking clears `indeterminate`, so we
   // track it as internal state (like `internalChecked`) rather than trusting
   // the `indeterminate` prop to still match the real DOM property after a click.
-  useEffect(() => {
+  // A changed prop replaces it during render, so the frame that shows the new
+  // prop already draws its mark.
+  const [prevIndeterminate, setPrevIndeterminate] = useState(indeterminate);
+  if (indeterminate !== prevIndeterminate) {
+    setPrevIndeterminate(indeterminate);
     setInternalIndeterminate(indeterminate);
-  }, [indeterminate]);
+  }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = internalIndeterminate;
     }
