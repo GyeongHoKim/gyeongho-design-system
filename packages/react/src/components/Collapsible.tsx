@@ -1,5 +1,6 @@
 import { tokens } from '@ghds/tokens';
-import { type CSSProperties, type ReactNode, useCallback, useId, useState } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
 import { Icon } from './Icon.js';
 
@@ -36,17 +37,11 @@ export function Collapsible({
   disabled = false,
 }: CollapsibleProps) {
   const contentId = useId();
-  const [internalOpen, setInternalOpen] = useState(defaultOpen);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : internalOpen;
-
-  const toggle = useCallback(() => {
-    const next = !open;
-    if (!isControlled) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
-  }, [open, isControlled, onOpenChange]);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+  });
 
   const triggerStyle: CSSProperties = {
     display: 'inline-flex',
@@ -80,7 +75,7 @@ export function Collapsible({
         disabled={disabled}
         data-state={open ? 'open' : 'closed'}
         style={triggerStyle}
-        onClick={toggle}
+        onClick={() => setOpen(!open)}
       >
         <Icon
           name="chevron-down"

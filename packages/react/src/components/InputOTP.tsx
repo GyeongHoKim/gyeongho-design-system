@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useSketch } from '../hooks/useSketch.js';
@@ -194,11 +195,12 @@ export function InputOTP({
   'aria-label': ariaLabel,
 }: InputOTPProps) {
   const groupId = useFieldId(id);
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState(() =>
-    sanitize(defaultValue, mode).slice(0, length),
-  );
-  const current = isControlled ? sanitize(value, mode).slice(0, length) : internalValue;
+  const toCode = (raw: string) => sanitize(raw, mode).slice(0, length);
+  const [current, setCurrent] = useControllableState({
+    value: value === undefined ? undefined : toCode(value),
+    defaultValue: () => toCode(defaultValue),
+    onChange,
+  });
 
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputsRef = useRef<(HTMLInputElement | null)[]>([]);
@@ -210,10 +212,7 @@ export function InputOTP({
   };
 
   const commit = (next: string) => {
-    if (!isControlled) {
-      setInternalValue(next);
-    }
-    onChange?.(next);
+    setCurrent(next);
     if (next.length === length) {
       onComplete?.(next);
     }
@@ -274,7 +273,7 @@ export function InputOTP({
       return;
     }
     event.preventDefault();
-    const pasted = sanitize(event.clipboardData.getData('text'), mode).slice(0, length);
+    const pasted = toCode(event.clipboardData.getData('text'));
     if (pasted === '') {
       return;
     }

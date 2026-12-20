@@ -7,8 +7,8 @@ import {
   type ReactNode,
   useId,
   useRef,
-  useState,
 } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
@@ -156,16 +156,12 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
   ref,
 ) {
   const reactId = useId();
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const open = value ?? internalValue;
+  const [open, setOpen] = useControllableState<string[]>({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
   const headersRef = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const setOpen = (next: string[]) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
 
   const toggle = (itemValue: string) => {
     const isOpen = open.includes(itemValue);

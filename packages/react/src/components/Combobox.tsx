@@ -11,6 +11,7 @@ import {
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
@@ -100,9 +101,11 @@ export function Combobox({
     [comboId],
   );
 
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState(defaultValue ?? '');
-  const currentValue = isControlled ? value : internalValue;
+  const [currentValue, setCurrentValue] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? '',
+    onChange: onValueChange,
+  });
 
   const selectedOption = options.find((o) => o.value === currentValue);
   // What the user typed since the list last closed. Without a search the full option
@@ -173,10 +176,7 @@ export function Combobox({
     if (disabled || option.disabled) {
       return;
     }
-    if (!isControlled) {
-      setInternalValue(option.value);
-    }
-    onValueChange?.(option.value);
+    setCurrentValue(option.value);
     dismiss();
   };
 

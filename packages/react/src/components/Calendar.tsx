@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -89,13 +90,15 @@ export function Calendar({
   'aria-label': ariaLabel = 'Calendar',
 }: CalendarProps) {
   const today = useMemo(() => startOfDay(new Date()), []);
-  const isValueControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState<Date | undefined>(defaultValue);
-  const selected = isValueControlled ? value : internalValue;
-
-  const isMonthControlled = month !== undefined;
-  const [internalMonth, setInternalMonth] = useState<Date>(() => defaultMonth ?? selected ?? today);
-  const displayedMonth = isMonthControlled ? month : internalMonth;
+  const [selected, setSelected] = useControllableState<Date | undefined, Date>({
+    value,
+    defaultValue,
+  });
+  const [displayedMonth, setMonth] = useControllableState<Date>({
+    value: month,
+    defaultValue: () => defaultMonth ?? selected ?? today,
+    onChange: onMonthChange,
+  });
 
   const [focusedDate, setFocusedDate] = useState<Date>(() => selected ?? defaultMonth ?? today);
   const cellsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -109,13 +112,6 @@ export function Calendar({
       cellsRef.current.get(keyOf(focusedDate))?.focus();
     }
   }, [focusedDate]);
-
-  const setMonth = (next: Date) => {
-    if (!isMonthControlled) {
-      setInternalMonth(next);
-    }
-    onMonthChange?.(next);
-  };
 
   // Build the 6-week grid (weeks start Sunday).
   const weeks = useMemo(() => {
@@ -157,9 +153,7 @@ export function Calendar({
     if (disabled(date)) {
       return;
     }
-    if (!isValueControlled) {
-      setInternalValue(date);
-    }
+    setSelected(date);
     setFocusedDate(date);
     onSelect?.(date);
   };

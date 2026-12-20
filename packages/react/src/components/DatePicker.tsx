@@ -1,5 +1,6 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useEffect, useId, useState } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -58,9 +59,11 @@ export function DatePicker({
   isDateDisabled,
 }: DatePickerProps) {
   const fieldId = useId();
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState<Date | undefined>(defaultValue);
-  const selected = isControlled ? value : internalValue;
+  const [selected, setSelected] = useControllableState<Date | undefined, Date>({
+    value,
+    defaultValue,
+    onChange,
+  });
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -83,10 +86,7 @@ export function DatePicker({
   }, [disabled]);
 
   const handleSelect = (date: Date) => {
-    if (!isControlled) {
-      setInternalValue(date);
-    }
-    onChange?.(date);
+    setSelected(date);
     setOpen(false);
   };
 
