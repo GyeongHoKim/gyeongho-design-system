@@ -67,7 +67,7 @@ export class GhTooltip extends SketchyBase {
   @query('.bubble') private bubbleEl?: HTMLElement;
 
   private readonly tooltipId = uniqueId('gh-tooltip');
-  /** The trigger this tooltip wrote `aria-describedby` on, so it can take it back. */
+  /** The trigger linked on reveal, released on dismiss even if the slotted child has changed. */
   private describedTrigger: Element | null = null;
 
   constructor() {
