@@ -1,8 +1,8 @@
+import { type LineBox, measureLineBoxes, sameLineBoxes, wrappingAncestor } from '@ghds/core/dom';
 import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
-import { type LineBox, measureLineBoxes, sameLineBoxes, wrappingAncestor } from '../line-boxes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /** Highlight tone of a `<gh-marker>`. */

@@ -49,8 +49,9 @@ class GhButton extends LitElement {
 Before starting work on a component, confirm the required tokens exist in `@ghds/tokens`. If they are missing, add them in a separate changeset before the component changeset.
 
 Logic that does not touch the DOM and that the React or React Native package needs too, such as
-`paginationRange`, `sanitizeOtp`, the resizable panel math and `toPx`, lives in `@ghds/core`. Import
-it from there instead of copying it into `src/`.
+`paginationRange`, `sanitizeOtp`, the resizable panel math and `toPx`, lives in `@ghds/core`. DOM
+helpers that the React package uses too, such as `isComposing`, `scrollToOption` and the gh-marker
+line boxes, live in `@ghds/core/dom`. Import them from there instead of copying them into `src/`.
 
 ### Boolean toggle state — `ElementInternals.states`
 

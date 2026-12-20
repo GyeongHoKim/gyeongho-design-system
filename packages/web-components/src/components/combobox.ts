@@ -1,13 +1,12 @@
 import { filterOptionsByLabel, toPx } from '@ghds/core';
+import { isComposing, scrollToOption } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
-import { isComposing } from '../is-composing.js';
 import { OutsidePressController } from '../outside-press.js';
-import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
@@ -16,6 +15,7 @@ import {
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
+import { watchListHeight } from '../watch-list-height.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 

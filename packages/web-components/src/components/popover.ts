@@ -1,9 +1,9 @@
 import { toPx } from '@ghds/core';
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { anchorPanel } from '../floating.js';
-import { isComposing } from '../is-composing.js';
 import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';

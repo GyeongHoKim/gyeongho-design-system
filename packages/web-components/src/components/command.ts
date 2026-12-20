@@ -1,13 +1,13 @@
 import { enabledIndexes, matchesCommandQuery, stepWrapped } from '@ghds/core';
+import { isComposing, scrollToOption } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { syncModalDialog } from '../dialog.js';
 import { highlightedRow } from '../forced-colors.js';
-import { isComposing } from '../is-composing.js';
-import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
+import { watchListHeight } from '../watch-list-height.js';
 
 /** One command-palette entry. */
 export interface GhCommandItem {

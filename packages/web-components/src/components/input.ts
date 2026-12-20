@@ -1,9 +1,9 @@
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FormControlBase } from '../form-control.js';
 import { submitImplicitly } from '../implicit-submit.js';
-import { isComposing } from '../is-composing.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 

@@ -1,4 +1,5 @@
 import { toPx } from '@ghds/core';
+import { matchesFocusVisible } from '@ghds/core/dom';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -848,18 +849,6 @@ export class GhCard extends SketchyBase {
 function isFocused(element: Element): boolean {
   const root = element.getRootNode() as Document | ShadowRoot;
   return root.activeElement === element;
-}
-
-/**
- * Whether a focused element should show a focus ring (`:focus-visible`).
- * Environments without the selector (older engines) always show it.
- */
-function matchesFocusVisible(element: Element): boolean {
-  try {
-    return element.matches(':focus-visible');
-  } catch {
-    return true;
-  }
 }
 
 declare global {
