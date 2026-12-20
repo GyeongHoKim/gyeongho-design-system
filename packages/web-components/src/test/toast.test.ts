@@ -33,6 +33,18 @@ describe('gh-toast', () => {
     expect(handler).toHaveBeenCalledTimes(1);
   });
 
+  it('auto-dismisses after 5 seconds by default', async () => {
+    const el = await mount(new GhToast());
+    const handler = vi.fn();
+    el.addEventListener('close', handler);
+    el.open = true;
+    await el.updateComplete;
+    vi.advanceTimersByTime(4999);
+    expect(handler).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('does not auto-dismiss when duration is 0', async () => {
     const el = await mount(new GhToast());
     const handler = vi.fn();
