@@ -7,7 +7,9 @@ import {
   fireLayout,
   focusBrackets,
   hasLayoutHandler,
+  iconStrokes,
   lightTheme,
+  outlineStrokes,
   panelCloseButton,
   renderWithTheme,
   setPlatformOS,
@@ -26,16 +28,6 @@ const FRUIT_OPTIONS: SelectOption[] = [
 // single fixed-delay timer against it.
 async function waitForOpen(trigger: HTMLElement): Promise<void> {
   await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'));
-}
-
-/** Stroke colours in the trigger's SVGs that match `selector`; the chevron has the icon viewBox. */
-function strokesIn(selector: string): Set<string | null> {
-  const paths = screen.getByRole('combobox').querySelectorAll(`${selector} path`);
-  return new Set(
-    Array.from(paths, (path) => path.getAttribute('stroke')).filter(
-      (stroke) => stroke !== null && stroke !== 'none',
-    ),
-  );
 }
 
 describe('Select', () => {
@@ -138,7 +130,7 @@ describe('Select', () => {
         <Select label="Fruit" options={FRUIT_OPTIONS} value={value} disabled={disabled} />,
         theme,
       );
-      expect(strokesIn('svg[viewBox="0 0 24 24"]')).toEqual(new Set([color]));
+      expect(new Set(iconStrokes(screen.getByRole('combobox')))).toEqual(new Set([color]));
     });
   });
 
@@ -147,13 +139,13 @@ describe('Select', () => {
     const trigger = screen.getByRole('combobox');
     // Give the trigger a size so its sketch outline is drawn.
     fireLayout('fruit-select', { width: 200, height: 40 });
-    const outline = () => strokesIn('svg:not([viewBox="0 0 24 24"])');
+    const outline = () => new Set(outlineStrokes(trigger));
     const chevron = new Set([lightTheme.colors.selectTriggerTextDefault]);
 
     expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeDefault]));
     fireEvent.focus(trigger);
     expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeFocus]));
-    expect(strokesIn('svg[viewBox="0 0 24 24"]')).toEqual(chevron);
+    expect(new Set(iconStrokes(trigger))).toEqual(chevron);
     fireEvent.blur(trigger);
     expect(outline()).toEqual(new Set([lightTheme.colors.selectTriggerStrokeDefault]));
   });

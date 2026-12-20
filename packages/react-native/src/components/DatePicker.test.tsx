@@ -93,7 +93,10 @@ describe('DatePicker disabled while open (GHD-145)', () => {
     );
     fireEvent.click(screen.getByTestId('dp'));
     rerender(<DatePicker label="Due" value={value} onChange={onChange} testID="dp" disabled />);
-    act(() => calendar.onChange?.(new Date(2026, 6, 20)));
+    const select = calendar.onChange;
+    // Fails if DatePicker stops rendering the mocked Calendar.
+    expect(select).toBeDefined();
+    act(() => select?.(new Date(2026, 6, 20)));
     expect(onChange).not.toHaveBeenCalled();
   });
 

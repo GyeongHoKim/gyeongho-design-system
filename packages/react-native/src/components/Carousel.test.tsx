@@ -102,6 +102,7 @@ describe('Carousel', () => {
     // No scroll has occurred, so there is nothing before the first slide.
     expect(previous()).toHaveAttribute('aria-disabled', 'true');
   });
+
   it('throws when a sub-component is used outside a Carousel', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<CarouselNext />)).toThrow(/inside a <Carousel>/);

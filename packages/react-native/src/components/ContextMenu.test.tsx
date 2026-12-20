@@ -57,6 +57,7 @@ describe('ContextMenu', () => {
       expect(onSelect).toHaveBeenCalledWith('copy');
       expect(screen.queryByRole('menu')).toBeNull();
       expect(modalOverlay()).toBeNull();
+      expect(screen.getByRole('button', { name: 'Row' })).toHaveAttribute('aria-expanded', 'false');
     });
 
     it('ignores a disabled action and stays open', () => {
