@@ -5,7 +5,7 @@
  */
 export function normalizePath(path: string): string | null {
   // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
-  // polynomially on long runs of `#` or `/`.
+  // polynomially on long runs of `#`, `?` or `/` (GHD-73).
   const cut = path.search(/[?#]/);
   const bare = cut === -1 ? path : path.slice(0, cut);
   if (bare === '') {

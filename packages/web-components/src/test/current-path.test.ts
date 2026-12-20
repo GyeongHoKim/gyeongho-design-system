@@ -19,10 +19,14 @@ describe('normalizePath', () => {
     }
   });
 
-  it('handles long runs of # and / quickly', () => {
+  // These inputs take seconds with `/[?#].*$/` and `/\/+$/` (GHD-73).
+  it.each([
+    ['"#"', `/a${'#'.repeat(50_000)}\n`, '/a'],
+    ['"?"', `/a${'?'.repeat(50_000)}\n`, '/a'],
+    ['"/" followed by a non-slash', `/a${'/'.repeat(50_000)}x`, `/a${'/'.repeat(50_000)}x`],
+  ])('handles a long run of %s in linear time', (_name, path, expected) => {
     const start = performance.now();
-    expect(normalizePath(`/a${'/'.repeat(50_000)}`)).toBe('/a');
-    expect(normalizePath(`/a${'#'.repeat(50_000)}`)).toBe('/a');
+    expect(normalizePath(path)).toBe(expected);
     expect(performance.now() - start).toBeLessThan(100);
   });
 });
