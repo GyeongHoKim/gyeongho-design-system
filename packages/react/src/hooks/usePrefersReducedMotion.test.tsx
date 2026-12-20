@@ -1,28 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { stubMatchMedia } from '../test/matchMedia.js';
 import { usePrefersReducedMotion } from './usePrefersReducedMotion.js';
-
-/** A controllable `matchMedia` stub whose `matches` can flip and notify listeners. */
-function stubMatchMedia(initial: boolean) {
-  let matches = initial;
-  const listeners = new Set<() => void>();
-  const query = {
-    get matches() {
-      return matches;
-    },
-    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
-    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
-  };
-  vi.stubGlobal('matchMedia', () => query);
-  return {
-    set(next: boolean) {
-      matches = next;
-      for (const listener of listeners) listener();
-    },
-    listenerCount: () => listeners.size,
-  };
-}
 
 function Probe() {
   return <span>{String(usePrefersReducedMotion())}</span>;
