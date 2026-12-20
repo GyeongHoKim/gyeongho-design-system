@@ -85,6 +85,26 @@ describe('Menubar', () => {
     },
   );
 
+  it('focuses the first enabled item when the first item is disabled', async () => {
+    render(
+      <Menubar
+        aria-label="Main"
+        menus={[
+          {
+            label: 'File',
+            items: [
+              { value: 'share', label: 'Share', disabled: true },
+              { value: 'open', label: 'Open' },
+            ],
+          },
+        ]}
+      />,
+    );
+    trigger('File').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
+  });
+
   it('skips disabled items with ArrowDown and ArrowUp', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
     trigger('File').focus();

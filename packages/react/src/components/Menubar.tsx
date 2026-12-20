@@ -14,7 +14,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { itemKeys } from '../lib/itemKeys.js';
-import { enabledIndexes, stepWrapped } from '../lib/roving.js';
+import { enabledIndexes, firstEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import type { MenuItem } from './Menu.js';
 
@@ -67,7 +67,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   const openMenu = (index: number) => {
     setOpenIndex(index);
     setFocusedTrigger(index);
-    setActiveItem(0);
+    setActiveItem(firstEnabled(enabledIndexes(menus[index]?.items ?? [])));
   };
   const closeMenu = (restoreFocus = true) => {
     const index = openIndex;
