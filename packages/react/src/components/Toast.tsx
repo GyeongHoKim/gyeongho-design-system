@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -282,53 +283,6 @@ export interface ToasterProps {
   position?: ToasterPosition;
 }
 
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function ToasterItem({ record }: { record: ToastRecord }) {
-  const [entered, setEntered] = useState(false);
-  const reduced = useRef(prefersReducedMotion());
-
-  useEffect(() => {
-    // Flip to the entered state after mount so the transition runs from the
-    // initial (offset/transparent) style. Reduced motion skips the transition.
-    setEntered(true);
-  }, []);
-
-  useEffect(() => {
-    if (record.duration <= 0) {
-      return;
-    }
-    const timer = setTimeout(() => dismissToast(record.id), record.duration);
-    return () => clearTimeout(timer);
-  }, [record.id, record.duration]);
-
-  const wrapperStyle: CSSProperties = {
-    opacity: entered ? 1 : 0,
-    transform: entered ? 'translateY(0)' : 'translateY(0.5rem)',
-    transition: reduced.current
-      ? undefined
-      : `opacity ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.enter}, transform ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.enter}`,
-  };
-
-  return (
-    <div style={wrapperStyle}>
-      <Toast
-        variant={record.variant}
-        title={record.title}
-        onDismiss={() => dismissToast(record.id)}
-      >
-        {record.message}
-      </Toast>
-    </div>
-  );
-}
-
 // A layout effect on the client; on the server, where it would only warn
 // (React 18), a plain effect that never runs.
 const useClientLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
@@ -489,9 +443,42 @@ function ToasterRow({
       }
     };
   }, []);
+
+  const reducedMotion = usePrefersReducedMotion();
+  const [entered, setEntered] = useState(false);
+  // A toast mounts transparent and offset and enters from an effect, which gives
+  // the transition a style to start from.
+  useEffect(() => {
+    setEntered(true);
+  }, []);
+
+  useEffect(() => {
+    if (record.duration <= 0) {
+      return;
+    }
+    const timer = setTimeout(() => dismissToast(record.id), record.duration);
+    return () => clearTimeout(timer);
+  }, [record.id, record.duration]);
+
+  const { duration, easing } = tokens.sys.animation;
+  const rowStyle: CSSProperties = {
+    pointerEvents: 'auto',
+    opacity: entered ? 1 : 0,
+    transform: entered ? 'translateY(0)' : `translateY(${tokens.sys.spacing.sm})`,
+    transition: reducedMotion
+      ? undefined
+      : `opacity ${duration.normal} ${easing.enter}, transform ${duration.normal} ${easing.enter}`,
+  };
+
   return (
-    <div ref={rowRef} style={{ pointerEvents: 'auto' }}>
-      <ToasterItem record={record} />
+    <div ref={rowRef} style={rowStyle}>
+      <Toast
+        variant={record.variant}
+        title={record.title}
+        onDismiss={() => dismissToast(record.id)}
+      >
+        {record.message}
+      </Toast>
     </div>
   );
 }

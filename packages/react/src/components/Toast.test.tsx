@@ -274,6 +274,17 @@ describe('toast() + Toaster', () => {
       expect(layer?.style.opacity).toBe('1');
       expect(layer?.style.transition).toBe('');
     });
+
+    it('drops the transition when the user turns on reduced motion', () => {
+      const media = stubMatchMedia(false);
+      render(<Toaster />);
+      act(() => {
+        track(toast('Hello', { duration: 0 }));
+      });
+      expect(enterLayer('Hello')?.style.transition).not.toBe('');
+      act(() => media.set(true));
+      expect(enterLayer('Hello')?.style.transition).toBe('');
+    });
   });
 
   it('renders nothing on the server without a warning', async () => {
