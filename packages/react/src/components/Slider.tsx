@@ -10,8 +10,10 @@ import {
   useState,
 } from 'react';
 import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
@@ -76,8 +78,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
 ) {
   const inputId = useFieldId(id);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
   // A real `<input type="range">` with neither a `value` nor `defaultValue`
   // attribute defaults to the midpoint between min/max per the HTML spec —
   // not `min` — so the JS-tracked fallback (driving the decorative
@@ -182,25 +188,8 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     boxSizing: 'border-box',
     width: '100%',
     height: THUMB_SIZE,
-    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.thumb.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.thumb.stroke.focus),
     ...style,
-  };
-
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: disabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
   };
 
   const ref = useMergedRefs(sketchRef, forwardedRef);
@@ -208,7 +197,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   return (
     <span style={fieldStyle}>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(disabled, c.text)}>
           {label}
         </Label>
       )}
@@ -255,24 +244,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
           value={value}
           defaultValue={value === undefined ? defaultValue : undefined}
           disabled={disabled}
-          style={inputStyle}
+          style={hiddenInputStyle(disabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
         />
       </span>
     </span>

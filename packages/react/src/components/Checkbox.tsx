@@ -11,8 +11,10 @@ import {
   useState,
 } from 'react';
 import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { toPx } from '../lib/units.js';
@@ -90,8 +92,12 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   const inputId = useFieldId(id);
   const group = useContext(CheckboxGroupContext);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
   const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
   const [internalIndeterminate, setInternalIndeterminate] = useState(indeterminate);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -156,25 +162,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     width: SIZE,
     height: SIZE,
     flexShrink: 0,
-    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.stroke.focus),
     ...style,
-  };
-
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: isDisabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: isDisabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
   };
 
   const ref = useMergedRefs(sketchRef, inputRef, forwardedRef);
@@ -205,29 +194,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           value={value}
           checked={isChecked}
           disabled={isDisabled}
-          style={inputStyle}
+          style={hiddenInputStyle(isDisabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...rest}
         />
       </span>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(isDisabled, c.text)}>
           {label}
         </Label>
       )}

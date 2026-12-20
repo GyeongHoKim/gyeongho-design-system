@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -180,8 +181,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     fontSize: tokens.sys.typography.label.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,
     lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.focus.ring),
     ...style,
   };
 

@@ -1,13 +1,8 @@
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
-import {
-  type CSSProperties,
-  type FocusEvent,
-  forwardRef,
-  type InputHTMLAttributes,
-  useState,
-} from 'react';
+import { type CSSProperties, forwardRef, type InputHTMLAttributes } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
+import { useFocusState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -69,7 +64,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
     showOwnError,
   } = useFormFieldWiring(id, label, error);
 
-  const [focused, setFocused] = useState(false);
+  const { focused, handlers } = useFocusState<HTMLInputElement>({ onFocus, onBlur });
 
   const {
     ref: sketchRef,
@@ -159,14 +154,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
             [ariaDescribedByProp, describedBy].filter(Boolean).join(' ') || undefined
           }
           style={inputStyle}
-          onFocus={(event: FocusEvent<HTMLInputElement>) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event: FocusEvent<HTMLInputElement>) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...PLACEHOLDER_ATTRIBUTES}
           {...rest}
         />

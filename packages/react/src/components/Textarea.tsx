@@ -3,14 +3,13 @@ import { Label } from '@radix-ui/react-label';
 import {
   type ChangeEvent,
   type CSSProperties,
-  type FocusEvent,
   forwardRef,
   type TextareaHTMLAttributes,
   useLayoutEffect,
   useRef,
-  useState,
 } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
+import { useFocusState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -88,7 +87,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     showOwnError,
   } = useFormFieldWiring(id, label, error);
 
-  const [focused, setFocused] = useState(false);
+  const { focused, handlers } = useFocusState<HTMLTextAreaElement>({ onFocus, onBlur });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const {
@@ -208,14 +207,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           }
           style={textareaStyle}
           onChange={handleChange}
-          onFocus={(event: FocusEvent<HTMLTextAreaElement>) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event: FocusEvent<HTMLTextAreaElement>) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...PLACEHOLDER_ATTRIBUTES}
           {...rest}
         />

@@ -6,8 +6,10 @@ import {
   type MouseEvent,
   useState,
 } from 'react';
+import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -52,8 +54,12 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
   forwardedRef,
 ) {
   const [internalPressed, setInternalPressed] = useState(defaultPressed);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLButtonElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
 
   const isPressed = pressed ?? internalPressed;
 
@@ -90,8 +96,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     fontSize: tokens.sys.typography.label.fontSize,
     fontWeight: tokens.sys.typography.label.fontWeight,
     lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${SKETCH_STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.focus.ring),
     opacity: disabled ? 0.5 : 1,
     ...style,
   };
@@ -113,22 +118,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
       data-state={isPressed ? 'on' : 'off'}
       style={rootStyle}
       onClick={handleClick}
-      onMouseEnter={(e) => {
-        setHovered(true);
-        onMouseEnter?.(e);
-      }}
-      onMouseLeave={(e) => {
-        setHovered(false);
-        onMouseLeave?.(e);
-      }}
-      onFocus={(e) => {
-        setFocused(true);
-        onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        setFocused(false);
-        onBlur?.(e);
-      }}
+      {...handlers}
       {...rest}
     >
       <SketchSurface

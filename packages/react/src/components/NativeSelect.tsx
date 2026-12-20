@@ -1,13 +1,8 @@
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
-import {
-  type CSSProperties,
-  type FocusEvent,
-  forwardRef,
-  type SelectHTMLAttributes,
-  useState,
-} from 'react';
+import { type CSSProperties, forwardRef, type SelectHTMLAttributes } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
+import { useFocusState } from '../hooks/useInteractionState.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -65,7 +60,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     showOwnError,
   } = useFormFieldWiring(id, label, error);
 
-  const [focused, setFocused] = useState(false);
+  const { focused, handlers } = useFocusState<HTMLSelectElement>({ onFocus, onBlur });
 
   const {
     ref: sketchRef,
@@ -165,14 +160,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
             [ariaDescribedByProp, describedBy].filter(Boolean).join(' ') || undefined
           }
           style={selectStyle}
-          onFocus={(event: FocusEvent<HTMLSelectElement>) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event: FocusEvent<HTMLSelectElement>) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...rest}
         >
           {children}
