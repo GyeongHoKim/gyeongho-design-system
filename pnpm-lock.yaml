@@ -535,6 +535,9 @@ importers:
 
   packages/react-native:
     dependencies:
+      '@ghds/core':
+        specifier: workspace:*
+        version: link:../core
       '@ghds/icons':
         specifier: workspace:*
         version: link:../icons

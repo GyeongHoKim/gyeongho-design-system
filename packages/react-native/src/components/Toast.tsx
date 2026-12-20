@@ -1,3 +1,4 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import type { IconName } from '@ghds/icons';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useRef, useState } from 'react';
@@ -32,8 +33,6 @@ export interface ToastOptions {
   /** Auto-dismiss delay in ms; `0` persists. Defaults to 5000. */
   duration?: number;
 }
-
-const DEFAULT_DURATION = 5000;
 
 const ICON: Record<ToastVariant, IconName> = {
   info: 'info',
@@ -106,7 +105,7 @@ function normalize(input: string | ToastOptions): ToastOptions {
 function push(options: ToastOptions): string {
   counter += 1;
   const id = `toast-${counter}`;
-  const duration = options.duration ?? DEFAULT_DURATION;
+  const duration = options.duration ?? TOAST_DEFAULT_DURATION;
   const record: ToastRecord = {
     id,
     variant: options.variant ?? 'info',

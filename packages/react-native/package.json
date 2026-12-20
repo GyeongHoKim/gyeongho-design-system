@@ -377,6 +377,7 @@
     }
   },
   "dependencies": {
+    "@ghds/core": "workspace:*",
     "@ghds/icons": "workspace:*",
     "@ghds/sketch-core": "workspace:*",
     "@ghds/tokens": "workspace:*",

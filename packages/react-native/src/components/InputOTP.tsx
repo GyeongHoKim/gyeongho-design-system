@@ -1,3 +1,4 @@
+import { type OtpMode, sanitizeOtp } from '@ghds/core';
 import { useTheme } from '@shopify/restyle';
 import { useRef, useState } from 'react';
 import {
@@ -11,7 +12,7 @@ import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Which characters an {@link InputOTP} accepts. */
-export type InputOTPMode = 'numeric' | 'text';
+export type InputOTPMode = OtpMode;
 
 /** Props for {@link InputOTP}. */
 export interface InputOTPProps {
@@ -39,16 +40,6 @@ export interface InputOTPProps {
   testID?: string;
   /** Accessible name for the group when no visible `label` is provided. */
   accessibilityLabel?: string;
-}
-
-function isAllowed(char: string, mode: InputOTPMode): boolean {
-  return mode === 'numeric' ? /^[0-9]$/.test(char) : /^\S$/.test(char);
-}
-
-function sanitize(raw: string, mode: InputOTPMode): string {
-  return Array.from(raw)
-    .filter((ch) => isAllowed(ch, mode))
-    .join('');
 }
 
 interface OtpCellProps {
@@ -172,9 +163,9 @@ export function InputOTP({
 }: InputOTPProps) {
   const isControlled = value !== undefined;
   const [internalValue, setInternalValue] = useState(() =>
-    sanitize(defaultValue, mode).slice(0, length),
+    sanitizeOtp(defaultValue, mode).slice(0, length),
   );
-  const current = isControlled ? sanitize(value, mode).slice(0, length) : internalValue;
+  const current = isControlled ? sanitizeOtp(value, mode).slice(0, length) : internalValue;
 
   const [focusedIndex, setFocusedIndex] = useState(0);
   const inputsRef = useRef<(TextInput | null)[]>([]);
@@ -199,7 +190,7 @@ export function InputOTP({
     if (disabled) {
       return;
     }
-    const chars = sanitize(raw, mode);
+    const chars = sanitizeOtp(raw, mode);
     if (chars === '') {
       return;
     }

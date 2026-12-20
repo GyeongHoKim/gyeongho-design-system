@@ -1,3 +1,4 @@
+import { paginationRange } from '@ghds/core';
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
@@ -24,43 +25,7 @@ export interface PaginationProps {
   testID?: string;
 }
 
-/**
- * Build the list of pages to show, collapsing large gaps to a single ellipsis.
- * See the React implementation for the full contract; the logic is identical.
- */
-export function paginationRange(
-  count: number,
-  page: number,
-  siblingCount = 1,
-): (number | 'ellipsis')[] {
-  if (count < 1) {
-    return [];
-  }
-  const threshold = 2 * siblingCount + 5;
-  if (count <= threshold) {
-    return Array.from({ length: count }, (_, i) => i + 1);
-  }
-  const clamped = Math.min(Math.max(page, 1), count);
-  const pages = new Set<number>([1, count]);
-  for (let p = clamped - siblingCount; p <= clamped + siblingCount; p++) {
-    if (p >= 1 && p <= count) {
-      pages.add(p);
-    }
-  }
-  const sorted = [...pages].sort((a, b) => a - b);
-  const result: (number | 'ellipsis')[] = [];
-  let prev = 0;
-  for (const p of sorted) {
-    if (p - prev === 2) {
-      result.push(prev + 1);
-    } else if (p - prev > 2) {
-      result.push('ellipsis');
-    }
-    result.push(p);
-    prev = p;
-  }
-  return result;
-}
+export { paginationRange };
 
 type ColorKey = keyof Theme['colors'];
 

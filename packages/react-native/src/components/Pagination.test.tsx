@@ -1,24 +1,12 @@
+import { paginationRange as corePaginationRange } from '@ghds/core';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssColor, darkTheme, iconStrokes, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Pagination, paginationRange } from './Pagination.js';
 
 describe('paginationRange', () => {
-  it('lists every page when the count fits without an ellipsis', () => {
-    expect(paginationRange(5, 3)).toEqual([1, 2, 3, 4, 5]);
-    expect(paginationRange(7, 1)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  });
-
-  it('collapses large gaps to an ellipsis around the current page', () => {
-    expect(paginationRange(10, 5)).toEqual([1, 'ellipsis', 4, 5, 6, 'ellipsis', 10]);
-  });
-
-  it('fills a single-page gap with the page rather than an ellipsis', () => {
-    expect(paginationRange(9, 4)).toEqual([1, 2, 3, 4, 5, 'ellipsis', 9]);
-  });
-
-  it('returns an empty list for a non-positive count', () => {
-    expect(paginationRange(0, 1)).toEqual([]);
+  it('is the @ghds/core helper', () => {
+    expect(paginationRange).toBe(corePaginationRange);
   });
 });
 
@@ -64,6 +52,14 @@ describe('Pagination', () => {
     renderWithTheme(<Pagination count={5} page={2} onPageChange={onPageChange} />);
     fireEvent.click(button('Next page'));
     expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it('collapses distant pages to an ellipsis', () => {
+    renderWithTheme(<Pagination count={10} page={5} />);
+    expect(screen.getAllByRole('button', { name: /^Page / })).toHaveLength(5);
+    for (const name of ['Page 1', 'Page 4', 'Page 5', 'Page 6', 'Page 10']) {
+      expect(button(name)).toBeInTheDocument();
+    }
   });
 
   it('hides the ellipsis from screen readers', () => {
