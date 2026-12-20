@@ -47,6 +47,27 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Third' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('skips disabled tabs with the arrow keys and jumps with Home and End', async () => {
+    const items: TabItem[] = [
+      { value: 'a', label: 'First', content: <p>A</p> },
+      { value: 'b', label: 'Second', content: <p>B</p>, disabled: true },
+      { value: 'c', label: 'Third', content: <p>C</p> },
+      { value: 'd', label: 'Fourth', content: <p>D</p>, disabled: true },
+    ];
+    render(<Tabs items={items} />);
+    screen.getByRole('tab', { name: 'First' }).focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'Third' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Third' })).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{ArrowRight}');
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('tab', { name: 'Third' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'First' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('selects the first enabled tab when the first is disabled', () => {
     const items = [
       { value: 'a', label: 'First', content: <p>A</p>, disabled: true },

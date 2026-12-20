@@ -75,6 +75,30 @@ describe('Command', () => {
     expect(onSelect).toHaveBeenCalledWith('search');
   });
 
+  it('moves the highlight with the arrow keys, skipping disabled commands and wrapping', async () => {
+    const groups: CommandGroup[] = [
+      {
+        heading: 'Suggestions',
+        items: [
+          { value: 'calendar', label: 'Calendar' },
+          { value: 'search', label: 'Search emoji', disabled: true },
+          { value: 'profile', label: 'Profile' },
+        ],
+      },
+    ];
+    render(<Command groups={groups} autoFocus={false} aria-label="Command palette" />);
+    const input = screen.getByRole('combobox');
+    const highlighted = () =>
+      document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent;
+    input.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toBe('Profile');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toBe('Calendar');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(highlighted()).toBe('Profile');
+  });
+
   it.each([{ isComposing: true }, { keyCode: 229 }])(
     'leaves Enter to the IME with %o (GHD-134)',
     async (composing) => {

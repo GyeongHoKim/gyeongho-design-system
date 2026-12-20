@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -181,6 +181,54 @@ describe('Select', () => {
       'aria-activedescendant',
       screen.getByRole('option', { name: 'Date' }).id,
     );
+  });
+
+  describe('typeahead', () => {
+    afterEach(() => vi.useRealTimers());
+
+    const highlighted = () => {
+      const id = screen.getByRole('combobox').getAttribute('aria-activedescendant');
+      return document.getElementById(id ?? '')?.textContent;
+    };
+
+    it('starts a new search after 500ms without a key press', () => {
+      vi.useFakeTimers();
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      const type = (key: string) => fireEvent.keyDown(trigger, { key });
+      const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+      type('d');
+      expect(highlighted()).toBe('Date');
+      wait(499);
+      // "db" matches nothing, so the highlight stays put.
+      type('b');
+      expect(highlighted()).toBe('Date');
+      wait(500);
+      type('b');
+      expect(highlighted()).toBe('Banana');
+    });
+
+    it.each([
+      ['b', 'an option whose label is not plain text'],
+      ['c', 'a disabled option'],
+    ])('keeps the highlight when "%s" matches only %s', async (key) => {
+      const user = userEvent.setup();
+      render(
+        <Select label="Fruit">
+          <SelectOption value="apple">Apple</SelectOption>
+          <SelectOption value="banana">
+            <span>Banana</span>
+          </SelectOption>
+          <SelectOption value="cherry" disabled>
+            Cherry
+          </SelectOption>
+        </Select>,
+      );
+      screen.getByRole('combobox').focus();
+      await user.keyboard('{ArrowDown}');
+      await user.keyboard(key);
+      expect(highlighted()).toBe('Apple');
+    });
   });
 
   it('closes when clicking outside the trigger and panel', async () => {

@@ -58,6 +58,27 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Duplicate' })).toHaveFocus();
   });
 
+  it('skips disabled items, wraps, and jumps with Home and End', async () => {
+    const items: MenuItem[] = [
+      { value: 'edit', label: 'Edit' },
+      { value: 'duplicate', label: 'Duplicate', disabled: true },
+      { value: 'delete', label: 'Delete' },
+      { value: 'archive', label: 'Archive', disabled: true },
+    ];
+    render(<Menu label="Actions" items={items} />);
+    screen.getByRole('button', { name: 'Actions' }).focus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await userEvent.keyboard('{Home}');
+    expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus();
+    await userEvent.keyboard('{End}');
+    expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+  });
+
   it('closes on Escape and restores focus to the trigger', async () => {
     render(<Menu label="Actions" items={ITEMS} />);
     const trigger = screen.getByRole('button', { name: 'Actions' });

@@ -78,6 +78,16 @@ describe('Menubar', () => {
     expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
   });
 
+  it('wraps between the first and last enabled items', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    trigger('File').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+  });
+
   it('switches to the neighbouring menu with ArrowRight and ArrowLeft while open', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
     trigger('File').focus();
