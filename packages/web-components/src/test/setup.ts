@@ -38,6 +38,7 @@ class FakeElementInternals {
   role: string | null = null;
   ariaLabel: string | null = null;
   ariaDisabled: string | null = null;
+  readonly states = new Set<string>();
 
   private readonly validityState: MutableValidity = { valid: true, valueMissing: false };
 
