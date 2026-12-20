@@ -55,6 +55,17 @@ describe('NavigationMenu', () => {
     expect(productsTrigger()).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('closes on a click when the keyboard opened the panel after an earlier hover', async () => {
+    render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+    await userEvent.hover(productsTrigger());
+    await userEvent.unhover(productsTrigger());
+    productsTrigger().focus();
+    await userEvent.keyboard('{Enter}');
+    expect(productsTrigger()).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(productsTrigger());
+    expect(productsTrigger()).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('renders a link description under its label', async () => {
     render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
     await userEvent.click(productsTrigger());
