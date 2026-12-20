@@ -33,8 +33,7 @@ export interface MenuProps {
  * A hand-drawn menu (dropdown). A trigger button opens a `Modal` panel of items
  * anchored beneath it (position measured with `measureInWindow`). Selection is
  * by tap; the current-page/keyboard roving model of the web builds is not wired
- * on React Native. Colours and sketch parameters come from `@ghds/tokens` via
- * the Restyle theme (`comp.menu.*`).
+ * on React Native.
  */
 export function Menu({ label, items, onSelect, disabled = false, testID }: MenuProps) {
   const theme = useTheme<Theme>();

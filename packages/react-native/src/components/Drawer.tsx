@@ -34,10 +34,8 @@ export interface DrawerProps {
 
 /**
  * A hand-drawn drawer: a bottom sheet anchored to the bottom edge with a grab
- * handle. Built on React Native's `Modal` — the touch-native counterpart to a
- * desktop dialog. Like the React and Web Components drawers it appears without
- * an animation. Colours and sketch parameters come from `@ghds/tokens`
- * (`comp.drawer.*`) via the Restyle theme.
+ * handle, built on React Native's `Modal`. Like the React and Web Components
+ * drawers, it appears without an animation.
  */
 export function Drawer({
   open,

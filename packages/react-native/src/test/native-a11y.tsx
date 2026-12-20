@@ -21,7 +21,7 @@ import { vi } from 'vitest';
  * forwards those props as `data-accessible`, `data-accessibility-elements-hidden`
  * and `data-important-for-accessibility`, so tests can assert that a labelled
  * view is also `accessible` — the check the `react-native-svg` stub makes for
- * `Icon` (GHD-70, GHD-87).
+ * `Icon`.
  *
  * react-native-web never calls `onAccessibilityAction` either, so the double
  * keeps each Box's latest handler by testID for {@link fireAccessibilityAction}.

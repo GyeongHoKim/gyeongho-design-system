@@ -53,8 +53,7 @@ function panelLayout(side: SheetSide): ViewStyle {
 /**
  * A hand-drawn sheet: an edge-anchored side panel. Built on React Native's
  * `Modal` overlay (the same pattern as `Modal`/`AlertDialog`); the panel is
- * pinned to the chosen `side` and the scrim closes it. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.sheet.*`) via the Restyle theme.
+ * pinned to the chosen `side` and the scrim closes it.
  */
 export function Sheet({
   open,

@@ -25,9 +25,8 @@ const NEAR_BOTTOM_THRESHOLD = 32;
 /**
  * A hand-drawn auto-scrolling chat log. Lays its children out as a vertical
  * stack inside a `ScrollView` and, while the reader is at the bottom, keeps the
- * newest message in view as content grows — pausing the moment they scroll up.
- * Gap and padding come from `@ghds/tokens` (`comp.messageScroller.*`) via the
- * Restyle theme. Constrain the height via the surrounding layout.
+ * newest message in view as content grows. It stops following as soon as the
+ * reader scrolls up. Constrain the height via the surrounding layout.
  */
 export function MessageScroller({ stickToBottom = true, children, testID }: MessageScrollerProps) {
   const theme = useTheme<Theme>();
@@ -57,7 +56,7 @@ export function MessageScroller({ stickToBottom = true, children, testID }: Mess
       ref={scrollRef}
       testID={testID}
       // A keyboard tab stop (react-native-web maps it to `tabIndex="0"`), so keyboard
-      // users can scroll the log (WCAG 2.1.1, GHD-106).
+      // users can scroll the log (WCAG 2.1.1).
       focusable
       scrollEventThrottle={16}
       onScroll={handleScroll}

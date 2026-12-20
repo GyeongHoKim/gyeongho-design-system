@@ -39,8 +39,6 @@ export interface PopoverProps {
  * A hand-drawn popover: a floating panel anchored beneath a trigger. React
  * Native has no DOM overlay, so the panel is presented in a `Modal` (the same
  * portal pattern used by `Menu`/`Select`) positioned with `measureInWindow`.
- * The sketchy panel and all colours come from `@ghds/tokens` (`comp.popover.*`)
- * via the Restyle theme.
  */
 export function Popover({
   trigger,

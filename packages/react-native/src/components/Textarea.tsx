@@ -13,7 +13,7 @@ import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Textarea}. */
 export interface TextareaProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** Controlled text value. */
   value?: string;
@@ -36,11 +36,8 @@ export interface TextareaProps {
 }
 
 /**
- * Hand-drawn, multi-line text field. The outline takes the same
- * `sys.color.border` colours as `Input`. The placeholder colours come from
- * `comp.textarea`, and the text colour and typography from the sys tokens.
- * Focus changes only the stroke colour, so the outline keeps its shape and
- * seed and does not redraw.
+ * Hand-drawn multi-line text field. Focus and disabled change only the outline
+ * colour; the outline's geometry and seed stay put, so it does not redraw.
  */
 export function Textarea({
   label,
@@ -57,9 +54,8 @@ export function Textarea({
   const minHeight = rows * theme.textVariants.body.lineHeight + theme.spacing.sm * 2;
   const [measuredHeight, setMeasuredHeight] = useState(minHeight);
 
-  // Keeps `measuredHeight` from going stale if `rows` (and so `minHeight`)
-  // grows without `onContentSizeChange` firing — e.g. `rows` changes but the
-  // text content doesn't.
+  // A larger `rows` raises minHeight without firing onContentSizeChange, since
+  // the text did not change.
   useEffect(() => {
     setMeasuredHeight((current) => Math.max(current, minHeight));
   }, [minHeight]);
@@ -114,8 +110,8 @@ export function Textarea({
           testID={testID}
           accessibilityLabel={label}
           accessibilityState={{ disabled }}
-          // react-native-web renders `editable={false}` as `readonly` and drops
-          // `accessibilityState`, so set `aria-disabled` for the web target (GHD-106).
+          // react-native-web renders editable={false} as readonly and drops
+          // accessibilityState; set aria-disabled for the web.
           aria-disabled={disabled}
           style={{
             height: autoResize ? measuredHeight : minHeight,

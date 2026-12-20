@@ -57,8 +57,7 @@ export interface ToggleGroupItemProps {
 /**
  * A hand-drawn set of toggle buttons that share selection state via React
  * context (the same group pattern as `CheckboxGroup`/`RadioGroup`). `type`
- * chooses single- or multiple-selection. Colours, spacing and sketch parameters
- * come from `@ghds/tokens` (`comp.toggle.*` + `comp.toggleGroup.*`).
+ * chooses single- or multiple-selection.
  */
 export function ToggleGroup({
   type = 'single',

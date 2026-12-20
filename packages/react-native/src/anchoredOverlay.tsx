@@ -70,7 +70,7 @@ export interface AnchoredOverlayModalProps {
 /**
  * The `Modal` and scrim behind a panel anchored to a trigger. The scrim is a
  * sibling behind the panel, not a wrapper around it, so it is not a focusable,
- * labelled element around the panel's controls (GHD-117).
+ * labelled element around the panel's controls.
  */
 export function AnchoredOverlayModal({
   visible,

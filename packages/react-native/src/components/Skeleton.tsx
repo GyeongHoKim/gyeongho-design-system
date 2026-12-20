@@ -24,13 +24,11 @@ export interface SkeletonProps {
 }
 
 /**
- * A hand-drawn loading placeholder: a solid, token-driven surface with a sketchy
- * outline (`@ghds/sketch-core`, rendered with `react-native-svg`) that gently
- * pulses opacity while content loads. Colours, radius, the pulse duration, and
- * the dimmed opacity all come from `@ghds/tokens` via the Restyle theme
- * (`comp.skeleton.*` / `sys.opacity.disabled`). The pulse is suppressed when the
- * OS "reduce motion" setting is on. Hidden from assistive tech — announce the
- * busy state on the region it replaces.
+ * A hand-drawn loading placeholder: a solid surface with a sketchy outline
+ * (`@ghds/sketch-core`, rendered with `react-native-svg`) that pulses its
+ * opacity while content loads, unless the OS "reduce motion" setting is on.
+ * Hidden from assistive tech, so announce the busy state on the region it
+ * replaces.
  */
 export function Skeleton({ variant = 'rect', width, height, testID }: SkeletonProps) {
   const theme = useTheme<Theme>();

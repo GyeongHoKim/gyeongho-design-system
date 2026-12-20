@@ -151,12 +151,10 @@ function OtpCell({
 /**
  * A hand-drawn one-time-code field: a row of single-character cells backed by a
  * left-filled string value. Each cell is its own sketchy box
- * (`@ghds/sketch-core`); the active cell shows the focus stroke, filled cells a
- * stronger stroke, and every colour, size and sketch parameter comes from
- * `@ghds/tokens` (`comp.inputOtp.*`) via the Restyle theme. Entry is
- * sequential: typing advances focus, Backspace on an empty cell deletes the
- * last character and moves back, and a multi-character paste is distributed
- * across the cells.
+ * (`@ghds/sketch-core`); the active cell shows the focus stroke and filled
+ * cells a stronger stroke. Entry is sequential: typing advances focus,
+ * Backspace on an empty cell deletes the last character and moves back, and a
+ * multi-character paste is distributed across the cells.
  */
 export function InputOTP({
   length = 6,

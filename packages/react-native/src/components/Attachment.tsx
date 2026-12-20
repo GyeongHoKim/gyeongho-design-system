@@ -26,8 +26,7 @@ export interface AttachmentProps {
 /**
  * A hand-drawn attachment chip: an optional leading icon, a file name with
  * optional metadata, and an optional remove button. The sketchy box comes from
- * `@ghds/sketch-core`; every colour, padding, radius and sketch parameter comes
- * from `@ghds/tokens` (`comp.attachment.*`) via the Restyle theme.
+ * `@ghds/sketch-core`.
  */
 export function Attachment({ name, meta, icon, onRemove, removeLabel, testID }: AttachmentProps) {
   const theme = useTheme<Theme>();

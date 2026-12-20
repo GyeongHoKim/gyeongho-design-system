@@ -36,9 +36,9 @@ export interface ModalProps {
 
 /**
  * A hand-drawn modal dialog. Built on React Native's `Modal` (which owns focus
- * containment, the hardware back button, and the top layer); the scrim and the
- * sketchy panel (`@ghds/sketch-core`) are token-driven (`comp.modal.*`). Exposed
- * as `role="dialog"` with `aria-modal`. Colours come from the Restyle theme.
+ * containment, the hardware back button, and the top layer), with a scrim and
+ * a sketchy panel (`@ghds/sketch-core`). Exposed as `role="dialog"` with
+ * `aria-modal`.
  */
 export function Modal({
   open,

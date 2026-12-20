@@ -38,7 +38,7 @@ export interface SelectOption {
 
 /** Props for {@link Select}. */
 export interface SelectProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** The selectable options. Data-driven (like Web Components), not children composition. */
   options: SelectOption[];
@@ -85,8 +85,8 @@ function movedBackwards(area: unknown, from: unknown): boolean {
 
 /**
  * React Native's types give `ScrollView` no `onFocus` (it is on `Pressable` and
- * `TextInput`), but react-native-web passes it to the DOM for any host view,
- * as `Slider` relies on. Only the web has keyboard focus to follow.
+ * `TextInput`), but react-native-web passes it to the DOM for any host view.
+ * Only the web has keyboard focus to follow.
  */
 const FocusableScrollView = ScrollView as unknown as ComponentType<
   ComponentPropsWithRef<typeof ScrollView> & {
@@ -95,20 +95,13 @@ const FocusableScrollView = ScrollView as unknown as ComponentType<
 >;
 
 /**
- * Hand-drawn single-select dropdown. Unlike floating-ui-positioned React/Web
- * Components, there is no floating-ui binding for React Native — the panel is
- * a `Modal` (a real `createPortal`-to-body + full-viewport overlay on
- * react-native-web, confirmed via reading its source) with a single below/
- * above flip heuristic based on `View.measureInWindow()` and an *estimated*
- * (not measured-after-render) panel height — the same "good enough for v1,
- * don't over-engineer" scope already applied to `Textarea`'s `autoResize`.
- * Like React and Web Components, the panel is capped at the space left on
- * its side of the trigger and its options scroll; opening scrolls the
- * initially focused option into view (GHD-121).
- * The trigger has `accessibilityRole="combobox"` and `aria-expanded`. On the
- * web the panel is a `listbox` of `option`s, like React and Web Components;
- * iOS and Android keep `menu` and `menuitem`, the roles they announce. See
- * `listboxRoleProps`, `optionRoleProps` and `comboboxControlsProps` (GHD-113).
+ * Hand-drawn single-select dropdown. The panel is a `Modal` placed below the
+ * trigger, or above it when there is more room there; its height is estimated
+ * until the options lay out. As in React and Web Components, the panel is
+ * capped at the space on its side, its options scroll, and opening scrolls the
+ * focused option into view. The trigger is a combobox with `aria-expanded`. On
+ * the web the panel is a listbox of options; iOS and Android keep menu and
+ * menuitem, the roles they announce (see `listboxRoleProps`).
  */
 export function Select({
   label,
@@ -133,7 +126,7 @@ export function Select({
   const initialFocusPending = useRef(false);
   const scrollRef = useRef<ScrollView>(null);
   // On the web the listbox is the scroll area, which holds only options: the
-  // panel's Close button comes after it (GHD-120). iOS and Android have no
+  // panel's Close button comes after it. iOS and Android have no
   // such button, and on Android a role on a ScrollView would change the class
   // accessibility services tell a scroll container by, so there the panel
   // keeps the role.
@@ -187,7 +180,7 @@ export function Select({
 
   // A select disabled while open closes, so no option can be chosen. The panel
   // opens only once the trigger is measured, so a press still waiting for that
-  // is dropped too (GHD-145).
+  // is dropped too.
   const openRequest = useRef(0);
   useEffect(() => {
     if (disabled) {
@@ -217,32 +210,23 @@ export function Select({
   };
 
   // The option that gets focus when the panel opens: the selected one, or the
-  // first enabled one, as React and Web Components highlight (GHD-119).
+  // first enabled one, as React and Web Components highlight.
   const initialFocusValue =
     options.find((option) => option.value === value && !option.disabled)?.value ??
     options.find((option) => !option.disabled)?.value;
 
-  // Once the Modal is active, react-native-web's focus trap focuses the first
-  // focusable element in the panel: the first enabled option, as the scrim
-  // and disabled options take no focus on the web, or in Firefox the options'
-  // scroll area itself (GHD-121). The first focus in the scroll area after
-  // opening, which focus events bubble to, hands it to the initial option.
-  // This follows the trap, so it also works when the trap runs late, as it
-  // does inside another Modal. The handoff waits for a microtask: the trap
-  // checks that the element it focused kept the focus, and tries the next
-  // one if not. iOS and Android have no keyboard focus to move; their screen
-  // readers start in the Modal.
+  // On the web, react-native-web's Modal focus trap focuses the first
+  // focusable thing in the panel: the first enabled option, or in Firefox the
+  // scroll area itself. The first focus that bubbles here after opening goes
+  // to the initial option. Reacting to the trap instead of to opening also
+  // covers a trap that runs late inside another Modal. The handoff waits a
+  // microtask because the trap checks that its target kept the focus.
   //
-  // Firefox also puts the scroll area in the tab order, just before the
-  // options, and the trap focuses it in Firefox and Chromium when Tab wraps
-  // around the panel. When the scroll area itself takes the focus after
-  // that, it goes on, as the panel wrapped before it had a scroll area.
-  // Focus that came from inside it (Shift+Tab from the first option in
-  // Firefox) or from before it (the trap after Shift+Tab reached the bracket
-  // before the panel) moved backwards, to the panel's last control: the
-  // Close button on the web (GHD-120), or else the last option. Focus from
-  // after it (the bracket after the panel) moved forwards, to the first
-  // option.
+  // Later focus on the scroll area itself (Firefox's tab order, or the trap
+  // wrapping on Tab) moves on in the direction it came from: backwards to the
+  // Close button or last option when it came from inside or before the area,
+  // otherwise forwards to the first option. iOS and Android have no keyboard
+  // focus to move.
   const handlePanelFocus = (event: {
     target: unknown;
     currentTarget: unknown;
@@ -340,9 +324,7 @@ export function Select({
         {...comboboxControlsProps(listboxId, open)}
         accessibilityLabel={label}
         accessibilityState={{ disabled, expanded: open }}
-        // `accessibilityState.expanded` has no React Native Web equivalent
-        // mapping (unlike `disabled`, which RNW derives `aria-disabled` from) —
-        // `aria-expanded` must be set directly for the web target.
+        // react-native-web ignores accessibilityState.expanded; set aria-expanded for the web.
         aria-expanded={open}
       >
         <Box

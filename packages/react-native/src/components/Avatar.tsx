@@ -41,8 +41,7 @@ const IMAGE_STYLE: ImageStyle = { width: '100%', height: '100%' };
  * A hand-drawn circular avatar. Shows an image when `src` loads, otherwise the
  * initials derived from `name`, otherwise an empty sketched circle. The sketchy
  * ellipse outline comes from `@ghds/sketch-core` (rendered with
- * `react-native-svg`); every colour, size and sketch parameter is sourced from
- * `@ghds/tokens` via the Restyle theme (`comp.avatar.*`).
+ * `react-native-svg`).
  */
 export function Avatar({ src, name, alt, size = 'md', testID }: AvatarProps) {
   const theme = useTheme<Theme>();
@@ -78,7 +77,7 @@ export function Avatar({ src, name, alt, size = 'md', testID }: AvatarProps) {
         overflow: 'hidden',
       }}
       testID={testID}
-      // An anonymous avatar is decorative, as in the React Avatar (GHD-87).
+      // An anonymous avatar is decorative, as in the React Avatar.
       {...labelledImageProps(label)}
     >
       <SketchBackground

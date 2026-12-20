@@ -37,8 +37,7 @@ function formatDate(date: Date): string {
 /**
  * A hand-drawn date picker: a field that opens a {@link Calendar} in a `Modal`
  * (the RN portal counterpart to the web popover). Choosing a day sets the value
- * and closes the panel. Colours and sketch parameters come from `@ghds/tokens`
- * (`comp.datePicker.*`) via the Restyle theme.
+ * and closes the panel.
  */
 export function DatePicker({
   label,
@@ -73,7 +72,7 @@ export function DatePicker({
     textColor = value ? theme.colors.datePickerTextValue : theme.colors.datePickerTextPlaceholder;
   }
 
-  // A field disabled while open closes, so no date can be picked (GHD-145).
+  // A field disabled while open closes, so no date can be picked.
   useEffect(() => {
     if (disabled) {
       setOpen(false);

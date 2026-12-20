@@ -10,7 +10,7 @@ import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Slider}. */
 export interface SliderProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** Controlled value. */
   value?: number;
@@ -32,19 +32,11 @@ const DEFAULT_MAX = 100;
 const DEFAULT_STEP = 1;
 
 /**
- * Hand-drawn range slider. Unlike the web platforms (where a real, invisible
- * `<input type="range">` carries all interaction), React Native has no
- * built-in slider primitive and no gesture library is installed — drag is
- * hand-rolled via `PanResponder` (built into RN core, no new dependency).
- * The rail, fill, and thumb are three shapes computed directly from
- * `@ghds/sketch-core`, sharing one measured box and seed — the same
- * multi-shape trick RN `Switch`'s thumb already uses.
- * `accessibilityRole="adjustable"` + `accessibilityValue` +
- * `accessibilityActions` (`increment`/`decrement`) are the standard RN
- * pattern for this kind of control — confirmed first-class props directly
- * against `ViewAccessibility.d.ts`.
- *
- * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
+ * Hand-drawn range slider. React Native has no slider primitive, so dragging
+ * uses `PanResponder`. The rail, fill and thumb are three sketch-core shapes
+ * that share one measured box and seed, like Switch's thumb. Screen readers
+ * adjust it through `accessibilityRole="adjustable"` and the
+ * increment/decrement actions. One thumb, horizontal only.
  */
 export function Slider({
   label,
@@ -65,10 +57,8 @@ export function Slider({
   });
   const [focused, setFocused] = useState(false);
   const labelId = `${useId()}-label`;
-  // Clamped once here so the rendered thumb/fill position and the announced
-  // aria-valuenow/accessibilityValue.now never disagree — a consumer-supplied
-  // `value` outside [min, max] would otherwise render clamped (via `percent`)
-  // while still announcing the raw, out-of-range number.
+  // Clamp once, so the drawn thumb and the announced value agree when value
+  // is outside [min, max].
   const currentValue = Math.min(max, Math.max(min, rawValue));
 
   const { onLayout, size, seed } = useMeasuredSeed();
@@ -138,22 +128,14 @@ export function Slider({
     [min, max, step],
   );
 
-  // `locationX` is the touch position *relative to the responder-capturing
-  // element itself* (confirmed directly against RN's `NativeTouchEvent`
-  // type), unlike `pageX` (relative to the screen). Using it here avoids
-  // needing `measureInWindow()` — an async native-bridge round trip — to
-  // establish the track's absolute position, which previously created a race:
-  // a fast flick right after touch-down (or the very first drag, before the
-  // first measurement ever resolves) could deliver a move event before the
-  // measured origin was ready, snapping the thumb to the wrong value.
+  // locationX is relative to the track itself, so the track's position on
+  // screen never has to be measured with measureInWindow(), and a move that
+  // arrives before any measurement still maps correctly.
   const valueFromLocationX = useCallback(
     (locationX: number): number => {
-      // Inverts the exact mapping `thumbCenterX` uses to position the thumb
-      // (`percent * (size.width - thumbSize) + thumbSize / 2`) — the thumb's
-      // center travels only from `thumbSize / 2` to `size.width - thumbSize /
-      // 2`, not the full track width. Using a different domain here would
-      // mean touching directly under the rendered thumb doesn't reproduce
-      // the value that put it there, drifting worse near the track's ends.
+      // The inverse of thumbCenterX: the thumb's centre travels from
+      // thumbSize / 2 to width - thumbSize / 2, so a touch under the thumb
+      // gives back its value.
       const travelWidth = size.width - thumbSize;
       if (travelWidth <= 0) {
         return currentValue;
@@ -208,37 +190,20 @@ export function Slider({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessible
-        // `role="slider"` (what `accessibilityRole="adjustable"` maps to on
-        // react-native-web) is not one of RNW's auto-focusable roles
-        // (button/checkbox/link/radio/textbox/switch only — confirmed
-        // directly against `createDOMProps`), so a plain `View` with this
-        // role is unreachable by keyboard unless `tabIndex`/`focusable` is
-        // set explicitly. `focusable` is the real native-platform prop
-        // (Android hardware-keyboard/TV focus); `tabIndex` is read directly
-        // by RNW ahead of its `focusable` fallback logic.
-        //
-        // Known v1 gap: this makes the control reachable by keyboard on the
-        // web target, but arrow-key step adjustment while focused is not yet
-        // wired there — `onKeyDown` isn't part of real React Native's `View`
-        // props (RNW-only), and `onAccessibilityAction` (used below for
-        // native VoiceOver/TalkBack) has no React Native Web wiring at all
-        // (confirmed directly). Documented in `slider.mdx`, not silently
-        // faked — dragging with a mouse/touch still works on every platform.
+        // react-native-web does not make role="slider" focusable, so set
+        // tabIndex (web) and focusable (Android). Arrow keys do nothing on the
+        // web yet: React Native's View has no onKeyDown and react-native-web
+        // never fires onAccessibilityAction (see slider.mdx).
         focusable={!disabled}
         tabIndex={disabled ? -1 : 0}
         accessibilityRole="adjustable"
         accessibilityLabel={label}
-        // Associate the visible label with the slider, as the React Slider's
-        // <label for> does — so a disabled slider's label is part of the
-        // inactive control too (GHD-106).
+        // Ties the visible label to the slider, as the React Slider's
+        // <label for> does, so a disabled slider's label is inactive too.
         aria-labelledby={labelId}
         accessibilityValue={{ min, max, now: currentValue }}
-        // Neither `accessibilityValue` nor `accessibilityState` (the nested
-        // objects) has a React Native Web equivalent mapping — confirmed
-        // RNW's `createDOMProps` only reads flat `aria-valuemin`/
-        // `aria-valuemax`/`aria-valuenow`/`aria-disabled` props, the same gap
-        // class already found for Select's `aria-expanded` and Switch's
-        // `aria-checked` — so these must be set directly for the web target.
+        // react-native-web reads only the flat aria-value* and aria-disabled
+        // props, not accessibilityValue or accessibilityState.
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={currentValue}

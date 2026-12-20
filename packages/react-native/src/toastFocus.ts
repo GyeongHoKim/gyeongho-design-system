@@ -41,7 +41,7 @@ interface FocusRegion {
  * On the web, when the toast that has the focus goes away, its removed Dismiss
  * button takes the focus with it to `body`. Remembers where the focus came from
  * when it entered the toaster region and sends it back there, as the React and
- * Web Components toasters do. A toast never takes the focus itself (GHD-126).
+ * Web Components toasters do. A toast never takes the focus itself.
  *
  * @param toasts  The toasts on screen. The hook checks the focus after each change.
  * @returns The ref for the toaster region and the focus handlers to spread on it.

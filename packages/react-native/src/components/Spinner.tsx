@@ -25,10 +25,8 @@ const FULL: ['0deg', '360deg'] = ['0deg', '360deg'];
 /**
  * A hand-drawn loading spinner: a sketchy ellipse ring (`@ghds/sketch-core`,
  * rendered with `react-native-svg`) that rotates via the `Animated` API. The
- * wobble of the hand-drawn outline makes the spin legible. Colour, size and the
- * spin duration come from `@ghds/tokens` via the Restyle theme
- * (`comp.spinner.*`). Rotation is suppressed when the OS "reduce motion"
- * setting is on.
+ * wobble of the hand-drawn outline makes the spin visible. Rotation is
+ * suppressed when the OS "reduce motion" setting is on.
  */
 export function Spinner({ size = 'md', label = 'Loading', testID }: SpinnerProps) {
   const theme = useTheme<Theme>();
@@ -68,12 +66,11 @@ export function Spinner({ size = 'md', label = 'Loading', testID }: SpinnerProps
       onLayout={onLayout}
       style={{ width: dimension, height: dimension }}
       testID={testID}
-      // iOS only reads a View's label when it is `accessible` (GHD-87).
+      // iOS only reads a View's label when it is `accessible`.
       accessible
       accessibilityLabel={label}
-      // `accessibilityState` drives native; react-native-web does not forward it,
-      // so `role="status"` + `aria-busy` are set for the web target to match the
-      // React/Web-Component Spinners' `role="status"` ([[ghds-rnw-prop-gaps]]).
+      // react-native-web drops accessibilityState, so set role="status" and
+      // aria-busy for the web, as the React and WC Spinners do.
       accessibilityState={{ busy: true }}
       role="status"
       aria-busy={true}

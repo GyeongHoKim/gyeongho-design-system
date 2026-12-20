@@ -53,8 +53,7 @@ const STROKE: Record<ToastVariant, ColorKey> = {
 
 // ---------------------------------------------------------------------------
 // Module-level store: a tiny emitter that any `Toaster` mounted in the tree
-// subscribes to, and the imperative `toast()` API writes to. This decouples
-// firing a toast from rendering it — callers never need a ref to the viewport.
+// subscribes to, and the imperative `toast()` API writes to.
 // ---------------------------------------------------------------------------
 
 type Listener = (toasts: ToastRecord[]) => void;
@@ -139,8 +138,7 @@ interface ToastApi {
 /**
  * Imperative toast API. Call `toast('Saved')` or `toast.success({ title, description })`
  * from anywhere; a mounted {@link Toaster} renders the result. Returns the new
- * toast's id (pass it to `toast.dismiss`). This is the breaking replacement for
- * the old single controlled `<Toast open …>`.
+ * toast's id (pass it to `toast.dismiss`).
  */
 export const toast: ToastApi = Object.assign(
   (input: string | ToastOptions): string => push(normalize(input)),
@@ -170,9 +168,9 @@ export interface ToastProps {
 
 /**
  * The per-item toast visual: a hand-drawn card with a variant icon, title/body
- * and a close button. It is presentational only — the {@link Toaster} owns the
- * queue, positioning and auto-dismiss. `danger` uses `role="alert"`; the rest
- * `role="status"`. Token-driven (`comp.toast.*`).
+ * and a close button. It only draws; the {@link Toaster} owns the queue,
+ * positioning and auto-dismiss. `danger` uses `role="alert"`; the rest
+ * `role="status"`.
  */
 export function Toast({ variant = 'info', title, description, onDismiss, testID }: ToastProps) {
   const theme = useTheme<Theme>();
@@ -246,7 +244,7 @@ function ToasterItem({ record }: { record: ToastRecord }) {
 
   return (
     // The row spans the region, wider than the card on a wide screen; let
-    // touches beside the card through (GHD-124).
+    // touches beside the card through.
     <Animated.View style={[styles.passThrough, { opacity, width: '100%', alignItems: 'center' }]}>
       <Toast
         variant={record.variant}
@@ -266,7 +264,7 @@ function ToasterItem({ record }: { record: ToastRecord }) {
  * Also exported as `ToastProvider`.
  *
  * Like the React and Web Components toasters it is not modal: the focus stays
- * where it was, and touches and clicks outside a toast reach the app (GHD-124).
+ * where it was, and touches and clicks outside a toast reach the app.
  * Mount it as the last child of the app's root view:
  *
  * - On iOS and Android the region is positioned absolutely in the view that
@@ -301,7 +299,7 @@ export function Toaster({ position = 'bottom', max = 3, testID }: ToasterProps) 
           styles.passThrough,
           {
             // Not a react-native `Modal`: that covers the app, traps the focus and,
-            // on the web, takes every click (GHD-124). `passThrough` lets
+            // on the web, takes every click. `passThrough` lets
             // touches outside the toasts through to the app.
             position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as ViewStyle['position'],
             left: 0,
@@ -329,5 +327,5 @@ const styles = StyleSheet.create({
   passThrough: { pointerEvents: 'box-none' },
 });
 
-/** Alias for {@link Toaster} — the provider you mount once in the tree. */
+/** Alias for {@link Toaster}, the provider you mount once in the tree. */
 export const ToastProvider = Toaster;

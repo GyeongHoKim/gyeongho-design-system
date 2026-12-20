@@ -22,11 +22,10 @@ export interface HoverCardProps {
 }
 
 /**
- * A hand-drawn hover card. React Native (and touch in general) has no hover, so
- * — unlike the web build that opens on pointer-enter — this adaptation opens on
- * **long-press** and closes on tap-outside. It is otherwise a floating card
- * anchored to the trigger via the `Modal` portal pattern. Colours come from
- * `@ghds/tokens` (`comp.hoverCard.*`) via the Restyle theme.
+ * A hand-drawn hover card. Touch has no hover, so where the web build opens on
+ * pointer-enter, this one opens on **long-press** and closes on tap-outside.
+ * It is otherwise a floating card anchored to the trigger via the `Modal`
+ * portal pattern.
  */
 export function HoverCard({ trigger, children, triggerLabel, testID }: HoverCardProps) {
   const theme = useTheme<Theme>();

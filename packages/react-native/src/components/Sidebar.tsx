@@ -34,10 +34,8 @@ export interface SidebarProps {
   /** Optional footer content (e.g. a user chip). */
   footer?: ReactNode;
   /**
-   * Panel width in px. Defaults to {@link DEFAULT_WIDTH}. The `comp.sidebar.width`
-   * token currently aliases `sys.breakpoint.mobile`, which resolves to `0`, so a
-   * geometry fallback is used here until that alias is retargeted in the tokens
-   * package. Pass `'stretch'` to fill the parent instead (e.g. inside a Drawer).
+   * Panel width in px. Defaults to 280. Pass `'stretch'` to fill the parent
+   * (e.g. inside a Drawer).
    */
   width?: number | 'stretch';
   /** Accessible label for the navigation. */
@@ -46,17 +44,12 @@ export interface SidebarProps {
   testID?: string;
 }
 
-/**
- * Default sidebar width (geometry, px). Used because `comp.sidebar.width`
- * resolves to `0` (see {@link SidebarProps.width}).
- */
 const DEFAULT_WIDTH = 280;
 
 /**
- * A hand-drawn sidebar navigation. A vertical, scrollable panel of titled
- * sections with active-item highlighting — the drawer-style nav used for app
- * shells (pair it with `Drawer`/`Sheet` on narrow screens). Colours come from
- * `@ghds/tokens` (`comp.sidebar.*`) via the Restyle theme.
+ * Hand-drawn sidebar navigation for app shells: a vertical, scrollable panel
+ * of titled sections that highlights the active item. On narrow screens, put
+ * it inside a Drawer or Sheet.
  */
 export function Sidebar({
   sections,

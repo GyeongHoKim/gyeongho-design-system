@@ -38,12 +38,12 @@ export interface ChartProps {
 
 /**
  * A minimal hand-drawn chart (bar or line) rendered with `react-native-svg`.
- * The geometry is sketched by `@ghds/sketch-core` (so bars/lines match the rest
- * of GHDS), and every colour comes from `@ghds/tokens` — the categorical series
- * palette is `comp.chart.series.1…5` (which alias `sys.color.chart.*`), with the
- * axis in `comp.chart.axis`. A labelled chart is a single `accessible` image
- * element (iOS only reads a View's label when `accessible` is true); its SVG
- * marks and axis text are not read separately. An unlabelled chart is hidden.
+ * The geometry is sketched by `@ghds/sketch-core`, so bars and lines match the
+ * rest of GHDS. Series 1-5 take `comp.chart.series.1…5` (aliases of
+ * `sys.color.chart.*`) and the axis `comp.chart.axis`. A labelled chart is a
+ * single `accessible` image element (iOS only reads a View's label when
+ * `accessible` is true); its SVG marks and axis text are not read separately.
+ * An unlabelled chart is hidden.
  */
 export function Chart({ type, data, series = 1, height, accessibilityLabel, testID }: ChartProps) {
   const theme = useTheme<Theme>();
@@ -109,7 +109,7 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
         {width > 0 && (
           <Svg width={width} height={plotHeight}>
             {/* A zero-length segment sketches to the same path data on both
-                passes, so the data cannot be the key (GHD-118). */}
+                passes, so the data cannot be the key. */}
             {baseline?.strokePaths.map((d, i) => (
               <Path
                 // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list

@@ -10,7 +10,7 @@ import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Switch}. */
 export interface SwitchProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** Controlled checked state. */
   checked?: boolean;
@@ -92,7 +92,7 @@ export function Switch({
       ? theme.colors.switchStrokeChecked
       : theme.colors.switchStrokeDefault;
   // The thumb follows the state like the track: a thumb that contrasts with the
-  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1 (GHD-98).
+  // off track in each theme, a light thumb on the filled on track, so each keeps 3:1.
   const thumbColor = disabled
     ? theme.colors.switchThumbColorDisabled
     : isChecked
@@ -114,9 +114,7 @@ export function Switch({
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityState={{ checked: isChecked, disabled }}
-      // `accessibilityState.checked` has no React Native Web equivalent
-      // mapping (unlike `disabled`, which RNW derives `aria-disabled` from) —
-      // `aria-checked` must be set directly for the web target.
+      // react-native-web ignores accessibilityState.checked; set aria-checked for the web.
       aria-checked={isChecked}
       style={CONTAINER_STYLE}
     >

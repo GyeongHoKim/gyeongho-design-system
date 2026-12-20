@@ -717,7 +717,7 @@ function buildTheme(t: Tokens) {
     },
     textVariants: {
       // Every Text resolves to text.primary unless it sets a colour, so text
-      // stays readable on the dark theme like React and web components (GHD-88).
+      // stays readable on the dark theme like React and web components.
       // `textPrimary` is only the built-in value: the field is typed as any
       // optional theme colour, so a custom `Theme` may use a colourless
       // variant or another colour as its defaults.

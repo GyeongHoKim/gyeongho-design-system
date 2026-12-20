@@ -77,8 +77,7 @@ export function Toggle({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: isPressed, disabled }}
-      // `accessibilityState.selected` has no React Native Web mapping — set
-      // `aria-pressed` directly so the web target announces the toggle state.
+      // react-native-web ignores accessibilityState.selected; set aria-pressed for the web.
       aria-pressed={isPressed}
       style={CONTAINER_STYLE}
     >

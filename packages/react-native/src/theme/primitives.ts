@@ -149,7 +149,7 @@ export function TextColorReset({ children }: { children?: ReactNode }) {
  * The overlay is transparent because each panel draws its own scrim. It does
  * not fade or slide: while an animation runs, react-native-web leaves the
  * overlay's `aria-modal` without the `dialog` role. The React and Web
- * Components overlays do not animate either (GHD-117).
+ * Components overlays do not animate either.
  */
 export function PortalModal(props: Omit<ModalProps, 'transparent' | 'animationType'>) {
   return createElement(

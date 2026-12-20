@@ -52,11 +52,11 @@ export type WebOnlyProps = Readonly<Record<never, never>>;
  * (GHD-119, GHD-117).
  *
  * react-native-web gives a disabled Pressable `tabindex="-1"`, and its Modal
- * focus trap focuses any element whose `focus()` succeeds, so a disabled item
- * got the focus when the panel opened, if it came first, or when Tab wrapped
- * onto it. react-native-web leaves out `tabindex` for a value other than 0 or
- * -1, so this passes `null`. The item stays `aria-disabled`. iOS and Android
- * already skip a disabled item.
+ * focus trap focuses any element whose `focus()` succeeds, including one with
+ * `tabindex="-1"`. That would put the focus on a disabled item when the panel
+ * opens with it first, or when Tab wraps onto it. react-native-web leaves out
+ * `tabindex` for a value other than 0 or -1, so this passes `null`. The item
+ * stays `aria-disabled`. iOS and Android already skip a disabled item.
  *
  * @param disabled  Whether the item is disabled.
  */

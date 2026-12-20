@@ -34,8 +34,7 @@ export interface InputGroupProps {
  * A hand-drawn field that composes a bare {@link InputGroupInput} with leading
  * and/or trailing {@link InputGroupAddon}s (icons, text) inside a single
  * sketchy box. Focus within the group switches the outline to the focus
- * colour. Every colour, padding, radius and sketch parameter comes from
- * `@ghds/tokens` (`comp.inputGroup.*`) via the Restyle theme.
+ * colour.
  */
 export function InputGroup({
   disabled = false,
@@ -106,8 +105,7 @@ export function InputGroupInput({ disabled, style, ...rest }: InputGroupInputPro
     <TextInput
       editable={!isDisabled}
       accessibilityState={{ disabled: isDisabled }}
-      // react-native-web renders `editable={false}` as `readonly`, so set
-      // `aria-disabled` for the web target (GHD-106).
+      // react-native-web renders editable={false} as readonly; set aria-disabled for the web.
       aria-disabled={isDisabled}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}

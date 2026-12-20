@@ -10,7 +10,7 @@ import { Icon } from './Icon.js';
 
 /** Props for {@link Checkbox}. */
 export interface CheckboxProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /**
    * Controlled checked state. Ignored when rendered inside a `CheckboxGroup`
@@ -34,12 +34,11 @@ export interface CheckboxProps {
 const CONTAINER_STYLE: ViewStyle = { flexDirection: 'row', alignItems: 'center' };
 
 /**
- * Hand-drawn checkbox. The sketchy box comes from `@ghds/sketch-core`
- * (rendered with `react-native-svg`); the check/indeterminate mark reuses the
- * existing `Icon` component rather than inventing new glyph geometry. Works
- * controlled (`checked`/`onCheckedChange`) or uncontrolled (`defaultChecked`).
- * Inside a `CheckboxGroup`, `checked` is derived from the group's own `value`
- * array via `value`.
+ * Hand-drawn checkbox. The sketchy box comes from `@ghds/sketch-core` (rendered
+ * with `react-native-svg`); the check and indeterminate marks are `Icon`s.
+ * Works controlled (`checked`/`onCheckedChange`) or uncontrolled
+ * (`defaultChecked`). Inside a `CheckboxGroup`, `checked` is derived from the
+ * group's own `value` array via `value`.
  */
 export function Checkbox({
   label,
@@ -69,7 +68,7 @@ export function Checkbox({
 
   // The box shows a mark when checked *or* indeterminate. The mixed state uses
   // the checked palette, like native checkboxes, so the `minus` mark keeps
-  // contrast against the fill (GHD-97). It does not change the emitted value.
+  // contrast against the fill. It does not change the emitted value.
   const isMarked = isChecked || indeterminate;
   let strokeColor: string;
   let fillColor: string;
@@ -109,9 +108,7 @@ export function Checkbox({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked: indeterminate ? 'mixed' : isChecked, disabled: isDisabled }}
-      // `accessibilityState.checked` has no React Native Web equivalent
-      // mapping (unlike `disabled`, which RNW derives `aria-disabled` from) —
-      // `aria-checked` must be set directly for the web target.
+      // react-native-web ignores accessibilityState.checked; set aria-checked for the web.
       aria-checked={indeterminate ? 'mixed' : isChecked}
       style={CONTAINER_STYLE}
     >

@@ -35,8 +35,7 @@ export interface ContextMenuProps {
  * A hand-drawn context menu. On the web this opens on right-click; there is no
  * right-click on touch, so this adaptation opens on **long-press** and presents
  * the actions as a floating list anchored to the trigger (via the `Modal`
- * portal pattern, like `Menu`). Colours come from `@ghds/tokens`
- * (`comp.contextMenu.*`) via the Restyle theme.
+ * portal pattern, like `Menu`).
  */
 export function ContextMenu({ trigger, triggerLabel, items, onSelect, testID }: ContextMenuProps) {
   const theme = useTheme<Theme>();

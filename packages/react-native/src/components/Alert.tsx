@@ -67,8 +67,8 @@ const STROKE: Record<AlertVariant, ColorKey> = {
  * A hand-drawn inline alert/banner. A sketchy box (`@ghds/sketch-core`) with a
  * severity-coloured outline + icon and a message. `danger` uses `role="alert"`;
  * the rest `role="status"`. The severity icon carries an accessible name
- * (`variantLabel`, localizable) so the severity is announced even without a title. Colours and sketch parameters come from
- * `@ghds/tokens` via the Restyle theme (`comp.alert.*`).
+ * (`variantLabel`, localizable) so the severity is announced even without a
+ * title.
  */
 export function Alert({
   variant = 'info',

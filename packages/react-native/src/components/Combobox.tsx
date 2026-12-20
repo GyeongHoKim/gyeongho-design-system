@@ -39,7 +39,6 @@ export interface ComboboxProps {
  * `Modal` panel (the same portal pattern as `Select`) with a `TextInput` filter
  * and the matching options. It reuses `Select`'s `SelectOption` shape and panel
  * treatment; the addition over `Select` is the case-insensitive label filter.
- * Colours and sketch parameters come from `@ghds/tokens` (`comp.combobox.*`).
  */
 export function Combobox({
   label,
@@ -58,7 +57,7 @@ export function Combobox({
   const [query, setQuery] = useState('');
   const [focused, setFocused] = useState(false);
   const triggerRef = useRef<View>(null);
-  // On the web, closing returns the focus to the trigger (GHD-122).
+  // On the web, closing returns the focus to the trigger.
   const returnFocus = useReturnFocusOnDismiss(open, triggerRef);
 
   const sketchParams = {

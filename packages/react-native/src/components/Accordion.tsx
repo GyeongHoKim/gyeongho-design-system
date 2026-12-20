@@ -101,8 +101,7 @@ function AccordionItemView({ item, open, onToggle }: AccordionItemViewProps) {
  * A hand-drawn accordion (disclosure pattern). Each section is a sketchy box
  * (`@ghds/sketch-core`, rendered with `react-native-svg`) with a header
  * (`accessibilityState.expanded`) and collapsible content. `type="single"`
- * keeps at most one open; `"multiple"` allows many. Colours and sketch
- * parameters come from `@ghds/tokens` via the Restyle theme (`comp.accordion.*`).
+ * keeps at most one open; `"multiple"` allows many.
  */
 export function Accordion({
   items,

@@ -43,7 +43,7 @@ export interface NavigationMenuProps {
  * `aria-current="page"`, as the Web Components menu does; `aria-selected` is
  * not allowed on a link, button or menu item. iOS and Android have no "current"
  * state, so they announce it as selected; `false` is explicit so that TalkBack
- * announces "unselected" when the value moves on (GHD-125).
+ * announces "unselected" when the value moves on.
  */
 function currentProps(active: boolean): WebOnlyProps {
   if (Platform.OS !== 'web') {
@@ -54,7 +54,7 @@ function currentProps(active: boolean): WebOnlyProps {
 
 /**
  * Enter on a web link: react-native-web leaves it to the browser, which follows
- * an `href`. These links have none, only `onSelect` (GHD-125).
+ * an `href`. These links have none, only `onSelect`.
  */
 function linkKeyProps(onActivate: () => void): WebOnlyProps {
   if (Platform.OS !== 'web') {
@@ -77,8 +77,7 @@ function linkKeyProps(onActivate: () => void): WebOnlyProps {
  *
  * Like the React and Web Components menus, the bar is a `navigation` landmark
  * with a list of entries: an entry with `links` is a button that opens a menu,
- * any other entry is a link (GHD-125). Colours come from
- * `@ghds/tokens` (`comp.navigationMenu.*`) via the Restyle theme.
+ * any other entry is a link.
  */
 export function NavigationMenu({
   items,
@@ -171,7 +170,7 @@ export function NavigationMenu({
       >
         {openItem !== null && (
           // The panel holds the menu and, after it, the close button: a menu
-          // contains only its items (GHD-120).
+          // contains only its items.
           <Box
             onLayout={onLayout}
             backgroundColor="navigationMenuBg"

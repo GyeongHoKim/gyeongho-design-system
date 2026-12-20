@@ -28,7 +28,7 @@ export interface CollapsibleProps {
 /**
  * A hand-drawn collapsible (disclosure). The content region animates its height
  * open, unless the OS "reduce motion" setting is on (see
- * `animateUnlessReducedMotion`). Colours come from `comp.collapsible.*`.
+ * `animateUnlessReducedMotion`).
  */
 export function Collapsible({
   label,

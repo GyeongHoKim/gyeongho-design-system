@@ -50,9 +50,7 @@ function matches(item: CommandItem, query: string): boolean {
 /**
  * A hand-drawn command palette: a searchable list of commands in a modal. Built
  * on React Native's `Modal` (the same overlay pattern as `Modal`) with a
- * `TextInput` filter and a scrollable, optionally grouped list. Colours and
- * sketch parameters come from `@ghds/tokens` (`comp.command.*`) via the Restyle
- * theme.
+ * `TextInput` filter and a scrollable, optionally grouped list.
  */
 export function Command({
   open,
@@ -65,7 +63,7 @@ export function Command({
 }: CommandProps) {
   const theme = useTheme<Theme>();
   const [query, setQuery] = useState('');
-  // On the web, closing returns the focus to where it was before (GHD-122).
+  // On the web, closing returns the focus to where it was before.
   const returnFocus = useReturnFocusOnDismiss(open);
 
   const { onLayout, size, drawable } = useSketch({

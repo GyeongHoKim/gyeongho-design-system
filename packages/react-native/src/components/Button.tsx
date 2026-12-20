@@ -28,11 +28,10 @@ export interface ButtonProps {
 const CONTAINER_STYLE: ViewStyle = { alignSelf: 'flex-start' };
 
 /**
- * Hand-drawn button. The sketchy outline + solid fill come from
- * `@ghds/sketch-core` (rendered with `react-native-svg`); every color, padding,
- * radius and sketch parameter is sourced from `@ghds/tokens` via the Restyle
- * theme. Press feedback swaps to the `active` background token without
- * regenerating the geometry, so the outline never shimmers.
+ * Hand-drawn button. The sketchy outline and solid fill come from
+ * `@ghds/sketch-core` (rendered with `react-native-svg`). Press feedback swaps
+ * to the `active` background token without regenerating the geometry, so the
+ * outline never shimmers.
  */
 export function Button({
   label,
@@ -50,12 +49,12 @@ export function Button({
     roughness: theme.buttonSketch.roughness,
     bowing: theme.buttonSketch.bowing,
     // Solid, like the React Button and the primary gh-button, so the label
-    // keeps 4.5:1 against its background (GHD-99).
+    // keeps 4.5:1 against its background.
     fillStyle: 'solid',
   });
 
   // Same tokens as the React Button: the outline is comp.button.stroke.<variant>
-  // (neutral when disabled), and a press shows the `active` fill (GHD-104).
+  // (neutral when disabled), and a press shows the `active` fill.
   let backgroundHex: string;
   let strokeHex: string;
   let textColorKey: 'buttonTextPrimary' | 'buttonTextDanger' | 'buttonTextDisabled';

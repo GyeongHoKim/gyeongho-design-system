@@ -27,10 +27,8 @@ const VARIANT_COLOR = {
 
 /**
  * A hand-drawn highlighter. Paints loose hachure strokes behind its text
- * (`@ghds/sketch-core`) — a fill with no outline box, matching `gh-marker` — so
- * the words stay readable through it. The
- * highlight colour comes from `@ghds/tokens` (`comp.marker.*`) via the Restyle
- * theme; the text colour is inherited, never set.
+ * (`@ghds/sketch-core`), a fill with no outline box like `gh-marker`, so the
+ * words stay readable through it. The text colour is inherited, never set.
  */
 export function Marker({ variant = 'default', children, testID }: MarkerProps) {
   const theme = useTheme<Theme>();
@@ -49,7 +47,7 @@ export function Marker({ variant = 'default', children, testID }: MarkerProps) {
     hachureAngle: theme.sketch.hachureAngle,
   });
 
-  // Highlighter strokes only: the rectangle's outline box is dropped (GHD-85).
+  // Highlighter strokes only: the rectangle's outline box is dropped.
   const drawable = useMemo(() => (sketch ? { ...sketch, strokePaths: [] } : null), [sketch]);
 
   return (

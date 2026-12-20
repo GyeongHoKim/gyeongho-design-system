@@ -19,9 +19,8 @@ export interface TooltipProps {
 /**
  * A hand-drawn tooltip. React Native has no hover, so the tooltip is toggled by
  * tapping the trigger; the sketchy bubble (`@ghds/sketch-core`) appears above
- * it. Colours and sketch parameters come from `@ghds/tokens` via the Restyle
- * theme (`comp.tooltip.*`). The trigger exposes the content as an accessibility
- * hint so it is announced without needing hover.
+ * it. The trigger exposes the content as an accessibility hint so it is
+ * announced without needing hover.
  */
 export function Tooltip({ content, children, testID }: TooltipProps) {
   const theme = useTheme<Theme>();

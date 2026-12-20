@@ -27,8 +27,7 @@ export interface MenuItemListProps<Item extends MenuListItem> {
 
 /**
  * The items of a menu panel, followed by the panel's Close button. The button
- * comes after the menu, not inside it, because a menu contains only its items
- * (GHD-120).
+ * comes after the menu, not inside it, because a menu contains only its items.
  */
 export function MenuItemList<Item extends MenuListItem>({
   label,

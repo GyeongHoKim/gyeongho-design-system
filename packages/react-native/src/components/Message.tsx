@@ -17,9 +17,7 @@ export interface MessageProps {
 /**
  * A hand-drawn chat message row: an optional {@link MessageAvatar}, then a
  * {@link MessageContent} column (author + timestamp header and a `Bubble`).
- * `side` flips the layout so outgoing messages align to the end. Spacing and
- * text colours come from `@ghds/tokens` (`comp.message.*`) via the Restyle
- * theme.
+ * `side` flips the layout so outgoing messages align to the end.
  */
 export function Message({ side = 'received', children, testID }: MessageProps) {
   return (

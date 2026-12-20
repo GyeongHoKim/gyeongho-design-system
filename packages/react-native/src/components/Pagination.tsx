@@ -145,9 +145,7 @@ function PaginationItem({
 /**
  * A hand-drawn pager. Renders Previous/Next controls around a list of sketchy
  * page buttons, collapsing large ranges with an ellipsis. The current page is
- * filled and exposed via `accessibilityState.selected`. Colours, size, and
- * sketch parameters come from `@ghds/tokens` via the Restyle theme
- * (`comp.pagination.*`).
+ * filled and exposed via `accessibilityState.selected`.
  */
 export function Pagination({
   count,

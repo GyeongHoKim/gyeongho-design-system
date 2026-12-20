@@ -26,8 +26,7 @@ export interface SeparatorProps {
 /**
  * A hand-drawn separator (divider). A single sketchy line from
  * `@ghds/sketch-core` (rendered with `react-native-svg`) spans the measured
- * length. Colour and thickness come from `@ghds/tokens` (`comp.separator.*`)
- * via the Restyle theme.
+ * length.
  */
 export function Separator({
   orientation = 'horizontal',

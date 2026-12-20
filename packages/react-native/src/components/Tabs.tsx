@@ -59,8 +59,7 @@ function TabButton({ item, selected, onPress }: TabButtonProps) {
       role="tab"
       accessibilityRole="tab"
       accessibilityState={{ selected, disabled: item.disabled }}
-      // accessibilityState.selected has no react-native-web mapping; set the flat
-      // aria-selected for the web target ([[ghds-rnw-prop-gaps]]).
+      // react-native-web ignores accessibilityState.selected; set aria-selected for the web.
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
       style={{
@@ -93,13 +92,11 @@ function TabButton({ item, selected, onPress }: TabButtonProps) {
 
 /**
  * A hand-drawn tabbed interface (WAI-ARIA Tabs pattern). The active tab is
- * filled with a sketchy box (`@ghds/sketch-core`); colours and sketch parameters
- * come from `@ghds/tokens` via the Restyle theme (`comp.tabs.*`). Selection is by
- * press; the active tab is exposed via `accessibilityState.selected`.
+ * filled with a sketchy box (`@ghds/sketch-core`). Selection is by press; the
+ * active tab is exposed via `accessibilityState.selected`.
  *
- * Known gap: arrow-key roving navigation (available on the React/Web-Component
- * builds) is not wired on React Native — `onKeyDown` is not part of RN's
- * `Pressable` (react-native-web only). Press/tap selection works everywhere.
+ * Unlike the React and Web Components builds, there is no arrow-key roving:
+ * React Native's `Pressable` has no `onKeyDown`.
  */
 export function Tabs({ items, value, defaultValue, onValueChange, label, testID }: TabsProps) {
   const theme = useTheme<Theme>();

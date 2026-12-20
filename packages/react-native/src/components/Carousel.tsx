@@ -59,13 +59,11 @@ export interface CarouselProps {
 }
 
 /**
- * A hand-drawn carousel built on a native `ScrollView` with paging — no
- * third-party engine. Compose it with {@link CarouselContent},
- * {@link CarouselItem}, {@link CarouselPrevious}/{@link CarouselNext} and the
- * optional {@link CarouselIndicators}. The root exposes a labelled region and
- * moves one viewport per step; the controls disable at the ends. Gap, indicator
- * colours and size all come from `@ghds/tokens` (`comp.carousel.*`) via the
- * Restyle theme.
+ * A hand-drawn carousel built on a paging `ScrollView`. Compose it with
+ * {@link CarouselContent}, {@link CarouselItem},
+ * {@link CarouselPrevious}/{@link CarouselNext} and the optional
+ * {@link CarouselIndicators}. The root exposes a labelled region and moves one
+ * viewport per step; the controls disable at the ends.
  */
 export function Carousel({
   orientation = 'horizontal',
@@ -123,10 +121,10 @@ export function Carousel({
   return (
     <CarouselContext.Provider value={contextValue}>
       {/* The ARIA APG carousel pattern, as the React and web-component Carousels use:
-          a region (or group) whose slides are groups. `adjustable` (a slider) was wrong —
-          it has no value and contains the prev/next buttons (GHD-106). react-native-web
+          a region (or group) whose slides are groups. It is not `adjustable`: a slider
+          needs a value and cannot contain the prev/next buttons. react-native-web
           renders `region` as a <section>, which may carry that role only when named, so
-          an unnamed carousel is a `group` — the other container role APG allows. */}
+          an unnamed carousel is a `group`, the other container role APG allows. */}
       <Box
         position="relative"
         role={accessibilityLabel ? 'region' : 'group'}
@@ -161,7 +159,7 @@ export function CarouselContent({ children }: SlotProps) {
       showsHorizontalScrollIndicator={false}
       showsVerticalScrollIndicator={false}
       // A keyboard tab stop (react-native-web maps it to `tabIndex="0"`), so keyboard
-      // users can scroll the track (WCAG 2.1.1, GHD-106).
+      // users can scroll the track (WCAG 2.1.1).
       focusable
       onScroll={onScroll}
       onLayout={onViewportLayout}

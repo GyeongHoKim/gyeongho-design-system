@@ -92,7 +92,7 @@ export function overlayHtml(ui: ReactElement): string {
  * Expect the Modal overlay to be a see-through `dialog` named `name`, and the
  * only one. react-native-web gives it the role only while the Modal is active,
  * which with a fade starts only once the fade-in ends. A panel inside it that
- * is a `dialog` too would make two nested dialogs with the same name (GHD-117).
+ * is a `dialog` too would make two nested dialogs with the same name.
  * The overlay has no fill of its own, so the panel's scrim sets the backdrop.
  */
 export function expectNamedOverlay(name: string): void {
@@ -105,7 +105,7 @@ export function expectNamedOverlay(name: string): void {
 
 /**
  * Expect a panel scrim to take no focus and to have no role or label on the
- * web, where Escape closes the panel (GHD-117, GHD-119).
+ * web, where Escape closes the panel.
  */
 export function expectScrimOutOfFocus(scrim: HTMLElement): void {
   expect(scrim).not.toHaveAttribute('tabindex');
@@ -114,7 +114,7 @@ export function expectScrimOutOfFocus(scrim: HTMLElement): void {
 }
 
 /**
- * The open panel's Close button for touch screen readers on the web (GHD-120):
+ * The open panel's Close button for touch screen readers on the web:
  * a button named `name` in the overlay dialog, which does not take the focus
  * as the panel opens, while the focus goes into the dialog.
  */

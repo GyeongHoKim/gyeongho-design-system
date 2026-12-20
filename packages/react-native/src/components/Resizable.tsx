@@ -147,19 +147,18 @@ export function ResizableHandle({
       justifyContent="center"
       testID={testID}
       // iOS only focuses a View, and offers its adjust actions, when it is
-      // `accessible` (GHD-87).
+      // `accessible`.
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(__valueNow ?? 0) }}
-      // react-native-web does not map the nested `accessibilityValue` object to
-      // the flat `aria-value*` DOM props (same gap the Slider documents), so set
-      // them directly for the web target.
+      // react-native-web drops the nested accessibilityValue; set the flat
+      // aria-value* props for the web.
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(__valueNow ?? 0)}
-      // Screen-reader adjust actions (VoiceOver/TalkBack) for the adjustable
-      // role — the non-touch path to resizing, since there is no arrow-key UI.
+      // VoiceOver and TalkBack adjust actions: with no arrow-key support, the
+      // only way to resize without dragging.
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === 'increment') {
@@ -213,11 +212,11 @@ function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; m
 }
 
 /**
- * A hand-drawn resizable split view built on `PanResponder` — no third-party
- * engine. Lay out {@link ResizablePanel}s separated by {@link ResizableHandle}s;
- * dragging a handle redistributes space between its two neighbours. Sizes are
- * percentages of the group, measured via `onLayout`. (Touch-drag only — there
- * is no arrow-key adjustment, unlike the keyboard-operable web build.)
+ * A hand-drawn resizable split view built on `PanResponder`. Lay out
+ * {@link ResizablePanel}s separated by {@link ResizableHandle}s; dragging a
+ * handle redistributes space between its two neighbours. Sizes are percentages
+ * of the group, measured via `onLayout`. Unlike the web builds, there is no
+ * arrow-key adjustment.
  */
 export function ResizablePanelGroup({
   direction,
