@@ -1,3 +1,4 @@
+import { matchesCommandQuery } from '@ghds/core';
 import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
@@ -39,14 +40,6 @@ export interface CommandProps {
   testID?: string;
 }
 
-function matches(item: CommandItem, query: string): boolean {
-  if (query === '') {
-    return true;
-  }
-  const haystack = [item.label, item.group ?? '', ...(item.keywords ?? [])].join(' ').toLowerCase();
-  return haystack.includes(query);
-}
-
 /**
  * A hand-drawn command palette: a searchable list of commands in a modal. Built
  * on React Native's `Modal` (the same overlay pattern as `Modal`) with a
@@ -73,10 +66,10 @@ export function Command({
     radius: theme.borderRadii.lg,
   });
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => matches(item, q));
-  }, [items, query]);
+  const filtered = useMemo(
+    () => items.filter((item) => matchesCommandQuery(item, query)),
+    [items, query],
+  );
 
   // Group filtered commands, preserving first-seen group order.
   const groups = useMemo(() => {

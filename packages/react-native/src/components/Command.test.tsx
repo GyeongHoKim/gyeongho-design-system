@@ -42,6 +42,25 @@ describe('Command', () => {
     expect(screen.queryByText('New file')).toBeNull();
   });
 
+  it.each([
+    ['ignores spaces around the query', 'dark ', 'Toggle theme'],
+    ['matches a query that runs from the label into a keyword', 'theme dark', 'Toggle theme'],
+  ])('%s', (_title, query, label) => {
+    renderWithTheme(<Command open onClose={() => {}} items={ITEMS} testID="cmd" />);
+    fireEvent.change(screen.getByTestId('cmd-search'), { target: { value: query } });
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText('New file')).toBeNull();
+  });
+
+  it('does not match a group heading', () => {
+    renderWithTheme(
+      <Command open onClose={() => {}} items={ITEMS} emptyText="Nothing" testID="cmd" />,
+    );
+    fireEvent.change(screen.getByTestId('cmd-search'), { target: { value: 'view' } });
+    expect(screen.queryByText('Toggle theme')).toBeNull();
+    expect(screen.getByText('Nothing')).toBeInTheDocument();
+  });
+
   it('shows empty text when nothing matches', () => {
     renderWithTheme(
       <Command open onClose={() => {}} items={ITEMS} emptyText="Nothing" testID="cmd" />,

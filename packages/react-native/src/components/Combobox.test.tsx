@@ -52,6 +52,14 @@ describe('Combobox', () => {
     expect(screen.queryByText('Apple')).toBeNull();
   });
 
+  it('ignores spaces around the query', () => {
+    renderWithTheme(<Combobox label="Fruit" options={OPTIONS} testID="cb" />);
+    fireEvent.click(screen.getByTestId('cb'));
+    fireEvent.change(screen.getByTestId('cb-search'), { target: { value: ' ban ' } });
+    expect(screen.getByText('Banana')).toBeInTheDocument();
+    expect(screen.queryByText('Apple')).toBeNull();
+  });
+
   it('shows the empty text when nothing matches', () => {
     renderWithTheme(
       <Combobox label="Fruit" options={OPTIONS} emptyText="Nothing found" testID="cb" />,

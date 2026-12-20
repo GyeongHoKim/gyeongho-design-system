@@ -1,3 +1,4 @@
+import { filterOptionsByLabel } from '@ghds/core';
 import { useTheme } from '@shopify/restyle';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, type View } from 'react-native';
@@ -75,13 +76,7 @@ export function Combobox({
 
   const selectedOption = options.find((option) => option.value === value);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (q === '') {
-      return options;
-    }
-    return options.filter((option) => option.label.toLowerCase().includes(q));
-  }, [options, query]);
+  const filtered = useMemo(() => filterOptionsByLabel(options, query), [options, query]);
 
   // A combobox disabled while open closes, so its options cannot be chosen.
   useEffect(() => {
