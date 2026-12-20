@@ -2,7 +2,6 @@ import type { Placement } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
-  cloneElement,
   isValidElement,
   type KeyboardEvent,
   type ReactElement,
@@ -16,6 +15,7 @@ import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { FOCUSABLE } from '../lib/focusable.js';
@@ -110,19 +110,15 @@ export function Popover({
     throw new Error('Popover expects a single React element as `trigger`');
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
-  const triggerProps = trigger.props as any;
-  const renderedTrigger = cloneElement(trigger, {
+  const renderedTrigger = cloneTrigger(trigger, {
     ref: renderedTriggerRef,
-    'aria-haspopup': 'dialog',
-    'aria-expanded': open,
-    'aria-controls': open ? panelId : undefined,
-    onClick: (e: unknown) => {
-      setOpen(!open);
-      triggerProps.onClick?.(e);
+    attrs: {
+      'aria-haspopup': 'dialog',
+      'aria-expanded': open,
+      'aria-controls': open ? panelId : undefined,
     },
-    // biome-ignore lint/suspicious/noExplicitAny: cloneElement props for an unknown child type
-  } as any);
+    handlers: { onClick: () => setOpen(!open) },
+  });
 
   const handlePanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape' && !isComposing(event.nativeEvent)) {

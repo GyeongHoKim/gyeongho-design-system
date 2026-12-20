@@ -1,18 +1,17 @@
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
-  cloneElement,
   isValidElement,
   type ReactElement,
   type ReactNode,
-  useEffect,
   useId,
   useRef,
-  useState,
 } from 'react';
 import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
+import { useDelayedOpen } from '../hooks/useDelayedOpen.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -42,21 +41,10 @@ const DEFAULT_DELAY = Number.parseFloat(tokens.sys.animation.duration.slow);
  */
 export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipProps) {
   const tooltipId = useId();
-  const [open, setOpen] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Whether the trigger currently holds keyboard focus — a mouse-leave must not
-  // dismiss the tooltip while it does (WAI-ARIA tooltip: persist while focused).
+  const { open, setOpenNow, openAfter } = useDelayedOpen();
+  // The WAI-ARIA tooltip pattern keeps the tooltip up while its trigger has
+  // keyboard focus, so a mouse-leave then must not hide it.
   const focusedRef = useRef(false);
-
-  // Cancel any pending hover timer when the component unmounts.
-  useEffect(
-    () => () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    },
-    [],
-  );
 
   const { refs, floatingStyles } = useAnchoredFloating({
     open,
@@ -75,26 +63,6 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
     inset: SKETCH_INSET,
   });
 
-  const clearTimer = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-
-  const show = () => {
-    clearTimer();
-    timerRef.current = setTimeout(() => setOpen(true), delay);
-  };
-  const showNow = () => {
-    clearTimer();
-    setOpen(true);
-  };
-  const hide = () => {
-    clearTimer();
-    setOpen(false);
-  };
-
   const triggerRef = useMergedRefs(refs.setReference, elementRef(children));
   const floatingRef = useMergedRefs(refs.setFloating, sketchRef);
 
@@ -102,40 +70,32 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
     throw new Error('Tooltip expects a single React element child');
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
-  const childProps = children.props as any;
-  const trigger = cloneElement(children, {
+  const hide = () => setOpenNow(false);
+  const trigger = cloneTrigger(children, {
     ref: triggerRef,
-    'aria-describedby': open ? tooltipId : childProps['aria-describedby'],
-    onMouseEnter: (e: unknown) => {
-      show();
-      childProps.onMouseEnter?.(e);
-    },
-    onMouseLeave: (e: unknown) => {
-      // Keep it open if the trigger is still focused.
-      if (!focusedRef.current) {
+    attrs: open ? { 'aria-describedby': tooltipId } : undefined,
+    handlers: {
+      onMouseEnter: () => openAfter(delay),
+      onMouseLeave: () => {
+        if (!focusedRef.current) {
+          hide();
+        }
+      },
+      onFocus: () => {
+        focusedRef.current = true;
+        setOpenNow(true);
+      },
+      onBlur: () => {
+        focusedRef.current = false;
         hide();
-      }
-      childProps.onMouseLeave?.(e);
+      },
+      onKeyDown: (event) => {
+        if (event.key === 'Escape') {
+          hide();
+        }
+      },
     },
-    onFocus: (e: unknown) => {
-      focusedRef.current = true;
-      showNow();
-      childProps.onFocus?.(e);
-    },
-    onBlur: (e: unknown) => {
-      focusedRef.current = false;
-      hide();
-      childProps.onBlur?.(e);
-    },
-    onKeyDown: (e: { key?: string } | undefined) => {
-      if (e?.key === 'Escape') {
-        hide();
-      }
-      childProps.onKeyDown?.(e);
-    },
-    // biome-ignore lint/suspicious/noExplicitAny: cloneElement props for an unknown child type
-  } as any);
+  });
 
   const bubbleStyle: CSSProperties = {
     ...sketchHostStyle,

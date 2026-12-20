@@ -2,18 +2,16 @@ import type { Placement } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
-  cloneElement,
   isValidElement,
   type ReactElement,
   type ReactNode,
-  useEffect,
   useId,
-  useRef,
-  useState,
 } from 'react';
 import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
+import { useDelayedOpen } from '../hooks/useDelayedOpen.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
+import { cloneTrigger } from '../lib/cloneTrigger.js';
 import { cssVars } from '../lib/cssVars.js';
 import { elementRef } from '../lib/elementRef.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
@@ -52,17 +50,7 @@ export function HoverCard({
   placement = 'bottom',
 }: HoverCardProps) {
   const cardId = useId();
-  const [open, setOpen] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(
-    () => () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    },
-    [],
-  );
+  const { open, setOpenNow, openAfter, closeAfter, cancel } = useDelayedOpen();
 
   const { refs, floatingStyles } = useAnchoredFloating({
     open,
@@ -81,20 +69,7 @@ export function HoverCard({
     inset: SKETCH_INSET,
   });
 
-  const clearTimer = () => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-  };
-  const scheduleOpen = () => {
-    clearTimer();
-    timerRef.current = setTimeout(() => setOpen(true), openDelay);
-  };
-  const scheduleClose = () => {
-    clearTimer();
-    timerRef.current = setTimeout(() => setOpen(false), closeDelay);
-  };
+  const scheduleClose = () => closeAfter(closeDelay);
 
   const triggerRef = useMergedRefs(refs.setReference, elementRef(trigger));
   const floatingRef = useMergedRefs(refs.setFloating, sketchRef);
@@ -103,30 +78,16 @@ export function HoverCard({
     throw new Error('HoverCard expects a single React element as `trigger`');
   }
 
-  // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
-  const triggerProps = trigger.props as any;
-  const renderedTrigger = cloneElement(trigger, {
+  const renderedTrigger = cloneTrigger(trigger, {
     ref: triggerRef,
-    'aria-describedby': open ? cardId : triggerProps['aria-describedby'],
-    onMouseEnter: (e: unknown) => {
-      scheduleOpen();
-      triggerProps.onMouseEnter?.(e);
+    attrs: open ? { 'aria-describedby': cardId } : undefined,
+    handlers: {
+      onMouseEnter: () => openAfter(openDelay),
+      onMouseLeave: scheduleClose,
+      onFocus: () => setOpenNow(true),
+      onBlur: scheduleClose,
     },
-    onMouseLeave: (e: unknown) => {
-      scheduleClose();
-      triggerProps.onMouseLeave?.(e);
-    },
-    onFocus: (e: unknown) => {
-      clearTimer();
-      setOpen(true);
-      triggerProps.onFocus?.(e);
-    },
-    onBlur: (e: unknown) => {
-      scheduleClose();
-      triggerProps.onBlur?.(e);
-    },
-    // biome-ignore lint/suspicious/noExplicitAny: cloneElement props for an unknown child type
-  } as any);
+  });
 
   const cardStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -151,7 +112,7 @@ export function HoverCard({
         ref={floatingRef}
         id={cardId}
         style={cardStyle}
-        onMouseEnter={clearTimer}
+        onMouseEnter={cancel}
         onMouseLeave={scheduleClose}
       >
         {open && (
