@@ -1,8 +1,8 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
@@ -184,20 +184,7 @@ export class GhDatePicker extends FormControlBase {
     const field = this.fieldEl;
     const popover = this.popoverEl;
     if (field && popover) {
-      this.cleanupAutoUpdate = autoUpdate(field, popover, () => {
-        computePosition(field, popover, {
-          strategy: 'fixed',
-          placement: 'bottom-start',
-          middleware: [
-            offset(toPx(tokens.sys.spacing.xs)),
-            flip(),
-            shift({ padding: toPx(tokens.sys.spacing.sm) }),
-          ],
-        }).then(({ x, y }) => {
-          popover.style.left = `${x}px`;
-          popover.style.top = `${y}px`;
-        });
-      });
+      this.cleanupAutoUpdate = anchorPanel(field, popover, { offset: toPx(tokens.sys.spacing.xs) });
     }
   }
 

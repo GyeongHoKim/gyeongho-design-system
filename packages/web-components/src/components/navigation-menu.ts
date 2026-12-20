@@ -1,8 +1,8 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { anchorPanel } from '../floating.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -226,20 +226,9 @@ export class GhNavigationMenu extends SketchyBase {
     const panel = this.panelEl;
     if (panel) {
       this.cleanupAutoUpdate?.();
-      this.cleanupAutoUpdate = autoUpdate(trigger, panel, () => {
-        computePosition(trigger, panel, {
-          strategy: 'fixed',
-          placement: 'bottom-start',
-          middleware: [
-            offset(toPx(tokens.sys.spacing.xs)),
-            flip(),
-            shift({ padding: toPx(tokens.sys.spacing.sm) }),
-          ],
-        }).then(({ x, y }) => {
-          panel.style.left = `${x}px`;
-          panel.style.top = `${y}px`;
-          this.measure();
-        });
+      this.cleanupAutoUpdate = anchorPanel(trigger, panel, {
+        offset: toPx(tokens.sys.spacing.xs),
+        onPositioned: () => this.measure(),
       });
     }
   }

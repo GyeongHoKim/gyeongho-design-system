@@ -1,14 +1,7 @@
-import {
-  autoUpdate,
-  computePosition,
-  flip,
-  offset,
-  shift,
-  size as sizeMiddleware,
-} from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
+import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
@@ -395,36 +388,13 @@ export class GhSelect extends FormControlBase {
     if (!this.triggerEl || !this.listboxEl) {
       return;
     }
-    const update = () => {
-      computePosition(this.triggerEl, this.listboxEl, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
-        middleware: [
-          offset(toPx(tokens.comp.select.panel.offset)),
-          flip(),
-          shift({ padding: toPx(tokens.sys.spacing.sm) }),
-          sizeMiddleware({
-            padding: toPx(tokens.sys.spacing.sm),
-            apply: ({ rects, availableHeight }) => {
-              Object.assign(this.listboxEl.style, {
-                minWidth: `${rects.reference.width}px`,
-                maxHeight: `${availableHeight}px`,
-              });
-            },
-          }),
-        ],
-      }).then(({ x, y }) => {
-        Object.assign(this.listboxEl.style, {
-          position: 'fixed',
-          left: `${x}px`,
-          top: `${y}px`,
-        });
-      });
-    };
     this.stopWatchingHeight = watchListHeight(this.listElement, () =>
       this.showOption(this.highlightedValue || this.value),
     );
-    this.cleanupAutoUpdate = autoUpdate(this.triggerEl, this.listboxEl, update);
+    this.cleanupAutoUpdate = anchorPanel(this.triggerEl, this.listboxEl, {
+      offset: toPx(tokens.comp.select.panel.offset),
+      matchReferenceWidth: true,
+    });
   }
 
   private stopPositioning(): void {

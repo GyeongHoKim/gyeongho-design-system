@@ -1,7 +1,7 @@
-import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { anchorPanel } from '../floating.js';
 import { isComposing } from '../is-composing.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
@@ -119,20 +119,9 @@ export class GhPopover extends SketchyBase {
     const trigger = this.triggerEl;
     const panel = this.panelEl;
     if (trigger && panel) {
-      this.cleanupAutoUpdate = autoUpdate(trigger, panel, () => {
-        computePosition(trigger, panel, {
-          strategy: 'fixed',
-          placement: 'bottom-start',
-          middleware: [
-            offset(toPx(tokens.comp.popover.offset)),
-            flip(),
-            shift({ padding: toPx(tokens.sys.spacing.sm) }),
-          ],
-        }).then(({ x, y }) => {
-          panel.style.left = `${x}px`;
-          panel.style.top = `${y}px`;
-          this.measure();
-        });
+      this.cleanupAutoUpdate = anchorPanel(trigger, panel, {
+        offset: toPx(tokens.comp.popover.offset),
+        onPositioned: () => this.measure(),
       });
     }
   }

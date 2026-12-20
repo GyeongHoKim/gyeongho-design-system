@@ -1,8 +1,8 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
+import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
@@ -345,27 +345,9 @@ export class GhCombobox extends FormControlBase {
     this.stopWatchingHeight = watchListHeight(this.listElement, () =>
       this.showOption(this.highlightedValue || this.value),
     );
-    this.cleanupAutoUpdate = autoUpdate(this.fieldEl, this.listboxEl, () => {
-      computePosition(this.fieldEl, this.listboxEl, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
-        middleware: [
-          offset(toPx(tokens.sys.spacing.xs)),
-          flip(),
-          shift({ padding: toPx(tokens.sys.spacing.sm) }),
-          size({
-            padding: toPx(tokens.sys.spacing.sm),
-            apply: ({ rects, availableHeight }) => {
-              Object.assign(this.listboxEl.style, {
-                minWidth: `${rects.reference.width}px`,
-                maxHeight: `${availableHeight}px`,
-              });
-            },
-          }),
-        ],
-      }).then(({ x, y }) => {
-        Object.assign(this.listboxEl.style, { position: 'fixed', left: `${x}px`, top: `${y}px` });
-      });
+    this.cleanupAutoUpdate = anchorPanel(this.fieldEl, this.listboxEl, {
+      offset: toPx(tokens.sys.spacing.xs),
+      matchReferenceWidth: true,
     });
   }
 
