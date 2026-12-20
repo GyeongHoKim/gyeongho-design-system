@@ -1,32 +1,57 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
+import type { ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  type CarouselProps,
 } from './Carousel.js';
 
-function Basic() {
+function Basic({ controls, ...props }: Omit<CarouselProps, 'children'> & { controls?: ReactNode }) {
   return (
-    <Carousel>
-      <CarouselContent>
+    <Carousel {...props}>
+      <CarouselContent data-testid="track">
         <CarouselItem>Slide 1</CarouselItem>
         <CarouselItem>Slide 2</CarouselItem>
         <CarouselItem>Slide 3</CarouselItem>
       </CarouselContent>
-      <CarouselPrevious />
-      <CarouselNext />
+      {controls ?? (
+        <>
+          <CarouselPrevious />
+          <CarouselNext />
+        </>
+      )}
     </Carousel>
   );
+}
+
+const VIEWPORT = 300;
+
+/** Gives the track a layout jsdom can't compute, then tells the carousel it scrolled. */
+function scrollTrack({ offset, overflow }: { offset: number; overflow: number }) {
+  const track = screen.getByTestId('track');
+  for (const [name, value] of Object.entries({
+    clientWidth: VIEWPORT,
+    clientHeight: VIEWPORT,
+    scrollWidth: VIEWPORT + overflow,
+    scrollHeight: VIEWPORT + overflow,
+    scrollLeft: offset,
+    scrollTop: offset,
+  })) {
+    Object.defineProperty(track, name, { configurable: true, value });
+  }
+  fireEvent.scroll(track);
+  return track;
 }
 
 describe('Carousel', () => {
   it('makes the scroll track keyboard-focusable (GHD-106)', () => {
     render(<Basic />);
-    const track = screen.getByText('Slide 1').parentElement as HTMLElement;
-    expect(track).toHaveAttribute('tabindex', '0');
+    expect(screen.getByTestId('track')).toHaveAttribute('tabindex', '0');
   });
 
   it('renders a carousel region with its slides', () => {
@@ -59,5 +84,93 @@ describe('Carousel', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<CarouselNext />)).toThrow(/inside a <Carousel>/);
     spy.mockRestore();
+  });
+
+  describe('scrolling', () => {
+    const scrollBy = vi.fn();
+
+    beforeEach(() => {
+      scrollBy.mockClear();
+      HTMLElement.prototype.scrollBy = scrollBy;
+    });
+
+    // jsdom has no scrollBy of its own; deleting the stub leaves the prototype as it was.
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollBy');
+    });
+
+    it('scrolls one viewport with ArrowLeft and ArrowRight', async () => {
+      render(<Basic />);
+      scrollTrack({ offset: 0, overflow: 600 });
+      screen.getByTestId('track').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: VIEWPORT, behavior: 'smooth' });
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -VIEWPORT, behavior: 'smooth' });
+    });
+
+    it('scrolls vertically with ArrowUp and ArrowDown', async () => {
+      render(<Basic orientation="vertical" />);
+      scrollTrack({ offset: 0, overflow: 600 });
+      screen.getByTestId('track').focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: VIEWPORT, behavior: 'smooth' });
+      await userEvent.keyboard('{ArrowUp}');
+      expect(scrollBy).toHaveBeenLastCalledWith({ top: -VIEWPORT, behavior: 'smooth' });
+      await userEvent.keyboard('{ArrowRight}');
+      expect(scrollBy).toHaveBeenCalledTimes(2);
+    });
+
+    it('scrolls with the Next and Previous buttons', async () => {
+      render(<Basic />);
+      scrollTrack({ offset: 300, overflow: 600 });
+      await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: VIEWPORT, behavior: 'smooth' });
+      await userEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+      expect(scrollBy).toHaveBeenLastCalledWith({ left: -VIEWPORT, behavior: 'smooth' });
+    });
+
+    it('enables Next and Previous only when there is room to scroll that way', () => {
+      render(<Basic />);
+      const previous = screen.getByRole('button', { name: 'Previous slide' });
+      const next = screen.getByRole('button', { name: 'Next slide' });
+
+      scrollTrack({ offset: 0, overflow: 600 });
+      expect(previous).toBeDisabled();
+      expect(next).toBeEnabled();
+
+      scrollTrack({ offset: 300, overflow: 600 });
+      expect(previous).toBeEnabled();
+      expect(next).toBeEnabled();
+
+      scrollTrack({ offset: 600, overflow: 600 });
+      expect(previous).toBeEnabled();
+      expect(next).toBeDisabled();
+    });
+
+    it("still calls the consumer's onKeyDown and onClick", async () => {
+      const onKeyDown = vi.fn();
+      const onPrevious = vi.fn();
+      const onNext = vi.fn();
+      render(
+        <Basic
+          onKeyDown={onKeyDown}
+          controls={
+            <>
+              <CarouselPrevious onClick={onPrevious} />
+              <CarouselNext onClick={onNext} />
+            </>
+          }
+        />,
+      );
+      scrollTrack({ offset: 300, overflow: 600 });
+      screen.getByTestId('track').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(onKeyDown).toHaveBeenCalledWith(expect.objectContaining({ key: 'ArrowRight' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Next slide' }));
+      await userEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+      expect(onNext).toHaveBeenCalledTimes(1);
+      expect(onPrevious).toHaveBeenCalledTimes(1);
+    });
   });
 });
