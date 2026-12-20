@@ -36,6 +36,30 @@ describe('Popover', () => {
     expect(ref.current).toBe(screen.getByRole('button', { name: 'Open' }));
   });
 
+  it("calls the trigger's own click handler and points it at the open panel", async () => {
+    const onClick = vi.fn();
+    render(
+      <Popover
+        trigger={
+          <button type="button" onClick={onClick}>
+            Open
+          </button>
+        }
+        aria-label="Details"
+      >
+        <p>Panel content</p>
+      </Popover>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Open' });
+    expect(trigger).not.toHaveAttribute('aria-controls');
+    await userEvent.click(trigger);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveAttribute(
+      'aria-controls',
+      screen.getByRole('dialog', { name: 'Details' }).id,
+    );
+  });
+
   it('opens on click and moves focus into the panel', async () => {
     render(
       <Popover trigger={<button type="button">Open</button>} aria-label="Details">

@@ -126,6 +126,28 @@ describe('HoverCard', () => {
     }
   });
 
+  it("keeps the trigger's own aria-describedby while closed", () => {
+    render(
+      <>
+        <HoverCard
+          closeDelay={0}
+          trigger={
+            <button type="button" aria-describedby="hint">
+              @ghds
+            </button>
+          }
+        >
+          <p>A design system.</p>
+        </HoverCard>
+        <p id="hint">Opens the profile</p>
+      </>,
+    );
+    const trigger = screen.getByRole('button', { name: '@ghds' });
+    expect(trigger).toHaveAttribute('aria-describedby', 'hint');
+    fireEvent.focus(trigger);
+    expect(describedCard(trigger)).toHaveTextContent('A design system.');
+  });
+
   it('sizes the card from the comp.hoverCard.minWidth token', () => {
     render(
       <HoverCard trigger={<button type="button">@ghds</button>}>
