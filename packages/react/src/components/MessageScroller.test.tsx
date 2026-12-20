@@ -77,11 +77,16 @@ describe('MessageScroller', () => {
       expect(log.scrollTop).toBe(0);
     });
 
-    it("still calls the consumer's onScroll", () => {
+    it("tracks the scroll position and still calls the consumer's onScroll", () => {
       const onScroll = vi.fn();
-      render(<Log count={2} onScroll={onScroll} />);
-      fireEvent.scroll(screen.getByRole('log'));
+      const { rerender } = render(<Log count={2} onScroll={onScroll} />);
+      const log = screen.getByRole('log');
+      setScrollBox(log, { scrollHeight: 1000, clientHeight: 200 });
+      log.scrollTop = 100;
+      fireEvent.scroll(log);
       expect(onScroll).toHaveBeenCalledTimes(1);
+      rerender(<Log count={3} onScroll={onScroll} />);
+      expect(log.scrollTop).toBe(100);
     });
   });
 });

@@ -148,7 +148,7 @@ describe('Carousel', () => {
       expect(next).toBeDisabled();
     });
 
-    it("still calls the consumer's onKeyDown and onClick", async () => {
+    it("scrolls and still calls the consumer's onKeyDown and onClick", async () => {
       const onKeyDown = vi.fn();
       const onPrevious = vi.fn();
       const onNext = vi.fn();
@@ -171,6 +171,7 @@ describe('Carousel', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
       expect(onNext).toHaveBeenCalledTimes(1);
       expect(onPrevious).toHaveBeenCalledTimes(1);
+      expect(scrollBy).toHaveBeenCalledTimes(3);
     });
   });
 });

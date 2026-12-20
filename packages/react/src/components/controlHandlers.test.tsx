@@ -82,9 +82,9 @@ describe.each(controls)('$name hover and focus', ({ role, focusToken, renderCont
     expect(handlers.onBlur).toHaveBeenCalledTimes(1);
   });
 
-  it('draws the focus ring in its focus token only while focused', async () => {
+  it('draws the focus ring in its focus token only while focused, even with consumer focus handlers', async () => {
     const user = userEvent.setup();
-    render(renderControl({}));
+    render(renderControl({ onFocus: vi.fn(), onBlur: vi.fn() }));
     const input = screen.getByRole(role, { name: 'Option' });
 
     await user.tab();
