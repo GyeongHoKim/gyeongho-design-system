@@ -2,9 +2,8 @@ import { FORWARDED_ARIA, isForwardedAria } from './forwarded-aria.js';
 import { SketchyBase } from './sketchy-base.js';
 
 /**
- * Base for the hand-drawn controls that take part in a `<form>`. Each subclass
- * renders the real control in its shadow root and binds the host's forwarded
- * ARIA onto it.
+ * Base for the hand-drawn form controls that render the real control in their
+ * shadow root. Each subclass binds the host's forwarded ARIA onto that control.
  */
 export abstract class FormControlBase extends SketchyBase {
   static formAssociated = true;

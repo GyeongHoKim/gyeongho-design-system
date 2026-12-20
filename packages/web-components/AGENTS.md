@@ -59,11 +59,15 @@ by without depending on the reflected attribute. Set a state with `setCustomStat
 
 ### Form controls — `FormControlBase`
 
-A control that takes part in a `<form>` extends `FormControlBase` (`src/form-control.ts`) instead
-of `SketchyBase`. It makes the element form-associated, attaches `internals`, provides `form` and
-`formDisabledCallback`, and re-renders when the host's `aria-label` or `aria-description` changes.
-The subclass declares its own `disabled` property and binds those two attributes onto its inner
-control in `render()`. Add a row to `src/test/form-control-contract.test.ts` for a new control.
+A form control whose inner element takes the host's `aria-label` and `aria-description` extends
+`FormControlBase` (`src/form-control.ts`) instead of `SketchyBase`. It makes the element
+form-associated, attaches `internals`, provides `form` and `formDisabledCallback`, and re-renders
+when either attribute changes. The subclass declares its own `disabled` property and binds those
+two attributes onto its inner control in `render()`. Add a row to
+`src/test/form-control-contract.test.ts` for a new control.
+
+`gh-button` and `gh-toggle` are form-associated too but keep their own form code: the button
+forwards a different list of host ARIA, and the toggle forwards none.
 
 ### High contrast mode (forced colors)
 
