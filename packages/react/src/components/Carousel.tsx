@@ -87,11 +87,16 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(function Carou
     }
     update();
     el.addEventListener('scroll', update, { passive: true });
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
+    const resizeObserver = new ResizeObserver(update);
+    resizeObserver.observe(el);
+    // Adding or removing slides changes how far the track scrolls without
+    // resizing it, so the ResizeObserver alone would miss it.
+    const slideObserver = new MutationObserver(update);
+    slideObserver.observe(el, { childList: true });
     return () => {
       el.removeEventListener('scroll', update);
-      observer.disconnect();
+      resizeObserver.disconnect();
+      slideObserver.disconnect();
     };
   }, [update]);
 

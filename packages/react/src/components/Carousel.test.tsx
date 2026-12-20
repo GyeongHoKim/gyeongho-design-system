@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,10 +29,24 @@ function Basic({ controls, ...props }: Omit<CarouselProps, 'children'> & { contr
   );
 }
 
+function Slides({ count }: { count: number }) {
+  const names = Array.from({ length: count }, (_, i) => `Slide ${i + 1}`);
+  return (
+    <Carousel>
+      <CarouselContent data-testid="track">
+        {names.map((name) => (
+          <CarouselItem key={name}>{name}</CarouselItem>
+        ))}
+      </CarouselContent>
+      <CarouselNext />
+    </Carousel>
+  );
+}
+
 const VIEWPORT = 300;
 
-/** Gives the track a layout jsdom can't compute, then tells the carousel it scrolled. */
-function scrollTrack({ offset, overflow }: { offset: number; overflow: number }) {
+/** Gives the track a layout jsdom can't compute. */
+function layOutTrack({ offset, overflow }: { offset: number; overflow: number }) {
   const track = screen.getByTestId('track');
   for (const [name, value] of Object.entries({
     clientWidth: VIEWPORT,
@@ -44,6 +58,12 @@ function scrollTrack({ offset, overflow }: { offset: number; overflow: number })
   })) {
     Object.defineProperty(track, name, { configurable: true, value });
   }
+  return track;
+}
+
+/** Lays out the track, then tells the carousel it scrolled. */
+function scrollTrack(layout: { offset: number; overflow: number }) {
+  const track = layOutTrack(layout);
   fireEvent.scroll(track);
   return track;
 }
@@ -78,6 +98,16 @@ describe('Carousel', () => {
   it('disables Previous at the start (nothing scrolled yet)', () => {
     render(<Basic />);
     expect(screen.getByRole('button', { name: 'Previous slide' })).toBeDisabled();
+  });
+
+  it('enables Next when slides added after mount overflow the track', async () => {
+    const { rerender } = render(<Slides count={1} />);
+    const next = screen.getByRole('button', { name: 'Next slide' });
+    expect(next).toBeDisabled();
+
+    layOutTrack({ offset: 0, overflow: 600 });
+    rerender(<Slides count={3} />);
+    await waitFor(() => expect(next).toBeEnabled());
   });
 
   it('throws when a subcomponent is used outside a Carousel', () => {
