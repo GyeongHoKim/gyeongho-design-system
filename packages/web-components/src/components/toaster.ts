@@ -1,6 +1,7 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
+import { TOAST_DEFAULT_DURATION } from '../toast-defaults.js';
 import type { GhToastVariant } from './toast.js';
 import './toast.js';
 
@@ -32,7 +33,6 @@ export interface ToastRecord extends ToastOptions {
   id: string;
 }
 
-const DEFAULT_DURATION = 5000;
 let toastSeq = 0;
 
 /** The most recently connected toaster — the default target for `toast()`. */
@@ -200,10 +200,7 @@ export class GhToaster extends LitElement {
   }
 
   override disconnectedCallback(): void {
-    for (const timer of this.timers.values()) {
-      clearTimeout(timer);
-    }
-    this.timers.clear();
+    this.clearAllTimers();
     if (activeToaster === this) {
       activeToaster = undefined;
     }
@@ -265,14 +262,15 @@ export class GhToaster extends LitElement {
   /** Raise a toast; returns its id. Reusing an id replaces that toast. */
   show(options: ToastOptions): string {
     const id = options.id ?? `gh-toast-${++toastSeq}`;
-    const record: ToastRecord = { duration: DEFAULT_DURATION, variant: 'info', ...options, id };
-    const existing = this.timers.get(id);
-    if (existing) {
-      clearTimeout(existing);
-      this.timers.delete(id);
-    }
+    const record: ToastRecord = {
+      duration: TOAST_DEFAULT_DURATION,
+      variant: 'info',
+      ...options,
+      id,
+    };
+    this.clearTimer(id);
     this.toasts = [...this.toasts.filter((t) => t.id !== id), record];
-    const duration = record.duration ?? DEFAULT_DURATION;
+    const duration = record.duration ?? TOAST_DEFAULT_DURATION;
     if (duration > 0) {
       this.timers.set(
         id,
@@ -284,11 +282,7 @@ export class GhToaster extends LitElement {
 
   /** Remove a toast by id. */
   dismiss(id: string): void {
-    const timer = this.timers.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+    this.clearTimer(id);
     if (this.toasts.some((t) => t.id === id)) {
       this.toasts = this.toasts.filter((t) => t.id !== id);
       this.dispatchEvent(new CustomEvent('dismiss', { detail: id, bubbles: true, composed: true }));
@@ -297,11 +291,20 @@ export class GhToaster extends LitElement {
 
   /** Remove all toasts. */
   clear(): void {
+    this.clearAllTimers();
+    this.toasts = [];
+  }
+
+  private clearTimer(id: string): void {
+    clearTimeout(this.timers.get(id));
+    this.timers.delete(id);
+  }
+
+  private clearAllTimers(): void {
     for (const timer of this.timers.values()) {
       clearTimeout(timer);
     }
     this.timers.clear();
-    this.toasts = [];
   }
 
   protected override render(): unknown {

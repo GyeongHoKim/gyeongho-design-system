@@ -3,6 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { TOAST_DEFAULT_DURATION } from '../toast-defaults.js';
 import './icon.js';
 
 /** Severity of a `<gh-toast>`. */
@@ -14,9 +15,6 @@ const ICON: Record<GhToastVariant, IconName> = {
   warning: 'warning',
   danger: 'warning',
 };
-
-/** Auto-dismiss timeout (behavioural timing, not a motion token). */
-const DEFAULT_DURATION = 5000;
 
 /**
  * `<gh-toast>` — a hand-drawn toast notification (the per-item visual).
@@ -104,7 +102,7 @@ export class GhToast extends SketchyBase {
   @property({ type: String, reflect: true }) variant: GhToastVariant = 'info';
   @property({ type: String }) heading = '';
   /** Auto-dismiss after this many ms; `0` to persist. */
-  @property({ type: Number }) duration = DEFAULT_DURATION;
+  @property({ type: Number }) duration = TOAST_DEFAULT_DURATION;
 
   @query('.toast') private toastEl?: HTMLElement;
 
