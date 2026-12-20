@@ -386,7 +386,8 @@ describe('Combobox', () => {
       render(<Combobox options={OPTIONS} label="Fruit" />);
       const input = screen.getByRole('combobox', { name: 'Fruit' });
       await userEvent.type(input, 'ban');
-      await userEvent.click(document.body);
+      // Only the pointerdown, so the input's blur handler is not what closes the list.
+      fireEvent.pointerDown(document.body);
       expect(input).toHaveAttribute('aria-expanded', 'false');
       expect(input).toHaveValue('');
     });
