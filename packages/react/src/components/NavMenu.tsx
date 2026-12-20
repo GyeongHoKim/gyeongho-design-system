@@ -4,7 +4,6 @@ import {
   type FocusEvent,
   forwardRef,
   type KeyboardEvent,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -153,13 +152,13 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     inset: SKETCH_INSET,
   });
 
-  const close = useCallback((restoreFocus = false) => {
+  const close = (restoreFocus = false) => {
     setOpen(false);
     setHighlighted(null);
     if (restoreFocus) {
       triggerRef.current?.focus();
     }
-  }, []);
+  };
 
   useEffect(() => {
     if (!open || pendingFocus.current === null) {
