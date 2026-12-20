@@ -3,10 +3,8 @@ import { type ReactNode, useState } from 'react';
 import { type GestureResponderEvent, Pressable, type ViewStyle } from 'react-native';
 import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-import { IconColorContext } from './Icon.js';
+import { ToggleFace, useToggleSketch } from '../toggleFace.js';
 
 /** Props for {@link Toggle}. */
 export interface ToggleProps {
@@ -52,12 +50,7 @@ export function Toggle({
   });
   const [held, setHeld] = useState(false);
 
-  const { onLayout, size, drawable } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.toggleSketch.roughness,
-    bowing: theme.toggleSketch.bowing,
-    fillStyle: 'solid',
-  });
+  const { onLayout, size, drawable } = useToggleSketch();
 
   const backgroundHex = isPressed
     ? theme.colors.toggleBgPressed
@@ -72,8 +65,6 @@ export function Toggle({
     }
     setPressed(!isPressed);
   };
-
-  const textColor = disabled ? 'textDisabled' : isPressed ? 'toggleTextPressed' : 'toggleText';
 
   return (
     <Pressable
@@ -98,22 +89,9 @@ export function Toggle({
         fillColor={backgroundHex}
         strokeWidth={theme.borderWidths.default}
       />
-      <Box
-        flexDirection="row"
-        alignItems="center"
-        gap="xs"
-        paddingHorizontal="md"
-        paddingVertical="sm"
-        backgroundColor="transparent"
-      >
-        {/* A leading Icon follows the label colour, like `currentColor`. */}
-        <IconColorContext.Provider value={theme.colors[textColor]}>
-          {children}
-        </IconColorContext.Provider>
-        <Text variant="label" color={textColor}>
-          {label}
-        </Text>
-      </Box>
+      <ToggleFace label={label} selected={isPressed} disabled={disabled}>
+        {children}
+      </ToggleFace>
     </Pressable>
   );
 }

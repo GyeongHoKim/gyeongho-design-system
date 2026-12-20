@@ -3,10 +3,9 @@ import { createContext, type ReactNode, useContext, useMemo } from 'react';
 import { Pressable } from 'react-native';
 import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
+import { Box } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-import { IconColorContext } from './Icon.js';
+import { ToggleFace, useToggleSketch } from '../toggleFace.js';
 
 /** Selection mode of a {@link ToggleGroup}. */
 export type ToggleGroupType = 'single' | 'multiple';
@@ -129,16 +128,9 @@ export function ToggleGroupItem({
   const disabled = itemDisabled || group.disabled;
   const isSelected = group.value.includes(value);
 
-  const { onLayout, size, drawable } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.toggleSketch.roughness,
-    bowing: theme.toggleSketch.bowing,
-    fillStyle: 'solid',
-  });
+  const { onLayout, size, drawable } = useToggleSketch();
 
   const backgroundHex = isSelected ? theme.colors.toggleBgPressed : theme.colors.toggleBgDefault;
-
-  const textColor = disabled ? 'textDisabled' : isSelected ? 'toggleTextPressed' : 'toggleText';
 
   return (
     <Pressable
@@ -158,22 +150,9 @@ export function ToggleGroupItem({
         fillColor={backgroundHex}
         strokeWidth={theme.borderWidths.default}
       />
-      <Box
-        flexDirection="row"
-        alignItems="center"
-        gap="xs"
-        paddingHorizontal="md"
-        paddingVertical="sm"
-        backgroundColor="transparent"
-      >
-        {/* A leading Icon follows the label colour, like `currentColor`. */}
-        <IconColorContext.Provider value={theme.colors[textColor]}>
-          {children}
-        </IconColorContext.Provider>
-        <Text variant="label" color={textColor}>
-          {label}
-        </Text>
-      </Box>
+      <ToggleFace label={label} selected={isSelected} disabled={disabled}>
+        {children}
+      </ToggleFace>
     </Pressable>
   );
 }
