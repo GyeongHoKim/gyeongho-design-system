@@ -51,10 +51,10 @@ export function isBackdropClick(dialog: HTMLDialogElement, event: MouseEvent): b
 }
 
 /**
- * Base for `gh-modal`, `gh-sheet` and `gh-drawer`: a hand-drawn panel on a
- * native modal `<dialog>`, which brings focus trapping, the top layer and
- * Escape for free. The subclass renders the `<dialog>` with {@link onCancel},
- * {@link onDialogClick} and {@link renderTitle}, and styles it.
+ * Base for `gh-modal`, `gh-sheet` and `gh-drawer`, which draw their panel on a
+ * native modal `<dialog>` so the browser traps focus and handles Escape. The
+ * subclass renders the `<dialog>` with {@link onCancel}, {@link onDialogClick}
+ * and {@link renderTitle}, and styles it.
  */
 export abstract class SketchyDialog extends SketchyBase {
   /** Whether the dialog is shown. */
