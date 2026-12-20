@@ -210,22 +210,21 @@ describe('gh-navigation-menu', () => {
       expect(subLinks(el)[1]?.getAttribute('aria-current')).toBe('page');
     });
 
-    // GHD-73: `/[?#].*$/` and `/\/+$/` backtrack quadratically on long runs of
-    // `#` or `?` (followed by a newline) and `/` (followed by a non-slash). A
-    // 20,000-character path takes about a second with those regexes; the
-    // linear scan finishes in a few milliseconds.
-    // A path that is all query/hash normalizes to `/`, so Home is current.
-    it.each([
-      ['a long run of "#"', `${'#'.repeat(20_000)}\n`, true],
-      ['a long run of "?"', `${'?'.repeat(20_000)}\n`, true],
-      ['a long run of "/"', `${'/'.repeat(20_000)}x`, false],
-    ])('normalizes %s in linear time', async (_name, path, homeCurrent) => {
-      const el = await mountNav();
-      const start = performance.now();
-      el.current = path;
+    it('never marks hash- or query-only hrefs as current on the home page', async () => {
+      const el = await mount(new GhNavigationMenu());
+      el.items = [
+        { label: 'Placeholder', href: '#' },
+        { label: 'Tab', href: '?tab=x' },
+        { label: 'More', children: [{ label: 'Section', href: '#section' }] },
+      ];
+      el.current = '/';
       await el.updateComplete;
-      expect(performance.now() - start).toBeLessThan(250);
-      expect(homeIsCurrent(el)).toBe(homeCurrent);
+      expect(topItem(el, 'Placeholder').hasAttribute('aria-current')).toBe(false);
+      expect(topItem(el, 'Tab').hasAttribute('aria-current')).toBe(false);
+      expect(isMarkedCurrent(topItem(el, 'More'))).toBe(false);
+      topItem(el, 'More').click();
+      await el.updateComplete;
+      expect(subLinks(el)[0]?.hasAttribute('aria-current')).toBe(false);
     });
 
     it('highlights nothing when current is unset', async () => {

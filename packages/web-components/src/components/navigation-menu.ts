@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
+import { containsCurrent, isExactCurrent } from '../current-path.js';
 import { anchorPanel } from '../floating.js';
 import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -36,7 +37,9 @@ export interface GhNavigationItem {
  * current only on the home page); a dropdown group is highlighted when any of
  * its child links matches the current path exactly *or* as an ancestor
  * (`/components/` is current on `/components/button/`). A leaf link is given
- * `aria-current="page"` only on an exact match.
+ * `aria-current="page"` only on an exact match. Query strings, hashes and
+ * trailing slashes are ignored when comparing, and an href that is only a hash
+ * or query (`#`, `?tab=x`) is never current.
  */
 @customElement('gh-navigation-menu')
 export class GhNavigationMenu extends SketchyBase {
@@ -166,46 +169,15 @@ export class GhNavigationMenu extends SketchyBase {
     return this.panelEl ?? this;
   }
 
-  /** Strip query/hash and trailing slashes so paths compare cleanly. */
-  private normalizePath(path: string): string {
-    // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
-    // polynomially on long runs of `#`, `?` or `/` (GHD-73).
-    const cut = path.search(/[?#]/);
-    const bare = cut === -1 ? path : path.slice(0, cut);
-    let end = bare.length;
-    while (end > 0 && bare[end - 1] === '/') {
-      end--;
-    }
-    return bare.slice(0, end) || '/';
-  }
-
-  /** True when `href` is exactly the current path (the "this page" test). */
-  private isExactCurrent(href: string | undefined): boolean {
-    if (!this.current || !href) {
-      return false;
-    }
-    return this.normalizePath(this.current) === this.normalizePath(href);
-  }
-
-  /** True when the current path is `href` or a descendant of it. */
-  private containsCurrent(href: string | undefined): boolean {
-    if (!this.current || !href) {
-      return false;
-    }
-    const cur = this.normalizePath(this.current);
-    const base = this.normalizePath(href);
-    return cur === base || cur.startsWith(`${base}/`);
-  }
-
   /**
    * Whether a top-level item is highlighted: a group lights up when any child
    * contains the current path; a standalone link only on an exact match.
    */
   private isItemCurrent(item: GhNavigationItem): boolean {
     if (item.children && item.children.length > 0) {
-      return item.children.some((child) => this.containsCurrent(child.href));
+      return item.children.some((child) => containsCurrent(this.current, child.href));
     }
-    return this.isExactCurrent(item.href);
+    return item.href !== undefined && isExactCurrent(this.current, item.href);
   }
 
   override disconnectedCallback(): void {
@@ -308,7 +280,7 @@ export class GhNavigationMenu extends SketchyBase {
               class="link"
               role="menuitem"
               href=${link.href}
-              aria-current=${this.isExactCurrent(link.href) ? 'page' : nothing}
+              aria-current=${isExactCurrent(this.current, link.href) ? 'page' : nothing}
             >
               <span>${link.label}</span>
               ${link.description ? html`<span class="desc">${link.description}</span>` : nothing}
