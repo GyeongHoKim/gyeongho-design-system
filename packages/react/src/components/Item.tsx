@@ -1,9 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -74,7 +74,7 @@ export const Item = forwardRef<HTMLDivElement, ItemProps>(function Item(
     enabled: outline,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const background = selected ? c.bg.selected : variant === 'muted' ? c.bg.hover : undefined;
 

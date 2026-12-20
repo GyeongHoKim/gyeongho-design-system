@@ -1,9 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -61,7 +61,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);
-  const ref = mergeRefs(sketchRef, hostRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, hostRef, forwardedRef);
 
   useLoopingAnimation(hostRef, [{ opacity: 1 }, { opacity: PULSE_MIN }, { opacity: 1 }], {
     durationMs: DURATION_MS * 3,

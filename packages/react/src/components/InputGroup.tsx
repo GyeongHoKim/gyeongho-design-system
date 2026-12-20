@@ -7,14 +7,13 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   useContext,
-  useMemo,
   useState,
 } from 'react';
 import { useForcedColors } from '../hooks/useForcedColors.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { invalidStrokeDasharray } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -85,18 +84,13 @@ export const InputGroup = forwardRef<HTMLDivElement, InputGroupProps>(function I
     ...style,
   };
 
+  const ref = useMergedRefs(sketchRef, forwardedRef);
+
   return (
     <InputGroupContext.Provider value={{ disabled }}>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the group only aggregates focus/blur bubbling from its inner controls to paint one shared focus outline — it is not itself an interactive target, so it takes no role. */}
       <div
-        ref={(node) => {
-          sketchRef(node);
-          if (typeof forwardedRef === 'function') {
-            forwardedRef(node);
-          } else if (forwardedRef) {
-            forwardedRef.current = node;
-          }
-        }}
+        ref={ref}
         data-disabled={disabled || undefined}
         data-invalid={invalid || undefined}
         style={rootStyle}
@@ -131,8 +125,7 @@ export interface InputGroupInputProps extends Omit<InputHTMLAttributes<HTMLInput
 /** The bare, borderless text input placed inside an {@link InputGroup}. */
 export const InputGroupInput = forwardRef<HTMLInputElement, InputGroupInputProps>(
   function InputGroupInput({ disabled, style, ...rest }, forwardedRef) {
-    // Memoized so a forwarded callback ref is not detached and re-attached on every render.
-    const inputRef = useMemo(() => mergeRefs(forwardedRef, placeholderRuleRef), [forwardedRef]);
+    const inputRef = useMergedRefs(forwardedRef, placeholderRuleRef);
     const { disabled: groupDisabled } = useContext(InputGroupContext);
     const isDisabled = disabled ?? groupDisabled;
 

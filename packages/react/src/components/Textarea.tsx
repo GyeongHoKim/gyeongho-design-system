@@ -11,9 +11,9 @@ import {
   useState,
 } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -179,7 +179,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     lineHeight: String(tokens.sys.typography.caption.lineHeight),
   };
 
-  const ref = mergeRefs(textareaRef, forwardedRef, placeholderRuleRef);
+  const ref = useMergedRefs(textareaRef, forwardedRef, placeholderRuleRef);
 
   return (
     <div style={fieldStyle}>

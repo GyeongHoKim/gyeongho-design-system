@@ -5,13 +5,12 @@ import {
   type FocusEvent,
   forwardRef,
   type InputHTMLAttributes,
-  useMemo,
   useState,
 } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -62,8 +61,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   },
   forwardedRef,
 ) {
-  // Memoized so a forwarded callback ref is not detached and re-attached on every render.
-  const inputRef = useMemo(() => mergeRefs(forwardedRef, placeholderRuleRef), [forwardedRef]);
+  const inputRef = useMergedRefs(forwardedRef, placeholderRuleRef);
   const {
     fieldId: inputId,
     errorId,

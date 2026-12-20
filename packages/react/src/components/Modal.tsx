@@ -1,10 +1,10 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -61,7 +61,7 @@ export function Modal({
     bowing: modal.sketch.bowing,
     inset: INSET,
   });
-  const ref = mergeRefs(panelRef, sketchRef);
+  const ref = useMergedRefs(panelRef, sketchRef);
 
   useEffect(() => {
     if (!open) {

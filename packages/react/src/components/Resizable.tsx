@@ -14,9 +14,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface } from './SketchSurface.js';
 
@@ -135,7 +135,7 @@ export const ResizableHandle = forwardRef<
       : line(0, height / 2, width, height / 2, options);
   }, [size, horizontal, seed]);
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const handleStyle: CSSProperties = {
     position: 'relative',
@@ -218,6 +218,7 @@ function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; m
 export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGroupProps>(
   function ResizablePanelGroup({ direction, children, style, ...rest }, forwardedRef) {
     const groupRef = useRef<HTMLDivElement | null>(null);
+    const ref = useMergedRefs(groupRef, forwardedRef);
     const horizontal = direction === 'horizontal';
 
     const items = Children.toArray(children).filter(isValidElement) as ReactElement[];
@@ -321,7 +322,7 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
     });
 
     return (
-      <div ref={mergeRefs(groupRef, forwardedRef)} style={groupStyle} {...rest}>
+      <div ref={ref} style={groupStyle} {...rest}>
         {rendered}
       </div>
     );

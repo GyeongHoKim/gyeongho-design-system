@@ -12,9 +12,9 @@ import {
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 
 /** One entry in a {@link ContextMenu}. */
@@ -176,6 +176,8 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     boxShadow: c.shadow,
   };
 
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
+
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the area only opens the menu on contextmenu; its own contents keep their semantics */}
@@ -189,7 +191,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
         {children}
       </div>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         id={menuId}
         role="menu"
         tabIndex={-1}

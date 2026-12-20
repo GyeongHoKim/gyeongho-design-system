@@ -1,9 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -48,7 +48,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
     radius,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     // Scopes the `SketchSurface` (`z-index: -1`) to this badge so an opaque

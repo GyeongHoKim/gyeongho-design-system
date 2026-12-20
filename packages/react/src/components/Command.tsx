@@ -9,10 +9,10 @@ import {
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
 import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
@@ -236,13 +236,15 @@ export function Command({
   // Track a running index so option ids line up with the flat `visible` list.
   let flatIndex = -1;
 
+  const mergedInputRef = useMergedRefs(inputRef, placeholderRuleRef);
+
   return (
     <div style={rootStyle}>
       <PlaceholderStyle />
       <div style={inputRowStyle}>
         <Icon name="search" size="sm" />
         <input
-          ref={mergeRefs(inputRef, placeholderRuleRef)}
+          ref={mergedInputRef}
           type="text"
           role="combobox"
           aria-label={ariaLabel ?? 'Command'}

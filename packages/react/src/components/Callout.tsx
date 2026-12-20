@@ -1,9 +1,9 @@
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -70,7 +70,7 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
     bowing: callout.sketch.bowing,
     inset: INSET,
   });
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,

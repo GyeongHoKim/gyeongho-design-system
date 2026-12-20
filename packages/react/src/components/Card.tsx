@@ -16,10 +16,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { CardFastenerMark } from './CardFastener.js';
 import {
@@ -139,10 +139,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
 
   // The root element, to tell whether the focus is still inside the card.
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const ref = mergeRefs(sketchRef, forwardedRef, rootRef);
-  // Stable, as the paper root took `forwardedRef` itself before, so a
-  // rerender does not call the consumer's callback ref again.
-  const paperRef = useMemo(() => mergeRefs(forwardedRef, rootRef), [forwardedRef]);
+  const ref = useMergedRefs(sketchRef, forwardedRef, rootRef);
+  const paperRef = useMergedRefs(forwardedRef, rootRef);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -480,8 +478,7 @@ export const CardLink = forwardRef<HTMLAnchorElement, CardLinkProps>(function Ca
   // link, or one of several, stays a plain link, as gh-card leaves them.
   const titled =
     card !== null && (stretched || (stretch.count === 0 && (node === null || card.contains(node))));
-  // Stable, so a rerender does not call the consumer's callback ref again.
-  const ref = useMemo(() => mergeRefs(setNode, forwardedRef), [forwardedRef]);
+  const ref = useMergedRefs(setNode, forwardedRef);
   return (
     <a
       ref={ref}

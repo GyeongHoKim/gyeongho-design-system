@@ -2,9 +2,9 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -56,6 +56,8 @@ export function Drawer({
     bowing: drawer.sketch.bowing,
     inset: INSET,
   });
+
+  const panelRef = useMergedRefs(containerRef, sketchRef);
 
   if (!open) {
     return null;
@@ -113,7 +115,7 @@ export function Drawer({
         onClick={closeOnScrimClick ? onClose : undefined}
       />
       <div
-        ref={mergeRefs(containerRef, sketchRef)}
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title ? undefined : ariaLabel}

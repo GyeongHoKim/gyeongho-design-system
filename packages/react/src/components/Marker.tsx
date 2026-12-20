@@ -2,8 +2,8 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useInlineSketch } from '../hooks/useInlineSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { sketchHostStyle } from './SketchSurface.js';
 
@@ -57,7 +57,7 @@ export const Marker = forwardRef<HTMLElement, MarkerProps>(function Marker(
   });
 
   const forcedColors = useForcedColors();
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
   const color = c.color[variant];
 
   const rootStyle: CSSProperties = {

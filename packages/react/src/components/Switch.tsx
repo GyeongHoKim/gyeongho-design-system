@@ -10,9 +10,9 @@ import {
   useMemo,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -157,7 +157,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     fontSize: tokens.sys.typography.body.fontSize,
   };
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>

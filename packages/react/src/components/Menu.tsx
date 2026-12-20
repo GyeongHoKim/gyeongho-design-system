@@ -12,10 +12,10 @@ import {
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMenuFloating } from '../hooks/useMenuFloating.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -244,7 +244,8 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     boxShadow: c.panel.shadow,
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <>
@@ -272,7 +273,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
         <span style={{ position: 'relative' }}>{label}</span>
       </button>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={`${menuId}-menu`}
         role="menu"
         aria-label={label}

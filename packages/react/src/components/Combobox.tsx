@@ -20,6 +20,7 @@ import {
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import {
@@ -28,7 +29,6 @@ import {
   onFillStyle,
 } from '../lib/forcedColors.js';
 import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -313,11 +313,15 @@ export function Combobox({
     overflowY: 'auto',
   };
 
+  const inputWrapRef = useMergedRefs(refs.setReference, sketchRef, wrapperRef);
+  const mergedInputRef = useMergedRefs(inputRef, placeholderRuleRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
+
   return (
     <div style={fieldStyle}>
       <PlaceholderStyle />
       {label !== undefined && <Label htmlFor={comboId}>{label}</Label>}
-      <div ref={mergeRefs(refs.setReference, sketchRef, wrapperRef)} style={inputWrapStyle}>
+      <div ref={inputWrapRef} style={inputWrapStyle}>
         <SketchSurface
           drawable={drawable}
           width={size.width}
@@ -328,7 +332,7 @@ export function Combobox({
           fillRendering="fill"
         />
         <input
-          ref={mergeRefs(inputRef, placeholderRuleRef)}
+          ref={mergedInputRef}
           id={comboId}
           type="text"
           role="combobox"
@@ -361,7 +365,7 @@ export function Combobox({
         />
       </div>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={listboxId}
         role="listbox"
         aria-label={label}

@@ -9,9 +9,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -73,7 +73,7 @@ function TabButton({
     bowing: tabs.sketch.bowing,
     inset: INSET,
   });
-  const ref = mergeRefs(sketchRef, buttonRef);
+  const ref = useMergedRefs(sketchRef, buttonRef);
 
   const textColor = item.disabled
     ? c.tab.text.disabled

@@ -11,9 +11,9 @@ import {
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import type { MenuItem } from './Menu.js';
 
@@ -219,6 +219,8 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     borderRadius: menubar.radius,
   };
 
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
+
   return (
     <>
       <div role="menubar" aria-label={ariaLabel} style={barStyle}>
@@ -257,7 +259,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
         })}
       </div>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         role="menu"
         aria-label={openIndex !== null ? menus[openIndex]?.label : undefined}
         style={panelStyle}

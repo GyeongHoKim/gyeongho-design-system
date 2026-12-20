@@ -6,10 +6,10 @@ import {
   type MouseEvent,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -70,7 +70,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     inset: INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const fill = isPressed ? c.bg.pressed : hovered ? c.bg.hover : c.bg.default;
 

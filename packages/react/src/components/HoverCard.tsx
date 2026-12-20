@@ -13,15 +13,15 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
-  type Ref,
   useEffect,
   useId,
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
+import { elementRef } from '../lib/elementRef.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -110,15 +110,17 @@ export function HoverCard({
     timerRef.current = setTimeout(() => setOpen(false), closeDelay);
   };
 
+  const triggerRef = useMergedRefs(refs.setReference, elementRef(trigger));
+  const floatingRef = useMergedRefs(refs.setFloating, sketchRef);
+
   if (!isValidElement(trigger)) {
     throw new Error('HoverCard expects a single React element as `trigger`');
   }
 
   // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
   const triggerProps = trigger.props as any;
-  const triggerChildRef = (trigger as { ref?: Ref<unknown> }).ref ?? triggerProps.ref;
   const renderedTrigger = cloneElement(trigger, {
-    ref: mergeRefs(refs.setReference, triggerChildRef),
+    ref: triggerRef,
     'aria-describedby': open ? cardId : triggerProps['aria-describedby'],
     onMouseEnter: (e: unknown) => {
       scheduleOpen();
@@ -160,7 +162,7 @@ export function HoverCard({
       {renderedTrigger}
       {/* biome-ignore lint/a11y/noStaticElementInteractions: pointer handlers only keep the non-modal card open while hovered; it holds no interactive role of its own */}
       <div
-        ref={mergeRefs(refs.setFloating, sketchRef)}
+        ref={floatingRef}
         id={cardId}
         style={cardStyle}
         onMouseEnter={clearTimer}

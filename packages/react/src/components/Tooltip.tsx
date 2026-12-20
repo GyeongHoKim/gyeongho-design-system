@@ -6,15 +6,15 @@ import {
   isValidElement,
   type ReactElement,
   type ReactNode,
-  type Ref,
   useEffect,
   useId,
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
+import { elementRef } from '../lib/elementRef.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -103,17 +103,17 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
     setOpen(false);
   };
 
+  const triggerRef = useMergedRefs(refs.setReference, elementRef(children));
+  const floatingRef = useMergedRefs(refs.setFloating, sketchRef);
+
   if (!isValidElement(children)) {
     throw new Error('Tooltip expects a single React element child');
   }
 
   // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
   const childProps = children.props as any;
-  // React 18 keeps the element's ref on `children.ref` (not in props); read both
-  // so a consumer's ref on the trigger is preserved when we clone it.
-  const childRef = (children as { ref?: Ref<unknown> }).ref ?? childProps.ref;
   const trigger = cloneElement(children, {
-    ref: mergeRefs(refs.setReference, childRef),
+    ref: triggerRef,
     'aria-describedby': open ? tooltipId : childProps['aria-describedby'],
     onMouseEnter: (e: unknown) => {
       show();
@@ -163,12 +163,7 @@ export function Tooltip({ content, children, delay = DEFAULT_DELAY }: TooltipPro
   return (
     <>
       {trigger}
-      <div
-        ref={mergeRefs(refs.setFloating, sketchRef)}
-        id={tooltipId}
-        role="tooltip"
-        style={bubbleStyle}
-      >
+      <div ref={floatingRef} id={tooltipId} role="tooltip" style={bubbleStyle}>
         {open && (
           <SketchSurface
             drawable={drawable}

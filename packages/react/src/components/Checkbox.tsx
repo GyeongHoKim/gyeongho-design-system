@@ -11,9 +11,9 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { CheckboxGroupContext } from './CheckboxGroup.js';
 import { Icon } from './Icon.js';
@@ -179,7 +179,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     fontSize: tokens.sys.typography.body.fontSize,
   };
 
-  const ref = mergeRefs(sketchRef, inputRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, inputRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>

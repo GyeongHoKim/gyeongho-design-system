@@ -2,7 +2,6 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useEffect, useId, useState } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';
@@ -114,7 +113,7 @@ export function DatePicker({
 
   const trigger = (
     <button
-      ref={mergeRefs(sketchRef)}
+      ref={sketchRef}
       id={fieldId}
       type="button"
       disabled={disabled}

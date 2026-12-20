@@ -135,4 +135,12 @@ describe('Button', () => {
     await userEvent.click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('does not call a forwarded callback ref again when it rerenders', () => {
+    const ref = vi.fn();
+    const { rerender } = render(<Button ref={ref}>Save</Button>);
+    rerender(<Button ref={ref}>Saved</Button>);
+    expect(ref).toHaveBeenCalledTimes(1);
+    expect(ref).toHaveBeenCalledWith(screen.getByRole('button', { name: 'Saved' }));
+  });
 });

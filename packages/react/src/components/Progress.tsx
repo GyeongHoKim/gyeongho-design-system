@@ -1,9 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { outlineRadius, toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -76,7 +76,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     radius: RADIUS,
   });
 
-  const rootRef = mergeRefs(railRef, forwardedRef);
+  const rootRef = useMergedRefs(railRef, forwardedRef);
   const fillWrapperRef = useRef<HTMLDivElement>(null);
 
   useLoopingAnimation(

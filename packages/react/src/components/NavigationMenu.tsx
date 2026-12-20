@@ -11,8 +11,8 @@ import {
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
 
@@ -132,6 +132,8 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
     boxShadow: c.shadow,
   };
 
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
+
   return (
     <nav aria-label={ariaLabel} style={navStyle}>
       <ul
@@ -178,7 +180,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
         ))}
       </ul>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         role="menu"
         aria-label={openIndex !== null ? items[openIndex]?.label : undefined}
         style={panelStyle}

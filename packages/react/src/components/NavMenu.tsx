@@ -13,9 +13,9 @@ import {
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMenuFloating } from '../hooks/useMenuFloating.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -288,7 +288,8 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
     listStyle: 'none',
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef, forwardedRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <>
@@ -316,7 +317,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
       </button>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the keydown only adds Arrow/Home/End/Escape shortcuts on top of the links' native Tab order */}
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={panelId}
         style={panelStyle}
         onKeyDown={handlePanelKeyDown}

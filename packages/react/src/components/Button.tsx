@@ -10,10 +10,10 @@ import {
   type MouseEventHandler,
   useState,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -228,7 +228,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     },
   };
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   if (asChild) {
     // A slotted element (typically an `<a href>`) can't be natively disabled, so

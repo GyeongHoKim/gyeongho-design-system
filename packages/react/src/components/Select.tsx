@@ -24,6 +24,7 @@ import {
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import {
@@ -31,7 +32,6 @@ import {
   highlightedSelectedRowStyle,
   onFillStyle,
 } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { toPx } from '../lib/units.js';
 import { Icon } from './Icon.js';
@@ -458,7 +458,8 @@ export function Select({
     overflowY: 'auto',
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <div style={fieldStyle}>
@@ -512,7 +513,7 @@ export function Select({
         />
       </button>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={listboxId}
         role="listbox"
         aria-label={label}

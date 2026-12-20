@@ -14,7 +14,6 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
-  type Ref,
   useCallback,
   useEffect,
   useId,
@@ -23,10 +22,11 @@ import {
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { elementRef } from '../lib/elementRef.js';
 import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { toPx } from '../lib/units.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -132,15 +132,17 @@ export function Popover({
     wasOpen.current = open;
   }, [open]);
 
+  const renderedTriggerRef = useMergedRefs(refs.setReference, triggerRef, elementRef(trigger));
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef, sketchRef);
+
   if (!isValidElement(trigger)) {
     throw new Error('Popover expects a single React element as `trigger`');
   }
 
   // biome-ignore lint/suspicious/noExplicitAny: merging handlers onto an unknown child element's props
   const triggerProps = trigger.props as any;
-  const triggerChildRef = (trigger as { ref?: Ref<unknown> }).ref ?? triggerProps.ref;
   const renderedTrigger = cloneElement(trigger, {
-    ref: mergeRefs(refs.setReference, triggerRef, triggerChildRef),
+    ref: renderedTriggerRef,
     'aria-haspopup': 'dialog',
     'aria-expanded': open,
     'aria-controls': open ? panelId : undefined,
@@ -177,7 +179,7 @@ export function Popover({
     <>
       {renderedTrigger}
       <div
-        ref={mergeRefs(refs.setFloating, panelRef, sketchRef)}
+        ref={floatingRef}
         id={panelId}
         role="dialog"
         aria-label={ariaLabel}

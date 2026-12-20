@@ -7,8 +7,8 @@ import {
   useLayoutEffect,
   useRef,
 } from 'react';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 
 export interface MessageScrollerProps extends HTMLAttributes<HTMLDivElement> {
   /**
@@ -53,7 +53,7 @@ export const MessageScroller = forwardRef<HTMLDivElement, MessageScrollerProps>(
       el.scrollTop = el.scrollHeight;
     });
 
-    const ref = mergeRefs(viewportRef, forwardedRef);
+    const ref = useMergedRefs(viewportRef, forwardedRef);
 
     const viewportStyle: CSSProperties = {
       display: 'flex',
