@@ -51,7 +51,7 @@ export class GhPopover extends SketchyBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-tooltip));
+        z-index: var(--comp-popover-zIndex);
         display: none;
         box-sizing: border-box;
         min-width: var(--comp-popover-minWidth);

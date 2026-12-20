@@ -105,7 +105,8 @@ export class GhDatePicker extends FormControlBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-dropdown));
+        /* The React DatePicker opens its calendar in a Popover, so this one shares its layer. */
+        z-index: var(--comp-popover-zIndex);
         display: none;
       }
 

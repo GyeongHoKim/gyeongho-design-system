@@ -41,7 +41,7 @@ export class GhHoverCard extends SketchyBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-tooltip));
+        z-index: var(--comp-hoverCard-zIndex);
         display: none;
         box-sizing: border-box;
         /* gh-hover-card's card has always been wider than the React HoverCard's

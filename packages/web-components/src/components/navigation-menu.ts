@@ -98,7 +98,7 @@ export class GhNavigationMenu extends SketchyBase {
         position: fixed;
         left: 0;
         top: 0;
-        z-index: var(--sys-zIndex-popover, var(--sys-zIndex-dropdown));
+        z-index: var(--comp-navigationMenu-panel-zIndex);
         display: none;
         box-sizing: border-box;
         min-width: var(--comp-navigationMenu-panel-minWidth);
