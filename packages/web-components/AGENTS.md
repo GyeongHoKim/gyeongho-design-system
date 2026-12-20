@@ -92,6 +92,13 @@ A menu or list that moves its highlight with the arrow keys gets the next index 
 an option as the user types keeps a `createTypeahead(500)` and looks the result up with
 `findTypeaheadMatch`. Each component still handles Escape, Tab and Enter itself.
 
+### Navigation links — `src/current-path.ts`
+
+A navigation component that marks the current page compares paths with `isExactCurrent`, which
+decides the link's `aria-current="page"`, and `containsCurrent`, which tells whether a group or
+trigger holds that page. Both ignore the query, hash and trailing slashes, and a hash- or
+query-only href never matches.
+
 ### Dialogs — `SketchyDialog`
 
 A panel on a native modal `<dialog>` that closes on Escape and on a backdrop click extends

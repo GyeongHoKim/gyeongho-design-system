@@ -2,6 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { containsCurrent, isExactCurrent } from '../current-path.js';
 import { anchorMenuPanel } from '../floating.js';
 import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -13,26 +14,6 @@ export interface GhNavMenuItem {
   href: string;
   /** Visible link text. */
   label: string;
-}
-
-/**
- * Strip query / hash and trailing slashes so paths compare cleanly. A hash- or
- * query-only href (`#`, `#section`, `?tab=x`) has no path to compare and
- * returns `null`, so it never matches the current page.
- */
-function normalizePath(path: string): string | null {
-  // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
-  // polynomially on long runs of `#` or `/`.
-  const cut = path.search(/[?#]/);
-  const bare = cut === -1 ? path : path.slice(0, cut);
-  if (bare === '') {
-    return null;
-  }
-  let end = bare.length;
-  while (end > 0 && bare[end - 1] === '/') {
-    end--;
-  }
-  return bare.slice(0, end) || '/';
 }
 
 /**
@@ -193,28 +174,6 @@ export class GhNavMenu extends SketchyBase {
     super.disconnectedCallback();
   }
 
-  /** True when `href` is exactly the current path. */
-  private isExactCurrent(href: string): boolean {
-    if (this.current === '') {
-      return false;
-    }
-    const cur = normalizePath(this.current);
-    return cur !== null && cur === normalizePath(href);
-  }
-
-  /** True when the current path is `href` or a descendant of it. */
-  private containsCurrent(href: string): boolean {
-    if (this.current === '') {
-      return false;
-    }
-    const cur = normalizePath(this.current);
-    const base = normalizePath(href);
-    if (cur === null || base === null) {
-      return false;
-    }
-    return cur === base || cur.startsWith(`${base}/`);
-  }
-
   private links(): HTMLAnchorElement[] {
     return [...(this.panelEl?.querySelectorAll<HTMLAnchorElement>('.link') ?? [])];
   }
@@ -325,7 +284,7 @@ export class GhNavMenu extends SketchyBase {
 
   protected override render(): unknown {
     const panelId = `${this.uid}-panel`;
-    const groupCurrent = this.items.some((item) => this.containsCurrent(item.href));
+    const groupCurrent = this.items.some((item) => containsCurrent(this.current, item.href));
     return html`<button
         class=${groupCurrent ? 'trigger current' : 'trigger'}
         id=${this.uid}
@@ -350,7 +309,7 @@ export class GhNavMenu extends SketchyBase {
                 <a
                   class="link"
                   href=${item.href}
-                  aria-current=${ifDefined(this.isExactCurrent(item.href) ? 'page' : undefined)}
+                  aria-current=${ifDefined(isExactCurrent(this.current, item.href) ? 'page' : undefined)}
                   @click=${() => this.close(false)}
                   >${item.label}</a
                 >
