@@ -15,6 +15,13 @@ const OPTIONS: ComboboxOption[] = [
   { value: 'cherry', label: 'Cherry' },
 ];
 
+/** The sketched box around the input. It has no role, so it is found from the input. */
+function fieldBox(input: HTMLElement): HTMLElement {
+  const box = input.parentElement;
+  if (!box) throw new Error('the combobox input has no surrounding box');
+  return box;
+}
+
 describe('Combobox', () => {
   it('renders a collapsed combobox input', () => {
     render(<Combobox options={OPTIONS} label="Fruit" />);
@@ -61,10 +68,9 @@ describe('Combobox', () => {
 
   it('sizes the field from the comp.combobox.field.minWidth token', () => {
     render(<Combobox options={OPTIONS} label="Fruit" />);
-    expect(
-      screen.getByRole('combobox', { name: 'Fruit' }).closest<HTMLElement>('[style*="min-width"]')
-        ?.style.minWidth,
-    ).toBe(tokens.comp.combobox.field.minWidth);
+    expect(fieldBox(screen.getByRole('combobox', { name: 'Fruit' })).style.minWidth).toBe(
+      tokens.comp.combobox.field.minWidth,
+    );
   });
 
   describe('placeholder colour (GHD-108)', () => {
