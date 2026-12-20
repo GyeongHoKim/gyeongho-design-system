@@ -805,6 +805,7 @@ function buildTheme(t: Tokens) {
     toastZIndex: t.comp.toast.zIndex,
     modalScrimOpacity: t.comp.modal.scrim.opacity,
     paginationSize: t.comp.pagination.size,
+    sidebarWidth: t.comp.sidebar.width,
     // Menu and Popover read their comp tokens, as React and WC do. ContextMenu,
     // NavigationMenu and HoverCard keep their wider native widths through
     // sys.overlay.minWidth instead of their web-sized comp tokens.

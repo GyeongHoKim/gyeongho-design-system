@@ -34,8 +34,8 @@ export interface SidebarProps {
   /** Optional footer content (e.g. a user chip). */
   footer?: ReactNode;
   /**
-   * Panel width in px. Defaults to 280. Pass `'stretch'` to fill the parent
-   * (e.g. inside a Drawer).
+   * Panel width in px. Defaults to `comp.sidebar.width`. Pass `'stretch'` to
+   * fill the parent (e.g. inside a Drawer).
    */
   width?: number | 'stretch';
   /** Accessible label for the navigation. */
@@ -43,8 +43,6 @@ export interface SidebarProps {
   /** Test handle for queries. */
   testID?: string;
 }
-
-const DEFAULT_WIDTH = 280;
 
 /**
  * Hand-drawn sidebar navigation for app shells: a vertical, scrollable panel
@@ -57,7 +55,7 @@ export function Sidebar({
   onSelect,
   header,
   footer,
-  width = DEFAULT_WIDTH,
+  width,
   accessibilityLabel,
   testID,
 }: SidebarProps) {
@@ -72,7 +70,7 @@ export function Sidebar({
       testID={testID}
       style={{
         alignSelf: 'stretch',
-        width: width === 'stretch' ? undefined : width,
+        width: width === 'stretch' ? undefined : (width ?? theme.sidebarWidth),
         borderRightWidth: theme.borderWidths.default,
         borderColor: theme.colors.sidebarStroke,
       }}

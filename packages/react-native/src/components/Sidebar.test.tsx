@@ -91,4 +91,17 @@ describe('Sidebar', () => {
       );
     });
   });
+
+  it('is the theme sidebarWidth wide by default', () => {
+    renderWithTheme(<Sidebar sections={SECTIONS} testID="sb" />);
+    expect(screen.getByTestId('sb').style.width).toBe(`${lightTheme.sidebarWidth}px`);
+  });
+
+  it('takes a numeric width, or fills its parent with stretch', () => {
+    const { unmount } = renderWithTheme(<Sidebar sections={SECTIONS} width={200} testID="sb" />);
+    expect(screen.getByTestId('sb').style.width).toBe('200px');
+    unmount();
+    renderWithTheme(<Sidebar sections={SECTIONS} width="stretch" testID="sb" />);
+    expect(screen.getByTestId('sb').style.width).toBe('');
+  });
 });

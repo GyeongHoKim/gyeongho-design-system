@@ -57,6 +57,13 @@ describe('GHDS Restyle theme', () => {
     expect(theme.spacing.toggleGroupGap).toBe(t.comp.toggleGroup.gap);
   });
 
+  it.each([
+    ['light', lightTheme, lightTokens],
+    ['dark', darkTheme, darkTokens],
+  ] as const)('maps the Sidebar width from comp.sidebar.width (%s)', (_name, theme, t) => {
+    expect(theme.sidebarWidth).toBe(t.comp.sidebar.width);
+  });
+
   it('converts typography to absolute RN line-height', () => {
     const body = lightTokens.sys.typography.body;
     expect(lightTheme.textVariants.body.lineHeight).toBe(
