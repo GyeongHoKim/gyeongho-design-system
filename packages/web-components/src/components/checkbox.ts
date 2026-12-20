@@ -57,17 +57,17 @@ export class GhCheckbox extends FormControlBase {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-default);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-checkbox-stroke-disabled);
         cursor: not-allowed;
       }
 
-      :host([disabled][checked]),
-      :host([disabled][indeterminate]) {
+      :host(:disabled[checked]),
+      :host(:disabled[indeterminate]) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-checked-disabled);
       }
 
-      :host([disabled]:not([checked]):not([indeterminate])) {
+      :host(:disabled:not([checked]):not([indeterminate])) {
         --ghds-sketch-fill-color: var(--comp-checkbox-bg-unchecked-disabled);
       }
 
@@ -116,7 +116,7 @@ export class GhCheckbox extends FormControlBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-checkbox-text-disabled);
       }
     `,
@@ -211,7 +211,7 @@ export class GhCheckbox extends FormControlBase {
           .checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @change=${this.handleChange}
         />
       </div>

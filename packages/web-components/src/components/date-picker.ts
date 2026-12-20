@@ -40,7 +40,7 @@ export class GhDatePicker extends FormControlBase {
       }
 
       /* Disabled tokens, as on gh-combobox and gh-input (GHD-144). */
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-datePicker-field-stroke-disabled);
       }
 
@@ -118,7 +118,7 @@ export class GhDatePicker extends FormControlBase {
         stroke: none;
       }
 
-      :host([disabled]) .sketch-fill {
+      :host(:disabled) .sketch-fill {
         fill: var(--comp-datePicker-field-bg-disabled);
       }
     `,
@@ -161,7 +161,7 @@ export class GhDatePicker extends FormControlBase {
   }
 
   private toggle(): void {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.open ? this.close() : void this.show();
@@ -191,7 +191,7 @@ export class GhDatePicker extends FormControlBase {
   }
 
   private readonly onCalendarSelect = (event: Event): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.value = (event as CustomEvent<string>).detail;
@@ -209,7 +209,7 @@ export class GhDatePicker extends FormControlBase {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     // A field disabled while open closes, so no date can be picked (GHD-145).
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.close();
     }
   }
@@ -239,7 +239,7 @@ export class GhDatePicker extends FormControlBase {
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder}
           .value=${this.value}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @click=${() => this.toggle()}
         />
         <!-- The disclosure state lives on the button: aria-expanded is not allowed on a
@@ -251,7 +251,7 @@ export class GhDatePicker extends FormControlBase {
           aria-haspopup="dialog"
           aria-expanded=${this.open ? 'true' : 'false'}
           aria-controls=${popoverId}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @click=${() => this.toggle()}
         >
           <gh-icon name="calendar" size="sm" style="color: inherit"></gh-icon>

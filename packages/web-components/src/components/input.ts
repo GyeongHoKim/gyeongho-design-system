@@ -53,7 +53,7 @@ export class GhInput extends FormControlBase {
         color: var(--comp-input-stroke-focus);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--sys-color-border-subtle);
       }
 
@@ -163,7 +163,8 @@ export class GhInput extends FormControlBase {
       changed.has('value') ||
       changed.has('type') ||
       changed.has('required') ||
-      changed.has('disabled')
+      changed.has('disabled') ||
+      changed.has('formDisabled')
     ) {
       this.syncFormValue();
     }
@@ -222,7 +223,7 @@ export class GhInput extends FormControlBase {
     }
     setTimeout(() => {
       const form = this.form;
-      if (form && !event.defaultPrevented && !this.disabled) {
+      if (form && !event.defaultPrevented && !this.isDisabled) {
         submitImplicitly(form);
       }
     });
@@ -261,7 +262,7 @@ export class GhInput extends FormControlBase {
           type=${this.type}
           name=${this.name || nothing}
           placeholder=${this.placeholder || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           ?required=${this.required}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || this.placeholder || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}

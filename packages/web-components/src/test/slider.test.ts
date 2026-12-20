@@ -95,13 +95,6 @@ describe('gh-slider', () => {
     expect(el.value).toBe(20);
   });
 
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mount(new GhSlider());
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
-  });
-
   it('resyncs the form value when `value` is set programmatically', async () => {
     // The test setup's ElementInternals stub doesn't feed FormData, so spy on setFormValue.
     const el = await mount(new GhSlider());

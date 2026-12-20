@@ -52,7 +52,7 @@ export class GhCombobox extends FormControlBase {
       }
 
       /* Disabled tokens, as on gh-input and gh-select (GHD-110). */
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-combobox-stroke-disabled);
       }
 
@@ -114,7 +114,7 @@ export class GhCombobox extends FormControlBase {
         stroke: none;
       }
 
-      :host([disabled]) .sketch-fill {
+      :host(:disabled) .sketch-fill {
         fill: var(--comp-combobox-bg-disabled);
       }
     `,
@@ -179,7 +179,7 @@ export class GhCombobox extends FormControlBase {
   }
 
   private openList(): void {
-    if (this.disabled || this.open) {
+    if (this.isDisabled || this.open) {
       return;
     }
     this.open = true;
@@ -246,7 +246,7 @@ export class GhCombobox extends FormControlBase {
   }
 
   private commit(nextValue: string): void {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     const option = this.options.find((o) => o.value === nextValue);
@@ -266,7 +266,7 @@ export class GhCombobox extends FormControlBase {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     switch (event.key) {
@@ -359,7 +359,7 @@ export class GhCombobox extends FormControlBase {
     super.willUpdate(changed);
     // A combobox disabled while open closes, so its options cannot be chosen,
     // and drops an uncommitted query so the field shows the selected label.
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.closeList();
     }
   }
@@ -414,7 +414,7 @@ export class GhCombobox extends FormControlBase {
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
           .value=${live(this.fieldText)}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @input=${this.onInput}
           @click=${() => this.openList()}
           @blur=${this.onBlur}

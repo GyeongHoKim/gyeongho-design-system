@@ -71,13 +71,6 @@ describe('gh-switch', () => {
     expect(el.checked).toBe(false);
   });
 
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mount(new GhSwitch());
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
-  });
-
   it('draws a sketchy track once sized', async () => {
     const el = await mount(new GhSwitch());
     await setSize(el, 48, 24);
@@ -117,7 +110,7 @@ describe('gh-switch', () => {
 
     it('lets the disabled thumb win over the checked thumb', () => {
       const checked = thumbRule(':host([checked]) .thumb path', 'checked');
-      const disabled = thumbRule(':host([disabled]) .thumb path', 'disabled');
+      const disabled = thumbRule(':host(:disabled) .thumb path', 'disabled');
       expect(checked).toBeGreaterThanOrEqual(0);
       expect(disabled).toBeGreaterThan(checked);
     });

@@ -544,18 +544,18 @@ describe('gh-combobox', () => {
     const css = cssTextOf(GhCombobox.styles);
 
     it('does not fade the host with opacity', () => {
-      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+      expect(ruleBodies(css, ':host(:disabled)').join('')).not.toMatch(/opacity/);
     });
 
     it('outlines the field with --comp-combobox-stroke-disabled', () => {
-      expect(declares(css, ':host([disabled])', 'color', '--comp-combobox-stroke-disabled')).toBe(
+      expect(declares(css, ':host(:disabled)', 'color', '--comp-combobox-stroke-disabled')).toBe(
         true,
       );
     });
 
     it('fills the field with --comp-combobox-bg-disabled', () => {
       expect(
-        declares(css, ':host([disabled]) .sketch-fill', 'fill', '--comp-combobox-bg-disabled'),
+        declares(css, ':host(:disabled) .sketch-fill', 'fill', '--comp-combobox-bg-disabled'),
       ).toBe(true);
     });
 

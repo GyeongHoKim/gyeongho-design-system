@@ -370,6 +370,16 @@ describe('gh-input', () => {
     expect(el.validity.valueMissing).toBe(false);
   });
 
+  it('checks validity again once its fieldset is enabled', async () => {
+    const el = await mount(new GhInput());
+    el.required = true;
+    el.formDisabledCallback(true);
+    await el.updateComplete;
+    el.formDisabledCallback(false);
+    await el.updateComplete;
+    expect(el.validity.valueMissing).toBe(true);
+  });
+
   it('clears its value via the form reset callback', async () => {
     const el = await mount(new GhInput());
     typeInto(el, 'text');
@@ -377,13 +387,6 @@ describe('gh-input', () => {
     el.formResetCallback();
     await el.updateComplete;
     expect(el.value).toBe('');
-  });
-
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mount(new GhInput());
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
   });
 
   it('draws a sketchy outline once sized', async () => {

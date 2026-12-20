@@ -3,6 +3,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { setCustomState } from '../custom-state.js';
 import { onFill } from '../forced-colors.js';
+import { FormAssociatedBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -15,9 +16,7 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * Styled by the `comp.toggle.*` tokens.
  */
 @customElement('gh-toggle')
-export class GhToggle extends SketchyBase {
-  static formAssociated = true;
-
+export class GhToggle extends FormAssociatedBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -42,7 +41,7 @@ export class GhToggle extends SketchyBase {
         ${onFill}
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         cursor: not-allowed;
         opacity: var(--sys-opacity-disabled, 0.5);
       }
@@ -103,16 +102,11 @@ export class GhToggle extends SketchyBase {
   /** Accessible label when no visible text is slotted. */
   @property({ type: String }) label = '';
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private defaultPressed = false;
 
   protected override firstUpdated(): void {
     super.firstUpdated();
     this.defaultPressed = this.pressed;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -127,7 +121,7 @@ export class GhToggle extends SketchyBase {
   }
 
   private readonly onClick = (): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.pressed = !this.pressed;
@@ -138,17 +132,13 @@ export class GhToggle extends SketchyBase {
     this.pressed = this.defaultPressed;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   protected override render(): unknown {
     return html`<button
       part="button"
       type="button"
       aria-pressed=${this.pressed ? 'true' : 'false'}
       aria-label=${this.label || nothing}
-      ?disabled=${this.disabled}
+      ?disabled=${this.isDisabled}
       @click=${this.onClick}
     >
       ${this.renderSketch()}

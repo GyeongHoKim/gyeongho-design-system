@@ -193,12 +193,12 @@ describe('gh-date-picker', () => {
     const css = cssTextOf(GhDatePicker.styles);
 
     it('does not fade the host with opacity', () => {
-      expect(ruleBodies(css, ':host([disabled])').join('')).not.toMatch(/opacity/);
+      expect(ruleBodies(css, ':host(:disabled)').join('')).not.toMatch(/opacity/);
     });
 
     it('outlines the field with --comp-datePicker-field-stroke-disabled', () => {
       expect(
-        declares(css, ':host([disabled])', 'color', '--comp-datePicker-field-stroke-disabled'),
+        declares(css, ':host(:disabled)', 'color', '--comp-datePicker-field-stroke-disabled'),
       ).toBe(true);
     });
 
@@ -206,7 +206,7 @@ describe('gh-date-picker', () => {
       expect(
         declares(
           css,
-          ':host([disabled]) .sketch-fill',
+          ':host(:disabled) .sketch-fill',
           'fill',
           '--comp-datePicker-field-bg-disabled',
         ),

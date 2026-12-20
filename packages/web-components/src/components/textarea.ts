@@ -38,7 +38,7 @@ export class GhTextarea extends FormControlBase {
         color: var(--sys-color-border-focus);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--sys-color-border-subtle);
       }
 
@@ -224,7 +224,7 @@ export class GhTextarea extends FormControlBase {
           rows=${this.rows}
           name=${this.name || nothing}
           placeholder=${this.placeholder || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           ?required=${this.required}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || this.placeholder || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}

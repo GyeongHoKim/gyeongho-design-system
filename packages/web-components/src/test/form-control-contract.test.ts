@@ -24,7 +24,10 @@ interface FormControl extends LitElement {
   formDisabledCallback(disabled: boolean): void;
 }
 
-const controls: [string, () => FormControl, string][] = [
+type ControlCase = [tag: string, create: () => FormControl, controlSelector: string];
+
+/** The controls that pass the host's ARIA to their inner element. */
+const ariaControls: ControlCase[] = [
   ['gh-checkbox', () => new GhCheckbox(), 'input'],
   ['gh-combobox', () => new GhCombobox(), 'input'],
   ['gh-date-picker', () => new GhDatePicker(), 'input'],
@@ -36,16 +39,21 @@ const controls: [string, () => FormControl, string][] = [
   ['gh-textarea', () => new GhTextarea(), 'textarea'],
 ];
 
-describe.each(controls)('%s form control', (_tag, create, controlSelector) => {
-  afterEach(cleanup);
+const formControls: ControlCase[] = [
+  ...ariaControls,
+  ['gh-toggle', () => new GhToggle(), 'button'],
+];
 
-  function controlOf(el: FormControl): Element {
-    const control = el.shadowRoot?.querySelector(controlSelector);
-    if (!control) {
-      throw new Error(`no ${controlSelector} in the shadow root`);
-    }
-    return control;
+function controlOf(el: FormControl, selector: string): Element {
+  const control = el.shadowRoot?.querySelector(selector);
+  if (!control) {
+    throw new Error(`no ${selector} in the shadow root`);
   }
+  return control;
+}
+
+describe.each(formControls)('%s in a form', (_tag, create, controlSelector) => {
+  afterEach(cleanup);
 
   it('reports the form it belongs to', async () => {
     const form = document.createElement('form');
@@ -56,20 +64,43 @@ describe.each(controls)('%s form control', (_tag, create, controlSelector) => {
     expect(el.form).toBe(form);
   });
 
-  it('is disabled while its fieldset is', async () => {
+  it('disables its control while its fieldset is disabled, leaving `disabled` alone', async () => {
     const el = await mount(create());
     el.formDisabledCallback(true);
     await el.updateComplete;
-    expect(el.disabled).toBe(true);
-    expect(controlOf(el).hasAttribute('disabled')).toBe(true);
+    expect(controlOf(el, controlSelector).hasAttribute('disabled')).toBe(true);
+    expect(el.disabled).toBe(false);
+    expect(el.hasAttribute('disabled')).toBe(false);
   });
+
+  it('enables its control again with its fieldset', async () => {
+    const el = await mount(create());
+    el.formDisabledCallback(true);
+    await el.updateComplete;
+    el.formDisabledCallback(false);
+    await el.updateComplete;
+    expect(controlOf(el, controlSelector).hasAttribute('disabled')).toBe(false);
+  });
+
+  it('stays disabled by its own `disabled` after its fieldset is enabled', async () => {
+    const el = await mount(create());
+    el.disabled = true;
+    el.formDisabledCallback(true);
+    el.formDisabledCallback(false);
+    await el.updateComplete;
+    expect(controlOf(el, controlSelector).hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe.each(ariaControls)('%s forwarded ARIA', (_tag, create, controlSelector) => {
+  afterEach(cleanup);
 
   it('forwards host aria-label and aria-description and follows their changes', async () => {
     const el = create();
     el.setAttribute('aria-label', 'Email');
     el.setAttribute('aria-description', 'Work address');
     await mount(el);
-    const control = controlOf(el);
+    const control = controlOf(el, controlSelector);
     expect(control.getAttribute('aria-label')).toBe('Email');
     expect(control.getAttribute('aria-description')).toBe('Work address');
 

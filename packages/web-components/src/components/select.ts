@@ -257,7 +257,7 @@ export class GhSelect extends FormControlBase {
   }
 
   private readonly handleOptionSelect = (event: Event): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     const { value: nextValue } = (event as CustomEvent<{ value: string }>).detail;
@@ -269,7 +269,7 @@ export class GhSelect extends FormControlBase {
   };
 
   private readonly handleTriggerClick = (): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     if (this.open) {
@@ -280,7 +280,7 @@ export class GhSelect extends FormControlBase {
   };
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     switch (event.key) {
@@ -400,7 +400,7 @@ export class GhSelect extends FormControlBase {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     // A select disabled while open closes, so no option can be chosen (GHD-145).
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.open = false;
     }
   }
@@ -450,7 +450,7 @@ export class GhSelect extends FormControlBase {
         aria-labelledby=${this.label ? labelId : nothing}
         aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
         aria-description=${this.getAttribute('aria-description') || nothing}
-        ?disabled=${this.disabled}
+        ?disabled=${this.isDisabled}
         @click=${this.handleTriggerClick}
         @keydown=${this.handleKeyDown}
       >

@@ -42,7 +42,7 @@ export class GhSlider extends FormControlBase {
         --ghds-sketch-fill-color: var(--comp-slider-bg-rail-default);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-slider-stroke-disabled);
         cursor: not-allowed;
         --ghds-sketch-fill-color: var(--comp-slider-bg-rail-disabled);
@@ -82,7 +82,7 @@ export class GhSlider extends FormControlBase {
         stroke: var(--comp-slider-bg-fill-hover);
       }
 
-      :host([disabled]) .fill path {
+      :host(:disabled) .fill path {
         fill: var(--comp-slider-bg-fill-disabled);
         stroke: var(--comp-slider-bg-fill-disabled);
       }
@@ -102,7 +102,7 @@ export class GhSlider extends FormControlBase {
         stroke: var(--comp-slider-thumb-stroke-focus);
       }
 
-      :host([disabled]) .thumb path {
+      :host(:disabled) .thumb path {
         fill: var(--comp-slider-thumb-bg-disabled);
         stroke: var(--comp-slider-thumb-stroke-disabled);
       }
@@ -123,7 +123,7 @@ export class GhSlider extends FormControlBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-slider-text-disabled);
       }
     `,
@@ -273,7 +273,7 @@ export class GhSlider extends FormControlBase {
           .value=${String(this.value)}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @input=${this.handleInput}
           @change=${this.handleChange}
         />

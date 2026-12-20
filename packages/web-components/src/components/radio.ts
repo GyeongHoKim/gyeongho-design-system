@@ -47,7 +47,7 @@ export class GhRadio extends FormControlBase {
         color: var(--comp-radio-stroke-checked);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-radio-stroke-disabled);
         cursor: not-allowed;
       }
@@ -82,7 +82,7 @@ export class GhRadio extends FormControlBase {
         stroke-linecap: round;
       }
 
-      :host([disabled]) .dot path {
+      :host(:disabled) .dot path {
         fill: var(--comp-radio-dot-disabled);
         stroke: var(--comp-radio-dot-disabled);
       }
@@ -103,7 +103,7 @@ export class GhRadio extends FormControlBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-radio-text-disabled);
       }
     `,
@@ -189,7 +189,7 @@ export class GhRadio extends FormControlBase {
           .checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @change=${this.handleChange}
         />
       </div>
