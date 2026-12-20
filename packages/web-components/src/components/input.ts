@@ -68,7 +68,7 @@ export class GhInput extends FormControlBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-input-text-label);
       }
 
       .required-mark {

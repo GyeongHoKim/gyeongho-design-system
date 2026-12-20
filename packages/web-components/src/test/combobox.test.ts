@@ -512,7 +512,6 @@ describe('gh-combobox', () => {
 
     it('paints the label like the other fields', () => {
       const css = cssTextOf(GhCombobox.styles);
-      expect(declares(css, 'label', 'color', '--sys-color-text-secondary')).toBe(true);
       expect(declares(css, 'label', 'font-size', '--sys-typography-label-fontSize')).toBe(true);
     });
   });

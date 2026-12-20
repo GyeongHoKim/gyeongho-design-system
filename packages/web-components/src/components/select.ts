@@ -61,7 +61,7 @@ export class GhSelect extends FormControlBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-select-trigger-text-label);
       }
 
       .trigger {
