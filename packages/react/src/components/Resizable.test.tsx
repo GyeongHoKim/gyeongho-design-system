@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from './Resizable.js';
 
 function TwoPane() {
@@ -16,8 +16,8 @@ function TwoPane() {
 
 // jsdom has no PointerEvent, so a MouseEvent under the pointer event's name
 // stands in. It carries the clientX the drag reads.
-function pointer(target: EventTarget, type: string, clientX: number): void {
-  fireEvent(target as Element, new MouseEvent(type, { bubbles: true, clientX }));
+function pointer(target: Element | Window, type: string, clientX: number): void {
+  fireEvent(target, new MouseEvent(type, { bubbles: true, clientX }));
 }
 
 /** A horizontal two-pane group that measures 200px wide, so 20px of drag is 10%. */
@@ -37,7 +37,6 @@ function renderMeasuredTwoPane() {
 describe('Resizable', () => {
   afterEach(() => {
     document.body.style.userSelect = '';
-    vi.restoreAllMocks();
   });
 
   it('renders its panels', () => {
@@ -162,20 +161,15 @@ describe('Resizable', () => {
 
     it('ends the drag when the group unmounts in the middle of it', () => {
       document.body.style.userSelect = 'text';
-      const added = vi.spyOn(window, 'addEventListener');
-      const removed = vi.spyOn(window, 'removeEventListener');
       const { handle, unmount } = renderMeasuredTwoPane();
       pointer(handle, 'pointerdown', 100);
       unmount();
-
       expect(document.body.style.userSelect).toBe('text');
-      const dragListeners = added.mock.calls.filter(([type]) =>
-        ['pointermove', 'pointerup'].includes(type),
-      );
-      expect(dragListeners).toHaveLength(2);
-      for (const [type, listener] of dragListeners) {
-        expect(removed).toHaveBeenCalledWith(type, listener);
-      }
+
+      // A drag still listening would put 'text' back over the page's newer value.
+      document.body.style.userSelect = 'auto';
+      pointer(window, 'pointerup', 100);
+      expect(document.body.style.userSelect).toBe('auto');
     });
   });
 });

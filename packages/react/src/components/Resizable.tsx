@@ -265,9 +265,8 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
     };
 
     const endDrag = useRef<(() => void) | null>(null);
-    // A group can unmount mid-drag, on a route change for example. Ending the
-    // drag here stops the window listeners and gives the page its text
-    // selection back instead of waiting for a pointerup that may never come.
+    // A group can unmount mid-drag, on a route change for example. End the
+    // drag then, so the window listeners go and the page gets text selection back.
     useEffect(() => () => endDrag.current?.(), []);
 
     const startDrag = (before: number, event: ReactPointerEvent<HTMLDivElement>) => {
@@ -276,8 +275,8 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
         return;
       }
       event.preventDefault();
-      // A second pointer can press a handle before the first lets go. Ending
-      // that drag first keeps the saved userSelect the page's own, not 'none'.
+      // A second pointer can press a handle before the first lets go. End the
+      // first drag before saving userSelect, or we would save its 'none'.
       endDrag.current?.();
       const extent = horizontal ? group.clientWidth : group.clientHeight;
       const startPos = horizontal ? event.clientX : event.clientY;
