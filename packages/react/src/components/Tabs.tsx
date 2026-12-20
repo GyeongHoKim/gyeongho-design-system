@@ -12,6 +12,7 @@ import {
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -161,35 +162,37 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const enabled = items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled);
-    const pos = enabled.findIndex((x) => x.i === index);
-    if (pos === -1 || enabled.length === 0) {
+    const enabled = enabledIndexes(items);
+    if (!enabled.includes(index)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowRight':
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = stepWrapped(enabled, index, 1, 'stay');
         break;
       case 'ArrowLeft':
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = stepWrapped(enabled, index, -1, 'stay');
         break;
       case 'Home':
-        nextPos = 0;
+        next = firstEnabled(enabled);
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = lastEnabled(enabled);
         break;
       default:
         return;
     }
     event.preventDefault();
-    const nextItem = enabled[nextPos];
+    if (next === undefined) {
+      return;
+    }
+    const nextItem = items[next];
     if (nextItem) {
-      select(nextItem.item.value);
-      buttonsRef.current[nextItem.i]?.focus();
+      select(nextItem.value);
+      buttonsRef.current[next]?.focus();
     }
   };
 

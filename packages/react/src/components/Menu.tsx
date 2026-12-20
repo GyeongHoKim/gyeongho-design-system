@@ -15,6 +15,7 @@ import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
@@ -77,10 +78,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
   const panelRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLElement | null)[]>([]);
 
-  const enabledIndexes = useMemo(
-    () => items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled),
-    [items],
-  );
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
 
   const { refs, floatingStyles } = useAnchoredFloating({
     open,
@@ -109,14 +107,11 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
   };
 
-  const firstEnabled = enabledIndexes[0]?.i ?? 0;
-  const lastEnabled = enabledIndexes[enabledIndexes.length - 1]?.i ?? 0;
+  const first = firstEnabled(enabled);
+  const last = lastEnabled(enabled);
 
   const moveActive = (direction: 1 | -1) => {
-    const positions = enabledIndexes.map((x) => x.i);
-    const currentPos = positions.indexOf(activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(enabled, activeIndex, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveIndex(next);
     }
@@ -151,10 +146,10 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
     }
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openMenu(firstEnabled);
+      openMenu(first);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      openMenu(lastEnabled);
+      openMenu(last);
     }
   };
 
@@ -170,11 +165,11 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
         break;
       case 'Home':
         event.preventDefault();
-        setActiveIndex(firstEnabled);
+        setActiveIndex(first);
         break;
       case 'End':
         event.preventDefault();
-        setActiveIndex(lastEnabled);
+        setActiveIndex(last);
         break;
       case 'Escape':
         event.preventDefault();
@@ -251,7 +246,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
         aria-controls={`${menuId}-menu`}
         disabled={disabled}
         style={triggerStyle}
-        onClick={() => (open ? closeMenu(false) : openMenu(firstEnabled))}
+        onClick={() => (open ? closeMenu(false) : openMenu(first))}
         onKeyDown={handleTriggerKeyDown}
       >
         <SketchSurface

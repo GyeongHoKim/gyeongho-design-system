@@ -20,6 +20,7 @@ import {
   placeholderColor,
   placeholderRuleRef,
 } from '../lib/placeholder.js';
+import { enabledIndexes, firstEnabled, stepWrapped } from '../lib/roving.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
@@ -109,14 +110,7 @@ export function Command({
     return out;
   }, [groups, query, baseId]);
 
-  const enabledIndexes = useMemo(
-    () =>
-      visible
-        .map((v, i) => ({ v, i }))
-        .filter((x) => !x.v.item.disabled)
-        .map((x) => x.i),
-    [visible],
-  );
+  const enabled = useMemo(() => enabledIndexes(visible.map(({ item }) => item)), [visible]);
 
   const showOption = (index: number) => {
     const optionId = visible[index]?.optionId;
@@ -128,7 +122,7 @@ export function Command({
   // Typing or new commands start again from the first enabled row. Compared by content: a
   // parent often passes equal groups again, which must not move the highlight or the list.
   // Set during the render, so that the input never points to another row (GHD-131).
-  const first = enabledIndexes[0] ?? 0;
+  const first = firstEnabled(enabled);
   const rows = JSON.stringify([
     query,
     visible.map(({ item, heading, optionId }) => [optionId, heading, item.label, !!item.disabled]),
@@ -153,13 +147,7 @@ export function Command({
   }, [autoFocus]);
 
   const move = (direction: 1 | -1) => {
-    if (enabledIndexes.length === 0) {
-      return;
-    }
-    const pos = enabledIndexes.indexOf(highlight);
-    const startPos = pos === -1 ? 0 : pos;
-    const nextPos = (startPos + direction + enabledIndexes.length) % enabledIndexes.length;
-    const next = enabledIndexes[nextPos];
+    const next = stepWrapped(enabled, highlight, direction, 'fromStart');
     if (next !== undefined) {
       setHighlight(next);
       showOption(next);

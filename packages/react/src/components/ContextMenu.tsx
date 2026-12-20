@@ -15,6 +15,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 
 /** One entry in a {@link ContextMenu}. */
@@ -53,16 +54,9 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  const enabledIndexes = useMemo(
-    () =>
-      items
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [items],
-  );
-  const firstEnabled = enabledIndexes[0] ?? 0;
-  const lastEnabled = enabledIndexes[enabledIndexes.length - 1] ?? 0;
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
+  const first = firstEnabled(enabled);
+  const last = lastEnabled(enabled);
 
   const { refs, floatingStyles } = useAnchoredFloating({ open, placement: 'right-start' });
 
@@ -80,7 +74,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     coords.current = { x, y };
     setVirtualReference();
     setOpen(true);
-    setActiveIndex(firstEnabled);
+    setActiveIndex(first);
   };
 
   const close = () => setOpen(false);
@@ -94,13 +88,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   }, [open, activeIndex]);
 
   const moveActive = (direction: 1 | -1) => {
-    const positions = enabledIndexes;
-    if (positions.length === 0) {
-      return;
-    }
-    const currentPos = positions.indexOf(activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(enabled, activeIndex, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveIndex(next);
     }
@@ -126,11 +114,11 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
         break;
       case 'Home':
         event.preventDefault();
-        setActiveIndex(firstEnabled);
+        setActiveIndex(first);
         break;
       case 'End':
         event.preventDefault();
-        setActiveIndex(lastEnabled);
+        setActiveIndex(last);
         break;
       case 'Escape':
         event.preventDefault();

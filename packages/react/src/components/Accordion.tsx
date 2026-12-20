@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import { Icon } from './Icon.js';
 import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
@@ -176,32 +177,30 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const enabled = items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled);
-    const pos = enabled.findIndex((x) => x.i === index);
-    if (pos === -1 || enabled.length === 0) {
+    const enabled = enabledIndexes(items);
+    if (!enabled.includes(index)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = stepWrapped(enabled, index, 1, 'stay');
         break;
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = stepWrapped(enabled, index, -1, 'stay');
         break;
       case 'Home':
-        nextPos = 0;
+        next = firstEnabled(enabled);
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = lastEnabled(enabled);
         break;
       default:
         return;
     }
     event.preventDefault();
-    const next = enabled[nextPos];
-    if (next) {
-      headersRef.current[next.i]?.focus();
+    if (next !== undefined) {
+      headersRef.current[next]?.focus();
     }
   };
 

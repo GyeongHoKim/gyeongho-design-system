@@ -13,6 +13,7 @@ import { useClickOutside } from '../hooks/useClickOutside.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
+import { enabledIndexes, stepWrapped } from '../lib/roving.js';
 import { SKETCH_STROKE_WIDTH } from '../lib/sketchStroke.js';
 import type { MenuItem } from './Menu.js';
 
@@ -73,14 +74,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   useClickOutside([panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const currentItems = openIndex !== null ? (menus[openIndex]?.items ?? []) : [];
-  const enabledItems = useMemo(
-    () =>
-      currentItems
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [currentItems],
-  );
+  const enabledItems = useMemo(() => enabledIndexes(currentItems), [currentItems]);
 
   useEffect(() => {
     if (openIndex !== null) {
@@ -99,12 +93,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   };
 
   const moveItem = (direction: 1 | -1) => {
-    if (enabledItems.length === 0) {
-      return;
-    }
-    const pos = enabledItems.indexOf(activeItem);
-    const nextPos = (pos + direction + enabledItems.length) % enabledItems.length;
-    const next = enabledItems[nextPos];
+    const next = stepWrapped(enabledItems, activeItem, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveItem(next);
     }

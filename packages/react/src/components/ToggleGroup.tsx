@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '../lib/roving.js';
 import { Toggle } from './Toggle.js';
 
 /** One item in a {@link ToggleGroup}. */
@@ -73,14 +74,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   const itemsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const [focusIndex, setFocusIndex] = useState(0);
 
-  const enabledIndexes = useMemo(
-    () =>
-      items
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [items],
-  );
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
 
   const isPressed = useCallback(
     (value: string): boolean => {
@@ -120,13 +114,7 @@ export function ToggleGroup(props: ToggleGroupProps) {
   };
 
   const moveFocus = (direction: 1 | -1) => {
-    if (enabledIndexes.length === 0) {
-      return;
-    }
-    const currentPos = enabledIndexes.indexOf(focusIndex);
-    const startPos = currentPos === -1 ? 0 : currentPos;
-    const nextPos = (startPos + direction + enabledIndexes.length) % enabledIndexes.length;
-    const next = enabledIndexes[nextPos];
+    const next = stepWrapped(enabled, focusIndex, direction, 'fromStart');
     if (next !== undefined) {
       focusAt(next);
     }
@@ -147,23 +135,21 @@ export function ToggleGroup(props: ToggleGroupProps) {
         break;
       case 'Home':
         event.preventDefault();
-        if (enabledIndexes[0] !== undefined) {
-          focusAt(enabledIndexes[0]);
+        if (enabled.length > 0) {
+          focusAt(firstEnabled(enabled));
         }
         break;
-      case 'End': {
+      case 'End':
         event.preventDefault();
-        const last = enabledIndexes[enabledIndexes.length - 1];
-        if (last !== undefined) {
-          focusAt(last);
+        if (enabled.length > 0) {
+          focusAt(lastEnabled(enabled));
         }
         break;
-      }
     }
   };
 
   // The roving tab stop: the focused item if enabled, else the first enabled one.
-  const tabStop = enabledIndexes.includes(focusIndex) ? focusIndex : (enabledIndexes[0] ?? -1);
+  const tabStop = enabled.includes(focusIndex) ? focusIndex : (enabled[0] ?? -1);
 
   const rootStyle: CSSProperties = {
     display: 'inline-flex',
