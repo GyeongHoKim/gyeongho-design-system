@@ -14,7 +14,6 @@ GHDS ships the same design as three separate implementations — `@ghds/react`, 
 - Web-Components-only: native form participation
 - Selection groups: Web Components has no shared `value`
 - `orientation` union: React Native uses `'row' | 'column'`
-- `Separator` `decorative` default differs
 - React Native touch adaptations: no hover / no right-click
 - Accessibility prop gaps on React Native
 
@@ -154,10 +153,6 @@ React and Web Components support `'primary' | 'danger' | 'neutral'`. React Nativ
 `ButtonGroup` and `ToggleGroup` accept an `orientation`, but the allowed string literals differ. React and Web Components use `'horizontal' | 'vertical'`; **React Native uses `'row' | 'column'`** (matching its flexbox naming). Porting `orientation="horizontal"` to React Native is a type error, not a silent fallback.
 
 Relatedly, `ToggleGroup`'s `value` typing differs: React types it by mode via a discriminated union (`string` when `type="single"`, `string[]` when `type="multiple"`), whereas React Native and Web Components always use `string[]` even in single-select mode.
-
-## `Separator` `decorative` default differs
-
-`Separator` takes a `decorative` boolean, but its default is not the same everywhere: **React Native defaults `decorative` to `true`** (the divider is hidden from assistive tech), while React and Web Components default it to `false` (exposed as `role="separator"`/`aria-orientation`). If a separator is semantically meaningful on React Native, set `decorative={false}` explicitly.
 
 ## React Native touch adaptations: no hover / no right-click
 

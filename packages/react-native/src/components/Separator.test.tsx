@@ -1,6 +1,5 @@
 import { screen } from '@testing-library/react';
-import type { ComponentType } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   darkTheme,
   fireLayout,
@@ -9,23 +8,6 @@ import {
   renderWithTheme,
 } from '../test-utils.js';
 import { Separator } from './Separator.js';
-
-// react-native-web drops the native-only props that hide a decorative
-// separator from VoiceOver and TalkBack, so mirror them to data-* attributes.
-vi.mock('react-native', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-native')>();
-  const { createElement, forwardRef } = await import('react');
-  const RealView = actual.View as unknown as ComponentType<Record<string, unknown>>;
-  const View = forwardRef<unknown, Record<string, unknown>>(function View(props, ref) {
-    const { accessibilityElementsHidden, importantForAccessibility, dataSet } = props;
-    return createElement(RealView, {
-      ...props,
-      ref,
-      dataSet: { ...(dataSet as object), accessibilityElementsHidden, importantForAccessibility },
-    });
-  });
-  return { ...actual, View };
-});
 
 /** How far the drawn line reaches along each axis, from its path coordinates. */
 function lineSpan(testID: string): { x: number; y: number } {
@@ -62,21 +44,20 @@ describe('Separator', () => {
     expect(outlineStrokes('sep')).toEqual([]);
   });
 
-  it('hides a decorative separator from assistive tech', () => {
-    renderWithTheme(<Separator decorative testID="sep" />);
-    const separator = screen.getByTestId('sep');
-    expect(separator).toHaveAttribute('data-accessibility-elements-hidden', 'true');
-    expect(separator).toHaveAttribute('data-important-for-accessibility', 'no-hide-descendants');
+  it('is exposed as a horizontal separator by default', () => {
+    renderWithTheme(<Separator />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'horizontal');
   });
 
-  it('leaves a non-decorative separator to assistive tech', () => {
-    renderWithTheme(<Separator decorative={false} testID="sep" />);
-    const separator = screen.getByTestId('sep');
-    expect(separator).not.toHaveAttribute('data-accessibility-elements-hidden', 'true');
-    expect(separator).not.toHaveAttribute(
-      'data-important-for-accessibility',
-      'no-hide-descendants',
-    );
+  it('reports a vertical orientation', () => {
+    renderWithTheme(<Separator orientation="vertical" />);
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-orientation', 'vertical');
+  });
+
+  it('hides a decorative separator from assistive tech', () => {
+    renderWithTheme(<Separator decorative testID="sep" />);
+    expect(screen.queryByRole('separator')).toBeNull();
+    expect(screen.getByTestId('sep')).toHaveAttribute('aria-hidden', 'true');
   });
 
   describe.each([
@@ -84,7 +65,7 @@ describe('Separator', () => {
     ['dark', darkTheme],
   ])('in the %s theme', (_name, theme) => {
     it('strokes the line in the separator colour', () => {
-      renderWithTheme(<Separator decorative={false} testID="sep" />, theme);
+      renderWithTheme(<Separator testID="sep" />, theme);
       fireLayout('sep', { width: 200, height: 2 });
       const strokes = outlineStrokes('sep');
       expect(strokes.length).toBeGreaterThan(0);

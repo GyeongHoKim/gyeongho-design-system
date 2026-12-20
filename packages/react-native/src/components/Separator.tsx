@@ -1,6 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import { HIDDEN_FROM_ACCESSIBILITY } from '../a11y.js';
+import type { WebOnlyProps } from '../overlay.js';
 import { sketchMidline } from '../sketch/options.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useMeasuredSeed } from '../sketch/useSketch.js';
@@ -14,13 +16,18 @@ export interface SeparatorProps {
   /** Line direction. Defaults to `'horizontal'`. */
   orientation?: SeparatorOrientation;
   /**
-   * When `true`, the divider is purely decorative and hidden from assistive
-   * tech; otherwise it is exposed with `accessibilityRole="none"` as a visual
-   * separator. Defaults to `true`.
+   * Hides the line from assistive tech when it only decorates. Otherwise it is
+   * exposed as a `separator` with its orientation. Defaults to `false`.
    */
   decorative?: boolean;
   /** Test handle for queries. */
   testID?: string;
+}
+
+// React Native's View props have no `aria-orientation`; react-native-web
+// passes it through to the DOM.
+function orientationProps(orientation: SeparatorOrientation): WebOnlyProps {
+  return { 'aria-orientation': orientation } as WebOnlyProps;
 }
 
 /**
@@ -30,7 +37,7 @@ export interface SeparatorProps {
  */
 export function Separator({
   orientation = 'horizontal',
-  decorative = true,
+  decorative = false,
   testID,
 }: SeparatorProps) {
   const theme = useTheme<Theme>();
@@ -53,9 +60,8 @@ export function Separator({
     <View
       onLayout={onLayout}
       testID={testID}
-      accessibilityRole={decorative ? undefined : 'none'}
-      accessibilityElementsHidden={decorative}
-      importantForAccessibility={decorative ? 'no-hide-descendants' : 'auto'}
+      role={decorative ? 'none' : 'separator'}
+      {...(decorative ? HIDDEN_FROM_ACCESSIBILITY : orientationProps(orientation))}
       style={
         isVertical
           ? { width: thickness, alignSelf: 'stretch' }
