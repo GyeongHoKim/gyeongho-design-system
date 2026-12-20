@@ -90,6 +90,16 @@ describe('gh-tooltip', () => {
       expect(el.open).toBe(false);
     });
 
+    it('cancels a pending reveal on Escape', async () => {
+      const el = await mountTooltip();
+      el.delay = 200;
+      el.dispatchEvent(new MouseEvent('mouseenter'));
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      vi.advanceTimersByTime(200);
+      await el.updateComplete;
+      expect(el.open).toBe(false);
+    });
+
     it('does not open after it is removed mid-delay', async () => {
       const el = await mountTooltip();
       el.delay = 200;
