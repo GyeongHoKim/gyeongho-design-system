@@ -133,6 +133,75 @@ export class GhTable extends SketchyBase {
     return { ...tokens.comp.table.sketch, fillStyle: 'solid' };
   }
 
+  private toggleRow(id: string): void {
+    const ids = this.selectedIds ?? [];
+    this.emitSelection(ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+  }
+
+  private ariaSortFor(col: GhTableColumn): 'ascending' | 'descending' | 'none' | typeof nothing {
+    if (this.sort?.key === col.key) {
+      return this.sort.direction === 'asc' ? 'ascending' : 'descending';
+    }
+    return col.sortable ? 'none' : nothing;
+  }
+
+  private alignStyle(col: GhTableColumn): string {
+    return `text-align:${col.align ?? 'left'}`;
+  }
+
+  private renderSelectAllCell(allSelected: boolean, someSelected: boolean): unknown {
+    return html`<th scope="col" style="width:1%">
+      <gh-checkbox
+        aria-label="Select all rows"
+        ?checked=${allSelected}
+        ?indeterminate=${!allSelected && someSelected}
+        @change=${() => this.emitSelection(allSelected ? [] : this.rows.map((r) => r.id))}
+      ></gh-checkbox>
+    </th>`;
+  }
+
+  private renderSortButton(col: GhTableColumn): unknown {
+    const direction = this.sort?.key === col.key ? this.sort.direction : undefined;
+    return html`<button class="sort" type="button" @click=${() => this.handleSort(col.key)}>
+      ${col.header}
+      ${
+        direction
+          ? html`<span class="chevron"
+              ><gh-icon name=${direction === 'asc' ? 'chevron-up' : 'chevron-down'} size="sm"></gh-icon
+            ></span>`
+          : nothing
+      }
+    </button>`;
+  }
+
+  private renderHeaderCell(col: GhTableColumn): unknown {
+    return html`<th scope="col" aria-sort=${this.ariaSortFor(col)} style=${this.alignStyle(col)}>
+      ${col.sortable ? this.renderSortButton(col) : col.header}
+    </th>`;
+  }
+
+  private renderRow(row: GhTableRow, selected: boolean): unknown {
+    return html`<tr ?data-selected=${selected}>
+      ${
+        this.selectable
+          ? html`<td>
+              <gh-checkbox
+                aria-label=${`Select row ${row.id}`}
+                ?checked=${selected}
+                @change=${() => this.toggleRow(row.id)}
+              ></gh-checkbox>
+            </td>`
+          : nothing
+      }
+      ${this.columns.map(
+        (col) =>
+          html`<td style=${this.alignStyle(col)}>${
+            col.render ? col.render(row[col.key] ?? '', row) : row[col.key]
+          }</td>`,
+      )}
+    </tr>`;
+  }
+
   protected override render(): unknown {
     const selected = new Set(this.selectedIds ?? []);
     const allSelected = this.rows.length > 0 && this.rows.every((r) => selected.has(r.id));
@@ -143,78 +212,12 @@ export class GhTable extends SketchyBase {
         ${this.caption ? html`<caption>${this.caption}</caption>` : nothing}
         <thead>
           <tr>
-            ${
-              this.selectable
-                ? html`<th scope="col" style="width:1%">
-                    <gh-checkbox
-                      aria-label="Select all rows"
-                      ?checked=${allSelected}
-                      ?indeterminate=${!allSelected && someSelected}
-                      @change=${() =>
-                        this.emitSelection(allSelected ? [] : this.rows.map((r) => r.id))}
-                    ></gh-checkbox>
-                  </th>`
-                : nothing
-            }
-            ${this.columns.map((col) => {
-              const active = this.sort?.key === col.key;
-              const ariaSort = active
-                ? this.sort?.direction === 'asc'
-                  ? 'ascending'
-                  : 'descending'
-                : col.sortable
-                  ? 'none'
-                  : nothing;
-              return html`<th scope="col" aria-sort=${ariaSort} style=${`text-align:${col.align ?? 'left'}`}>
-                ${
-                  col.sortable
-                    ? html`<button class="sort" type="button" @click=${() => this.handleSort(col.key)}>
-                        ${col.header}
-                        ${
-                          active
-                            ? html`<span class="chevron"
-                                ><gh-icon
-                                  name=${this.sort?.direction === 'asc' ? 'chevron-up' : 'chevron-down'}
-                                  size="sm"
-                                ></gh-icon
-                              ></span>`
-                            : nothing
-                        }
-                      </button>`
-                    : col.header
-                }
-              </th>`;
-            })}
+            ${this.selectable ? this.renderSelectAllCell(allSelected, someSelected) : nothing}
+            ${this.columns.map((col) => this.renderHeaderCell(col))}
           </tr>
         </thead>
         <tbody>
-          ${this.rows.map((row) => {
-            const isSelected = selected.has(row.id);
-            return html`<tr ?data-selected=${isSelected}>
-              ${
-                this.selectable
-                  ? html`<td>
-                      <gh-checkbox
-                        aria-label=${`Select row ${row.id}`}
-                        ?checked=${isSelected}
-                        @change=${() =>
-                          this.emitSelection(
-                            isSelected
-                              ? (this.selectedIds ?? []).filter((x) => x !== row.id)
-                              : [...(this.selectedIds ?? []), row.id],
-                          )}
-                      ></gh-checkbox>
-                    </td>`
-                  : nothing
-              }
-              ${this.columns.map(
-                (col) =>
-                  html`<td style=${`text-align:${col.align ?? 'left'}`}>${
-                    col.render ? col.render(row[col.key] ?? '', row) : row[col.key]
-                  }</td>`,
-              )}
-            </tr>`;
-          })}
+          ${this.rows.map((row) => this.renderRow(row, selected.has(row.id)))}
         </tbody>
       </table>`;
   }
