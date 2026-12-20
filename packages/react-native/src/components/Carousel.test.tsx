@@ -1,18 +1,30 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { renderWithTheme } from '../test-utils.js';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resetScrollViewDouble, scrollView } from '../test/scrollViewDouble.js';
+import { cssColor, fireLayoutAll, lightTheme, renderWithTheme } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import {
   Carousel,
   CarouselContent,
+  CarouselIndicators,
   CarouselItem,
   CarouselNext,
+  type CarouselOrientation,
   CarouselPrevious,
 } from './Carousel.js';
 
-function Basic() {
+vi.mock('react-native', async (importOriginal) => {
+  const { withScrollViewDouble } = await import('../test/scrollViewDouble.js');
+  return withScrollViewDouble(await importOriginal());
+});
+
+afterEach(() => {
+  resetScrollViewDouble();
+});
+
+function Basic({ orientation }: { orientation?: CarouselOrientation }) {
   return (
-    <Carousel testID="carousel">
+    <Carousel orientation={orientation} testID="carousel">
       <CarouselContent>
         <CarouselItem>
           <Text>Slide one</Text>
@@ -26,9 +38,13 @@ function Basic() {
       </CarouselContent>
       <CarouselPrevious />
       <CarouselNext />
+      <CarouselIndicators testID="dots" />
     </Carousel>
   );
 }
+
+const previous = () => screen.getByRole('button', { name: 'Previous slide' });
+const next = () => screen.getByRole('button', { name: 'Next slide' });
 
 describe('Carousel', () => {
   it('renders its slides', () => {
@@ -40,8 +56,8 @@ describe('Carousel', () => {
 
   it('exposes labelled previous/next controls', () => {
     renderWithTheme(<Basic />);
-    expect(screen.getByLabelText('Previous slide')).toBeInTheDocument();
-    expect(screen.getByLabelText('Next slide')).toBeInTheDocument();
+    expect(previous()).toBeInTheDocument();
+    expect(next()).toBeInTheDocument();
   });
 
   it('follows the APG carousel pattern: a region of slide groups (GHD-106)', () => {
@@ -81,39 +97,101 @@ describe('Carousel', () => {
     expect(track).not.toBe(screen.getByTestId('carousel'));
   });
 
-  it('exposes a testID handle on the region', () => {
-    renderWithTheme(<Basic />);
-    expect(screen.getByTestId('carousel')).toBeInTheDocument();
-  });
-
   it('disables the previous control at the start', () => {
     renderWithTheme(<Basic />);
     // No scroll has occurred, so there is nothing before the first slide.
-    expect(screen.getByLabelText('Previous slide')).toHaveAttribute('aria-disabled', 'true');
+    expect(previous()).toHaveAttribute('aria-disabled', 'true');
   });
-
-  it('renders vertical orientation without error', () => {
-    renderWithTheme(
-      <Carousel orientation="vertical" testID="vertical">
-        <CarouselContent>
-          <CarouselItem>
-            <Text>Top</Text>
-          </CarouselItem>
-          <CarouselItem>
-            <Text>Bottom</Text>
-          </CarouselItem>
-        </CarouselContent>
-        <CarouselPrevious />
-        <CarouselNext />
-      </Carousel>,
-    );
-    expect(screen.getByTestId('vertical')).toBeInTheDocument();
-    expect(screen.getByText('Top')).toBeInTheDocument();
-  });
-
   it('throws when a sub-component is used outside a Carousel', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     expect(() => render(<CarouselNext />)).toThrow(/inside a <Carousel>/);
     spy.mockRestore();
+  });
+});
+
+describe('Carousel navigation', () => {
+  const VIEWPORT = 300;
+  const CONTENT = 900;
+
+  // Three slides of one viewport each, measured along the scroll axis.
+  const renderMeasured = (orientation: CarouselOrientation = 'horizontal') => {
+    renderWithTheme(<Basic orientation={orientation} />);
+    const horizontal = orientation === 'horizontal';
+    fireLayoutAll(screen.getByTestId('carousel'), {
+      width: horizontal ? VIEWPORT : 200,
+      height: horizontal ? 200 : VIEWPORT,
+    });
+    act(() => {
+      if (horizontal) {
+        scrollView.onContentSizeChange?.(CONTENT, 200);
+      } else {
+        scrollView.onContentSizeChange?.(200, CONTENT);
+      }
+    });
+  };
+
+  const scrollToOffset = (offset: number, orientation: CarouselOrientation = 'horizontal') => {
+    const horizontal = orientation === 'horizontal';
+    act(() => {
+      scrollView.onScroll?.({
+        nativeEvent: {
+          contentOffset: horizontal ? { x: offset, y: 0 } : { x: 0, y: offset },
+          contentSize: horizontal
+            ? { width: CONTENT, height: 200 }
+            : { width: 200, height: CONTENT },
+          layoutMeasurement: horizontal
+            ? { width: VIEWPORT, height: 200 }
+            : { width: 200, height: VIEWPORT },
+        },
+      });
+    });
+  };
+
+  const dotColors = () => {
+    const active = cssColor(lightTheme.colors.carouselIndicatorActive);
+    const idle = cssColor(lightTheme.colors.carouselIndicatorDefault);
+    return Array.from(screen.getByTestId('dots').querySelectorAll('*'))
+      .map((dot) => getComputedStyle(dot).backgroundColor)
+      .filter((color) => color === active || color === idle)
+      .map((color) => (color === active ? 'active' : 'idle'));
+  };
+
+  it('enables Next and keeps Previous disabled on the first slide', () => {
+    renderMeasured();
+    expect(next()).not.toHaveAttribute('aria-disabled');
+    expect(previous()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('scrolls one viewport forward on Next', () => {
+    renderMeasured();
+    fireEvent.click(next());
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ x: VIEWPORT, animated: true });
+  });
+
+  it('disables Next and enables Previous on the last slide', () => {
+    renderMeasured();
+    scrollToOffset(CONTENT - VIEWPORT);
+    expect(next()).toHaveAttribute('aria-disabled', 'true');
+    expect(previous()).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(previous());
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ x: VIEWPORT, animated: true });
+  });
+
+  it('scrolls along y when vertical', () => {
+    renderMeasured('vertical');
+    fireEvent.click(next());
+    expect(scrollView.scrollTo).toHaveBeenCalledWith({ y: VIEWPORT, animated: true });
+  });
+
+  it('shows one dot per slide and marks the one in view', () => {
+    renderMeasured();
+    expect(dotColors()).toEqual(['active', 'idle', 'idle']);
+    scrollToOffset(CONTENT - VIEWPORT);
+    expect(dotColors()).toEqual(['idle', 'idle', 'active']);
+  });
+
+  it('shows no dots before the track is measured', () => {
+    renderWithTheme(<Basic />);
+    expect(screen.queryByTestId('dots')).toBeNull();
   });
 });
