@@ -294,7 +294,7 @@ export function Calendar({
                       : 'none',
                   outlineOffset: `-${SKETCH_STROKE_WIDTH}px`,
                   ...(isSelected ? onFillStyle : {}),
-                  opacity: isDisabled ? 0.4 : 1,
+                  opacity: isDisabled ? tokens.sys.opacity.disabled : 1,
                   cursor: isDisabled ? 'not-allowed' : 'pointer',
                   fontFamily: tokens.sys.typography.body.fontFamily,
                   fontSize: tokens.sys.typography.body.fontSize,
