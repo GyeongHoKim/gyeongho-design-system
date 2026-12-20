@@ -1,8 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
-import { TextInput } from 'react-native';
+import { AccessibilityInfo, Animated, TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { modalOverlay, renderWithTheme, setPlatformOS } from '../test-utils.js';
+import { lightTheme, modalOverlay, renderWithTheme, setPlatformOS } from '../test-utils.js';
 import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -99,6 +99,40 @@ describe('toast() system + Toaster', () => {
     expect(screen.queryByText('One')).toBeNull();
     expect(screen.getByText('Two')).toBeInTheDocument();
     expect(screen.getByText('Three')).toBeInTheDocument();
+  });
+});
+
+describe('Toaster entrance motion', () => {
+  afterEach(() => {
+    act(() => toast.dismissAll());
+    vi.restoreAllMocks();
+  });
+
+  const showToast = async () => {
+    renderWithTheme(<Toaster />);
+    act(() => {
+      toast({ title: 'Saved', duration: 0 });
+    });
+    await act(async () => {});
+  };
+
+  it('fades a toast in over the fast duration', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const timing = vi.spyOn(Animated, 'timing');
+    await showToast();
+    expect(timing).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ toValue: 1, duration: lightTheme.animationDuration.fast }),
+    );
+    expect(screen.getByRole('status')).toBeVisible();
+  });
+
+  it('shows a toast without fading when motion is reduced', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = vi.spyOn(Animated, 'timing');
+    await showToast();
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeVisible();
   });
 });
 
