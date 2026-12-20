@@ -66,9 +66,15 @@ async function stubViewport(el: GhCarousel, geometry: ViewportGeometry) {
   return scrollBy;
 }
 
+function dots(el: GhCarousel): HTMLButtonElement[] {
+  return [
+    ...(el.shadowRoot?.querySelectorAll<HTMLButtonElement>('button[aria-label^="Go to slide"]') ??
+      []),
+  ];
+}
+
 function activeDots(el: GhCarousel): number[] {
-  const dots = [...(el.shadowRoot?.querySelectorAll('.indicators .dot') ?? [])];
-  return dots.flatMap((dot, i) => (dot.hasAttribute('data-active') ? [i] : []));
+  return dots(el).flatMap((dot, i) => (dot.hasAttribute('data-active') ? [i] : []));
 }
 
 describe('gh-carousel', () => {
@@ -108,8 +114,7 @@ describe('gh-carousel', () => {
 
   it('renders indicator dots (one per slide) when there is more than one slide', async () => {
     const el = await mountCarousel(4);
-    const dots = el.shadowRoot?.querySelectorAll('.indicators .dot');
-    expect(dots).toHaveLength(4);
+    expect(dots(el)).toHaveLength(4);
   });
 
   it('disables Previous at the start of the track and Next at the end', async () => {
@@ -147,7 +152,7 @@ describe('gh-carousel', () => {
     const slide = nth(el.querySelectorAll('gh-carousel-item'), 1);
     const scrollIntoView = vi.fn();
     slide.scrollIntoView = scrollIntoView;
-    el.shadowRoot?.querySelector<HTMLElement>('[aria-label="Go to slide 2"]')?.click();
+    nth(dots(el), 1).click();
     expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ inline: 'start' }));
   });
 

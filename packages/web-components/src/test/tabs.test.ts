@@ -9,6 +9,10 @@ const ITEMS: GhTabItem[] = [
   { value: 'c', label: 'Third', content: 'Third panel' },
 ];
 
+function itemsWithDisabled(value: string): GhTabItem[] {
+  return ITEMS.map((item) => (item.value === value ? { ...item, disabled: true } : item));
+}
+
 async function mountTabs(props: Partial<Pick<GhTabs, 'items' | 'value'>> = {}): Promise<GhTabs> {
   const el = await mount(new GhTabs());
   el.items = props.items ?? ITEMS;
@@ -43,7 +47,6 @@ async function pressOnTab(el: GhTabs, index: number, key: string): Promise<void>
   await rendered(el);
 }
 
-/** The value of the tab that holds focus inside gh-tabs. */
 function focusedValue(el: GhTabs): string | undefined {
   return (el.shadowRoot?.activeElement as GhTab | null)?.value;
 }
@@ -101,9 +104,7 @@ describe('gh-tabs', () => {
   });
 
   it('skips a disabled tab with ArrowRight', async () => {
-    const el = await mountTabs({
-      items: ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item)),
-    });
+    const el = await mountTabs({ items: itemsWithDisabled('b') });
     await pressOnTab(el, 0, 'ArrowRight');
     expect(selectedValues(el)).toEqual(['c']);
   });
@@ -120,9 +121,7 @@ describe('gh-tabs', () => {
   });
 
   it('selects the first enabled tab by default when the first is disabled', async () => {
-    const el = await mountTabs({
-      items: ITEMS.map((item) => (item.value === 'a' ? { ...item, disabled: true } : item)),
-    });
+    const el = await mountTabs({ items: itemsWithDisabled('a') });
     expect(selectedValues(el)).toEqual(['b']);
   });
 
@@ -251,9 +250,7 @@ describe('gh-tabs', () => {
   });
 
   it('marks a disabled tab aria-disabled, unfocusable by Tab, and inert to clicks', async () => {
-    const el = await mountTabs({
-      items: ITEMS.map((item) => (item.value === 'b' ? { ...item, disabled: true } : item)),
-    });
+    const el = await mountTabs({ items: itemsWithDisabled('b') });
     const tabs = tabsOf(el);
     const disabled = nth(tabs, 1);
     expect(disabled.getAttribute('aria-disabled')).toBe('true');

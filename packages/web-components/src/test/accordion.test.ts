@@ -9,6 +9,10 @@ const ITEMS: GhAccordionItemData[] = [
   { value: 'c', label: 'Section C', content: 'Body C' },
 ];
 
+function itemsWithDisabled(value: string): GhAccordionItemData[] {
+  return ITEMS.map((item) => (item.value === value ? { ...item, disabled: true } : item));
+}
+
 async function mountAccordion(
   props: Partial<Pick<GhAccordion, 'type' | 'value' | 'items'>> = {},
 ): Promise<GhAccordion> {
@@ -41,7 +45,6 @@ function header(el: GhAccordion, index: number): HTMLButtonElement {
   return button;
 }
 
-/** Whether the header of item `index` holds focus. */
 function headerHasFocus(el: GhAccordion, index: number): boolean {
   return itemAt(el, index).shadowRoot?.activeElement === header(el, index);
 }
@@ -112,12 +115,8 @@ describe('gh-accordion', () => {
   });
 
   describe('keyboard', () => {
-    const withDisabledB = ITEMS.map((item) =>
-      item.value === 'b' ? { ...item, disabled: true } : item,
-    );
-
     it('moves focus past a disabled header with ArrowDown and wraps with ArrowUp', async () => {
-      const el = await mountAccordion({ items: withDisabledB });
+      const el = await mountAccordion({ items: itemsWithDisabled('b') });
       header(el, 0).focus();
       press(header(el, 0), 'ArrowDown');
       expect(headerHasFocus(el, 2)).toBe(true);
@@ -128,9 +127,7 @@ describe('gh-accordion', () => {
     });
 
     it('moves focus to the first and last enabled headers with Home and End', async () => {
-      const el = await mountAccordion({
-        items: ITEMS.map((item) => (item.value === 'c' ? { ...item, disabled: true } : item)),
-      });
+      const el = await mountAccordion({ items: itemsWithDisabled('c') });
       header(el, 0).focus();
       const end = press(header(el, 0), 'End');
       expect(end.defaultPrevented).toBe(true);
