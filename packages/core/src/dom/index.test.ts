@@ -6,6 +6,7 @@ describe('@ghds/core/dom', () => {
   it('exports the shared DOM helpers by name', () => {
     expect(Object.keys(dom).sort()).toEqual([
       'isComposing',
+      'lockTextSelection',
       'matchesFocusVisible',
       'measureLineBoxes',
       'sameLineBoxes',
