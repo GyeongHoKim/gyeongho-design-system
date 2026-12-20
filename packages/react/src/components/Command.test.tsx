@@ -5,6 +5,7 @@ import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
 
 // jsdom has no layout, so this file only checks when the list is asked to scroll.
@@ -141,9 +142,8 @@ describe('Command', () => {
       render(<Command groups={GROUPS} />);
       const input = screen.getByRole('combobox');
       expect(input).toHaveAttribute('data-ghds-placeholder', '');
-      expect(input.style.getPropertyValue('--ghds-placeholder-color')).toBe(
-        cssVars.comp.command.input.placeholder,
-      );
+      expect(placeholderColorOf(input)).toBe(cssVars.comp.command.input.placeholder);
+      expectPlaceholderRuleInstalled();
     });
   });
 

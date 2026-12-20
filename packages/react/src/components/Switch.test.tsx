@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { sketchPaints } from '../test/sketchPaints.js';
+import { expectDecorativeSketchLayer, sketchPaints } from '../test/sketch.js';
 import { Switch } from './Switch.js';
 
 describe('Switch', () => {
@@ -17,18 +17,9 @@ describe('Switch', () => {
     expect(field).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('renders a decorative sketch track', () => {
+  it('draws a decorative sketch track in its own stacking context', () => {
     const { container } = render(<Switch label="Notifications" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Switch label="Notifications" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('toggles uncontrolled via click, updating aria-checked', async () => {
@@ -57,15 +48,12 @@ describe('Switch', () => {
   // GHD-98: a white thumb on the light-grey off track measured ~1.1:1. The thumb
   // colour follows the state, like the track, so each pairing keeps 3:1.
   describe('thumb colour (GHD-98)', () => {
-    const thumbColors = (container: HTMLElement): Set<string | null> => {
+    /** Every colour the thumb, the second sketch over the track, is painted in. */
+    const thumbColors = (container: HTMLElement): Set<string> => {
       const svgs = container.querySelectorAll('svg');
-      expect(svgs.length).toBe(2);
-      const thumb = svgs[1] as SVGSVGElement;
-      return new Set(
-        Array.from(thumb.querySelectorAll('path')).flatMap((p) =>
-          [p.getAttribute('fill'), p.getAttribute('stroke')].filter((v) => v !== 'none'),
-        ),
-      );
+      expect(svgs).toHaveLength(2);
+      const { fills, strokes } = sketchPaints(svgs[1] as SVGSVGElement);
+      return new Set([...fills, ...strokes]);
     };
 
     it('uses the default thumb token while off', () => {
@@ -94,10 +82,10 @@ describe('Switch', () => {
     const user = userEvent.setup();
     const { container } = render(<Switch label="Notifications" defaultChecked />);
     const { hover } = cssVars.comp.switch.bg.on;
-    expect(sketchPaints(container, 'fill')).not.toContain(hover);
+    expect(sketchPaints(container).fills).not.toContain(hover);
     await user.hover(screen.getByRole('switch', { name: 'Notifications' }));
-    expect(sketchPaints(container, 'fill')).toContain(hover);
+    expect(sketchPaints(container).fills).toContain(hover);
     await user.unhover(screen.getByRole('switch', { name: 'Notifications' }));
-    expect(sketchPaints(container, 'fill')).not.toContain(hover);
+    expect(sketchPaints(container).fills).not.toContain(hover);
   });
 });

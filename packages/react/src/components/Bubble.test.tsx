@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { sketchPaints } from '../test/sketchPaints.js';
+import { sketchPaints } from '../test/sketch.js';
 import { Bubble } from './Bubble.js';
 
 describe('Bubble', () => {
@@ -21,8 +21,8 @@ describe('Bubble', () => {
   it.each(['received', 'sent'] as const)('fills a %s bubble with its own token', (variant) => {
     const other = variant === 'sent' ? 'received' : 'sent';
     const { container } = render(<Bubble variant={variant}>hi</Bubble>);
-    expect(sketchPaints(container, 'fill')).toContain(cssVars.comp.bubble.bg[variant]);
-    expect(sketchPaints(container, 'fill')).not.toContain(cssVars.comp.bubble.bg[other]);
+    expect(sketchPaints(container).fills).toContain(cssVars.comp.bubble.bg[variant]);
+    expect(sketchPaints(container).fills).not.toContain(cssVars.comp.bubble.bg[other]);
   });
 
   it('forwards arbitrary props to the root element', () => {

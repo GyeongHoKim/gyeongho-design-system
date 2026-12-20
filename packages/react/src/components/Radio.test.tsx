@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { sketchPaints } from '../test/sketchPaints.js';
+import { expectDecorativeSketchLayer, sketchPaints } from '../test/sketch.js';
 import { Radio } from './Radio.js';
 
 describe('Radio', () => {
@@ -11,18 +11,9 @@ describe('Radio', () => {
     expect(screen.getByLabelText('Small')).toBeInTheDocument();
   });
 
-  it('renders a decorative sketch ring', () => {
+  it('draws a decorative sketch ring in its own stacking context', () => {
     const { container } = render(<Radio label="Small" value="sm" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Radio label="Small" value="sm" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('toggles uncontrolled via click', async () => {
@@ -53,10 +44,10 @@ describe('Radio', () => {
     const user = userEvent.setup();
     const { container } = render(<Radio label="Small" value="sm" />);
     const hover = cssVars.comp.radio.stroke.hover;
-    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    expect(sketchPaints(container).strokes).not.toContain(hover);
     await user.hover(screen.getByLabelText('Small'));
-    expect(sketchPaints(container, 'stroke')).toContain(hover);
+    expect(sketchPaints(container).strokes).toContain(hover);
     await user.unhover(screen.getByLabelText('Small'));
-    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    expect(sketchPaints(container).strokes).not.toContain(hover);
   });
 });

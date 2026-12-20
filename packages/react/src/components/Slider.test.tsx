@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
-import { sketchPaints } from '../test/sketchPaints.js';
+import { expectDecorativeSketchLayer, sketchPaints } from '../test/sketch.js';
 import { Slider } from './Slider.js';
 
 describe('Slider', () => {
@@ -17,18 +17,9 @@ describe('Slider', () => {
     expect(screen.getByRole('slider', { name: 'Volume' })).toBeInTheDocument();
   });
 
-  it('renders a decorative sketch rail', () => {
+  it('draws a decorative sketch rail in its own stacking context', () => {
     const { container } = render(<Slider label="Volume" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Slider label="Volume" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   // jsdom does not derive aria-valuenow/min/max from a range input's value/min/max
@@ -93,13 +84,13 @@ describe('Slider', () => {
     const { container } = render(<Slider label="Volume" />);
     const field = screen.getByRole('slider', { name: 'Volume' });
     const { hover, focus } = cssVars.comp.slider.thumb.stroke;
-    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    expect(sketchPaints(container).strokes).not.toContain(hover);
 
     await user.hover(field);
-    expect(sketchPaints(container, 'stroke')).toContain(hover);
+    expect(sketchPaints(container).strokes).toContain(hover);
 
     await user.tab();
-    expect(sketchPaints(container, 'stroke')).toContain(focus);
-    expect(sketchPaints(container, 'stroke')).not.toContain(hover);
+    expect(sketchPaints(container).strokes).toContain(focus);
+    expect(sketchPaints(container).strokes).not.toContain(hover);
   });
 });

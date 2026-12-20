@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { sketchPaints } from '../test/sketchPaints.js';
+import { sketchPaints } from '../test/sketch.js';
 import { InputOTP } from './InputOTP.js';
 
 describe('InputOTP', () => {
@@ -17,7 +17,7 @@ describe('InputOTP', () => {
     for (const n of [1, 2, 3, 4]) {
       const cell = screen.getByLabelText(`Digit ${n}`).parentElement as HTMLElement;
       expect(cell.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-      expect(sketchPaints(cell, 'stroke').length).toBeGreaterThan(0);
+      expect(sketchPaints(cell).strokes.size).toBeGreaterThan(0);
     }
   });
 

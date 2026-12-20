@@ -2,17 +2,17 @@ import type { IconName } from '@ghds/icons';
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { expectDecorativeSketchLayer, outlineStroke } from '../test/sketch.js';
 import { Callout, type CalloutVariant } from './Callout.js';
 import { Icon } from './Icon.js';
 
 const VARIANTS: CalloutVariant[] = ['info', 'tip', 'warning'];
 
-/** The outline is the stroked path that is neither a fill nor a shadow. */
-function outlineStroke(container: HTMLElement): string | null {
-  const outline = [...container.querySelectorAll('svg path')].find(
-    (path) => path.getAttribute('fill') === 'none' && path.getAttribute('stroke') !== null,
+/** The heading is the one element in the note painted in the heading colour. */
+function headingsIn(note: HTMLElement): HTMLElement[] {
+  return [...note.querySelectorAll<HTMLElement>('*')].filter(
+    (el) => el.style.color === cssVars.comp.callout.text.heading,
   );
-  return outline?.getAttribute('stroke') ?? null;
 }
 
 describe('Callout', () => {
@@ -25,14 +25,14 @@ describe('Callout', () => {
     const note = screen.getByRole('note');
     expect(note).toHaveTextContent('Recommended fonts');
     expect(note).toHaveTextContent('Load the fonts with Fontsource.');
+    expect(headingsIn(note).map((el) => el.textContent)).toEqual(['Recommended fonts']);
   });
 
   it('omits the heading when none is given', () => {
     render(<Callout>Body only</Callout>);
     const note = screen.getByRole('note');
-    const content = note.lastElementChild;
-    expect(content?.children).toHaveLength(1);
-    expect(content).toHaveTextContent('Body only');
+    expect(headingsIn(note)).toHaveLength(0);
+    expect(note).toHaveTextContent('Body only');
   });
 
   it('renders rich children', () => {
@@ -74,21 +74,14 @@ describe('Callout', () => {
     expect(actual).toBe(paths(reference.querySelector('svg')));
   });
 
-  it('draws a decorative sketch outline', () => {
+  it('draws a decorative sketch outline in its own stacking context', () => {
     const { container } = render(<Callout>Body</Callout>);
-    // Exclude the variant icon's SVG so the assertions only see the sketch surface.
-    const svg = [...container.querySelectorAll('svg')].find(
-      (el) => !el.closest('[data-callout-icon]'),
-    );
-    expect(svg).toBeDefined();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg?.querySelectorAll('path').length).toBeGreaterThan(0);
+    expectDecorativeSketchLayer(container);
   });
 
   it('omits the heading when it is an empty string', () => {
     render(<Callout heading="">Body only</Callout>);
-    const content = screen.getByRole('note').lastElementChild;
-    expect(content?.children).toHaveLength(1);
+    expect(headingsIn(screen.getByRole('note'))).toHaveLength(0);
   });
 
   it('is not a live region and has no dismiss affordance', () => {

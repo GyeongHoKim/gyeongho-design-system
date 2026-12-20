@@ -2,6 +2,7 @@ import { rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
 import { render } from '@testing-library/react';
 import { type JSX, useRef } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { MOCK_HEIGHT, MOCK_WIDTH } from '../test/layout.js';
 import { type UseSketchParams, type UseSketchResult, useSketch } from './useSketch.js';
 
 type ResultHolder = { current: UseSketchResult<HTMLDivElement> | null };
@@ -77,16 +78,19 @@ describe('useSketch', () => {
 
   it('draws roundedRectangle when radius > 0 (inset applied)', () => {
     setForcedSeed(0x5eed);
-    // The mock ResizeObserver reports 160×48; inset 2 leaves 156×44.
     expect(drawableFor({ roughness: 1.4, bowing: 2, inset: 2, radius: 9999 })).toEqual(
-      roundedRectangle(2, 2, 156, 44, 9999, { roughness: 1.4, bowing: 2, seed: 0x5eed }),
+      roundedRectangle(2, 2, MOCK_WIDTH - 4, MOCK_HEIGHT - 4, 9999, {
+        roughness: 1.4,
+        bowing: 2,
+        seed: 0x5eed,
+      }),
     );
   });
 
   it('without radius → unchanged rectangle output', () => {
     setForcedSeed(0x5eed);
     expect(drawableFor({ roughness: 1.4, bowing: 2, inset: 2 })).toEqual(
-      rectangle(2, 2, 156, 44, { roughness: 1.4, bowing: 2, seed: 0x5eed }),
+      rectangle(2, 2, MOCK_WIDTH - 4, MOCK_HEIGHT - 4, { roughness: 1.4, bowing: 2, seed: 0x5eed }),
     );
   });
 
