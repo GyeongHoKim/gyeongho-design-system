@@ -63,7 +63,7 @@ describe('ContextMenu', () => {
     expect(screen.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
   });
 
-  it.each(['{Enter}', ' '])('activates the focused item with %s and closes', async (key) => {
+  it.each(['{Enter}', '[Space]'])('activates the focused item with %s and closes', async (key) => {
     const onSelect = vi.fn();
     openMenu(WITH_DISABLED, onSelect);
     await userEvent.keyboard('{ArrowDown}');

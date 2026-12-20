@@ -1,5 +1,5 @@
 import { tokens } from '@ghds/tokens';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { Menubar, type MenubarMenu } from './Menubar.js';
@@ -55,7 +55,7 @@ describe('Menubar', () => {
     expect(edit).toHaveFocus();
   });
 
-  it.each(['{ArrowDown}', '{Enter}', ' '])(
+  it.each(['{ArrowDown}', '{Enter}', '[Space]'])(
     'opens the menu with %s on a trigger and focuses its first item',
     async (key) => {
       render(<Menubar menus={MENUS} aria-label="Main" />);
@@ -95,7 +95,7 @@ describe('Menubar', () => {
     expect(trigger('View')).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it.each(['{Enter}', ' '])('selects the focused item with %s', async (key) => {
+  it.each(['{Enter}', '[Space]'])('selects the focused item with %s', async (key) => {
     const onSelect = vi.fn();
     render(<Menubar menus={MENUS} onSelect={onSelect} aria-label="Main" />);
     trigger('Edit').focus();
@@ -116,16 +116,14 @@ describe('Menubar', () => {
     expect(trigger('File')).toHaveFocus();
   });
 
-  it('closes on Tab without pulling focus back to the trigger', async () => {
-    render(
-      <>
-        <Menubar menus={MENUS} aria-label="Main" />
-        <button type="button">After</button>
-      </>,
-    );
+  it('closes on Tab and leaves the focus move to the browser', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
     trigger('File').focus();
     await userEvent.keyboard('{ArrowDown}');
-    await userEvent.tab();
+    const item = screen.getByRole('menuitem', { name: 'New' });
+    // fireEvent skips the browser's own Tab move, so any focus change here comes from Menubar.
+    const notPrevented = fireEvent.keyDown(item, { key: 'Tab' });
+    expect(notPrevented).toBe(true);
     expect(screen.queryByRole('menu')).toBeNull();
     expect(trigger('File')).toHaveAttribute('aria-expanded', 'false');
     expect(trigger('File')).not.toHaveFocus();

@@ -85,6 +85,7 @@ describe('Tooltip', () => {
       const trigger = screen.getByRole('button', { name: 'Help' });
       fireEvent.mouseEnter(trigger);
       advance(0);
+      expect(screen.getByRole('tooltip')).toBeVisible();
       fireEvent.mouseLeave(trigger);
       expect(screen.queryByRole('tooltip')).toBeNull();
     });
