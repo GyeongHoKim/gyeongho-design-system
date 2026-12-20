@@ -728,8 +728,8 @@ function buildTheme(t: Tokens) {
       caption: toTextVariant(t.sys.typography.caption),
       code: toTextVariant(t.sys.typography.code),
     },
-    // Sketch geometry. Consumed by the sketch adapter, not by Restyle's style
-    // resolvers. Select's panel also takes its elevation from comp.select.sketch.
+    // Sketch geometry, read by the sketch adapter rather than by Restyle's style
+    // resolvers.
     sketch: {
       roughness: t.sys.sketch.roughness,
       bowing: t.sys.sketch.bowing,

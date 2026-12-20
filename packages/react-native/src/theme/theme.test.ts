@@ -1,5 +1,5 @@
 import { darkTokens, lightTokens } from '@ghds/tokens/rn';
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { darkTheme, lightTheme, resolveFontFamily, type Theme, toTextVariant } from './theme.js';
 
 /** Either theme's token object; their literal value types differ. */
@@ -190,20 +190,37 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.switchSketch.roughness).toBe(lightTokens.comp.switch.sketch.roughness);
   });
 
-  it.each([
-    ['light', lightTheme, lightTokens],
-    ['dark', darkTheme, darkTokens],
-  ] as const)('takes every <name>Sketch entry from comp.<name>.sketch (%s)', (_name, theme, t) => {
-    const compSketches = new Map<string, unknown>(
-      Object.entries(t.comp).flatMap(([name, group]) =>
-        'sketch' in group ? [[`${name}Sketch`, group.sketch] as const] : [],
-      ),
-    );
-    const themeSketches = Object.entries(theme).filter(([key]) => key.endsWith('Sketch'));
-    expect(themeSketches.map(([key]) => key)).toContain('buttonSketch');
-    for (const [key, value] of themeSketches) {
-      expect(value, key).toEqual(compSketches.get(key));
-    }
+  describe('with a distinct sketch per comp group', () => {
+    afterEach(() => {
+      vi.doUnmock('@ghds/tokens/rn');
+      vi.resetModules();
+    });
+
+    // Every comp sketch token resolves to the same values today, so only
+    // distinct values show an entry that reads another component's group.
+    it('takes every <name>Sketch entry from comp.<name>.sketch', async () => {
+      const comp = Object.fromEntries(
+        Object.entries(lightTokens.comp).map(([name, group], i) => [
+          name,
+          'sketch' in group
+            ? { ...group, sketch: { ...group.sketch, roughness: i, bowing: i + 0.5 } }
+            : group,
+        ]),
+      );
+      vi.doMock('@ghds/tokens/rn', () => ({
+        lightTokens: { ...lightTokens, comp },
+        darkTokens,
+      }));
+      vi.resetModules();
+      const { lightTheme: theme } = await import('./theme.js');
+
+      const themeSketches = Object.entries(theme).filter(([key]) => key.endsWith('Sketch'));
+      expect(themeSketches.map(([key]) => key)).toContain('buttonSketch');
+      for (const [key, value] of themeSketches) {
+        const group = comp[key.slice(0, -'Sketch'.length)];
+        expect(value, key).toEqual(group && 'sketch' in group ? group.sketch : undefined);
+      }
+    });
   });
 
   it('types every <name>Sketch entry as the literal roughness and bowing of its comp group', () => {
