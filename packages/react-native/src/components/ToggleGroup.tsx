@@ -57,7 +57,7 @@ export interface ToggleGroupItemProps {
 /**
  * A hand-drawn set of toggle buttons that share selection state via React
  * context (the same group pattern as `CheckboxGroup`/`RadioGroup`). `type`
- * chooses single- or multiple-selection. Colours, radius and sketch parameters
+ * chooses single- or multiple-selection. Colours, spacing and sketch parameters
  * come from `@ghds/tokens` (`comp.toggle.*` + `comp.toggleGroup.*`).
  */
 export function ToggleGroup({
@@ -100,7 +100,7 @@ export function ToggleGroup({
       flexDirection={orientation}
       // Rows wrap instead of overflowing narrow screens.
       flexWrap={orientation === 'row' ? 'wrap' : 'nowrap'}
-      gap="xs"
+      gap="toggleGroupGap"
       alignSelf="flex-start"
       accessibilityRole={type === 'single' ? 'radiogroup' : 'toolbar'}
       accessibilityLabel={accessibilityLabel}

@@ -30,7 +30,7 @@ const CONTAINER_STYLE: ViewStyle = { alignSelf: 'flex-start' };
  * A hand-drawn two-state toggle button. Uses `accessibilityRole="button"` with
  * `accessibilityState={{ selected }}` — the standard RN pattern for a pressable
  * that stays "on". The sketchy outline comes from `@ghds/sketch-core`; every
- * colour, radius, padding and sketch parameter is a `comp.toggle` token from
+ * colour, padding and sketch parameter is a `comp.toggle` token from
  * `@ghds/tokens` via the Restyle theme.
  */
 export function Toggle({

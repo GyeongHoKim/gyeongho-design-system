@@ -1,7 +1,6 @@
-import { lightTokens } from '@ghds/tokens/rn';
 import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { Button } from './Button.js';
 import { ButtonGroup } from './ButtonGroup.js';
 
@@ -37,14 +36,13 @@ describe('ButtonGroup', () => {
     expect(getComputedStyle(screen.getByTestId('grp')).flexDirection).toBe(orientation);
   });
 
-  it('spaces its buttons by comp.buttonGroup.gap', () => {
-    renderWithTheme(
+  it('spaces its buttons by buttonGroupGap', () => {
+    renderWithSpacing(
       <ButtonGroup accessibilityLabel="Actions">
         <Button label="Save" />
       </ButtonGroup>,
+      { buttonGroupGap: 5 },
     );
-    expect(getComputedStyle(screen.getByRole('toolbar', { name: 'Actions' })).gap).toBe(
-      `${lightTokens.comp.buttonGroup.gap}px`,
-    );
+    expect(getComputedStyle(screen.getByRole('toolbar', { name: 'Actions' })).gap).toBe('5px');
   });
 });

@@ -1,7 +1,6 @@
-import { lightTokens } from '@ghds/tokens/rn';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup.js';
@@ -127,18 +126,16 @@ describe('ToggleGroup', () => {
     expect(center).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('spaces items by comp.toggleGroup.gap and pads them like a Toggle', () => {
-    renderWithTheme(
+  it('spaces items by toggleGroupGap and pads them like a Toggle', () => {
+    renderWithSpacing(
       <ToggleGroup accessibilityLabel="Align" testID="grp">
         <ToggleGroupItem value="left" label="Left" />
       </ToggleGroup>,
+      { toggleGroupGap: 7, toggleHorizontal: 21, toggleVertical: 13 },
     );
-    expect(getComputedStyle(screen.getByTestId('grp')).gap).toBe(
-      `${lightTokens.comp.toggleGroup.gap}px`,
-    );
-    const face = screen.getByText('Left').parentElement as HTMLElement;
-    const { padding } = lightTokens.comp.toggle;
-    expect(getComputedStyle(face).paddingLeft).toBe(`${padding.horizontal}px`);
-    expect(getComputedStyle(face).paddingTop).toBe(`${padding.vertical}px`);
+    expect(getComputedStyle(screen.getByTestId('grp')).gap).toBe('7px');
+    const face = getComputedStyle(screen.getByText('Left').parentElement as HTMLElement);
+    expect(face.paddingLeft).toBe('21px');
+    expect(face.paddingTop).toBe('13px');
   });
 });

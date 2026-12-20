@@ -40,6 +40,22 @@ export function renderWithTheme(
 }
 
 /**
+ * Render `ui` in the light theme with some spacing keys set to other values.
+ * `Theme` types each spacing value as its token literal, so a test that needs
+ * a value no token has, to tell a component key from a sys step, uses this.
+ */
+export function renderWithSpacing(
+  ui: ReactElement,
+  spacing: Partial<Record<keyof Theme['spacing'], number>>,
+): RenderResult {
+  const theme = { ...lightTheme, spacing: { ...lightTheme.spacing, ...spacing } };
+  const wrapper: Wrapper = ({ children }) => (
+    <ThemeProvider theme={theme}>{children}</ThemeProvider>
+  );
+  return render(ui, { wrapper });
+}
+
+/**
  * The overlay react-native-web renders for a shown `Modal`: the outermost
  * element with `aria-modal`, or null when no Modal is shown.
  */

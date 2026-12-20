@@ -1,7 +1,6 @@
-import { lightTokens } from '@ghds/tokens/rn';
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import { Toggle } from './Toggle.js';
@@ -83,12 +82,11 @@ describe('Toggle', () => {
     expect(new Set(iconStrokes('ico'))).toEqual(new Set(['#123456']));
   });
 
-  it('pads the label with the comp.toggle padding tokens', () => {
-    renderWithTheme(<Toggle label="Bold" />);
+  it('pads the label with the toggle spacing keys', () => {
+    renderWithSpacing(<Toggle label="Bold" />, { toggleHorizontal: 21, toggleVertical: 13 });
     // The label sits directly in the padded face, so its parent carries the padding.
-    const face = screen.getByText('Bold').parentElement as HTMLElement;
-    const { padding } = lightTokens.comp.toggle;
-    expect(getComputedStyle(face).paddingLeft).toBe(`${padding.horizontal}px`);
-    expect(getComputedStyle(face).paddingTop).toBe(`${padding.vertical}px`);
+    const face = getComputedStyle(screen.getByText('Bold').parentElement as HTMLElement);
+    expect(face.paddingLeft).toBe('21px');
+    expect(face.paddingTop).toBe('13px');
   });
 });

@@ -47,6 +47,16 @@ describe('GHDS Restyle theme', () => {
     expect(lightTheme.borderWidths.default).toBe(lightTokens.sys.border.width.default);
   });
 
+  it.each([
+    ['light', lightTheme, lightTokens],
+    ['dark', darkTheme, darkTokens],
+  ] as const)('maps the ButtonGroup and Toggle spacing keys (%s)', (_name, theme, t) => {
+    expect(theme.spacing.buttonGroupGap).toBe(t.comp.buttonGroup.gap);
+    expect(theme.spacing.toggleHorizontal).toBe(t.comp.toggle.padding.horizontal);
+    expect(theme.spacing.toggleVertical).toBe(t.comp.toggle.padding.vertical);
+    expect(theme.spacing.toggleGroupGap).toBe(t.comp.toggleGroup.gap);
+  });
+
   it('converts typography to absolute RN line-height', () => {
     const body = lightTokens.sys.typography.body;
     expect(lightTheme.textVariants.body.lineHeight).toBe(

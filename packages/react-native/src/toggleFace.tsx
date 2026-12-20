@@ -35,8 +35,8 @@ export function ToggleFace({ label, selected, disabled, children }: ToggleFacePr
       flexDirection="row"
       alignItems="center"
       gap="xs"
-      paddingHorizontal="md"
-      paddingVertical="sm"
+      paddingHorizontal="toggleHorizontal"
+      paddingVertical="toggleVertical"
       backgroundColor="transparent"
     >
       {/* A leading Icon follows the label colour, like `currentColor`. */}
