@@ -75,7 +75,7 @@ describe.each(harnesses)('%s menu panel', (_tag, harness) => {
     cleanup();
   });
 
-  async function mountOpen(): Promise<LitElement> {
+  async function mountOpen(): Promise<ReturnType<MenuHarness['create']>> {
     const el = await mount(Object.assign(harness.create(), { items: ITEMS }));
     harness.open(el);
     await vi.waitFor(() => expect(focusedLabel(el)).toBe('Copy'));
@@ -97,6 +97,23 @@ describe.each(harnesses)('%s menu panel', (_tag, harness) => {
     expect(focusedLabel(el)).toBe('Paste');
     await pressOnItem(el, 'ArrowUp');
     expect(focusedLabel(el)).toBe('Copy');
+  });
+
+  it.each([
+    ['ArrowDown', 'Paste'],
+    ['ArrowUp', 'Delete'],
+  ])('%s from an item that became disabled lands on %s', async (key, expected) => {
+    const el = await mountOpen();
+    el.items = [
+      { value: 'copy', label: 'Copy', disabled: true },
+      { value: 'cut', label: 'Cut', disabled: true },
+      { value: 'paste', label: 'Paste' },
+      { value: 'select-all', label: 'Select all' },
+      { value: 'delete', label: 'Delete' },
+    ];
+    await el.updateComplete;
+    await pressOnItem(el, key);
+    expect(focusedLabel(el)).toBe(expected);
   });
 
   it('End and Home jump to the last and first enabled items', async () => {
