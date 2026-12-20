@@ -1,7 +1,7 @@
 import type { SketchOptions } from '@ghds/sketch-core';
 import { ellipse, line, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, svg } from 'lit';
+import { css, html, type SVGTemplateResult, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { toPx } from '../units.js';
@@ -16,6 +16,7 @@ export type GhChartType = 'bar' | 'line';
 
 const GRID_LINES = 4;
 const SERIES_COLORS = 5;
+const SEED_STRIDE = 101;
 
 /**
  * `<gh-chart>` — a hand-drawn bar or line chart.
@@ -119,10 +120,6 @@ export class GhChart extends SketchyBase {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  protected override get frame(): HTMLElement {
-    return this;
-  }
-
   protected override updated(): void {
     this.internals.role = 'img';
     this.internals.ariaLabel = this.label || this.autoLabel();
@@ -138,7 +135,7 @@ export class GhChart extends SketchyBase {
   }
 
   private options(index: number, extra?: Partial<SketchOptions>): SketchOptions {
-    return { ...this.sketchParams(), seed: this.effectiveSeed + index * 101, ...extra };
+    return { ...this.sketchParams(), seed: this.effectiveSeed + index * SEED_STRIDE, ...extra };
   }
 
   private renderPlot(): unknown {
@@ -181,7 +178,7 @@ export class GhChart extends SketchyBase {
       const groupPad = slot * 0.2;
       const barW = (slot - groupPad) / seriesCount;
       this.series.forEach((s, si) => {
-        const paths: string[] = [];
+        const bars: SVGTemplateResult[] = [];
         s.values.forEach((value, vi) => {
           const barH = (value / max) * plotH;
           const bx = x0 + vi * slot + groupPad / 2 + si * barW;
@@ -193,15 +190,12 @@ export class GhChart extends SketchyBase {
             Math.max(barH, 1),
             this.options(seedIndex++, { fillStyle: 'hachure' }),
           );
-          paths.push(...drawable.fillPaths.map((d) => `F${d}`), ...drawable.strokePaths);
+          bars.push(
+            ...drawable.fillPaths.map((d) => svg`<path class="series-fill" d=${d}></path>`),
+            ...drawable.strokePaths.map((d) => svg`<path class="series-stroke" d=${d}></path>`),
+          );
         });
-        nodes.push(
-          svg`<g class=${`s${(si % SERIES_COLORS) + 1}`}>${paths.map((d) =>
-            d.startsWith('F')
-              ? svg`<path class="series-fill" d=${d.slice(1)}></path>`
-              : svg`<path class="series-stroke" d=${d}></path>`,
-          )}</g>`,
-        );
+        nodes.push(svg`<g class=${`s${(si % SERIES_COLORS) + 1}`}>${bars}</g>`);
       });
     } else {
       this.series.forEach((s, si) => {
