@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhMenubarSelectDetail } from '../components/menubar.js';
 import { GhMenubar } from '../components/menubar.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 import { internalsOf } from './internals.js';
 
 const MENUS = [
@@ -45,7 +45,7 @@ describe('gh-menubar', () => {
       new CustomEvent('select', { detail: 'open', bubbles: true, composed: true }),
     );
     await el.updateComplete;
-    const detail = (handler.mock.calls[0]?.[0] as CustomEvent<GhMenubarSelectDetail>).detail;
+    const detail = eventDetails<GhMenubarSelectDetail>(handler)[0];
     expect(detail).toEqual({ menu: 'File', value: 'open' });
   });
 });

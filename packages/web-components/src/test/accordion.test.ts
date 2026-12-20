@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhAccordion } from '../components/accordion.js';
 import type { GhAccordionItem } from '../components/accordion-item.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 const ITEMS = [
   { value: 'a', label: 'Section A', content: 'Body A' },
@@ -51,7 +51,7 @@ describe('gh-accordion', () => {
     ).shadowRoot?.querySelector('button');
     firstHeader?.click();
     expect(handler).toHaveBeenCalledTimes(1);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string[]>).detail).toEqual(['a']);
+    expect(eventDetails<string[]>(handler)[0]).toEqual(['a']);
   });
 
   it('keeps at most one open in single mode', async () => {
@@ -63,7 +63,7 @@ describe('gh-accordion', () => {
       el.shadowRoot?.querySelectorAll('gh-accordion-item')[1] as GhAccordionItem
     ).shadowRoot?.querySelector('button');
     secondHeader?.click();
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string[]>).detail).toEqual(['b']);
+    expect(eventDetails<string[]>(handler)[0]).toEqual(['b']);
   });
 
   it('adds to the open set in multiple mode', async () => {
@@ -74,6 +74,6 @@ describe('gh-accordion', () => {
       el.shadowRoot?.querySelectorAll('gh-accordion-item')[1] as GhAccordionItem
     ).shadowRoot?.querySelector('button');
     secondHeader?.click();
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string[]>).detail).toEqual(['a', 'b']);
+    expect(eventDetails<string[]>(handler)[0]).toEqual(['a', 'b']);
   });
 });

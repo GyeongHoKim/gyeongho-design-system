@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhPagination, paginationRange } from '../components/pagination.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 describe('paginationRange', () => {
   it('lists every page when the count fits', () => {
@@ -48,6 +48,6 @@ describe('gh-pagination', () => {
     const items = el.shadowRoot?.querySelectorAll('gh-pagination-item');
     (items?.[3] as HTMLElement | undefined)?.click();
     expect(handler).toHaveBeenCalledTimes(1);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<number>).detail).toBe(3);
+    expect(eventDetails<number>(handler)[0]).toBe(3);
   });
 });

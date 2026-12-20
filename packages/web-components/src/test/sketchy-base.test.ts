@@ -1,12 +1,7 @@
 import { setForcedSeed } from '@ghds/sketch-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhButton } from '../components/button.js';
-import { cleanup, mount, setSize } from './fixture.js';
-
-function strokeData(el: GhButton): string[] {
-  const paths = el.shadowRoot?.querySelectorAll<SVGPathElement>('path.sketch-stroke') ?? [];
-  return Array.from(paths, (p) => p.getAttribute('d') ?? '');
-}
+import { cleanup, mount, setSize, strokePaths } from './fixture.js';
 
 describe('SketchyBase', () => {
   afterEach(cleanup);
@@ -14,14 +9,14 @@ describe('SketchyBase', () => {
   it('renders an empty sketch overlay until measured', async () => {
     const el = await mount(new GhButton());
     expect(el.shadowRoot?.querySelector('svg.sketch')).not.toBeNull();
-    expect(strokeData(el).length).toBe(0);
+    expect(strokePaths(el).length).toBe(0);
   });
 
   it('injects sketch <path> elements once a non-zero size is measured', async () => {
     const el = await mount(new GhButton());
     await setSize(el, 160, 44);
     expect(el.shadowRoot?.querySelector('svg.sketch')).not.toBeNull();
-    expect(strokeData(el).length).toBeGreaterThan(0);
+    expect(strokePaths(el).length).toBeGreaterThan(0);
   });
 
   it('is deterministic: same seed + size produces identical geometry', async () => {
@@ -33,19 +28,19 @@ describe('SketchyBase', () => {
     await mount(b);
     await setSize(a, 120, 40);
     await setSize(b, 120, 40);
-    expect(strokeData(a)).toEqual(strokeData(b));
+    expect(strokePaths(a)).toEqual(strokePaths(b));
   });
 
   it('uses the host-pinned auto seed for snapshot determinism (GHD-45)', async () => {
-    // No explicit `seed` — two instances must still match because `autoSeed`
-    // picks up the host-pinned seed (what stops Chromatic false diffs).
+    // No explicit `seed`: both instances take the host-pinned seed, which keeps
+    // visual snapshots stable.
     setForcedSeed(0x5eed);
     try {
       const a = await mount(new GhButton());
       const b = await mount(new GhButton());
       await setSize(a, 120, 40);
       await setSize(b, 120, 40);
-      expect(strokeData(a)).toEqual(strokeData(b));
+      expect(strokePaths(a)).toEqual(strokePaths(b));
     } finally {
       setForcedSeed(null);
     }
@@ -55,27 +50,27 @@ describe('SketchyBase', () => {
     const el = await mount(new GhButton());
     el.seed = 7;
     await setSize(el, 120, 40);
-    const before = strokeData(el);
+    const before = strokePaths(el);
     el.variant = 'danger';
     await el.updateComplete;
-    expect(strokeData(el)).toEqual(before);
+    expect(strokePaths(el)).toEqual(before);
   });
 
   it('regenerates geometry when the measured size changes', async () => {
     const el = await mount(new GhButton());
     el.seed = 7;
     await setSize(el, 120, 40);
-    const before = strokeData(el);
+    const before = strokePaths(el);
     await setSize(el, 200, 60);
-    expect(strokeData(el)).not.toEqual(before);
+    expect(strokePaths(el)).not.toEqual(before);
   });
 
   it('keeps a stable auto seed across re-renders when none is provided', async () => {
     const el = await mount(new GhButton());
     await setSize(el, 120, 40);
-    const before = strokeData(el);
+    const before = strokePaths(el);
     el.requestUpdate();
     await el.updateComplete;
-    expect(strokeData(el)).toEqual(before);
+    expect(strokePaths(el)).toEqual(before);
   });
 });

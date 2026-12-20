@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhSwitch } from '../components/switch.js';
 import { computedSketchFill, contrast, tokenColor } from './computed-fill.js';
+import { bodyDeclares, cssTextOf, ruleIndex } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function toggle(el: GhSwitch): void {
@@ -96,19 +97,14 @@ describe('gh-switch', () => {
   // GHD-98: the thumb follows the state like the track, so the off thumb keeps
   // 3:1 against the off track in each theme and the on thumb against the filled track.
   describe('thumb colour (GHD-98)', () => {
-    const cssText = (): string =>
-      ([GhSwitch.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
-
-    /** Index of the rule `selector { ... }` that paints the thumb with `token`. */
+    /** Position of the rule for `selector` that paints the thumb with `token`, or -1. */
     const thumbRule = (selector: string, token: string): number => {
-      const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const match = new RegExp(
-        `${escaped}\\s*\\{[^}]*fill:\\s*var\\(--comp-switch-thumb-color-${token}\\)[^}]*stroke:\\s*var\\(--comp-switch-thumb-color-${token}\\)`,
-      ).exec(cssText());
-      return match ? match.index : -1;
+      const color = `--comp-switch-thumb-color-${token}`;
+      return ruleIndex(
+        cssTextOf(GhSwitch.styles),
+        selector,
+        (body) => bodyDeclares(body, 'fill', color) && bodyDeclares(body, 'stroke', color),
+      );
     };
 
     it('paints the off thumb with the default thumb token', () => {

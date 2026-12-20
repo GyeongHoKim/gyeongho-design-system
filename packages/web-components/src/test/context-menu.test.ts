@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhContextMenu } from '../components/context-menu.js';
-import { cleanup, mount } from './fixture.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 const ITEMS = [
   { value: 'copy', label: 'Copy' },
@@ -44,16 +45,13 @@ describe('gh-context-menu', () => {
     el.addEventListener('select', handler);
     (el.shadowRoot?.querySelectorAll('[role="menuitem"]')[1] as HTMLElement).click();
     await el.updateComplete;
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('paste');
+    expect(eventDetails<string>(handler)[0]).toBe('paste');
     expect(el.shadowRoot?.querySelector('.panel')?.classList.contains('open')).toBe(false);
   });
 
   it('sizes the panel from the --comp-contextMenu-minWidth token', () => {
-    const cssText = ([GhContextMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-contextMenu-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhContextMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-contextMenu-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

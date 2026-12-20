@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhNavMenu, type GhNavMenuItem } from '../components/nav-menu.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, mount, press, setSize } from './fixture.js';
 
 const ITEMS: GhNavMenuItem[] = [
   { href: '/design-style/', label: 'Design Style' },
@@ -31,17 +32,6 @@ function links(el: GhNavMenu): HTMLAnchorElement[] {
 
 function isOpen(el: GhNavMenu): boolean {
   return trigger(el).getAttribute('aria-expanded') === 'true';
-}
-
-function key(target: EventTarget, k: string): KeyboardEvent {
-  const event = new KeyboardEvent('keydown', {
-    key: k,
-    bubbles: true,
-    composed: true,
-    cancelable: true,
-  });
-  target.dispatchEvent(event);
-  return event;
 }
 
 async function openByClick(el: GhNavMenu): Promise<void> {
@@ -109,7 +99,7 @@ describe('gh-nav-menu', () => {
     const el = await mountNavMenu();
     await openByClick(el);
     links(el)[1]?.focus();
-    const event = key(links(el)[1] as HTMLElement, 'Escape');
+    const event = press(links(el)[1] as HTMLElement, 'Escape');
     await el.updateComplete;
     expect(event.defaultPrevented).toBe(true);
     expect(isOpen(el)).toBe(false);
@@ -120,7 +110,7 @@ describe('gh-nav-menu', () => {
     const el = await mountNavMenu();
     await openByClick(el);
     trigger(el).focus();
-    key(trigger(el), 'Escape');
+    press(trigger(el), 'Escape');
     await el.updateComplete;
     expect(isOpen(el)).toBe(false);
   });
@@ -130,11 +120,11 @@ describe('gh-nav-menu', () => {
     const onParentKeyDown = vi.fn();
     document.body.addEventListener('keydown', onParentKeyDown);
     await openByClick(el);
-    key(trigger(el), 'Escape');
+    press(trigger(el), 'Escape');
     await el.updateComplete;
     await openByClick(el);
     links(el)[1]?.focus();
-    key(links(el)[1] as HTMLElement, 'Escape');
+    press(links(el)[1] as HTMLElement, 'Escape');
     await el.updateComplete;
     document.body.removeEventListener('keydown', onParentKeyDown);
     expect(isOpen(el)).toBe(false);
@@ -164,7 +154,7 @@ describe('gh-nav-menu', () => {
   it('ArrowDown on the trigger opens and focuses the first link', async () => {
     const el = await mountNavMenu();
     trigger(el).focus();
-    key(trigger(el), 'ArrowDown');
+    press(trigger(el), 'ArrowDown');
     await el.updateComplete;
     await el.updateComplete;
     expect(isOpen(el)).toBe(true);
@@ -174,7 +164,7 @@ describe('gh-nav-menu', () => {
   it('ArrowUp on the trigger opens and focuses the last link', async () => {
     const el = await mountNavMenu();
     trigger(el).focus();
-    key(trigger(el), 'ArrowUp');
+    press(trigger(el), 'ArrowUp');
     await el.updateComplete;
     await el.updateComplete;
     expect(el.shadowRoot?.activeElement).toBe(links(el)[3]);
@@ -185,15 +175,15 @@ describe('gh-nav-menu', () => {
     await openByClick(el);
     const anchors = links(el);
     anchors[0]?.focus();
-    key(anchors[0] as HTMLElement, 'ArrowDown');
+    press(anchors[0] as HTMLElement, 'ArrowDown');
     expect(el.shadowRoot?.activeElement).toBe(anchors[1]);
-    key(anchors[1] as HTMLElement, 'End');
+    press(anchors[1] as HTMLElement, 'End');
     expect(el.shadowRoot?.activeElement).toBe(anchors[3]);
-    key(anchors[3] as HTMLElement, 'ArrowDown');
+    press(anchors[3] as HTMLElement, 'ArrowDown');
     expect(el.shadowRoot?.activeElement).toBe(anchors[0]);
-    key(anchors[0] as HTMLElement, 'ArrowUp');
+    press(anchors[0] as HTMLElement, 'ArrowUp');
     expect(el.shadowRoot?.activeElement).toBe(anchors[3]);
-    key(anchors[3] as HTMLElement, 'Home');
+    press(anchors[3] as HTMLElement, 'Home');
     expect(el.shadowRoot?.activeElement).toBe(anchors[0]);
   });
 
@@ -205,7 +195,7 @@ describe('gh-nav-menu', () => {
     await openByClick(el);
     const last = links(el)[3] as HTMLAnchorElement;
     last.focus();
-    const tab = key(last, 'Tab');
+    const tab = press(last, 'Tab');
     expect(tab.defaultPrevented).toBe(false);
     // Tab past the last link: focus moves outside the component.
     after.focus();
@@ -325,11 +315,8 @@ describe('gh-nav-menu', () => {
   });
 
   it('sizes the panel from the comp.menu.panel.minWidth token', () => {
-    const cssText = ([GhNavMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-menu-panel-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhNavMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-menu-panel-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

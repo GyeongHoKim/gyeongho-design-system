@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCollapsible } from '../components/collapsible.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 describe('gh-collapsible', () => {
   afterEach(cleanup);
@@ -28,7 +28,7 @@ describe('gh-collapsible', () => {
     await el.updateComplete;
     expect(el.open).toBe(true);
     expect(el.shadowRoot?.querySelector('.region')?.hasAttribute('hidden')).toBe(false);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<boolean>).detail).toBe(true);
+    expect(eventDetails<boolean>(handler)[0]).toBe(true);
   });
 
   it('does not toggle when disabled', async () => {

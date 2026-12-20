@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { GhTab } from '../components/tab.js';
 import { GhTabs } from '../components/tabs.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 const ITEMS = [
   { value: 'a', label: 'First', content: 'First panel' },
@@ -48,7 +48,7 @@ describe('gh-tabs', () => {
     el.addEventListener('value-change', handler);
     (el.shadowRoot?.querySelectorAll('gh-tab')[1] as GhTab).click();
     expect(handler).toHaveBeenCalledTimes(1);
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('b');
+    expect(eventDetails<string>(handler)[0]).toBe('b');
   });
 
   it('moves selection with ArrowRight', async () => {
@@ -85,7 +85,7 @@ describe('gh-tabs', () => {
     tabs[1]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     tabs[2]?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
     tabs[2]?.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
-    expect(handler.mock.calls.map((c) => (c[0] as CustomEvent<string>).detail)).toEqual(['b', 'c']);
+    expect(eventDetails<string>(handler)).toEqual(['b', 'c']);
   });
 
   it('activates once per Space press, on release, like a native button', async () => {

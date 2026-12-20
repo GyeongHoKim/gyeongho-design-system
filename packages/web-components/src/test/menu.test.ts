@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhMenu, type GhMenuItem } from '../components/menu.js';
-import { cleanup, mount } from './fixture.js';
+import { cssTextOf, declares } from './css-rules.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 const ITEMS = [
   { value: 'edit', label: 'Edit' },
@@ -46,7 +47,7 @@ describe('gh-menu', () => {
     el.addEventListener('select', handler);
     (el.shadowRoot?.querySelectorAll('[role="menuitem"]')[1] as HTMLElement).click();
     await el.updateComplete;
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('duplicate');
+    expect(eventDetails<string>(handler)[0]).toBe('duplicate');
     expect(el.shadowRoot?.querySelector('.trigger')?.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -138,7 +139,7 @@ describe('gh-menu', () => {
       const handler = vi.fn();
       el.addEventListener('select', handler);
       menuitems(el)[0]?.click();
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('edit');
+      expect(eventDetails<string>(handler)[0]).toBe('edit');
     });
 
     it('Enter on a focused href item is not preventDefault-ed and skips select', async () => {
@@ -195,7 +196,7 @@ describe('gh-menu', () => {
       const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
       edit?.dispatchEvent(enter);
       expect(enter.defaultPrevented).toBe(true);
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('edit');
+      expect(eventDetails<string>(handler)[0]).toBe('edit');
     });
 
     it('an item with an empty href is a plain action item', async () => {
@@ -213,16 +214,13 @@ describe('gh-menu', () => {
       const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
       item?.dispatchEvent(enter);
       expect(enter.defaultPrevented).toBe(true);
-      expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('reload');
+      expect(eventDetails<string>(handler)[0]).toBe('reload');
     });
   });
 
   it('sizes the panel from the comp.menu.panel.minWidth token', () => {
-    const cssText = ([GhMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-menu-panel-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-menu-panel-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

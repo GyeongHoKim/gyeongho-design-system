@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhPopover } from '../components/popover.js';
+import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 describe('gh-popover', () => {
@@ -62,11 +63,8 @@ describe('gh-popover', () => {
   );
 
   it('sizes the panel from the --comp-popover-minWidth token', () => {
-    const cssText = ([GhPopover.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-popover-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhPopover.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-popover-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhToggle } from '../components/toggle.js';
+import { cssTextOf } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 describe('gh-toggle', () => {
@@ -53,10 +54,7 @@ describe('gh-toggle', () => {
 
   describe('pressed fill (GHD-77)', () => {
     it('paints the solid fill region as a filled area, not a thin outline', async () => {
-      const cssText = ([GhToggle.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const cssText = cssTextOf(GhToggle.styles);
       expect(cssText).toMatch(
         /\.sketch-fill\s*\{[^}]*fill:\s*var\(--ghds-sketch-fill-color[^}]*stroke:\s*none/,
       );

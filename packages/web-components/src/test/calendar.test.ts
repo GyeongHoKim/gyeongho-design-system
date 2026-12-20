@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCalendar } from '../components/calendar.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 async function mountCalendar(value = '2024-03-15'): Promise<GhCalendar> {
   const el = new GhCalendar();
@@ -39,7 +39,7 @@ describe('gh-calendar', () => {
     (el.shadowRoot?.querySelector('[data-date="2024-03-20"]') as HTMLElement).click();
     await el.updateComplete;
     expect(el.value).toBe('2024-03-20');
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('2024-03-20');
+    expect(eventDetails<string>(handler)[0]).toBe('2024-03-20');
   });
 
   it('changes month with the nav buttons', async () => {

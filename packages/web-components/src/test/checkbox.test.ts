@@ -8,6 +8,7 @@ import {
   themeVars,
   tokenColor,
 } from './computed-fill.js';
+import { cssTextOf, lastValueFor } from './css-rules.js';
 import { cleanup, mount, setSize } from './fixture.js';
 
 function toggle(el: GhCheckbox): void {
@@ -111,32 +112,8 @@ describe('gh-checkbox', () => {
   // GHD-97: an indeterminate box drew its white mark on the white unchecked
   // fill (1:1). The mixed state uses the checked palette, like native controls.
   describe('indeterminate palette (GHD-97)', () => {
-    /** Every `selector { prop: value }` rule in the component styles, in order. */
-    const rules = (): { selectors: string[]; body: string }[] => {
-      const css = ([GhCheckbox.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
-      return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
-        selectors: (m[1] as string).split(',').map((sel) => sel.trim()),
-        body: m[2] as string,
-      }));
-    };
-
-    /** The last value `prop` is given for exactly `selector`. */
-    const valueFor = (selector: string, prop: string): string | undefined => {
-      let value: string | undefined;
-      for (const rule of rules()) {
-        if (!rule.selectors.includes(selector)) {
-          continue;
-        }
-        const match = new RegExp(`(?:^|;|\\s)${prop}:\\s*([^;]+)`).exec(rule.body);
-        if (match) {
-          value = (match[1] as string).trim();
-        }
-      }
-      return value;
-    };
+    const valueFor = (selector: string, prop: string): string | undefined =>
+      lastValueFor(cssTextOf(GhCheckbox.styles), selector, prop);
 
     it('fills an indeterminate box with the checked fill and outline', () => {
       expect(valueFor(':host([indeterminate])', '--ghds-sketch-fill-color')).toBe(

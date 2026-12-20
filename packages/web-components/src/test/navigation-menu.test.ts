@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhNavigationMenu } from '../components/navigation-menu.js';
+import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount } from './fixture.js';
 
 const ITEMS = [
@@ -138,11 +139,8 @@ describe('gh-navigation-menu', () => {
   });
 
   it('sizes the panel from the --comp-navigationMenu-panel-minWidth token', () => {
-    const cssText = ([GhNavigationMenu.styles] as unknown[])
-      .flat(Infinity)
-      .map((r) => (r as { cssText: string }).cssText)
-      .join('\n');
-    expect(cssText).toContain('min-width: var(--comp-navigationMenu-panel-minWidth)');
-    expect(cssText).not.toMatch(/min-width:\s*\d/);
+    const css = cssTextOf(GhNavigationMenu.styles);
+    expect(declares(css, '.panel', 'min-width', '--comp-navigationMenu-panel-minWidth')).toBe(true);
+    expect(css).not.toMatch(/min-width:\s*\d/);
   });
 });

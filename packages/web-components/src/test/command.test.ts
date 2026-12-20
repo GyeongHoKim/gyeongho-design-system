@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCommand } from '../components/command.js';
 import { cssTextOf, paintsWithFullOpacity } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 const ITEMS = [
   { value: 'new', label: 'New File', group: 'File', keywords: ['create'] },
@@ -56,7 +56,7 @@ describe('gh-command', () => {
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await el.updateComplete;
-    expect((command.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe('open');
+    expect(eventDetails<string>(command)[0]).toBe('open');
     expect(close).toHaveBeenCalledTimes(1);
   });
 

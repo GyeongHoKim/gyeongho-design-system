@@ -12,8 +12,8 @@ import { GhNativeSelect } from '../components/native-select.js';
 import { GhProgress } from '../components/progress.js';
 import { GhSelectListbox } from '../components/select-listbox.js';
 import { GhSkeleton } from '../components/skeleton.js';
-import type { SketchParams, SketchyBase } from '../sketchy-base.js';
-import { cleanup, mount, setSize } from './fixture.js';
+import type { SketchyBase } from '../sketchy-base.js';
+import { cleanup, mount, setSize, sketchParamsOf, strokePaths } from './fixture.js';
 
 // GHD-74/75: consumers theme GHDS by overriding `--sys-*` / `--comp-*` custom
 // properties. The rounded background follows such an override live, so the
@@ -34,14 +34,6 @@ function stubRadius(isSurface: (el: Element) => boolean, radius: () => string): 
     }
     return original(el, pseudo);
   });
-}
-
-function params(el: SketchyBase): SketchParams {
-  return (el as unknown as { sketchParams(): SketchParams }).sketchParams();
-}
-
-function strokes(el: SketchyBase, selector = 'svg.sketch path.sketch-stroke'): (string | null)[] {
-  return [...(el.shadowRoot?.querySelectorAll(selector) ?? [])].map((p) => p.getAttribute('d'));
 }
 
 /** The element whose `border-radius` paints the background (`null` = the host). */
@@ -101,15 +93,19 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
         () => radius,
       );
       await setSize(el, WIDTH, HEIGHT);
-      const options = { ...params(el), seed: SEED };
-      expect(strokes(el)).toEqual(roundedRectangle(0, 0, WIDTH, HEIGHT, 15, options).strokePaths);
+      const options = { ...sketchParamsOf(el), seed: SEED };
+      expect(strokePaths(el)).toEqual(
+        roundedRectangle(0, 0, WIDTH, HEIGHT, 15, options).strokePaths,
+      );
 
       // A later theme change on the root (no resize, no property change) redraws.
       radius = '3px';
       document.documentElement.style.setProperty('--sys-radius-md', '3px');
       await Promise.resolve();
       await el.updateComplete;
-      expect(strokes(el)).toEqual(roundedRectangle(0, 0, WIDTH, HEIGHT, 3, options).strokePaths);
+      expect(strokePaths(el)).toEqual(
+        roundedRectangle(0, 0, WIDTH, HEIGHT, 3, options).strokePaths,
+      );
       document.documentElement.style.removeProperty('--sys-radius-md');
     });
   }
@@ -122,8 +118,8 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '0px',
     );
     await setSize(el, WIDTH, HEIGHT);
-    expect(strokes(el)).toEqual(
-      rectangle(0, 0, WIDTH, HEIGHT, { ...params(el), seed: SEED }).strokePaths,
+    expect(strokePaths(el)).toEqual(
+      rectangle(0, 0, WIDTH, HEIGHT, { ...sketchParamsOf(el), seed: SEED }).strokePaths,
     );
   });
 
@@ -135,8 +131,8 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '0px',
     );
     await setSize(el, WIDTH, HEIGHT);
-    expect(strokes(el)).toEqual(
-      rectangle(0, 0, WIDTH, HEIGHT, { ...params(el), seed: SEED }).strokePaths,
+    expect(strokePaths(el)).toEqual(
+      rectangle(0, 0, WIDTH, HEIGHT, { ...sketchParamsOf(el), seed: SEED }).strokePaths,
     );
   });
 
@@ -148,9 +144,9 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '',
     );
     await setSize(el, WIDTH, HEIGHT);
-    expect(strokes(el)).toEqual(
+    expect(strokePaths(el)).toEqual(
       roundedRectangle(0, 0, WIDTH, HEIGHT, Number.parseFloat(tokens.comp.badge.radius), {
-        ...params(el),
+        ...sketchParamsOf(el),
         seed: SEED,
       }).strokePaths,
     );
@@ -164,8 +160,9 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '9999px',
     );
     await setSize(el, WIDTH, HEIGHT);
-    expect(strokes(el)).toEqual(
-      roundedRectangle(0, 0, WIDTH, HEIGHT, HEIGHT / 2, { ...params(el), seed: SEED }).strokePaths,
+    expect(strokePaths(el)).toEqual(
+      roundedRectangle(0, 0, WIDTH, HEIGHT, HEIGHT / 2, { ...sketchParamsOf(el), seed: SEED })
+        .strokePaths,
     );
   });
 
@@ -177,9 +174,9 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '',
     );
     await setSize(el, WIDTH, HEIGHT);
-    expect(strokes(el)).toEqual(
+    expect(strokePaths(el)).toEqual(
       roundedRectangle(0, 0, WIDTH, HEIGHT, Number.parseFloat(tokens.comp.bubble.radius), {
-        ...params(el),
+        ...sketchParamsOf(el),
         seed: SEED,
       }).strokePaths,
     );
@@ -195,10 +192,10 @@ describe('sketch outlines follow an overridden CSS radius (GHD-74/75)', () => {
       () => '0px',
     );
     await setSize(el, 200, 8);
-    const options = { ...params(el), seed: SEED };
+    const options = { ...sketchParamsOf(el), seed: SEED };
     const rail = rectangle(inset, inset, 200 - inset * 2, 8 - inset * 2, options);
     const fill = rectangle(inset, inset, 100 - inset * 2, 8 - inset * 2, options);
-    expect(strokes(el, 'path.rail-stroke')).toEqual(rail.strokePaths);
-    expect(strokes(el, 'path.bar-stroke')).toEqual(fill.strokePaths);
+    expect(strokePaths(el, 'path.rail-stroke')).toEqual(rail.strokePaths);
+    expect(strokePaths(el, 'path.bar-stroke')).toEqual(fill.strokePaths);
   });
 });
