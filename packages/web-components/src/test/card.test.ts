@@ -382,6 +382,25 @@ describe('gh-card', () => {
       expect(anchor.getAttribute('aria-label')).toBe('Own name');
     });
 
+    it('leaves a label the author set back to the forwarded text', async () => {
+      const el = withAnchor();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.setAttribute('aria-label', 'Mine');
+      el.requestUpdate();
+      await el.updateComplete;
+      anchor.setAttribute('aria-label', 'Card label');
+      el.requestUpdate();
+      await el.updateComplete;
+      el.label = 'Other';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+    });
+
     it('removes the forwarded label when the anchor stops being the link', async () => {
       const el = withAnchor();
       el.label = 'Card label';
@@ -674,6 +693,71 @@ describe('gh-card', () => {
       await settle(second);
       expect(anchor.getAttribute('aria-label')).toBe('Tokens docs');
       parking.remove();
+    });
+
+    // Each card's MutationObserver fires in the order the cards were built, so
+    // building the new card first makes it update before the old one.
+    describe.each([
+      ['the old card', false],
+      ['the new card', true],
+    ])('when a link moves between connected cards and %s updates first', (_, newCardFirst) => {
+      const move = async (newLabel: string): Promise<[GhCard, GhCard, HTMLAnchorElement]> => {
+        const make = (): GhCard => {
+          const card = titled();
+          card.label = newLabel;
+          card.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+          return card;
+        };
+        const early = newCardFirst ? make() : null;
+        const first = withTitleLink();
+        first.label = 'Old card';
+        const second = early ?? make();
+        await mount(first);
+        await mount(second);
+        const anchor = first.querySelector('a') as HTMLAnchorElement;
+        second.querySelector('h3')?.append(anchor);
+        await settle(first);
+        await settle(second);
+        return [first, second, anchor];
+      };
+
+      it("gives the link the new card's label, which the old card then leaves alone", async () => {
+        const [first, second, anchor] = await move('New card');
+        expect(anchor.getAttribute('aria-label')).toBe('New card');
+        first.label = 'Changed';
+        await first.updateComplete;
+        first.remove();
+        expect(anchor.getAttribute('aria-label')).toBe('New card');
+        second.label = '';
+        await second.updateComplete;
+        expect(anchor.hasAttribute('aria-label')).toBe(false);
+      });
+
+      it('drops the old label when the new card has none', async () => {
+        const [, , anchor] = await move('');
+        expect(anchor.hasAttribute('aria-label')).toBe(false);
+      });
+    });
+
+    it('leaves the link to the card it moved into while the old card was detached', async () => {
+      const first = withTitleLink();
+      first.label = 'Old card';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      first.remove();
+      const second = titled();
+      second.label = 'New card';
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      document.body.append(first);
+      await settle(first);
+      first.label = 'Changed';
+      await first.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('New card');
+      second.remove();
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
     });
 
     it('leaves the link unlabelled and unmarked when an update lands after it disconnects', async () => {
