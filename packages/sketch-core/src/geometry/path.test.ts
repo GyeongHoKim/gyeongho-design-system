@@ -148,6 +148,10 @@ describe('linearizePath', () => {
     expect(linearizePath(shorthand)).toEqual(linearizePath(explicit));
   });
 
+  it('ignores a closepath that follows another closepath', () => {
+    expect(linearizePath('M0 0 H10 V10 Z Z')).toEqual(linearizePath('M0 0 H10 V10 Z'));
+  });
+
   it('starts a fresh subpath at the close point for each draw after Z', () => {
     const sp = linearizePath('M0 0 H10 V10 Z C0 10 10 10 10 0 Z Q5 5 0 10');
     expect(sp.map((s) => s.closed)).toEqual([true, true, false]);

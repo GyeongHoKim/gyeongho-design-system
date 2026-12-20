@@ -21,11 +21,8 @@ function baseRing(cx: number, cy: number, rx: number, ry: number, n: number): Po
   return pts;
 }
 
-/** Add per-pass jitter onto the shared base ring (`jitter === 0` ⇒ the base). */
+/** Add per-pass jitter onto the shared base ring. */
 function jitteredRing(base: Point[], o: SketchOptions, rng: () => number, jitter: number): Point[] {
-  if (jitter === 0) {
-    return base;
-  }
   return base.map(([bx, by]) => [
     bx + offset(o.roughness, rng, 1) * jitter,
     by + offset(o.roughness, rng, 1) * jitter,
@@ -67,8 +64,7 @@ function closedCurve(pts: Point[]): Op[] {
  * A sketchy ellipse inscribed in the box (x, y, w, h). The outline is two
  * jittered passes of a smooth closed curve (double-stroke); the second pass is
  * tighter so the strokes nearly meet. Fill uses the *un-jittered* base ring so
- * hachure stays inside the visible outline. The base ring's trig is computed
- * once and shared by all three passes.
+ * hachure stays inside the visible outline.
  */
 export function ellipse(
   x: number,
@@ -92,13 +88,13 @@ export function ellipse(
     serialize(closedCurve(jitteredRing(base, o, rng, 0.5))),
   ];
 
-  const fillPaths = fill([jitteredRing(base, o, rng, 0)], o, rng);
+  const fillPaths = fill([base], o, rng);
 
   if (isElevated(o)) {
     // Offset ring + its own PRNG stream → drop shadow that never disturbs the
     // foreground passes above. Two passes mirror the double-stroke outline.
     const srng = shadowRng(o.seed);
-    const shifted = offsetPoints(base, o.elevation ?? 0);
+    const shifted = offsetPoints(base, o.elevation);
     const shadowPaths = [
       serialize(closedCurve(jitteredRing(shifted, o, srng, 1))),
       serialize(closedCurve(jitteredRing(shifted, o, srng, 0.5))),

@@ -41,11 +41,11 @@ const PARAM_COUNT: Record<string, number> = {
 };
 
 /**
- * Parse an SVG path `d` string into absolute-agnostic commands. Handles every
- * standard command (`M L H V C S Q T A Z`, absolute & relative), comma/space
- * separators, implicit repeated commands (a lone `M x y x y` ⇒ a `moveto` then a
- * `lineto`), and the single-digit arc flags that may be packed without a
- * separator. Throws on malformed input rather than guessing.
+ * Parse an SVG path `d` string into commands, keeping each one's
+ * absolute/relative letter. Handles every standard command (`M L H V C S Q T A
+ * Z`), comma/space separators, implicit repeated commands (a lone `M x y x y` ⇒
+ * a `moveto` then a `lineto`), and the single-digit arc flags that may be
+ * packed without a separator. Throws on malformed input rather than guessing.
  */
 function parsePathData(d: string): PathCommand[] {
   let s = d.trim();
@@ -298,129 +298,110 @@ export function linearizePath(d: string): Subpath[] {
   let prevCubicCtrl: Point | null = null;
   let prevQuadCtrl: Point | null = null;
 
+  const openSubpath = (at: Point): Subpath => {
+    const sp: Subpath = { points: [[at[0], at[1]]], closed: false };
+    subpaths.push(sp);
+    return sp;
+  };
   const ensure = (): Subpath => {
     if (!current) {
-      current = { points: [[cur[0], cur[1]]], closed: false };
-      subpaths.push(current);
+      throw new Error('linearizePath: draw command reached with no open subpath');
     }
     return current;
   };
 
   for (const { key, data } of commands) {
-    const rel = key === key.toLowerCase();
+    const lower = key.toLowerCase();
+    const rel = key === lower;
     const bx = rel ? cur[0] : 0;
     const by = rel ? cur[1] : 0;
-    const lower = key.toLowerCase();
+    const pt = (i: number): Point => [bx + (data[i] ?? 0), by + (data[i + 1] ?? 0)];
+    // S and T reflect the control point of the command right before them, so
+    // anything that isn't a matching curve leaves these null.
+    let nextCubic: Point | null = null;
+    let nextQuad: Point | null = null;
 
-    // Bind a fresh subpath at the CURRENT point before the command moves it, so
-    // a draw after `Z` (or a path that omits the leading moveto) starts at the
-    // close/origin point rather than at its own destination.
+    // Bind a fresh subpath at the current point before the command moves it,
+    // so a draw after `Z` starts at the close point rather than at its own
+    // destination.
     if (lower !== 'm' && lower !== 'z' && !current) {
-      current = { points: [[cur[0], cur[1]]], closed: false };
-      subpaths.push(current);
+      current = openSubpath(cur);
     }
 
     switch (lower) {
       case 'm': {
-        cur = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
-        start = [cur[0], cur[1]];
-        current = { points: [[cur[0], cur[1]]], closed: false };
-        subpaths.push(current);
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
+        cur = pt(0);
+        start = cur;
+        current = openSubpath(cur);
         break;
       }
       case 'l': {
-        cur = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
-        ensure().points.push([cur[0], cur[1]]);
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
+        cur = pt(0);
+        ensure().points.push(cur);
         break;
       }
       case 'h': {
         cur = [bx + (data[0] ?? 0), cur[1]];
-        ensure().points.push([cur[0], cur[1]]);
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
+        ensure().points.push(cur);
         break;
       }
       case 'v': {
         cur = [cur[0], by + (data[0] ?? 0)];
-        ensure().points.push([cur[0], cur[1]]);
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
+        ensure().points.push(cur);
         break;
       }
       case 'c': {
-        const c1: Point = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
-        const c2: Point = [bx + (data[2] ?? 0), by + (data[3] ?? 0)];
-        const end: Point = [bx + (data[4] ?? 0), by + (data[5] ?? 0)];
-        ensure().points.push(...cubicPoints(cur, c1, c2, end));
+        const c2 = pt(2);
+        const end = pt(4);
+        ensure().points.push(...cubicPoints(cur, pt(0), c2, end));
         cur = end;
-        prevCubicCtrl = c2;
-        prevQuadCtrl = null;
+        nextCubic = c2;
         break;
       }
       case 's': {
-        const c1 = reflect(cur, prevCubicCtrl);
-        const c2: Point = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
-        const end: Point = [bx + (data[2] ?? 0), by + (data[3] ?? 0)];
-        ensure().points.push(...cubicPoints(cur, c1, c2, end));
+        const c2 = pt(0);
+        const end = pt(2);
+        ensure().points.push(...cubicPoints(cur, reflect(cur, prevCubicCtrl), c2, end));
         cur = end;
-        prevCubicCtrl = c2;
-        prevQuadCtrl = null;
+        nextCubic = c2;
         break;
       }
       case 'q': {
-        const c1: Point = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
-        const end: Point = [bx + (data[2] ?? 0), by + (data[3] ?? 0)];
+        const c1 = pt(0);
+        const end = pt(2);
         ensure().points.push(...quadPoints(cur, c1, end));
         cur = end;
-        prevQuadCtrl = c1;
-        prevCubicCtrl = null;
+        nextQuad = c1;
         break;
       }
       case 't': {
         const c1 = reflect(cur, prevQuadCtrl);
-        const end: Point = [bx + (data[0] ?? 0), by + (data[1] ?? 0)];
+        const end = pt(0);
         ensure().points.push(...quadPoints(cur, c1, end));
         cur = end;
-        prevQuadCtrl = c1;
-        prevCubicCtrl = null;
+        nextQuad = c1;
         break;
       }
       case 'a': {
-        const end: Point = [bx + (data[5] ?? 0), by + (data[6] ?? 0)];
-        ensure().points.push(
-          ...arcPoints(
-            cur,
-            data[0] ?? 0,
-            data[1] ?? 0,
-            data[2] ?? 0,
-            data[3] ?? 0,
-            data[4] ?? 0,
-            end,
-          ),
-        );
+        const [rx = 0, ry = 0, rotation = 0, largeArc = 0, sweep = 0] = data;
+        const end = pt(5);
+        ensure().points.push(...arcPoints(cur, rx, ry, rotation, largeArc, sweep, end));
         cur = end;
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
         break;
       }
       case 'z': {
         if (current) {
           current.closed = true;
         }
-        cur = [start[0], start[1]];
-        // A draw command after Z without a new M is valid SVG and starts a fresh
-        // subpath at the close point — clear `current` so it is not appended to
-        // the already-closed contour.
+        cur = start;
+        // A draw command after Z without a new M is valid SVG and starts a new
+        // subpath at the close point, so stop appending to the closed one.
         current = null;
-        prevCubicCtrl = null;
-        prevQuadCtrl = null;
         break;
       }
     }
+    prevCubicCtrl = nextCubic;
+    prevQuadCtrl = nextQuad;
   }
   return subpaths;
 }
@@ -456,9 +437,7 @@ function buildPath(d: string, o: SketchOptions): SketchDrawable {
       if (sp.points.length < 2) {
         continue;
       }
-      shadowPaths.push(
-        ...polylinePaths(offsetPoints(sp.points, o.elevation ?? 0), sp.closed, o, srng),
-      );
+      shadowPaths.push(...polylinePaths(offsetPoints(sp.points, o.elevation), sp.closed, o, srng));
     }
     return { strokePaths, fillPaths, shadowPaths };
   }
@@ -475,18 +454,16 @@ function buildPath(d: string, o: SketchOptions): SketchDrawable {
  * holes stay hollow), and the whole path casts a drop shadow when
  * `o.elevation > 0`.
  *
- * Malformed or unsupported `d` input must never crash a render tree or 500 an
- * SSR pass, so parse failures **degrade gracefully**: this returns an empty
- * drawable and `console.warn`s the reason rather than throwing. The strict,
- * throwing parser is still available as {@link linearizePath} for callers that
- * want to validate up front.
+ * Invalid `d` returns an empty drawable and logs a warning, so one bad icon
+ * string can't crash a render or an SSR pass. Use {@link linearizePath} for
+ * strict parsing.
  */
 export function path(d: string, o: SketchOptions): SketchDrawable {
   try {
     return buildPath(d, o);
   } catch (err) {
     const reason = err instanceof Error ? err.message : String(err);
-    // biome-ignore lint/suspicious/noConsole: intentional, actionable warning when a renderer feeds an invalid `d` — see graceful-degradation contract above.
+    // biome-ignore lint/suspicious/noConsole: path() falls back to an empty drawable, and the warning is the only sign the `d` string was bad.
     console.warn(`@ghds/sketch-core: path() ignoring invalid d string — ${reason}`);
     return { strokePaths: [], fillPaths: [] };
   }
