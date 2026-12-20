@@ -56,7 +56,7 @@ function setGeometry(viewport: HTMLElement, geometry: ViewportGeometry): void {
 }
 
 /** A ResizeObserver the test fires by hand, since jsdom never measures anything. */
-class ManualResizeObserver {
+class ManualResizeObserver implements ResizeObserver {
   static readonly observing = new Set<ManualResizeObserver>();
 
   constructor(private readonly callback: ResizeObserverCallback) {}
@@ -71,7 +71,7 @@ class ManualResizeObserver {
 
   static resizeAll(): void {
     for (const observer of ManualResizeObserver.observing) {
-      observer.callback([], observer as unknown as ResizeObserver);
+      observer.callback([], observer);
     }
   }
 }

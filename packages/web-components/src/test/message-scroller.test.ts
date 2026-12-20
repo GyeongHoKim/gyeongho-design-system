@@ -2,12 +2,18 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { GhMessageScroller } from '../components/message-scroller.js';
 import { cleanup, mount } from './fixture.js';
 
-/** Give the viewport a measurable, scrollable geometry (jsdom reports zeros). */
-function stubViewport(el: GhMessageScroller, scrollHeight: number, clientHeight: number): void {
-  const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+/** The scrolling element, found through its public `viewport` part. */
+function viewportOf(el: GhMessageScroller): HTMLElement {
+  const viewport = el.shadowRoot?.querySelector<HTMLElement>('[part="viewport"]');
   if (!viewport) {
     throw new Error('missing viewport');
   }
+  return viewport;
+}
+
+/** Give the viewport a measurable, scrollable geometry (jsdom reports zeros). */
+function stubViewport(el: GhMessageScroller, scrollHeight: number, clientHeight: number): void {
+  const viewport = viewportOf(el);
   Object.defineProperty(viewport, 'scrollHeight', { value: scrollHeight, configurable: true });
   Object.defineProperty(viewport, 'clientHeight', { value: clientHeight, configurable: true });
   let top = 0;
@@ -25,7 +31,7 @@ describe('gh-message-scroller', () => {
 
   it('makes the viewport keyboard-focusable so keyboard users can scroll it (GHD-106)', async () => {
     const el = await mount(new GhMessageScroller());
-    expect(el.shadowRoot?.querySelector('.viewport')?.getAttribute('tabindex')).toBe('0');
+    expect(viewportOf(el).getAttribute('tabindex')).toBe('0');
   });
 
   it('registers as a custom element', () => {
@@ -42,7 +48,7 @@ describe('gh-message-scroller', () => {
     const el = await mount(new GhMessageScroller());
     el.innerHTML = '<p>msg</p>';
     await el.updateComplete;
-    expect(el.shadowRoot?.querySelector('.viewport slot')).not.toBeNull();
+    expect(el.shadowRoot?.querySelector('[part="viewport"] slot')).not.toBeNull();
     expect(el.textContent).toContain('msg');
   });
 
@@ -50,20 +56,20 @@ describe('gh-message-scroller', () => {
     const el = await mount(new GhMessageScroller());
     stubViewport(el, 800, 200);
     el.scrollToBottom();
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
-    expect(viewport?.scrollTop).toBe(800);
+    const viewport = viewportOf(el);
+    expect(viewport.scrollTop).toBe(800);
   });
 
   it('auto-follows new content while the reader is at the bottom', async () => {
     const el = await mount(new GhMessageScroller());
     stubViewport(el, 400, 200);
     el.scrollToBottom();
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+    const viewport = viewportOf(el);
     // Grow the content and append a child; the MutationObserver should re-pin.
     Object.defineProperty(viewport, 'scrollHeight', { value: 1000, configurable: true });
     el.append(document.createElement('p'));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(viewport?.scrollTop).toBe(1000);
+    expect(viewport.scrollTop).toBe(1000);
   });
 
   it('keeps following new content after it is moved in the document', async () => {
@@ -73,21 +79,18 @@ describe('gh-message-scroller', () => {
     await el.updateComplete;
     stubViewport(el, 400, 200);
     el.scrollToBottom();
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
+    const viewport = viewportOf(el);
     Object.defineProperty(viewport, 'scrollHeight', { value: 1000, configurable: true });
     el.append(document.createElement('p'));
     await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(viewport?.scrollTop).toBe(1000);
+    expect(viewport.scrollTop).toBe(1000);
   });
 
   it('returns to the newest message when it is put back in the document', async () => {
     const el = await mount(new GhMessageScroller());
     stubViewport(el, 1000, 200);
     el.scrollToBottom();
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
-    if (!viewport) {
-      throw new Error('missing viewport');
-    }
+    const viewport = viewportOf(el);
     el.remove();
     // A browser drops the scroll position of a removed element, and a message
     // can arrive while it is out of the document.
@@ -103,10 +106,7 @@ describe('gh-message-scroller', () => {
     document.body.append(el);
     await el.updateComplete;
     stubViewport(el, 1000, 200);
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
-    if (!viewport) {
-      throw new Error('missing viewport');
-    }
+    const viewport = viewportOf(el);
     viewport.scrollTop = 0;
     viewport.dispatchEvent(new Event('scroll'));
     Object.defineProperty(viewport, 'scrollHeight', { value: 1400, configurable: true });
@@ -118,10 +118,7 @@ describe('gh-message-scroller', () => {
   it('stops following once the reader scrolls up', async () => {
     const el = await mount(new GhMessageScroller());
     stubViewport(el, 1000, 200);
-    const viewport = el.shadowRoot?.querySelector<HTMLElement>('.viewport');
-    if (!viewport) {
-      throw new Error('missing viewport');
-    }
+    const viewport = viewportOf(el);
     // Reader scrolls to the top, away from the bottom.
     viewport.scrollTop = 0;
     viewport.dispatchEvent(new Event('scroll'));
