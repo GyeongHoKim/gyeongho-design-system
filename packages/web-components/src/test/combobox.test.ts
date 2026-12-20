@@ -517,8 +517,7 @@ describe('gh-combobox', () => {
     });
   });
 
-  // React and React Native show a disabled combobox with the disabled tokens,
-  // like gh-input and gh-select; gh-combobox used to fade the host instead.
+  // Disabled uses the disabled tokens, as on React, React Native, gh-input and gh-select.
   describe('disabled (GHD-110)', () => {
     const css = cssTextOf(GhCombobox.styles);
 

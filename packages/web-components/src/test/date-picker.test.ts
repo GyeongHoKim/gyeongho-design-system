@@ -113,8 +113,7 @@ describe('gh-date-picker', () => {
     });
   });
 
-  // React and React Native use the disabled tokens, like every other field;
-  // gh-date-picker used to fade the host instead.
+  // Disabled uses the disabled tokens, as on React, React Native and the other fields.
   describe('disabled (GHD-144)', () => {
     const css = cssTextOf(GhDatePicker.styles);
 

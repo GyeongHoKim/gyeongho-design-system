@@ -152,8 +152,7 @@ describe('gh-textarea', () => {
     el.value = 'line1\nline2\nline3';
     await mount(el);
     const textarea = el.shadowRoot?.querySelector('textarea');
-    // jsdom's scrollHeight is always 0, but a non-empty height proves the sync
-    // ran on mount — before this fix it stayed unset until the user's first keystroke.
+    // jsdom's scrollHeight is 0, so a set height of 0px shows the sync ran on mount.
     expect(textarea?.style.height).toBe('0px');
   });
   // gh-form-field names its slotted control with aria-label/aria-description on
