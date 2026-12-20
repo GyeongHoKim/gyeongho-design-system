@@ -5,12 +5,12 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useMenuFloating } from '../hooks/useMenuFloating.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
@@ -71,8 +71,7 @@ export const Menu = forwardRef<HTMLButtonElement, MenuProps>(function Menu(
   { label, items, onSelect, disabled = false, id },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const menuId = id ?? reactId;
+  const menuId = useFieldId(id);
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);

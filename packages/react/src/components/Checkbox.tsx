@@ -7,10 +7,10 @@ import {
   type InputHTMLAttributes,
   useContext,
   useEffect,
-  useId,
   useRef,
   useState,
 } from 'react';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -87,8 +87,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
   const group = useContext(CheckboxGroupContext);
 
   const [hovered, setHovered] = useState(false);

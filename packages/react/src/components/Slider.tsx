@@ -6,10 +6,10 @@ import {
   type CSSProperties,
   forwardRef,
   type InputHTMLAttributes,
-  useId,
   useMemo,
   useState,
 } from 'react';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -74,8 +74,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);

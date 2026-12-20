@@ -16,13 +16,13 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
@@ -127,8 +127,7 @@ export function Select({
   id,
   children,
 }: SelectProps) {
-  const reactId = useId();
-  const selectId = id ?? reactId;
+  const selectId = useFieldId(id);
   const listboxId = `${selectId}-listbox`;
   const getOptionId = useCallback(
     (optionValue: string) => `${selectId}-option-${optionValue}`,

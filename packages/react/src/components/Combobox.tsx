@@ -12,13 +12,13 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
@@ -101,8 +101,7 @@ export function Combobox({
   id,
   emptyMessage = 'No results',
 }: ComboboxProps) {
-  const reactId = useId();
-  const comboId = id ?? reactId;
+  const comboId = useFieldId(id);
   const listboxId = `${comboId}-listbox`;
   const getOptionId = useCallback(
     (optionValue: string) => `${comboId}-option-${optionValue}`,

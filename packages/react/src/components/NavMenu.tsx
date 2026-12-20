@@ -6,12 +6,12 @@ import {
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useMenuFloating } from '../hooks/useMenuFloating.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
@@ -118,8 +118,7 @@ export const NavMenu = forwardRef<HTMLButtonElement, NavMenuProps>(function NavM
   { label, items, current, id },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const triggerId = id ?? reactId;
+  const triggerId = useFieldId(id);
   const panelId = `${triggerId}-panel`;
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState<number | null>(null);

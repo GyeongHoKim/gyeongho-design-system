@@ -7,10 +7,10 @@ import {
   forwardRef,
   type InputHTMLAttributes,
   useContext,
-  useId,
   useMemo,
   useState,
 } from 'react';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { useSketch } from '../hooks/useSketch.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -72,8 +72,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
   const group = useContext(RadioGroupContext);
 
   const [hovered, setHovered] = useState(false);
