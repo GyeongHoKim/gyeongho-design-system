@@ -98,7 +98,7 @@ describe('useFocusTrap', () => {
     expect(onEscape).toHaveBeenCalledOnce();
   });
 
-  // Escape there cancels the text an input method is composing.
+  // An input method uses Escape to cancel the text it is composing.
   it.each([{ isComposing: true }, { keyCode: 229 }])(
     'ignores Escape during an IME composition, with %o',
     (composing) => {
@@ -108,8 +108,11 @@ describe('useFocusTrap', () => {
           <input aria-label="Name" />
         </Trap>,
       );
-      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape', ...composing });
+      const field = screen.getByRole('textbox', { name: 'Name' });
+      fireEvent.keyDown(field, { key: 'Escape', ...composing });
       expect(onEscape).not.toHaveBeenCalled();
+      fireEvent.keyDown(field, { key: 'Escape' });
+      expect(onEscape).toHaveBeenCalledOnce();
     },
   );
 });

@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { describeDialogContract } from '../test/dialogContract.js';
 import { Sheet } from './Sheet.js';
 
-// The behaviour Sheet shares with Modal and Drawer is tested in dialogContract.test.tsx.
 describe('Sheet', () => {
+  describeDialogContract(Sheet);
+
   it('anchors to the given side', () => {
     render(
       <Sheet open onClose={() => {}} side="left" title="Filters">
