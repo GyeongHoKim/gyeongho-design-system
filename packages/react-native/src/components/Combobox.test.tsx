@@ -5,6 +5,8 @@ import {
   darkTheme,
   fireLayout,
   focusBrackets,
+  iconStrokes,
+  outlineStrokes,
   panelCloseButton,
   renderWithTheme,
   textColorOf,
@@ -18,29 +20,6 @@ const OPTIONS: SelectOption[] = [
   { value: 'banana', label: 'Banana' },
   { value: 'cherry', label: 'Cherry' },
 ];
-
-/** Stroke colours of the paths in `svgs`. */
-function strokesOf(svgs: Element[]): (string | null)[] {
-  return svgs.flatMap((svg) =>
-    Array.from(svg.querySelectorAll('path'))
-      .map((p) => p.getAttribute('stroke'))
-      .filter((stroke) => stroke !== null && stroke !== 'none'),
-  );
-}
-
-/** The trigger's sketch outline: every SVG but the chevron. */
-function outlineStrokes(testID: string): (string | null)[] {
-  return strokesOf(
-    Array.from(screen.getByTestId(testID).querySelectorAll('svg:not([viewBox="0 0 24 24"])')),
-  );
-}
-
-/** The trigger's chevron icon, drawn in the 24×24 icon viewBox. */
-function chevronStrokes(testID: string): (string | null)[] {
-  return strokesOf(
-    Array.from(screen.getByTestId(testID).querySelectorAll('svg[viewBox="0 0 24 24"]')),
-  );
-}
 
 function triggerBg(testID: string): string {
   return getComputedStyle(screen.getByTestId(testID).firstElementChild as HTMLElement)
@@ -120,7 +99,7 @@ describe('Combobox', () => {
         <Combobox label="Fruit" options={OPTIONS} value={value} disabled={disabled} testID="cb" />,
         theme,
       );
-      expect(new Set(chevronStrokes('cb'))).toEqual(new Set([color]));
+      expect(new Set(iconStrokes('cb'))).toEqual(new Set([color]));
     });
   });
 

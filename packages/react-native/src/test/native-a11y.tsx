@@ -1,4 +1,5 @@
-import { type ComponentType, createElement, forwardRef } from 'react';
+import { act } from '@testing-library/react';
+import { type ComponentType, createElement, forwardRef, useEffect } from 'react';
 import { vi } from 'vitest';
 
 /**
@@ -21,12 +22,35 @@ import { vi } from 'vitest';
  * and `data-important-for-accessibility`, so tests can assert that a labelled
  * view is also `accessible` — the check the `react-native-svg` stub makes for
  * `Icon` (GHD-70, GHD-87).
+ *
+ * react-native-web never calls `onAccessibilityAction` either, so the double
+ * keeps each Box's latest handler by testID for {@link fireAccessibilityAction}.
  */
 interface NativeA11yProps {
   accessible?: boolean;
   accessibilityElementsHidden?: boolean;
   importantForAccessibility?: string;
   dataSet?: Record<string, unknown>;
+  testID?: string;
+  onAccessibilityAction?: AccessibilityActionHandler;
+}
+
+type AccessibilityActionHandler = (event: { nativeEvent: { actionName: string } }) => void;
+
+const accessibilityActionHandlers = new Map<string, AccessibilityActionHandler>();
+
+/**
+ * Run the `onAccessibilityAction` handler of the Box with `testID`, as
+ * VoiceOver or TalkBack would for `actionName` (for example `increment`).
+ */
+export function fireAccessibilityAction(testID: string, actionName: string): void {
+  const handler = accessibilityActionHandlers.get(testID);
+  if (!handler) {
+    throw new Error(
+      `fireAccessibilityAction: no Box with testID ${testID} has onAccessibilityAction`,
+    );
+  }
+  act(() => handler({ nativeEvent: { actionName } }));
 }
 
 const actual =
@@ -34,7 +58,23 @@ const actual =
 const RealBox = actual.Box as unknown as ComponentType<NativeA11yProps>;
 
 const NativeA11yBoxImpl = forwardRef<unknown, NativeA11yProps>(function NativeA11yBox(props, ref) {
-  const { accessible, accessibilityElementsHidden, importantForAccessibility, dataSet } = props;
+  const {
+    accessible,
+    accessibilityElementsHidden,
+    importantForAccessibility,
+    dataSet,
+    testID,
+    onAccessibilityAction,
+  } = props;
+  useEffect(() => {
+    if (!(testID && onAccessibilityAction)) {
+      return;
+    }
+    accessibilityActionHandlers.set(testID, onAccessibilityAction);
+    return () => {
+      accessibilityActionHandlers.delete(testID);
+    };
+  }, [testID, onAccessibilityAction]);
   return createElement(RealBox, {
     ...props,
     ref,

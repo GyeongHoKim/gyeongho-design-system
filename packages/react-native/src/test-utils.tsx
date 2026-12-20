@@ -172,6 +172,30 @@ export function cssColor(color: string): string {
   return probe.style.color;
 }
 
+// Icons draw in a 24×24 viewBox; a sketch outline's viewBox is the measured size.
+const ICON_SVG = 'svg[viewBox="0 0 24 24"]';
+
+function strokesIn(root: HTMLElement | string, svgSelector: string): string[] {
+  const element = typeof root === 'string' ? screen.getByTestId(root) : root;
+  return Array.from(element.querySelectorAll(`${svgSelector} path`))
+    .map((path) => path.getAttribute('stroke'))
+    .filter((stroke): stroke is string => stroke !== null && stroke !== 'none');
+}
+
+/**
+ * The stroke colours of the sketch outlines in `root` (an element or a
+ * testID): every SVG but the icons. Empty until the outline's view has had a
+ * layout, so fire one first.
+ */
+export function outlineStrokes(root: HTMLElement | string): string[] {
+  return strokesIn(root, `svg:not(${ICON_SVG})`);
+}
+
+/** The stroke colours of the icons in `root` (an element or a testID). */
+export function iconStrokes(root: HTMLElement | string): string[] {
+  return strokesIn(root, ICON_SVG);
+}
+
 /** The computed text colour of the element showing `text`. */
 export function textColorOf(text: string): string {
   return getComputedStyle(screen.getByText(text)).color;
