@@ -58,24 +58,18 @@ export class GhMenubar extends LitElement {
     this.internals.ariaLabel = this.label || null;
   }
 
-  private focusTrigger(menuEl: Element | null | undefined): void {
-    (menuEl as GhMenu | null)?.shadowRoot?.querySelector<HTMLElement>('.trigger')?.focus();
-  }
-
   private readonly onKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       return;
     }
-    const triggers = [...(this.barEl?.querySelectorAll<GhMenu>('gh-menu') ?? [])];
-    const active = this.shadowRoot?.activeElement;
-    const current = triggers.indexOf(active as GhMenu);
-    if (current === -1 || triggers.length === 0) {
+    const menus = [...(this.barEl?.querySelectorAll('gh-menu') ?? [])];
+    const current = menus.indexOf(this.shadowRoot?.activeElement as GhMenu);
+    if (current === -1) {
       return;
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const next = (current + direction + triggers.length) % triggers.length;
-    this.focusTrigger(triggers[next]);
+    menus[(current + direction + menus.length) % menus.length]?.focus();
   };
 
   private readonly onSelect =

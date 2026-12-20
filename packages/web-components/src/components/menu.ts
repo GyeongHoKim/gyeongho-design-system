@@ -175,6 +175,11 @@ export class GhMenu extends SketchyBase {
     this.focusActive();
   }
 
+  /** Focuses the trigger button, which is what a keyboard user moves between in a menubar. */
+  override focus(options?: FocusOptions): void {
+    this.triggerEl?.focus(options);
+  }
+
   private close(restoreFocus = true): void {
     this.open = false;
     this.cleanupAutoUpdate?.();

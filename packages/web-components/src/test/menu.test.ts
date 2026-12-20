@@ -31,6 +31,14 @@ describe('gh-menu', () => {
     expect(trigger?.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('moves focus to its trigger when focused', async () => {
+    const el = await mountMenu();
+    el.focus();
+    const trigger = el.shadowRoot?.querySelector('[aria-haspopup="menu"]');
+    expect(document.activeElement).toBe(el);
+    expect(el.shadowRoot?.activeElement).toBe(trigger);
+  });
+
   it('opens on click and renders menuitems', async () => {
     const el = await mountMenu();
     (el.shadowRoot?.querySelector('.trigger') as HTMLButtonElement).click();
