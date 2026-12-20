@@ -7,10 +7,10 @@ import {
   forwardRef,
   type InputHTMLAttributes,
   useContext,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect.js';
 import { useFieldId } from '../hooks/useFieldId.js';
 import { useInteractionState } from '../hooks/useInteractionState.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
@@ -116,7 +116,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     setInternalIndeterminate(indeterminate);
   }
 
-  useLayoutEffect(() => {
+  useClientLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = internalIndeterminate;
     }

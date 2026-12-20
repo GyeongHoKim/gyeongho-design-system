@@ -12,6 +12,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect.js';
 import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { cssVars } from '../lib/cssVars.js';
@@ -281,10 +282,6 @@ export interface ToasterProps {
   /** Viewport anchor. Defaults to `'bottom-right'`. */
   position?: ToasterPosition;
 }
-
-// A layout effect on the client; on the server, where it would only warn
-// (React 18), a plain effect that never runs.
-const useClientLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * Whether `node` is an element that can take the focus. Reads the node type
