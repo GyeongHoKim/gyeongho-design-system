@@ -36,6 +36,26 @@ describe('Menu', () => {
     expect(screen.getByRole('menu').style.minWidth).toBe(tokens.comp.menu.panel.minWidth);
   });
 
+  it('pads the trigger and panel with the comp.menu tokens', async () => {
+    render(<Menu label="Actions" items={ITEMS} />);
+    const trigger = screen.getByRole('button', { name: 'Actions' });
+    await userEvent.click(trigger);
+    const { trigger: triggerTokens, panel } = tokens.comp.menu;
+    expect(trigger.style.padding).toBe(
+      `${triggerTokens.padding.vertical} ${triggerTokens.padding.horizontal}`,
+    );
+    const menu = screen.getByRole('menu');
+    expect(menu.style.padding).toBe(panel.padding);
+    expect(menu.style.gap).toBe(panel.gap);
+    expect(menu.style.borderRadius).toBe(panel.radius);
+    expect(menu.style.zIndex).toBe(String(panel.zIndex));
+  });
+
+  it('shows a not-allowed cursor on a disabled trigger', () => {
+    render(<Menu label="Actions" items={ITEMS} disabled />);
+    expect(screen.getByRole('button', { name: 'Actions' })).toHaveStyle({ cursor: 'not-allowed' });
+  });
+
   it('selects an item on click and closes', async () => {
     const onSelect = vi.fn();
     render(<Menu label="Actions" items={ITEMS} onSelect={onSelect} />);

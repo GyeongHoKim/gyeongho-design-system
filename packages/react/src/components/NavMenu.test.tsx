@@ -283,6 +283,20 @@ describe('NavMenu', () => {
     expect(panel?.style.minWidth).toBe(tokens.comp.menu.panel.minWidth);
   });
 
+  it('pads the trigger, panel and list with the comp.menu tokens', async () => {
+    const { trigger } = renderNavMenu();
+    await userEvent.click(trigger);
+    const { trigger: triggerTokens, panel } = tokens.comp.menu;
+    expect(trigger.style.padding).toBe(
+      `${triggerTokens.padding.vertical} ${triggerTokens.padding.horizontal}`,
+    );
+    const panelEl = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+    expect(panelEl?.style.padding).toBe(panel.padding);
+    expect(panelEl?.style.borderRadius).toBe(panel.radius);
+    expect(panelEl?.style.zIndex).toBe(String(panel.zIndex));
+    expect(screen.getByRole('list').style.gap).toBe(panel.gap);
+  });
+
   it('forwards its ref to the trigger button', () => {
     let node: HTMLButtonElement | null = null;
     render(
