@@ -390,6 +390,8 @@ export class GhSelect extends FormControlBase {
   }
 
   private startPositioning(): void {
+    // A list that closes and opens again before the next render was never stopped.
+    this.stopPositioning();
     if (!this.triggerEl || !this.listboxEl) {
       return;
     }

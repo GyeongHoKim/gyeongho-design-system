@@ -232,6 +232,39 @@ describe('gh-select', () => {
     expect(list.style.minWidth).toBe('160px');
   });
 
+  it('stops watching the list once closed, also after it closed and opened before a render', async () => {
+    const watching = new Set<unknown>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {
+          watching.add(this);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          watching.delete(this);
+        }
+      },
+    );
+    try {
+      const el = await mountSelect();
+      // The sketched borders always watch their size.
+      const closed = watching.size;
+      trigger(el).click();
+      await el.updateComplete;
+      expect(watching.size).toBeGreaterThan(closed);
+      // The next render sees an open list, as if nothing had happened.
+      press(trigger(el), 'Escape');
+      trigger(el).click();
+      await el.updateComplete;
+      press(trigger(el), 'Escape');
+      await el.updateComplete;
+      expect(watching.size).toBe(closed);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not open when disabled', async () => {
     const el = await mountSelect();
     el.disabled = true;
