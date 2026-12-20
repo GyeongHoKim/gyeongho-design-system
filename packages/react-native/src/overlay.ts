@@ -63,18 +63,21 @@ export function disabledItemFocusProps(disabled = false): DisabledItemFocusProps
   return {};
 }
 
-// The package builds without the DOM types; this is the part of it used here.
-interface FocusTarget {
+// The package builds without the DOM types; these are the parts of them that
+// the focus helpers use.
+/** An element that can take the focus. */
+export interface FocusTarget {
   focus(): void;
   readonly isConnected: boolean;
 }
-interface FocusDocument {
+/** A document, as far as the focus helpers read it. */
+export interface FocusDocument {
   readonly activeElement: FocusTarget | null;
   readonly body: unknown;
 }
 
 /** The page's `document` on the web, where react-native-web renders to the DOM. */
-function webDocument(): FocusDocument | undefined {
+export function webDocument(): FocusDocument | undefined {
   return Platform.OS === 'web' ? (globalThis as { document?: FocusDocument }).document : undefined;
 }
 
@@ -82,7 +85,7 @@ function webDocument(): FocusDocument | undefined {
  * Focus `target` if the focus was lost: it is on no element, on `body`, or on an
  * element no longer in the document (jsdom keeps a removed element focused).
  */
-function returnFocus(doc: FocusDocument, target: FocusTarget): void {
+export function returnFocus(doc: FocusDocument, target: FocusTarget): void {
   const active = doc.activeElement;
   if (target.isConnected && (active === null || active === doc.body || !active.isConnected)) {
     target.focus();
