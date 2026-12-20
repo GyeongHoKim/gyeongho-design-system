@@ -1,7 +1,10 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: ['src/index.ts'],
+  entry: {
+    index: 'src/index.ts',
+    'dom/index': 'src/dom/index.ts',
+  },
   format: ['esm', 'cjs'],
   // tsdown's dts generation (rolldown-plugin-dts) doesn't yet support
   // TypeScript 7, so the build script emits declarations with

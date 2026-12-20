@@ -3,7 +3,8 @@
 Platform-agnostic component logic for the GH Design System. `@ghds/react`,
 `@ghds/web-components` and `@ghds/react-native` all build on it, so a pager,
 an OTP field or a resizable split behaves the same on every platform. Zero
-runtime dependencies, no DOM.
+runtime dependencies. The root entry uses no DOM; the browser-only helpers that
+React and the web components share are in `@ghds/core/dom`.
 
 ## Install
 

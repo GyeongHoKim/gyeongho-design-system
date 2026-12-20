@@ -1,7 +1,7 @@
 {
   "name": "@ghds/core",
   "version": "0.0.0",
-  "description": "Platform-agnostic component logic shared by the GHDS React, web components and React Native packages. Zero runtime deps, no DOM.",
+  "description": "Component logic shared by the GHDS React, web components and React Native packages. The root entry touches no DOM; @ghds/core/dom holds the browser helpers React and web components share. Zero runtime deps.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -29,6 +29,11 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
+    },
+    "./dom": {
+      "types": "./dist/dom/index.d.ts",
+      "import": "./dist/dom/index.mjs",
+      "require": "./dist/dom/index.cjs"
     }
   },
   "files": [
@@ -43,12 +48,13 @@
     "format": "biome format --write .",
     "check": "biome check .",
     "check:fix": "biome check --write .",
-    "check-types": "tsc --noEmit -p tsconfig.json",
+    "check-types": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.dom.json",
     "clean": "rm -rf dist .turbo"
   },
   "devDependencies": {
     "@ghds/tsconfig": "workspace:*",
     "@types/node": "catalog:",
+    "jsdom": "^25.0.1",
     "tsdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"

@@ -40,7 +40,7 @@ Each package has its own `AGENTS.md` with the conventions, commands, and pattern
 | `@ghds/tokens` | [`packages/tokens/AGENTS.md`](packages/tokens/AGENTS.md) | 3-tier token architecture, naming, adding tokens, validation, Penpot export |
 | `@ghds/sketch-core` | [`packages/sketch-core/AGENTS.md`](packages/sketch-core/AGENTS.md) | Geometry IR, determinism and seeding, public API, source layout |
 | `@ghds/icons` | [`packages/icons/AGENTS.md`](packages/icons/AGENTS.md) | Icon path rules, adding an icon |
-| `@ghds/core` | [`packages/core/AGENTS.md`](packages/core/AGENTS.md) | Shared component logic, what belongs there, public API |
+| `@ghds/core` | [`packages/core/AGENTS.md`](packages/core/AGENTS.md) | Shared component logic, the browser-only `/dom` subpath, what belongs there, public API |
 | `@ghds/react` | [`packages/react/AGENTS.md`](packages/react/AGENTS.md) | React component authoring, testing, Storybook |
 | `@ghds/web-components` | [`packages/web-components/AGENTS.md`](packages/web-components/AGENTS.md) | Lit components, custom element conventions |
 | `@ghds/react-native` | [`packages/react-native/AGENTS.md`](packages/react-native/AGENTS.md) | RN component authoring, Metro/pnpm setup |
