@@ -172,10 +172,9 @@ describe('Resizable resizing', () => {
     expect(handle).toHaveAttribute('aria-valuenow', expected);
   });
 
-  // Each move re-renders the group, which rebuilds the handle's PanResponder
-  // mid-gesture, and the split stays where the first move left it.
-  // rn-fix-resizable-pan fixes this; drop `.fails` then.
-  it.fails('follows a drag made of several moves', () => {
+  // Every move re-renders the group, so a handle that rebuilt its PanResponder
+  // would lose the gesture's running dx and stop following the finger.
+  it('follows a drag made of several moves', () => {
     const handle = renderGroup();
     drag(handle, 20, 40);
     expect(handle).toHaveAttribute('aria-valuenow', '50');

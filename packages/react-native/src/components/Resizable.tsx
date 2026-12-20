@@ -125,15 +125,19 @@ export function ResizableHandle({
     [size, horizontal, seed, theme.resizableSketch.roughness, theme.resizableSketch.bowing],
   );
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: () => __onDragStart?.(),
-        onPanResponderMove: (_event, gesture) => __onDrag?.(horizontal ? gesture.dx : gesture.dy),
-      }),
-    [__onDragStart, __onDrag, horizontal],
+  // A PanResponder adds each move to a running dx it keeps inside itself, and
+  // the group re-renders on every move. Build it once and let it read the
+  // latest props from a ref, or each move would start counting from zero.
+  const latest = useRef({ __onDragStart, __onDrag, horizontal });
+  latest.current = { __onDragStart, __onDrag, horizontal };
+  const [panResponder] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => latest.current.__onDragStart?.(),
+      onPanResponderMove: (_event, gesture) =>
+        latest.current.__onDrag?.(latest.current.horizontal ? gesture.dx : gesture.dy),
+    }),
   );
 
   return (
