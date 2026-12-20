@@ -25,6 +25,10 @@ import { vi } from 'vitest';
  *
  * react-native-web never calls `onAccessibilityAction` either, so the double
  * keeps each Box's latest handler by testID for {@link fireAccessibilityAction}.
+ *
+ * `FocusableBox` is built from the real `Box` inside primitives.ts, so mocking
+ * `Box` leaves it alone. Swap `FocusableBox` too when the view under test is
+ * one, as Slider.test.tsx does.
  */
 interface NativeA11yProps {
   accessible?: boolean;
