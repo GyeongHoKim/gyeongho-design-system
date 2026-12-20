@@ -1,5 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import type { GhMenu, GhMenuItem } from './menu.js';
 import './menu.js';
 
@@ -69,7 +70,7 @@ export class GhMenubar extends LitElement {
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    menus[(current + direction + menus.length) % menus.length]?.focus();
+    menus[nextEnabledIndex(enabledIndexes(menus), current, direction)]?.focus();
   };
 
   private readonly onSelect =

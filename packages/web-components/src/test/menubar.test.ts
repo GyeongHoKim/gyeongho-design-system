@@ -82,6 +82,24 @@ describe('gh-menubar', () => {
     expect(focusedMenu()).toBe(edit);
   });
 
+  it('skips a disabled menu with the arrow keys', async () => {
+    const el = await mount(new GhMenubar());
+    const undo = [{ value: 'undo', label: 'Undo' }];
+    el.menus = [
+      { label: 'File', items: undo },
+      { label: 'Edit', items: undo, disabled: true },
+      { label: 'Help', items: undo },
+    ];
+    await el.updateComplete;
+    const [file, , help] = [...(el.shadowRoot?.querySelectorAll<GhMenu>('gh-menu') ?? [])];
+    if (!file || !help) throw new Error('expected three menus');
+    triggerOf(file).focus();
+    press(triggerOf(file), 'ArrowRight');
+    expect(el.shadowRoot?.activeElement).toBe(help);
+    press(triggerOf(help), 'ArrowLeft');
+    expect(el.shadowRoot?.activeElement).toBe(file);
+  });
+
   it('re-emits child selections as menu-select', async () => {
     const el = await mountBar();
     const handler = vi.fn();

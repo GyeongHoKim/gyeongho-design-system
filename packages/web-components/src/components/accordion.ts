@@ -100,7 +100,9 @@ export class GhAccordion extends LitElement {
         break;
     }
     event.preventDefault();
-    items[next ?? -1]?.focusHeader();
+    if (next !== undefined) {
+      items[next]?.focusHeader();
+    }
   };
 
   protected override render(): unknown {
