@@ -128,6 +128,24 @@ describe('Command', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('runs the row the pointer moved over in a filtered list', async () => {
+    const onSelect = vi.fn();
+    render(<Command groups={GROUPS} onSelect={onSelect} autoFocus={false} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.type(input, 'l');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Calendar',
+      'Profile',
+      'Billing',
+    ]);
+    const billing = screen.getByRole('option', { name: 'Billing' });
+    fireEvent.mouseMove(billing);
+    expect(input).toHaveAttribute('aria-activedescendant', billing.id);
+    expect(billing).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('billing');
+  });
+
   it('shows the empty message when nothing matches', async () => {
     render(
       <Command
