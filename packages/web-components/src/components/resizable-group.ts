@@ -1,4 +1,5 @@
 import { initialPanelSizes, panelBounds, resizePair } from '@ghds/core';
+import { lockTextSelection } from '@ghds/core/dom';
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import {
@@ -157,18 +158,17 @@ export class GhResizableGroup extends LitElement {
       const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
       this.resize(before, startSizes, deltaPct);
     };
-    const previousUserSelect = document.body.style.userSelect;
+    const releaseTextSelection = lockTextSelection();
     const endDrag = (): void => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', endDrag);
       window.removeEventListener('pointercancel', endDrag);
-      document.body.style.userSelect = previousUserSelect;
+      releaseTextSelection();
       this.endDrag = undefined;
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
-    document.body.style.userSelect = 'none';
     this.endDrag = endDrag;
   };
 
