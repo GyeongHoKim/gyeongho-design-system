@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Platform, type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 /** The accessibility props {@link panelScrimProps} returns. */
 export interface PanelScrimProps {
@@ -50,4 +50,9 @@ export function hiddenScrimProps(): HiddenScrimProps {
     return { accessibilityRole: 'none', tabIndex: null } as unknown as HiddenScrimProps;
   }
   return { accessible: false, accessibilityElementsHidden: true, importantForAccessibility: 'no' };
+}
+
+/** The style of a full-viewport scrim filled with `color` at `opacity`. */
+export function dialogScrimStyle(color: string, opacity: number): StyleProp<ViewStyle> {
+  return [StyleSheet.absoluteFill, { backgroundColor: color, opacity }];
 }

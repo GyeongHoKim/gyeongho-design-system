@@ -1,13 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { DialogPanelContent } from '../dialogPanel.js';
 import { panelDialogProps } from '../overlay.js';
-import { PanelCloseButton } from '../panelClose.js';
-import { PanelName } from '../panelName.js';
-import { panelScrimProps } from '../scrim.js';
+import { dialogScrimStyle, panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Modal}. */
@@ -59,10 +58,7 @@ export function Modal({
     bowing: theme.modalSketch.bowing,
   });
 
-  const scrimStyle = [
-    StyleSheet.absoluteFill,
-    { backgroundColor: theme.colors.modalScrimColor, opacity: theme.modalScrimOpacity },
-  ];
+  const scrimStyle = dialogScrimStyle(theme.colors.modalScrimColor, theme.modalScrimOpacity);
   const scrimTestID = testID ? `${testID}-scrim` : undefined;
 
   return (
@@ -100,20 +96,17 @@ export function Modal({
             strokeColor={theme.colors.modalPanelStroke}
             strokeWidth={theme.borderWidths.default}
           />
-          <PanelName title={title} label={accessibilityLabel} />
-          {title && (
-            <Text variant="title" color="modalTextTitle" marginBottom="md">
-              {title}
-            </Text>
-          )}
-          {typeof children === 'string' ? (
-            <Text variant="body" color="modalTextBody">
-              {children}
-            </Text>
-          ) : (
-            children
-          )}
-          {closeButton && <PanelCloseButton label="Close dialog" onPress={onClose} />}
+          <DialogPanelContent
+            title={title}
+            accessibilityLabel={accessibilityLabel}
+            closeButton={closeButton}
+            closeLabel="Close dialog"
+            onClose={onClose}
+            titleColor="modalTextTitle"
+            bodyColor="modalTextBody"
+          >
+            {children}
+          </DialogPanelContent>
         </Box>
       </Box>
     </PortalModal>
