@@ -1,5 +1,5 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { Pressable, type View } from 'react-native';
 import { AnchoredOverlayModal, anchoredPanelPosition, useAnchor } from '../anchoredOverlay.js';
 import { useControllableState } from '../controllable.js';
@@ -59,6 +59,14 @@ export function Popover({
   const { anchor, measure } = useAnchor();
   const triggerRef = useRef<View>(null);
 
+  // A parent can open a controlled popover without a press, so measuring in
+  // the press handler would leave its panel at the top left of the window.
+  useEffect(() => {
+    if (open) {
+      measure(triggerRef.current);
+    }
+  }, [open, measure]);
+
   const { onLayout, size, drawable } = useSketch({
     inset: theme.borderWidths.default,
     roughness: theme.popoverSketch.roughness,
@@ -71,7 +79,6 @@ export function Popover({
       return;
     }
     setOpen(true);
-    measure(triggerRef.current);
   };
 
   return (

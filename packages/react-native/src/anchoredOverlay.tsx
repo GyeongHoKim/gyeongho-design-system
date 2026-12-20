@@ -22,10 +22,10 @@ export interface AnchorState {
 /**
  * The window box of the trigger a floating panel opens under.
  *
- * Open the panel first and call `measure` with the trigger in the same
- * handler. `measureInWindow` calls back asynchronously on some platforms, so
- * the panel shows at once and moves under the trigger when the box arrives,
- * instead of waiting on a callback that might never fire.
+ * Open the panel first and call `measure` with the trigger as it opens.
+ * `measureInWindow` calls back asynchronously on some platforms, so the panel
+ * shows at once and moves under the trigger when the box arrives, instead of
+ * waiting on a callback that might never fire.
  */
 export function useAnchor(): AnchorState {
   const [anchor, setAnchor] = useState<Anchor | null>(null);

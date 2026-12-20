@@ -91,6 +91,22 @@ describe('Popover', () => {
     expect(screen.getByText('Panel body')).toBeInTheDocument();
   });
 
+  it('places the panel below the trigger when the parent opens it', async () => {
+    const popover = (open: boolean) => (
+      <Popover triggerLabel="More" trigger={<Text>More</Text>} open={open} testID="pop">
+        <Text>Panel body</Text>
+      </Popover>
+    );
+    const { rerender } = renderWithTheme(popover(false));
+    stubWindowRect(screen.getByTestId('pop'), { x: 24, y: 100, width: 80, height: 32 });
+    rerender(popover(true));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByText('Panel body')));
+      expect(panel.top).toBe(`${100 + 32 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('24px');
+    });
+  });
+
   it('does not open when disabled (dark theme)', () => {
     renderWithTheme(
       <Popover triggerLabel="More" trigger={<Text>More</Text>} disabled testID="pop">
