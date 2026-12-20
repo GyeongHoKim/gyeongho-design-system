@@ -1,7 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { Menubar, type MenubarMenu } from './Menubar.js';
 
 const MENUS: MenubarMenu[] = [
@@ -154,5 +156,33 @@ describe('Menubar', () => {
     expect(screen.getByRole('menu', { name: 'File' }).style.minWidth).toBe(
       tokens.comp.menubar.panel.minWidth,
     );
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    const gap = toPx(tokens.sys.spacing.xs);
+    const editBox = { ...TRIGGER_BOX, x: TRIGGER_BOX.x + 60 };
+
+    function renderMenubar() {
+      render(<Menubar menus={MENUS} aria-label="Main" />);
+      stubBox(trigger('File'), TRIGGER_BOX);
+      stubBox(trigger('Edit'), editBox);
+    }
+
+    it('opens the menu below its trigger, sys.spacing.xs away', async () => {
+      renderMenubar();
+      await userEvent.click(trigger('File'));
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(screen.getByRole('menu'), x, y + height + gap);
+    });
+
+    it('moves the shared menu to the trigger ArrowRight switches to', async () => {
+      renderMenubar();
+      await userEvent.click(trigger('File'));
+      await userEvent.keyboard('{ArrowRight}');
+      await expectPanelAt(screen.getByRole('menu'), editBox.x, editBox.y + editBox.height + gap);
+    });
   });
 });

@@ -1,9 +1,11 @@
 import { tokens } from '@ghds/tokens';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
 import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
 import { sketchPaints } from '../test/sketch.js';
 import { Combobox, type ComboboxOption } from './Combobox.js';
@@ -464,5 +466,36 @@ describe('Combobox', () => {
     expect(input).not.toHaveAttribute('aria-activedescendant', banana.id);
     fireEvent.mouseMove(banana);
     expect(input).toHaveAttribute('aria-activedescendant', banana.id);
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    async function openList() {
+      render(<Combobox options={OPTIONS} label="Fruit" />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      stubBox(fieldBox(input), TRIGGER_BOX);
+      await userEvent.click(input);
+      await userEvent.keyboard('{ArrowDown}');
+      return screen.getByRole('listbox');
+    }
+
+    const top = TRIGGER_BOX.y + TRIGGER_BOX.height + toPx(tokens.sys.spacing.xs);
+
+    it('opens the list below the field, sys.spacing.xs away', async () => {
+      await expectPanelAt(await openList(), TRIGGER_BOX.x, top);
+    });
+
+    it('makes the list at least as wide as the field and no taller than the space below', async () => {
+      const listbox = await openList();
+      const spaceBelow = VIEWPORT.height - toPx(tokens.sys.spacing.sm) - top;
+      await waitFor(() =>
+        expect(listbox).toHaveStyle({
+          minWidth: `${TRIGGER_BOX.width}px`,
+          maxHeight: `${spaceBelow}px`,
+        }),
+      );
+    });
   });
 });

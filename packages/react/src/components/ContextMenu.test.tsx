@@ -1,7 +1,8 @@
 import { tokens } from '@ghds/tokens';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expectPanelAt, stubViewport } from '../test/floating.js';
 import { ContextMenu, type ContextMenuItem } from './ContextMenu.js';
 
 const ITEMS: ContextMenuItem[] = [
@@ -98,5 +99,20 @@ describe('ContextMenu', () => {
   it('sizes the panel from the comp.contextMenu.minWidth token', () => {
     openMenu(ITEMS);
     expect(screen.getByRole('menu').style.minWidth).toBe(tokens.comp.contextMenu.minWidth);
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the menu with its top-left corner at the pointer', async () => {
+      render(
+        <ContextMenu items={ITEMS}>
+          <div>Right-click me</div>
+        </ContextMenu>,
+      );
+      fireEvent.contextMenu(screen.getByText('Right-click me'), { clientX: 240, clientY: 180 });
+      await expectPanelAt(screen.getByRole('menu'), 240, 180);
+    });
   });
 });

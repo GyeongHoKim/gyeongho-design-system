@@ -1,7 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
 const ITEMS: NavigationMenuItem[] = [
@@ -91,5 +93,35 @@ describe('NavigationMenu', () => {
     expect(screen.getByRole('menu', { name: 'Products' }).style.minWidth).toBe(
       tokens.comp.navigationMenu.panel.minWidth,
     );
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    const gap = toPx(tokens.sys.spacing.xs);
+
+    it('opens the panel below its trigger, sys.spacing.xs away', async () => {
+      render(<NavigationMenu items={ITEMS} aria-label="Primary" />);
+      stubBox(productsTrigger(), TRIGGER_BOX);
+      await userEvent.click(productsTrigger());
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(screen.getByRole('menu'), x, y + height + gap);
+    });
+
+    it('moves the shared panel to whichever trigger opened it', async () => {
+      const items: NavigationMenuItem[] = [
+        ...ITEMS,
+        { label: 'Docs', links: [{ label: 'Guides', href: '/guides' }] },
+      ];
+      render(<NavigationMenu items={items} aria-label="Primary" />);
+      const docs = screen.getByRole('button', { name: /Docs/ });
+      const docsBox = { ...TRIGGER_BOX, x: TRIGGER_BOX.x + 120 };
+      stubBox(productsTrigger(), TRIGGER_BOX);
+      stubBox(docs, docsBox);
+      await userEvent.click(productsTrigger());
+      await userEvent.click(docs);
+      await expectPanelAt(screen.getByRole('menu'), docsBox.x, docsBox.y + docsBox.height + gap);
+    });
   });
 });

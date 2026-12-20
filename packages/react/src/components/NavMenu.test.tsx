@@ -1,7 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { NavMenu, type NavMenuItem } from './NavMenu.js';
 
 const ITEMS: NavMenuItem[] = [
@@ -293,5 +295,20 @@ describe('NavMenu', () => {
       />,
     );
     expect(node).toBe(screen.getByRole('button', { name: 'Design' }));
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the panel below the trigger, comp.menu.panel.offset away', async () => {
+      const { trigger } = renderNavMenu();
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '');
+      if (!panel) throw new Error('the trigger controls no panel');
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(panel, x, y + height + toPx(tokens.comp.menu.panel.offset));
+    });
   });
 });

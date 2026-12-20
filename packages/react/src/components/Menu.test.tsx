@@ -1,7 +1,9 @@
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX } from '../test/floating.js';
 import { Menu, type MenuItem } from './Menu.js';
 
 const ITEMS: MenuItem[] = [
@@ -197,6 +199,24 @@ describe('Menu', () => {
       expect(onSelect).toHaveBeenCalledWith('reload');
       expect(nav.navigations).toEqual([]);
       expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the menu below the trigger, comp.menu.panel.offset away', async () => {
+      render(<Menu label="Actions" items={ITEMS} />);
+      const trigger = screen.getByRole('button', { name: 'Actions' });
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(
+        screen.getByRole('menu'),
+        x,
+        y + height + toPx(tokens.comp.menu.panel.offset),
+      );
     });
   });
 });

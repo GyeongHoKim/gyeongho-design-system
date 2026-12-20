@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { tokens } from '@ghds/tokens';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { toPx } from '../lib/units.js';
+import { expectPanelAt, stubBox, stubViewport, TRIGGER_BOX, VIEWPORT } from '../test/floating.js';
 import { Select, SelectOption } from './Select.js';
 
 function Fruits(props: Partial<ComponentProps<typeof Select>> = {}) {
@@ -203,14 +206,6 @@ describe('Select', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('positions the panel with a fixed-position style once open', async () => {
-    const user = userEvent.setup();
-    render(<Fruits />);
-    await user.click(screen.getByRole('combobox'));
-    const listbox = screen.getByRole('listbox');
-    expect(listbox).toHaveStyle({ position: 'fixed' });
-  });
-
   describe('a list that scrolls (GHD-131)', () => {
     it('is not a Tab stop, and pressing it keeps focus on the trigger', async () => {
       render(<Fruits />);
@@ -298,6 +293,38 @@ describe('Select', () => {
       expect(screen.queryByRole('option')).toBeNull();
       await userEvent.click(screen.getByRole('combobox'));
       expect(screen.getByRole('option', { name: 'Banana' })).toBeInTheDocument();
+    });
+  });
+
+  describe('placement', () => {
+    beforeEach(stubViewport);
+    afterEach(() => vi.restoreAllMocks());
+
+    it('opens the list below the trigger, comp.select.panel.offset away', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const { x, y, height } = TRIGGER_BOX;
+      await expectPanelAt(
+        screen.getByRole('listbox'),
+        x,
+        y + height + toPx(tokens.comp.select.panel.offset),
+      );
+    });
+
+    it('makes the list at least as wide as the trigger and no taller than the space below', async () => {
+      render(<Fruits />);
+      const trigger = screen.getByRole('combobox');
+      stubBox(trigger, TRIGGER_BOX);
+      await userEvent.click(trigger);
+      const listbox = screen.getByRole('listbox');
+      const { y, width, height } = TRIGGER_BOX;
+      const top = y + height + toPx(tokens.comp.select.panel.offset);
+      const spaceBelow = VIEWPORT.height - toPx(tokens.sys.spacing.sm) - top;
+      await waitFor(() =>
+        expect(listbox).toHaveStyle({ minWidth: `${width}px`, maxHeight: `${spaceBelow}px` }),
+      );
     });
   });
 });
