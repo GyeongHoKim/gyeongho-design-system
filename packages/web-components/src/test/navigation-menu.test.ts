@@ -51,6 +51,7 @@ const isMarkedCurrent = (trigger: Element) => trigger.classList.contains('curren
 async function openProducts(el: GhNavigationMenu): Promise<void> {
   products(el).click();
   await el.updateComplete;
+  expect(isOpen(el)).toBe(true);
 }
 
 describe('gh-navigation-menu', () => {
@@ -74,7 +75,6 @@ describe('gh-navigation-menu', () => {
   it('opens the shared panel with sub-links on trigger click', async () => {
     const el = await mountNav();
     await openProducts(el);
-    expect(isOpen(el)).toBe(true);
     const links = subLinks(el);
     expect(links).toHaveLength(2);
     expect(links[0]?.getAttribute('href')).toBe('/web');
@@ -83,7 +83,8 @@ describe('gh-navigation-menu', () => {
   it('closes on a second trigger click', async () => {
     const el = await mountNav();
     await openProducts(el);
-    await openProducts(el);
+    products(el).click();
+    await el.updateComplete;
     expect(isOpen(el)).toBe(false);
   });
 

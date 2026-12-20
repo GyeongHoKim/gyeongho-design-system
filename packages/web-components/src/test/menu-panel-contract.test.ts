@@ -10,6 +10,7 @@ const ITEMS: GhMenuItem[] = [
   { value: 'copy', label: 'Copy' },
   { value: 'cut', label: 'Cut', disabled: true },
   { value: 'paste', label: 'Paste' },
+  { value: 'delete', label: 'Delete', disabled: true },
 ];
 
 interface MenuHarness {

@@ -69,6 +69,14 @@ describe('gh-menu', () => {
 
     const focusedLabel = (el: GhMenu) => el.shadowRoot?.activeElement?.textContent?.trim();
 
+    async function openWithArrowDown(): Promise<{ el: GhMenu; trigger: HTMLButtonElement }> {
+      const opened = await mountWithTrigger();
+      press(opened.trigger, 'ArrowDown');
+      await settle(opened.el);
+      expect(opened.trigger.getAttribute('aria-expanded')).toBe('true');
+      return opened;
+    }
+
     it.each(['ArrowDown', 'Enter', ' '])(
       '"%s" opens the menu on the first enabled item',
       async (key) => {
@@ -90,9 +98,7 @@ describe('gh-menu', () => {
     });
 
     it('Escape closes the menu and returns focus to the trigger', async () => {
-      const { el, trigger } = await mountWithTrigger();
-      press(trigger, 'ArrowDown');
-      await settle(el);
+      const { el, trigger } = await openWithArrowDown();
       press(el.shadowRoot?.activeElement as HTMLElement, 'Escape');
       await el.updateComplete;
       expect(trigger.getAttribute('aria-expanded')).toBe('false');
@@ -100,9 +106,7 @@ describe('gh-menu', () => {
     });
 
     it('Tab closes the menu and leaves focus to the browser', async () => {
-      const { el, trigger } = await mountWithTrigger();
-      press(trigger, 'ArrowDown');
-      await settle(el);
+      const { el, trigger } = await openWithArrowDown();
       const focused = el.shadowRoot?.activeElement as HTMLElement;
       const tab = press(focused, 'Tab');
       await el.updateComplete;

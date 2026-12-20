@@ -57,6 +57,7 @@ describe('gh-tooltip', () => {
     const el = await mountTooltip();
     el.dispatchEvent(new FocusEvent('focusin'));
     await el.updateComplete;
+    expect(el.open).toBe(true);
     el.dispatchEvent(new FocusEvent('focusout'));
     await el.updateComplete;
     expect(el.open).toBe(false);

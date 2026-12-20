@@ -5,9 +5,8 @@ import '../components/form-field.js';
 import { cssTextOf, declares, paintsWithFullOpacity, ruleBodies } from './css-rules.js';
 import { cleanup, mount, press } from './fixture.js';
 
-/** The calendar button next to the field; the field has no other button. */
 function trigger(el: GhDatePicker): HTMLButtonElement {
-  return el.shadowRoot?.querySelector('button') as HTMLButtonElement;
+  return el.shadowRoot?.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
 }
 
 function input(el: GhDatePicker): HTMLInputElement {
@@ -27,6 +26,7 @@ async function mountOpen(init: Partial<GhDatePicker> = {}): Promise<GhDatePicker
   const el = await mount(Object.assign(new GhDatePicker(), init));
   input(el).click();
   await el.updateComplete;
+  expect(isExpanded(el)).toBe(true);
   return el;
 }
 
