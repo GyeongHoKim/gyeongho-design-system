@@ -161,7 +161,6 @@ export class GhNavigationMenu extends SketchyBase {
   private readonly uid = uniqueId('gh-navigation-menu');
   private cleanupAutoUpdate?: () => void;
   private readonly outsidePress = new OutsidePressController(this, () => this.close());
-  private triggers: HTMLElement[] = [];
 
   protected override get frame(): HTMLElement {
     return this.panelEl ?? this;
@@ -236,8 +235,6 @@ export class GhNavigationMenu extends SketchyBase {
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {
-    this.triggers = [...(this.shadowRoot?.querySelectorAll<HTMLElement>('.top') ?? [])];
-    const current = this.triggers.indexOf(this.shadowRoot?.activeElement as HTMLElement);
     if (event.key === 'Escape') {
       this.close();
       return;
@@ -245,13 +242,14 @@ export class GhNavigationMenu extends SketchyBase {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       return;
     }
-    if (current === -1 || this.triggers.length === 0) {
+    const triggers = [...this.renderRoot.querySelectorAll<HTMLElement>('.top')];
+    const current = triggers.indexOf(this.shadowRoot?.activeElement as HTMLElement);
+    if (current === -1) {
       return;
     }
     event.preventDefault();
     const direction = event.key === 'ArrowRight' ? 1 : -1;
-    const next = (current + direction + this.triggers.length) % this.triggers.length;
-    this.triggers[next]?.focus();
+    triggers[(current + direction + triggers.length) % triggers.length]?.focus();
   };
 
   protected override sketchParams(): SketchParams {

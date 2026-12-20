@@ -2,6 +2,12 @@ import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import type { GhRadio } from './radio.js';
 
+// Matched by tag name: importing GhRadio as a value would register gh-radio
+// in every bundle that only uses the group.
+function isCheckedRadio(node: unknown): node is GhRadio {
+  return node instanceof HTMLElement && node.tagName === 'GH-RADIO' && (node as GhRadio).checked;
+}
+
 /**
  * `<gh-radio-group>` — enforces mutual exclusivity among slotted `<gh-radio>`
  * elements. Unlike native same-`name` `<input type="radio">`, the platform
@@ -48,19 +54,17 @@ export class GhRadioGroup extends LitElement {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  private readonly handleSlotChange = (event: Event): void => {
-    const target = event.target as GhRadio;
-    if (target.tagName === 'GH-RADIO' && target.checked) {
-      this.uncheckSiblings(target);
+  private readonly handleRadioChange = (event: Event): void => {
+    if (isCheckedRadio(event.target)) {
+      this.uncheckSiblings(event.target);
     }
   };
 
   // Catches `checked` being set programmatically (property or attribute),
   // which reflects the attribute but never dispatches a `change` event.
   private readonly observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      const target = mutation.target as GhRadio;
-      if (target.tagName === 'GH-RADIO' && target.checked) {
+    for (const { target } of mutations) {
+      if (isCheckedRadio(target)) {
         this.uncheckSiblings(target);
       }
     }
@@ -76,13 +80,13 @@ export class GhRadioGroup extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener('change', this.handleSlotChange);
+    this.addEventListener('change', this.handleRadioChange);
     this.observer.observe(this, { attributes: true, attributeFilter: ['checked'], subtree: true });
     this.internals.role = 'radiogroup';
   }
 
   override disconnectedCallback(): void {
-    this.removeEventListener('change', this.handleSlotChange);
+    this.removeEventListener('change', this.handleRadioChange);
     this.observer.disconnect();
     super.disconnectedCallback();
   }

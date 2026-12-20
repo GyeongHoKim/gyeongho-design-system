@@ -1,6 +1,8 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { enabledIndexes, nextEnabledIndex } from '../roving.js';
 import { uniqueId } from '../unique-id.js';
+import type { GhAccordionItem } from './accordion-item.js';
 import './accordion-item.js';
 
 /** One collapsible section's data. */
@@ -76,33 +78,29 @@ export class GhAccordion extends LitElement {
     if (!NAV_KEYS.has(event.key)) {
       return;
     }
-    const itemEls = [...(this.shadowRoot?.querySelectorAll('gh-accordion-item') ?? [])];
-    const enabled = itemEls
-      .map((el, i) => ({ el, i }))
-      .filter((x) => !(x.el as { disabled?: boolean }).disabled);
-    const activeHost = this.shadowRoot?.activeElement;
-    const pos = enabled.findIndex((x) => x.el === activeHost);
-    if (pos === -1 || enabled.length === 0) {
+    const items = [...this.renderRoot.querySelectorAll('gh-accordion-item')];
+    const positions = enabledIndexes(items);
+    const current = items.indexOf(this.shadowRoot?.activeElement as GhAccordionItem);
+    if (!positions.includes(current)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = nextEnabledIndex(positions, current, 1);
         break;
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = nextEnabledIndex(positions, current, -1);
         break;
       case 'Home':
-        nextPos = 0;
+        next = positions[0];
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = positions[positions.length - 1];
         break;
     }
     event.preventDefault();
-    const next = enabled[nextPos];
-    (next?.el as { focusHeader?: () => void } | undefined)?.focusHeader?.();
+    items[next ?? -1]?.focusHeader();
   };
 
   protected override render(): unknown {
