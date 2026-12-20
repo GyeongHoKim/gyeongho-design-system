@@ -1,0 +1,11 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`line > matches the golden snapshot (regression lock) 1`] = `
+{
+  "fillPaths": [],
+  "strokePaths": [
+    "M0.59 -1.99 C34.5 15.25, 67.65 29.66, 98.7 41.34",
+    "M-0.08 -0.48 C35.92 14.58, 70.39 29.55, 99.41 38.85",
+  ],
+}
+`;
