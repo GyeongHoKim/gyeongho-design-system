@@ -4,6 +4,7 @@ import { GhCombobox } from '../components/combobox.js';
 import { GhContextMenu } from '../components/context-menu.js';
 import { GhDatePicker } from '../components/date-picker.js';
 import { GhMenu } from '../components/menu.js';
+import { GhNavMenu } from '../components/nav-menu.js';
 import { GhNavigationMenu } from '../components/navigation-menu.js';
 import { GhPopover } from '../components/popover.js';
 import { GhSelect } from '../components/select.js';
@@ -94,6 +95,18 @@ const POPUPS: Popup[] = [
     anchorsAfterRender: true,
   },
   {
+    name: 'gh-nav-menu',
+    create: async () => {
+      const el = await mount(new GhNavMenu());
+      el.label = 'Design';
+      el.items = [{ href: '/foundations/', label: 'Foundations' }];
+      return el;
+    },
+    open: clickOn('[aria-expanded]'),
+    isOpen: expandedBy('[aria-expanded]'),
+    anchorsAfterRender: true,
+  },
+  {
     name: 'gh-context-menu',
     create: async () => {
       const el = await mount(new GhContextMenu());
@@ -151,8 +164,10 @@ describe('popups moved in the document', () => {
       popup.open(el);
       el.remove();
       await settle(el);
-      expect(add.mock.calls.some(([type]) => type === 'resize' || type === 'scroll')).toBe(false);
+      const types = add.mock.calls.map(([type]) => type);
       add.mockRestore();
+      expect(types).not.toContain('resize');
+      expect(types).not.toContain('scroll');
     },
   );
 });
