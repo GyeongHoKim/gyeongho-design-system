@@ -4,8 +4,8 @@ import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { isComposing } from '../is-composing.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let popoverUid = 0;
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /**
  * `<gh-popover>` — a hand-drawn popover.
@@ -85,7 +85,7 @@ export class GhPopover extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLButtonElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-popover-${popoverUid++}`;
+  private readonly uid = uniqueId('gh-popover');
   private cleanupAutoUpdate?: () => void;
 
   protected override get frame(): HTMLElement {
@@ -124,9 +124,9 @@ export class GhPopover extends SketchyBase {
           strategy: 'fixed',
           placement: 'bottom-start',
           middleware: [
-            offset(Number.parseFloat(tokens.comp.popover.offset)),
+            offset(toPx(tokens.comp.popover.offset)),
             flip(),
-            shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+            shift({ padding: toPx(tokens.sys.spacing.sm) }),
           ],
         }).then(({ x, y }) => {
           panel.style.left = `${x}px`;

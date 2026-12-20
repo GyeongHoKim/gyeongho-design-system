@@ -4,8 +4,9 @@ import { css, html, nothing, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
-const INSET = Number.parseFloat(tokens.sys.border.width.default);
+const INSET = toPx(tokens.sys.border.width.default);
 /** Width fraction of the sweeping segment while indeterminate. */
 const INDETERMINATE_FRACTION = 0.4;
 
@@ -141,7 +142,7 @@ export class GhProgress extends SketchyBase {
 
   /** Pill radius shared with the CSS clip; clamped to half the height. */
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.progress.radius);
+    return toPx(tokens.comp.progress.radius);
   }
 
   protected override sketchParams(): SketchParams {

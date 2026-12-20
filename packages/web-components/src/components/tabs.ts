@@ -1,5 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { uniqueId } from '../unique-id.js';
 import './tab.js';
 
 /** One tab and its panel content. */
@@ -10,8 +11,6 @@ export interface GhTabItem {
   content?: string;
   disabled?: boolean;
 }
-
-let tabsUid = 0;
 
 /**
  * `<gh-tabs>` — a hand-drawn tabbed interface (WAI-ARIA Tabs pattern).
@@ -51,7 +50,7 @@ export class GhTabs extends LitElement {
 
   @state() private internalValue?: string;
 
-  private readonly uid = `gh-tabs-${tabsUid++}`;
+  private readonly uid = uniqueId('gh-tabs');
 
   private get current(): string | undefined {
     const requested = this.value ?? this.internalValue;

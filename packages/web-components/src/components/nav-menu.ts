@@ -4,6 +4,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One navigation link in a `gh-nav-menu` panel. */
 export interface GhNavMenuItem {
@@ -12,8 +13,6 @@ export interface GhNavMenuItem {
   /** Visible link text. */
   label: string;
 }
-
-let navMenuUid = 0;
 
 /**
  * Strip query / hash and trailing slashes so paths compare cleanly. A hash- or
@@ -177,7 +176,7 @@ export class GhNavMenu extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLButtonElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-nav-menu-${navMenuUid++}`;
+  private readonly uid = uniqueId('gh-nav-menu');
   private cleanupAutoUpdate?: () => void;
 
   protected override get frame(): HTMLElement {

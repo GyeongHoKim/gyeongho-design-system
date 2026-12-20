@@ -4,11 +4,11 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import type { GhMenuItem } from './menu.js';
 
 export type { GhMenuItem };
-
-let contextMenuUid = 0;
 
 /**
  * `<gh-context-menu>` — a hand-drawn right-click menu.
@@ -95,7 +95,7 @@ export class GhContextMenu extends SketchyBase {
 
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-context-menu-${contextMenuUid++}`;
+  private readonly uid = uniqueId('gh-context-menu');
   private x = 0;
   private y = 0;
 
@@ -154,7 +154,7 @@ export class GhContextMenu extends SketchyBase {
       const { x, y } = await computePosition(reference, panel, {
         strategy: 'fixed',
         placement: 'right-start',
-        middleware: [flip(), shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) })],
+        middleware: [flip(), shift({ padding: toPx(tokens.sys.spacing.sm) })],
       });
       panel.style.left = `${x}px`;
       panel.style.top = `${y}px`;

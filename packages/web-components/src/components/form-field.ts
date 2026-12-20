@@ -1,8 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
-
-let formFieldIdCounter = 0;
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-form-field>` — composes a Label + HelperText + ErrorText around a
@@ -84,7 +83,7 @@ export class GhFormField extends LitElement {
   /** Error message. Rendered with `role="alert"` when set. */
   @property({ type: String }) error = '';
 
-  private readonly internalId = `gh-form-field-${++formFieldIdCounter}`;
+  private readonly internalId = uniqueId('gh-form-field');
 
   /** The id `syncSlottedControl` itself last assigned, so a later sync can tell
    *  "still ours, safe to refresh" apart from "consumer set their own after us". */

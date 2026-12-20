@@ -13,12 +13,12 @@ import {
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
-
-let comboboxUid = 0;
 
 /**
  * `<gh-combobox>` — a hand-drawn searchable select (autocomplete).
@@ -149,7 +149,7 @@ export class GhCombobox extends SketchyBase {
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly comboId = `gh-combobox-${++comboboxUid}`;
+  private readonly comboId = uniqueId('gh-combobox');
   private cleanupAutoUpdate?: () => void;
   private stopWatchingHeight?: () => void;
   /** The rows of the open list at the last change, to tell new options from an equal array. */
@@ -357,11 +357,11 @@ export class GhCombobox extends SketchyBase {
         placement: 'bottom-start',
         strategy: 'fixed',
         middleware: [
-          offset(Number.parseFloat(tokens.sys.spacing.xs)),
+          offset(toPx(tokens.sys.spacing.xs)),
           flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+          shift({ padding: toPx(tokens.sys.spacing.sm) }),
           size({
-            padding: Number.parseFloat(tokens.sys.spacing.sm),
+            padding: toPx(tokens.sys.spacing.sm),
             apply: ({ rects, availableHeight }) => {
               Object.assign(this.listboxEl.style, {
                 minWidth: `${rects.reference.width}px`,

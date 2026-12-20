@@ -16,6 +16,7 @@ import {
   slottedLink,
   titleLinks,
 } from '../slotted-link.js';
+import { toPx } from '../units.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
 
@@ -816,7 +817,7 @@ export class GhCard extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.card.radius);
+    return toPx(tokens.comp.card.radius);
   }
 
   protected override sketchParams(): SketchParams {

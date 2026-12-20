@@ -11,6 +11,7 @@ import {
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 export { type GhSelectOption, getSelectOptionId };
 
@@ -114,7 +115,7 @@ export class GhSelectListbox extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.select.panel.radius);
+    return toPx(tokens.comp.select.panel.radius);
   }
 
   // Picked by hand: comp.select.sketch also holds an elevation, which this

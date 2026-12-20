@@ -6,14 +6,14 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /** Which characters a `<gh-input-otp>` accepts. */
 export type GhInputOtpMode = 'numeric' | 'text';
 
 /** Visual state of a single OTP cell, driving its sketch stroke colour. */
 export type GhInputOtpCellState = 'default' | 'active' | 'filled' | 'danger';
-
-let inputOtpIdCounter = 0;
 
 function isAllowed(char: string, mode: GhInputOtpMode): boolean {
   return mode === 'numeric' ? /^[0-9]$/.test(char) : /^\S$/.test(char);
@@ -85,7 +85,7 @@ export class GhInputOtpCell extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.inputOtp.radius);
+    return toPx(tokens.comp.inputOtp.radius);
   }
 
   protected override sketchParams(): SketchParams {
@@ -182,7 +182,7 @@ export class GhInputOtp extends LitElement {
 
   @state() private focusedIndex = 0;
 
-  private readonly groupId = `gh-input-otp-${++inputOtpIdCounter}`;
+  private readonly groupId = uniqueId('gh-input-otp');
 
   private get current(): string {
     return sanitize(this.value, this.mode).slice(0, this.length);

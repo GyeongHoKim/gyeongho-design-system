@@ -4,6 +4,8 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /**
  * `<gh-switch>` — a hand-drawn toggle switch.
@@ -145,7 +147,7 @@ export class GhSwitch extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly switchId = `gh-switch-${Math.random().toString(36).slice(2)}`;
+  private readonly switchId = uniqueId('gh-switch');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
   private defaultChecked = false;
@@ -182,8 +184,8 @@ export class GhSwitch extends SketchyBase {
     if (this.sketchWidth <= 0 || this.sketchHeight <= 0) {
       return nothing;
     }
-    const size = Number.parseFloat(tokens.comp.switch.thumb.size);
-    const thumbInset = Number.parseFloat(tokens.comp.switch.thumb.inset);
+    const size = toPx(tokens.comp.switch.thumb.size);
+    const thumbInset = toPx(tokens.comp.switch.thumb.inset);
     const y = (this.sketchHeight - size) / 2;
     const x = this.checked ? this.sketchWidth - size - thumbInset : thumbInset;
     return this.renderFillLayer('thumb', ellipse(x, y, size, size, this.sketchOptions()));

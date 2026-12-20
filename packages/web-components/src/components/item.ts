@@ -5,6 +5,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /** Visual treatment of a `<gh-item>` row. */
 export type GhItemVariant = 'default' | 'muted' | 'outline';
@@ -123,7 +124,7 @@ export class GhItem extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.item.radius);
+    return toPx(tokens.comp.item.radius);
   }
 
   protected override sketchParams(): SketchParams {

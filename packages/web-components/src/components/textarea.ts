@@ -2,8 +2,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { SketchyBase } from '../sketchy-base.js';
-
-let textareaIdCounter = 0;
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-textarea>` — a hand-drawn, form-associated multi-line text field.
@@ -129,7 +128,7 @@ export class GhTextarea extends SketchyBase {
   @query('.input-wrap') private frameEl!: HTMLDivElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly textareaId = `gh-textarea-${++textareaIdCounter}`;
+  private readonly textareaId = uniqueId('gh-textarea');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native `<textarea>` reset behavior.
   private defaultValue = '';

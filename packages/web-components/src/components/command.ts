@@ -5,6 +5,7 @@ import { highlightedRow } from '../forced-colors.js';
 import { isComposing } from '../is-composing.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One command-palette entry. */
 export interface GhCommandItem {
@@ -14,8 +15,6 @@ export interface GhCommandItem {
   keywords?: string[];
   disabled?: boolean;
 }
-
-let commandUid = 0;
 
 /**
  * `<gh-command>` — a hand-drawn command palette (searchable menu).
@@ -153,7 +152,7 @@ export class GhCommand extends SketchyBase {
   @query('dialog') private dialogEl?: HTMLDialogElement;
   @query('.search') private searchEl?: HTMLInputElement;
 
-  private readonly uid = `gh-command-${commandUid++}`;
+  private readonly uid = uniqueId('gh-command');
   private stopWatchingHeight?: () => void;
 
   protected override get frame(): HTMLElement {

@@ -4,6 +4,8 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /** A leaf navigation link. */
 export interface GhNavigationLink {
@@ -18,8 +20,6 @@ export interface GhNavigationItem {
   href?: string;
   children?: GhNavigationLink[];
 }
-
-let navigationMenuUid = 0;
 
 /**
  * `<gh-navigation-menu>` — a hand-drawn site navigation bar.
@@ -157,7 +157,7 @@ export class GhNavigationMenu extends SketchyBase {
 
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-navigation-menu-${navigationMenuUid++}`;
+  private readonly uid = uniqueId('gh-navigation-menu');
   private cleanupAutoUpdate?: () => void;
   private triggers: HTMLElement[] = [];
 
@@ -231,9 +231,9 @@ export class GhNavigationMenu extends SketchyBase {
           strategy: 'fixed',
           placement: 'bottom-start',
           middleware: [
-            offset(Number.parseFloat(tokens.sys.spacing.xs)),
+            offset(toPx(tokens.sys.spacing.xs)),
             flip(),
-            shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+            shift({ padding: toPx(tokens.sys.spacing.sm) }),
           ],
         }).then(({ x, y }) => {
           panel.style.left = `${x}px`;

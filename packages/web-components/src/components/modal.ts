@@ -2,8 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let modalUid = 0;
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-modal>` — a hand-drawn modal dialog.
@@ -79,7 +78,7 @@ export class GhModal extends SketchyBase {
 
   @query('dialog') private dialogEl?: HTMLDialogElement;
 
-  private readonly titleId = `gh-modal-${modalUid++}-title`;
+  private readonly titleId = `${uniqueId('gh-modal')}-title`;
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;

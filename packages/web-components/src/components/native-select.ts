@@ -6,6 +6,7 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { releaseOwnedAttributes, syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 import './icon.js';
 
 /**
@@ -188,7 +189,7 @@ export class GhNativeSelect extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.nativeSelect.radius);
+    return toPx(tokens.comp.nativeSelect.radius);
   }
 
   protected override sketchParams(): SketchParams {

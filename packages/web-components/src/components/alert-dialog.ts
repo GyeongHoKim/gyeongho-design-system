@@ -2,9 +2,8 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 import './button.js';
-
-let alertDialogUid = 0;
 
 /**
  * `<gh-alert-dialog>` — a hand-drawn confirmation dialog.
@@ -92,7 +91,7 @@ export class GhAlertDialog extends SketchyBase {
 
   @query('dialog') private dialogEl?: HTMLDialogElement;
 
-  private readonly uid = `gh-alert-dialog-${alertDialogUid++}`;
+  private readonly uid = uniqueId('gh-alert-dialog');
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;

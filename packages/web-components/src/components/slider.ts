@@ -5,10 +5,12 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
-const THUMB_SIZE = Number.parseFloat(tokens.comp.slider.thumb.size);
-const TRACK_HEIGHT = Number.parseFloat(tokens.comp.slider.track.height);
-const STROKE_WIDTH = Number.parseFloat(tokens.sys.border.width.default);
+const THUMB_SIZE = toPx(tokens.comp.slider.thumb.size);
+const TRACK_HEIGHT = toPx(tokens.comp.slider.track.height);
+const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
 
 /**
@@ -150,7 +152,7 @@ export class GhSlider extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly sliderId = `gh-slider-${Math.random().toString(36).slice(2)}`;
+  private readonly sliderId = uniqueId('gh-slider');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native `<input type="range">` reset behavior.
   private defaultValue = 0;

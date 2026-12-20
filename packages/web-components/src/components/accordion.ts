@@ -1,5 +1,6 @@
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { uniqueId } from '../unique-id.js';
 import './accordion-item.js';
 
 /** One collapsible section's data. */
@@ -10,8 +11,6 @@ export interface GhAccordionItemData {
   content?: string;
   disabled?: boolean;
 }
-
-let accordionUid = 0;
 
 const NAV_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 
@@ -45,7 +44,7 @@ export class GhAccordion extends LitElement {
 
   @state() private internalValue: string[] = [];
 
-  private readonly uid = `gh-accordion-${accordionUid++}`;
+  private readonly uid = uniqueId('gh-accordion');
 
   private get open(): string[] {
     return this.value ?? this.internalValue;

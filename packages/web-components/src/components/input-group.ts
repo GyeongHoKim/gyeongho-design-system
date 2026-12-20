@@ -6,6 +6,7 @@ import { customElement, property } from 'lit/decorators.js';
 import { invalidStroke } from '../forced-colors.js';
 import { addLightStyles } from '../light-styles.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /**
  * The `disabled` value the group writes on a slotted input. Any value disables
@@ -229,7 +230,7 @@ export class GhInputGroup extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.inputGroup.radius);
+    return toPx(tokens.comp.inputGroup.radius);
   }
 
   protected override sketchParams(): SketchParams {

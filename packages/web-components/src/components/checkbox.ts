@@ -1,6 +1,7 @@
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { uniqueId } from '../unique-id.js';
 import './icon.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
@@ -140,7 +141,7 @@ export class GhCheckbox extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly checkboxId = `gh-checkbox-${Math.random().toString(36).slice(2)}`;
+  private readonly checkboxId = uniqueId('gh-checkbox');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
   private defaultChecked = false;

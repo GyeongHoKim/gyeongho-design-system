@@ -5,6 +5,7 @@ import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { highlightedRow } from '../forced-colors.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One menu entry. */
 export interface GhMenuItem {
@@ -28,8 +29,6 @@ export interface GhMenuItem {
 function isLinkItem(item: GhMenuItem): boolean {
   return item.href !== undefined && item.href !== '';
 }
-
-let menuUid = 0;
 
 /**
  * `<gh-menu>` — a hand-drawn menu (dropdown).
@@ -144,7 +143,7 @@ export class GhMenu extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLButtonElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-menu-${menuUid++}`;
+  private readonly uid = uniqueId('gh-menu');
   private cleanupAutoUpdate?: () => void;
 
   protected override get frame(): HTMLElement {

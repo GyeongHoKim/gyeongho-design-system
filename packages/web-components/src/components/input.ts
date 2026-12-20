@@ -3,10 +3,9 @@ import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { isComposing } from '../is-composing.js';
 import { SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 export type GhInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
-
-let inputIdCounter = 0;
 
 /** Validity flags mirrored from the inner `<input>` (all but `customError`). */
 const VALIDITY_FLAGS = [
@@ -182,7 +181,7 @@ export class GhInput extends SketchyBase {
   @query('.input-wrap') private frameEl!: HTMLDivElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly inputId = `gh-input-${++inputIdCounter}`;
+  private readonly inputId = uniqueId('gh-input');
 
   /** The drawn box is the input row only — not the label above it. */
   protected override get frame(): HTMLElement {

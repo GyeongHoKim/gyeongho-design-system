@@ -4,6 +4,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /** One data series. */
 export interface GhChartSeries {
@@ -146,10 +147,10 @@ export class GhChart extends SketchyBase {
     if (w <= 0 || h <= 0) {
       return svg``;
     }
-    const padL = Number.parseFloat(tokens.sys.spacing.xl);
-    const padB = Number.parseFloat(tokens.sys.spacing.xl);
-    const padT = Number.parseFloat(tokens.sys.spacing.md);
-    const padR = Number.parseFloat(tokens.sys.spacing.md);
+    const padL = toPx(tokens.sys.spacing.xl);
+    const padB = toPx(tokens.sys.spacing.xl);
+    const padT = toPx(tokens.sys.spacing.md);
+    const padR = toPx(tokens.sys.spacing.md);
     const x0 = padL;
     const y0 = padT;
     const plotW = Math.max(w - padL - padR, 1);
@@ -219,7 +220,7 @@ export class GhChart extends SketchyBase {
         }
         const dots: string[] = [];
         for (const [px, py] of points) {
-          const dotR = Number.parseFloat(tokens.sys.spacing.xs);
+          const dotR = toPx(tokens.sys.spacing.xs);
           dots.push(
             ...ellipse(
               px - dotR,

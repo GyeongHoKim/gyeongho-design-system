@@ -5,10 +5,10 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import './calendar.js';
 import './icon.js';
-
-let datePickerUid = 0;
 
 /**
  * `<gh-date-picker>` — a hand-drawn date field with a popover calendar.
@@ -142,7 +142,7 @@ export class GhDatePicker extends SketchyBase {
   @query('.popover') private popoverEl?: HTMLElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly uid = `gh-date-picker-${datePickerUid++}`;
+  private readonly uid = uniqueId('gh-date-picker');
   private defaultValue = '';
   private cleanupAutoUpdate?: () => void;
 
@@ -196,9 +196,9 @@ export class GhDatePicker extends SketchyBase {
           strategy: 'fixed',
           placement: 'bottom-start',
           middleware: [
-            offset(Number.parseFloat(tokens.sys.spacing.xs)),
+            offset(toPx(tokens.sys.spacing.xs)),
             flip(),
-            shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+            shift({ padding: toPx(tokens.sys.spacing.sm) }),
           ],
         }).then(({ x, y }) => {
           popover.style.left = `${x}px`;

@@ -1,5 +1,6 @@
 import { autoUpdate, computePosition, flip, offset, shift } from '@floating-ui/dom';
 import { tokens } from '@ghds/tokens';
+import { toPx } from './units.js';
 
 /**
  * Anchor a `position: fixed` dropdown panel below its trigger (`bottom-start`,
@@ -19,9 +20,9 @@ export function anchorMenuPanel(trigger: HTMLElement, panel: HTMLElement): () =>
       strategy: 'fixed',
       placement: 'bottom-start',
       middleware: [
-        offset(Number.parseFloat(tokens.comp.menu.panel.offset)),
+        offset(toPx(tokens.comp.menu.panel.offset)),
         flip(),
-        shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+        shift({ padding: toPx(tokens.sys.spacing.sm) }),
       ],
     }).then(({ x, y }) => {
       panel.style.left = `${x}px`;

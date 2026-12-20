@@ -4,6 +4,7 @@ import { tokens } from '@ghds/tokens';
 import { css, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 
 /** Shape of a `<gh-skeleton>` placeholder. */
 export type GhSkeletonVariant = 'rect' | 'text' | 'circle';
@@ -99,9 +100,7 @@ export class GhSkeleton extends SketchyBase {
 
   /** The `resolvedRadius` token in px; the outline radius when none is computed. */
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(
-      this.variant === 'rect' ? tokens.comp.skeleton.radius : tokens.sys.radius.pill,
-    );
+    return toPx(this.variant === 'rect' ? tokens.comp.skeleton.radius : tokens.sys.radius.pill);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {

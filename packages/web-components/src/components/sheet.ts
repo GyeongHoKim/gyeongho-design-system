@@ -2,8 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let sheetUid = 0;
+import { uniqueId } from '../unique-id.js';
 
 export type GhSheetSide = 'left' | 'right' | 'top' | 'bottom';
 
@@ -105,7 +104,7 @@ export class GhSheet extends SketchyBase {
 
   @query('dialog') private dialogEl?: HTMLDialogElement;
 
-  private readonly titleId = `gh-sheet-${sheetUid++}-title`;
+  private readonly titleId = `${uniqueId('gh-sheet')}-title`;
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;

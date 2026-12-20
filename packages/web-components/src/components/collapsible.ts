@@ -2,9 +2,8 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 import './icon.js';
-
-let collapsibleUid = 0;
 
 /**
  * `<gh-collapsible>` — a hand-drawn single disclosure.
@@ -86,7 +85,7 @@ export class GhCollapsible extends SketchyBase {
 
   @query('.region') private regionEl?: HTMLElement;
 
-  private readonly uid = `gh-collapsible-${collapsibleUid++}`;
+  private readonly uid = uniqueId('gh-collapsible');
 
   protected override get frame(): HTMLElement {
     return this.regionEl ?? this;

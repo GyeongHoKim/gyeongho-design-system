@@ -5,6 +5,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { toPx } from '../units.js';
 import './icon.js';
 
 /**
@@ -107,7 +108,7 @@ export class GhAttachment extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.attachment.radius);
+    return toPx(tokens.comp.attachment.radius);
   }
 
   protected override sketchParams(): SketchParams {

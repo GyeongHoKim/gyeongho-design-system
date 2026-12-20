@@ -3,8 +3,8 @@ import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let hoverCardUid = 0;
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /**
  * `<gh-hover-card>` — a hand-drawn hover card.
@@ -78,7 +78,7 @@ export class GhHoverCard extends SketchyBase {
   @query('.panel') private panelEl?: HTMLElement;
 
   private focused = false;
-  private readonly panelId = `gh-hover-card-${hoverCardUid++}`;
+  private readonly panelId = uniqueId('gh-hover-card');
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   protected override get frame(): HTMLElement {
@@ -146,9 +146,9 @@ export class GhHoverCard extends SketchyBase {
         strategy: 'fixed',
         placement: 'bottom',
         middleware: [
-          offset(Number.parseFloat(tokens.comp.hoverCard.offset)),
+          offset(toPx(tokens.comp.hoverCard.offset)),
           flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+          shift({ padding: toPx(tokens.sys.spacing.sm) }),
         ],
       });
       panel.style.left = `${x}px`;

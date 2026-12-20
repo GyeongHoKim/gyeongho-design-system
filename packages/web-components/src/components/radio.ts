@@ -5,6 +5,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 const DOT_INSET_RATIO = 0.25;
 
@@ -124,7 +125,7 @@ export class GhRadio extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly radioId = `gh-radio-${Math.random().toString(36).slice(2)}`;
+  private readonly radioId = uniqueId('gh-radio');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="radio" checked>` reset behavior.
   private defaultChecked = false;

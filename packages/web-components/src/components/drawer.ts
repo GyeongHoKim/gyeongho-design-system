@@ -2,8 +2,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let drawerUid = 0;
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-drawer>` — a hand-drawn bottom-anchored drawer.
@@ -88,7 +87,7 @@ export class GhDrawer extends SketchyBase {
 
   @query('dialog') private dialogEl?: HTMLDialogElement;
 
-  private readonly titleId = `gh-drawer-${drawerUid++}-title`;
+  private readonly titleId = `${uniqueId('gh-drawer')}-title`;
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;

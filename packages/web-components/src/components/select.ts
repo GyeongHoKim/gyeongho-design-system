@@ -18,13 +18,14 @@ import {
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 import './icon.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
 
-let selectIdCounter = 0;
 const TYPEAHEAD_RESET_MS = 500;
 
 /**
@@ -167,7 +168,7 @@ export class GhSelect extends SketchyBase {
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
   private readonly internals: ElementInternals = this.attachInternals();
-  private readonly selectId = `gh-select-${++selectIdCounter}`;
+  private readonly selectId = uniqueId('gh-select');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native reset behavior.
   private defaultValue = '';
@@ -404,11 +405,11 @@ export class GhSelect extends SketchyBase {
         placement: 'bottom-start',
         strategy: 'fixed',
         middleware: [
-          offset(Number.parseFloat(tokens.comp.select.panel.offset)),
+          offset(toPx(tokens.comp.select.panel.offset)),
           flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+          shift({ padding: toPx(tokens.sys.spacing.sm) }),
           sizeMiddleware({
-            padding: Number.parseFloat(tokens.sys.spacing.sm),
+            padding: toPx(tokens.sys.spacing.sm),
             apply: ({ rects, availableHeight }) => {
               Object.assign(this.listboxEl.style, {
                 minWidth: `${rects.reference.width}px`,

@@ -3,8 +3,8 @@ import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let tooltipUid = 0;
+import { uniqueId } from '../unique-id.js';
+import { toPx } from '../units.js';
 
 /**
  * `<gh-tooltip>` — a hand-drawn tooltip.
@@ -66,7 +66,7 @@ export class GhTooltip extends SketchyBase {
 
   @query('.bubble') private bubbleEl?: HTMLElement;
 
-  private readonly tooltipId = `gh-tooltip-${tooltipUid++}`;
+  private readonly tooltipId = uniqueId('gh-tooltip');
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   // Measure the bubble (not the host) so the sketch sizes to the tip.
@@ -137,9 +137,9 @@ export class GhTooltip extends SketchyBase {
         strategy: 'fixed',
         placement: 'top',
         middleware: [
-          offset(Number.parseFloat(tokens.comp.tooltip.offset)),
+          offset(toPx(tokens.comp.tooltip.offset)),
           flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
+          shift({ padding: toPx(tokens.sys.spacing.sm) }),
         ],
       });
       bubble.style.left = `${x}px`;
