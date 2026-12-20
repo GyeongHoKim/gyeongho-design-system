@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  cssRules,
   declares,
   lastValueFor,
   paintsWithFullOpacity,
@@ -58,6 +59,14 @@ describe('declares', () => {
   it('finds the declaration in a later rule for the same selector', () => {
     const css = '.sketch-fill { fill: var(--a); }\n.sketch-fill { fill: var(--b); }';
     expect(declares(css, '.sketch-fill', 'fill', '--b')).toBe(true);
+  });
+});
+
+describe('cssRules', () => {
+  it('leaves out rules nested in an at-rule block', () => {
+    const css =
+      '.a { fill: red; }\n@media (forced-colors: active) { .b { fill: blue; } .c { fill: blue; } }\n.d { fill: green; }';
+    expect(cssRules(css).map((rule) => rule.selectors)).toEqual([['.a'], ['.d']]);
   });
 });
 

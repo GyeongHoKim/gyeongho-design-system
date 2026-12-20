@@ -58,12 +58,37 @@ export interface CssRule {
   body: string;
 }
 
+/** `css` without its at-rules. A `@media` block only applies under its condition. */
+function withoutAtRules(css: string): string {
+  let kept = '';
+  let depth = 0;
+  let skipping = false;
+  for (const char of css) {
+    if (char === '@' && depth === 0) {
+      skipping = true;
+    }
+    if (char === '{') {
+      depth++;
+    }
+    if (!skipping) {
+      kept += char;
+    }
+    if (char === '}') {
+      depth--;
+    }
+    if (skipping && depth === 0 && (char === '}' || char === ';')) {
+      skipping = false;
+    }
+  }
+  return kept;
+}
+
 /**
- * Every rule in `cssText` with its selector list split apart, in source order.
- * Rules inside `@media` and similar blocks are listed as if they were top level.
+ * Every top-level rule in `cssText` with its selector list split apart, in
+ * source order. Rules inside `@media` and other at-rule blocks are left out.
  */
 export function cssRules(cssText: string): CssRule[] {
-  const css = cssText.replace(/\/\*[\s\S]*?\*\//g, '');
+  const css = withoutAtRules(cssText.replace(/\/\*[\s\S]*?\*\//g, ''));
   return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((match) => ({
     selectors: (match[1] ?? '').split(',').map((selector) => selector.trim()),
     body: match[2] ?? '',
