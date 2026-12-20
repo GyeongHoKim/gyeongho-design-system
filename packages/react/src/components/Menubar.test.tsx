@@ -9,6 +9,7 @@ const MENUS: MenubarMenu[] = [
     label: 'File',
     items: [
       { value: 'new', label: 'New' },
+      { value: 'share', label: 'Share', disabled: true },
       { value: 'open', label: 'Open' },
     ],
   },
@@ -19,19 +20,25 @@ const MENUS: MenubarMenu[] = [
       { value: 'redo', label: 'Redo' },
     ],
   },
+  {
+    label: 'View',
+    items: [{ value: 'zoom', label: 'Zoom' }],
+  },
 ];
+
+const trigger = (name: string) => screen.getByRole('menuitem', { name });
 
 describe('Menubar', () => {
   it('renders a menubar of menu buttons', () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
     expect(screen.getByRole('menubar', { name: 'Main' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'File' })).toHaveAttribute('aria-haspopup', 'menu');
+    expect(trigger('File')).toHaveAttribute('aria-haspopup', 'menu');
   });
 
   it('opens a menu on click and selects an item', async () => {
     const onSelect = vi.fn();
     render(<Menubar menus={MENUS} onSelect={onSelect} aria-label="Main" />);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    await userEvent.click(trigger('File'));
     expect(screen.getByRole('menuitem', { name: 'Open' })).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: 'Open' }));
     expect(onSelect).toHaveBeenCalledWith('open');
@@ -39,8 +46,8 @@ describe('Menubar', () => {
 
   it('moves focus between triggers with arrow keys (roving tabindex)', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
-    const file = screen.getByRole('menuitem', { name: 'File' });
-    const edit = screen.getByRole('menuitem', { name: 'Edit' });
+    const file = trigger('File');
+    const edit = trigger('Edit');
     expect(file).toHaveAttribute('tabindex', '0');
     expect(edit).toHaveAttribute('tabindex', '-1');
     file.focus();
@@ -48,20 +55,98 @@ describe('Menubar', () => {
     expect(edit).toHaveFocus();
   });
 
-  it('closes on Escape', async () => {
+  it.each(['{ArrowDown}', '{Enter}', ' '])(
+    'opens the menu with %s on a trigger and focuses its first item',
+    async (key) => {
+      render(<Menubar menus={MENUS} aria-label="Main" />);
+      trigger('File').focus();
+      await userEvent.keyboard(key);
+      expect(trigger('File')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+    },
+  );
+
+  it('skips disabled items with ArrowDown and ArrowUp', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
+    trigger('File').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Open' })).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+  });
+
+  it('switches to the neighbouring menu with ArrowRight and ArrowLeft while open', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    trigger('File').focus();
+    await userEvent.keyboard('{ArrowDown}');
+
+    await userEvent.keyboard('{ArrowRight}');
+    expect(trigger('File')).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger('Edit')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menu', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Undo' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(trigger('File')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('menuitem', { name: 'New' })).toHaveFocus();
+
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(trigger('View')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it.each(['{Enter}', ' '])('selects the focused item with %s', async (key) => {
+    const onSelect = vi.fn();
+    render(<Menubar menus={MENUS} onSelect={onSelect} aria-label="Main" />);
+    trigger('Edit').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard(key);
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('redo');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger('Edit')).toHaveFocus();
+  });
+
+  it('closes on Escape and returns focus to the trigger', async () => {
+    render(<Menubar menus={MENUS} aria-label="Main" />);
+    await userEvent.click(trigger('File'));
     expect(screen.getByRole('menuitem', { name: 'New' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('menuitem', { name: 'New' })).toBeNull();
+    expect(trigger('File')).toHaveFocus();
+  });
+
+  it('closes on Tab without pulling focus back to the trigger', async () => {
+    render(
+      <>
+        <Menubar menus={MENUS} aria-label="Main" />
+        <button type="button">After</button>
+      </>,
+    );
+    trigger('File').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.tab();
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger('File')).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger('File')).not.toHaveFocus();
+  });
+
+  it('ignores clicks on a disabled item', async () => {
+    const onSelect = vi.fn();
+    render(<Menubar menus={MENUS} onSelect={onSelect} aria-label="Main" />);
+    await userEvent.click(trigger('File'));
+    const share = screen.getByRole('menuitem', { name: 'Share' });
+    expect(share).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(share);
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu', { name: 'File' })).toBeInTheDocument();
   });
 
   it('sizes the dropdown panel from the comp.menubar.panel.minWidth token', async () => {
     render(<Menubar menus={MENUS} aria-label="Main" />);
-    await userEvent.click(screen.getByRole('menuitem', { name: 'File' }));
-    expect(
-      screen.getByRole('menuitem', { name: 'Open' }).closest<HTMLElement>('[style*="min-width"]')
-        ?.style.minWidth,
-    ).toBe(tokens.comp.menubar.panel.minWidth);
+    await userEvent.click(trigger('File'));
+    expect(screen.getByRole('menu', { name: 'File' }).style.minWidth).toBe(
+      tokens.comp.menubar.panel.minWidth,
+    );
   });
 });
