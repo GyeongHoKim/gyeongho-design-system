@@ -3,6 +3,7 @@ import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
+import { OutsidePressController } from '../outside-press.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -164,6 +165,9 @@ export class GhSelect extends FormControlBase {
   private defaultValue = '';
   private cleanupAutoUpdate: (() => void) | undefined;
   private stopWatchingHeight?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => {
+    this.open = false;
+  });
   private readonly typeahead: {
     buffer: string;
     timeout: ReturnType<typeof setTimeout> | undefined;
@@ -277,16 +281,6 @@ export class GhSelect extends FormControlBase {
       this.open = false;
     } else {
       this.openWithoutHighlight();
-    }
-  };
-
-  private readonly handleOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.open) {
-      return;
-    }
-    const path = event.composedPath();
-    if (!path.includes(this) && !path.includes(this.listboxEl)) {
-      this.open = false;
     }
   };
 
@@ -411,7 +405,6 @@ export class GhSelect extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
     this.stopPositioning();
     super.disconnectedCallback();
   }
@@ -432,10 +425,10 @@ export class GhSelect extends FormControlBase {
       this.toggleAttribute('data-open', this.open);
       if (this.open) {
         this.startPositioning();
-        document.addEventListener('pointerdown', this.handleOutsidePointerDown);
+        this.outsidePress.listen();
       } else {
         this.stopPositioning();
-        document.removeEventListener('pointerdown', this.handleOutsidePointerDown);
+        this.outsidePress.stop();
       }
     }
     // No host-level `internals.role`/`ariaExpanded`/`ariaHasPopup` here — the

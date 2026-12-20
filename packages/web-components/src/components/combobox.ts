@@ -5,6 +5,7 @@ import { live } from 'lit/directives/live.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
 import { isComposing } from '../is-composing.js';
+import { OutsidePressController } from '../outside-press.js';
 import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
 import {
   type GhSelectOption,
@@ -148,6 +149,7 @@ export class GhCombobox extends FormControlBase {
 
   private readonly comboId = uniqueId('gh-combobox');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.closeList());
   private stopWatchingHeight?: () => void;
   /** The rows of the open list at the last change, to tell new options from an equal array. */
   private shownRows = '';
@@ -316,16 +318,6 @@ export class GhCombobox extends FormControlBase {
     this.highlightedValue = (event as CustomEvent<{ value: string }>).detail.value;
   };
 
-  private readonly onOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.open) {
-      return;
-    }
-    const path = event.composedPath();
-    if (!path.includes(this) && !path.includes(this.listboxEl)) {
-      this.closeList();
-    }
-  };
-
   /** The id of the highlighted option, for `aria-activedescendant` on the control. */
   private get activeOptionId(): string | undefined {
     // An empty `highlightedValue` means no highlight, though an option may have an empty value.
@@ -359,7 +351,6 @@ export class GhCombobox extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
     this.stopPositioning();
     super.disconnectedCallback();
   }
@@ -391,10 +382,10 @@ export class GhCombobox extends FormControlBase {
       if (this.open) {
         this.startPositioning();
         this.measure();
-        document.addEventListener('pointerdown', this.onOutsidePointerDown);
+        this.outsidePress.listen();
       } else {
         this.stopPositioning();
-        document.removeEventListener('pointerdown', this.onOutsidePointerDown);
+        this.outsidePress.stop();
       }
     }
   }

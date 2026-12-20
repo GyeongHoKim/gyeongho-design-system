@@ -3,6 +3,7 @@ import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
@@ -178,6 +179,7 @@ export class GhNavMenu extends SketchyBase {
 
   private readonly uid = uniqueId('gh-nav-menu');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close(false));
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
@@ -217,12 +219,6 @@ export class GhNavMenu extends SketchyBase {
     return [...(this.panelEl?.querySelectorAll<HTMLAnchorElement>('.link') ?? [])];
   }
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close(false);
-    }
-  };
-
   private readonly onFocusOut = (event: FocusEvent): void => {
     // Close when focus leaves the component (e.g. Tab past the last link).
     // A null relatedTarget (focus dropped onto a non-focusable area) is left
@@ -239,7 +235,7 @@ export class GhNavMenu extends SketchyBase {
   private stopListening(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
     this.removeEventListener('focusout', this.onFocusOut);
   }
 
@@ -247,7 +243,7 @@ export class GhNavMenu extends SketchyBase {
   private async show(focus?: 'first' | 'last'): Promise<void> {
     if (!this.open) {
       this.open = true;
-      document.addEventListener('pointerdown', this.onPointerDown);
+      this.outsidePress.listen();
       this.addEventListener('focusout', this.onFocusOut);
       await this.updateComplete;
       // close() or a disconnect may have run during the await; anchoring now

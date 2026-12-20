@@ -4,6 +4,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { highlightedRow } from '../forced-colors.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 
@@ -145,6 +146,7 @@ export class GhMenu extends SketchyBase {
 
   private readonly uid = uniqueId('gh-menu');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close(false));
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
@@ -156,22 +158,13 @@ export class GhMenu extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.cleanupAutoUpdate?.();
-    document.removeEventListener('pointerdown', this.onPointerDown);
     super.disconnectedCallback();
   }
-
-  // Inside another shadow root such as gh-menubar's, the document sees the
-  // press retargeted to that host, so event.target can't tell an item from outside.
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close(false);
-    }
-  };
 
   private async openMenu(index: number): Promise<void> {
     this.open = true;
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
     const trigger = this.triggerEl;
     const panel = this.panelEl;
@@ -185,7 +178,7 @@ export class GhMenu extends SketchyBase {
     this.open = false;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
     if (restoreFocus) {
       this.triggerEl?.focus();
     }

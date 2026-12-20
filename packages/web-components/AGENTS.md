@@ -69,6 +69,18 @@ two attributes onto its inner control in `render()`. Add a row to
 `gh-button` and `gh-toggle` are form-associated too but keep their own form code: the button
 forwards a different list of host ARIA, and the toggle forwards none.
 
+### Popups — `anchorPanel` and `OutsidePressController`
+
+A panel that hangs below its trigger and follows it while the page scrolls is placed with
+`anchorPanel` from `src/floating.ts`. Pass `matchReferenceWidth` for a listbox under a field, and
+`onPositioned` when the panel redraws its sketch after a move. Tooltip, hover card and context menu
+are placed once with other placements and call `computePosition` themselves.
+
+A popup that closes on a press outside it creates an `OutsidePressController`
+(`src/outside-press.ts`), calls `listen()` when it opens and `stop()` when it closes. The controller
+also stops when the host leaves the document. The popup still owns its open state, its autoUpdate
+cleanup and where focus goes on close.
+
 ### High contrast mode (forced colors)
 
 The tokens already follow the user's palette there (see `packages/tokens/AGENTS.md`). Four things are

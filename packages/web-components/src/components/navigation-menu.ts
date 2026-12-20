@@ -3,6 +3,7 @@ import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { anchorPanel } from '../floating.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -159,6 +160,7 @@ export class GhNavigationMenu extends SketchyBase {
 
   private readonly uid = uniqueId('gh-navigation-menu');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
   private triggers: HTMLElement[] = [];
 
   protected override get frame(): HTMLElement {
@@ -209,19 +211,12 @@ export class GhNavigationMenu extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.cleanupAutoUpdate?.();
-    document.removeEventListener('pointerdown', this.onPointerDown);
     super.disconnectedCallback();
   }
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close();
-    }
-  };
-
   private async openAt(index: number, trigger: HTMLElement): Promise<void> {
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
     const panel = this.panelEl;
     if (panel) {
@@ -237,7 +232,7 @@ export class GhNavigationMenu extends SketchyBase {
     this.activeIndex = -1;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
   }
 
   private readonly onKeydown = (event: KeyboardEvent): void => {

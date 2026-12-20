@@ -3,6 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -96,6 +97,7 @@ export class GhContextMenu extends SketchyBase {
   @query('.panel') private panelEl?: HTMLElement;
 
   private readonly uid = uniqueId('gh-context-menu');
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
   private x = 0;
   private y = 0;
 
@@ -114,7 +116,6 @@ export class GhContextMenu extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.removeEventListener('contextmenu', this.onContextMenu);
-    document.removeEventListener('pointerdown', this.onPointerDown);
     super.disconnectedCallback();
   }
 
@@ -125,16 +126,10 @@ export class GhContextMenu extends SketchyBase {
     void this.show(this.enabledIndexes[0] ?? 0);
   };
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close();
-    }
-  };
-
   private async show(index: number): Promise<void> {
     this.open = true;
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
     const panel = this.panelEl;
     if (panel) {
@@ -165,7 +160,7 @@ export class GhContextMenu extends SketchyBase {
 
   private close(): void {
     this.open = false;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
   }
 
   private focusActive(): void {

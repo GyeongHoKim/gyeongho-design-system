@@ -3,6 +3,7 @@ import { css, html } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { anchorPanel } from '../floating.js';
 import { isComposing } from '../is-composing.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -87,6 +88,7 @@ export class GhPopover extends SketchyBase {
 
   private readonly uid = uniqueId('gh-popover');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close(false));
 
   protected override get frame(): HTMLElement {
     return this.panelEl ?? this;
@@ -94,15 +96,8 @@ export class GhPopover extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.cleanupAutoUpdate?.();
-    document.removeEventListener('pointerdown', this.onPointerDown);
     super.disconnectedCallback();
   }
-
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close(false);
-    }
-  };
 
   private toggle(): void {
     if (this.open) {
@@ -114,7 +109,7 @@ export class GhPopover extends SketchyBase {
 
   private async show(): Promise<void> {
     this.open = true;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
     const trigger = this.triggerEl;
     const panel = this.panelEl;
@@ -130,7 +125,7 @@ export class GhPopover extends SketchyBase {
     this.open = false;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
     if (restoreFocus) {
       this.triggerEl?.focus();
     }

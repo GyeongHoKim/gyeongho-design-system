@@ -4,6 +4,7 @@ import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
 import { anchorPanel } from '../floating.js';
 import { FormControlBase } from '../form-control.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 import { uniqueId } from '../unique-id.js';
 import { toPx } from '../units.js';
@@ -142,6 +143,7 @@ export class GhDatePicker extends FormControlBase {
   private readonly uid = uniqueId('gh-date-picker');
   private defaultValue = '';
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
 
   protected override get frame(): HTMLElement {
     return this.fieldEl ?? this;
@@ -154,16 +156,9 @@ export class GhDatePicker extends FormControlBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
     this.cleanupAutoUpdate?.();
     super.disconnectedCallback();
   }
-
-  private readonly onOutsidePointerDown = (event: PointerEvent): void => {
-    if (this.open && !event.composedPath().includes(this)) {
-      this.close();
-    }
-  };
 
   private toggle(): void {
     if (this.disabled) {
@@ -174,7 +169,7 @@ export class GhDatePicker extends FormControlBase {
 
   private async show(): Promise<void> {
     this.open = true;
-    document.addEventListener('pointerdown', this.onOutsidePointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
     // Disabled in the meantime, so there is nothing to position.
     if (!this.open) {
@@ -192,7 +187,7 @@ export class GhDatePicker extends FormControlBase {
     this.open = false;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
+    this.outsidePress.stop();
   }
 
   private readonly onCalendarSelect = (event: Event): void => {
