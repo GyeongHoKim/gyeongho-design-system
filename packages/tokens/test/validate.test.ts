@@ -1,132 +1,20 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-
-const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'src');
+import {
+  contrast,
+  loadFiles,
+  loadTheme,
+  referencesIn,
+  resolve,
+  rgb,
+  sourceFiles,
+  THEMES,
+  type Theme,
+} from './helpers/token-source.js';
 
 type Tier = 'ref' | 'sys' | 'comp';
 
-interface TokenEntry {
-  value: unknown;
-  type: string | undefined;
-}
-
-type TokenMap = Map<string, TokenEntry>;
-
-const REFERENCE = /\{([^}]+)\}/g;
-const WHOLE_REFERENCE = /^\{([^}]+)\}$/;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function flatten(
-  node: unknown,
-  prefix: string,
-  inherited: string | undefined,
-  out: TokenMap,
-): void {
-  if (!isRecord(node)) {
-    return;
-  }
-  if ('$value' in node) {
-    const type = typeof node.$type === 'string' ? node.$type : inherited;
-    out.set(prefix, { value: node.$value, type });
-    return;
-  }
-  const nextType = typeof node.$type === 'string' ? node.$type : inherited;
-  for (const [key, child] of Object.entries(node)) {
-    if (key.startsWith('$')) {
-      continue;
-    }
-    flatten(child, prefix ? `${prefix}.${key}` : key, nextType, out);
-  }
-}
-
-function loadFiles(files: string[]): TokenMap {
-  const map: TokenMap = new Map();
-  for (const file of files) {
-    const json = JSON.parse(readFileSync(file, 'utf8'));
-    flatten(json, '', undefined, map);
-  }
-  return map;
-}
-
-function jsonFilesIn(dir: string): string[] {
-  return readdirSync(dir)
-    .filter((name) => name.endsWith('.json'))
-    .map((name) => path.join(dir, name));
-}
-
-const REF_FILES = jsonFilesIn(path.join(SRC, 'ref'));
-const COMP_FILES = jsonFilesIn(path.join(SRC, 'comp'));
-const SHARED_FILE = path.join(SRC, 'sys', '_shared.json');
-const THEMES = ['light', 'dark'] as const;
-type Theme = (typeof THEMES)[number];
-
-function themeFile(theme: Theme): string {
-  return path.join(SRC, 'sys', `${theme}.json`);
-}
-
-function themeMap(theme: Theme): TokenMap {
-  return loadFiles([...REF_FILES, SHARED_FILE, themeFile(theme), ...COMP_FILES]);
-}
-
 function tierOf(tokenPath: string): Tier {
   return tokenPath.split('.')[0] as Tier;
-}
-
-function referencesIn(value: unknown): string[] {
-  if (typeof value !== 'string') {
-    return [];
-  }
-  return [...value.matchAll(REFERENCE)].map((match) => match[1] as string);
-}
-
-function resolve(tokenPath: string, map: TokenMap, seen = new Set<string>()): string {
-  if (seen.has(tokenPath)) {
-    throw new Error(`circular reference at ${tokenPath}`);
-  }
-  seen.add(tokenPath);
-  const entry = map.get(tokenPath);
-  if (!entry) {
-    throw new Error(`missing token ${tokenPath}`);
-  }
-  if (typeof entry.value === 'string') {
-    const whole = WHOLE_REFERENCE.exec(entry.value);
-    if (whole) {
-      return resolve(whole[1] as string, map, seen);
-    }
-  }
-  return String(entry.value);
-}
-
-// --- WCAG relative luminance / contrast ---
-function channel(srgb: number): number {
-  const c = srgb / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function rgb(hex: string): [number, number, number] {
-  const value = hex.replace('#', '');
-  return [
-    Number.parseInt(value.slice(0, 2), 16),
-    Number.parseInt(value.slice(2, 4), 16),
-    Number.parseInt(value.slice(4, 6), 16),
-  ];
-}
-
-function luminance(hex: string): number {
-  const [r, g, b] = rgb(hex);
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-}
-
-function contrast(a: string, b: string): number {
-  const la = luminance(a);
-  const lb = luminance(b);
-  const [hi, lo] = la >= lb ? [la, lb] : [lb, la];
-  return (hi + 0.05) / (lo + 0.05);
 }
 
 // --- Contrast matrix (generated, not a hardcoded subset) ---
@@ -216,9 +104,9 @@ function contrastMatrix(): Pair[] {
 describe('alias resolution', () => {
   for (const theme of THEMES) {
     it(`every reference resolves (${theme})`, () => {
-      const map = themeMap(theme);
-      for (const [tokenPath, entry] of map) {
-        for (const ref of referencesIn(entry.value)) {
+      const map = loadTheme(theme);
+      for (const [tokenPath, value] of map) {
+        for (const ref of referencesIn(value)) {
           expect(map.has(ref), `${tokenPath} → {${ref}} is dangling`).toBe(true);
         }
       }
@@ -234,10 +122,10 @@ describe('tier boundaries', () => {
   };
   for (const theme of THEMES) {
     it(`tokens only reference the tier directly below (${theme})`, () => {
-      const map = themeMap(theme);
-      for (const [tokenPath, entry] of map) {
+      const map = loadTheme(theme);
+      for (const [tokenPath, value] of map) {
         const fromTier = tierOf(tokenPath);
-        for (const ref of referencesIn(entry.value)) {
+        for (const ref of referencesIn(value)) {
           const toTier = tierOf(ref);
           expect(
             allowed[fromTier].includes(toTier),
@@ -249,10 +137,10 @@ describe('tier boundaries', () => {
   }
 
   it('ref tokens are pure values (reference nothing)', () => {
-    const map = themeMap('light');
-    for (const [tokenPath, entry] of map) {
+    const map = loadTheme('light');
+    for (const [tokenPath, value] of map) {
       if (tierOf(tokenPath) === 'ref') {
-        expect(referencesIn(entry.value).length, `${tokenPath} must be a literal`).toBe(0);
+        expect(referencesIn(value).length, `${tokenPath} must be a literal`).toBe(0);
       }
     }
   });
@@ -261,7 +149,7 @@ describe('tier boundaries', () => {
 describe('no circular references', () => {
   for (const theme of THEMES) {
     it(`reference graph is acyclic (${theme})`, () => {
-      const map = themeMap(theme);
+      const map = loadTheme(theme);
       const state = new Map<string, 'visiting' | 'done'>();
       const walk = (node: string): void => {
         const current = state.get(node);
@@ -270,11 +158,8 @@ describe('no circular references', () => {
         }
         expect(current, `cycle through ${node}`).not.toBe('visiting');
         state.set(node, 'visiting');
-        const entry = map.get(node);
-        if (entry) {
-          for (const ref of referencesIn(entry.value)) {
-            walk(ref);
-          }
+        for (const ref of referencesIn(map.get(node))) {
+          walk(ref);
         }
         state.set(node, 'done');
       };
@@ -287,9 +172,7 @@ describe('no circular references', () => {
 
 describe('theme parity', () => {
   function semanticKeys(theme: Theme): string[] {
-    const map: TokenMap = new Map();
-    flatten(JSON.parse(readFileSync(themeFile(theme), 'utf8')), '', undefined, map);
-    return [...map.keys()].sort();
+    return [...loadFiles([`sys/${theme}.json`]).keys()].sort();
   }
 
   it('light and dark define an identical set of semantic keys', () => {
@@ -304,7 +187,7 @@ describe('theme parity', () => {
 
 describe('WCAG 2.1 AA contrast', () => {
   for (const theme of THEMES) {
-    const map = themeMap(theme);
+    const map = loadTheme(theme);
     for (const pair of contrastMatrix()) {
       it(`${theme}: ${pair.fg} on ${pair.bg} ≥ ${pair.min}:1`, () => {
         const ratio = contrast(
@@ -432,7 +315,7 @@ const COMP_PAIRS: ReadonlyArray<Pair> = [
 
 describe('component control contrast', () => {
   for (const theme of THEMES) {
-    const map = themeMap(theme);
+    const map = loadTheme(theme);
     for (const pair of COMP_PAIRS) {
       const fg = pair.fg.startsWith('sys.') ? pair.fg : `comp.${pair.fg}`;
       const bg = pair.bg.startsWith('sys.') ? pair.bg : `comp.${pair.bg}`;
@@ -468,7 +351,7 @@ function composite(fg: string, bg: string, alpha: number): string {
 
 describe('card tape visibility', () => {
   for (const theme of THEMES) {
-    const map = themeMap(theme);
+    const map = loadTheme(theme);
     const tape = resolve('comp.card.fastener.tape.bg', map);
     const alpha = Number(resolve('comp.card.fastener.tape.opacity', map));
     for (const surface of TAPE_SURFACES) {
@@ -481,11 +364,13 @@ describe('card tape visibility', () => {
 });
 
 // GHD-74: the Card corner radius is md on every platform, owned by the comp token.
+// The exact alias is checked because variables.css keeps it as a var() chain, so
+// a page that overrides --sys-radius-md must reach the Card too.
 describe('card radius', () => {
   for (const theme of THEMES) {
     it(`${theme}: comp.card.radius aliases sys.radius.md`, () => {
-      const map = themeMap(theme);
-      expect(map.get('comp.card.radius')?.value).toBe('{sys.radius.md}');
+      const map = loadTheme(theme);
+      expect(map.get('comp.card.radius')).toBe('{sys.radius.md}');
       expect(resolve('comp.card.radius', map)).toBe(resolve('sys.radius.md', map));
     });
   }
@@ -493,7 +378,7 @@ describe('card radius', () => {
 
 describe('token map integrity & orphans', () => {
   it('loads a non-empty token map with the expected core roles', () => {
-    const map = themeMap('light');
+    const map = loadTheme('light');
     // A glob/path regression that returns zero (or too few) tokens must FAIL here.
     expect(map.size).toBeGreaterThan(100);
     for (const required of [
@@ -510,13 +395,13 @@ describe('token map integrity & orphans', () => {
   it('reports ref tokens that no sys/comp token consumes (warning only)', () => {
     const referenced = new Set<string>();
     for (const theme of THEMES) {
-      for (const [, entry] of themeMap(theme)) {
-        for (const ref of referencesIn(entry.value)) {
+      for (const value of loadTheme(theme).values()) {
+        for (const ref of referencesIn(value)) {
           referenced.add(ref);
         }
       }
     }
-    const map = themeMap('light');
+    const map = loadTheme('light');
     const orphans = [...map.keys()].filter(
       (tokenPath) => tierOf(tokenPath) === 'ref' && !referenced.has(tokenPath),
     );
@@ -529,11 +414,13 @@ describe('token map integrity & orphans', () => {
 });
 
 describe('filled toggle and paper marker (GHD-77)', () => {
-  const comp = loadFiles(COMP_FILES);
+  const comp = loadFiles(sourceFiles('comp'));
+  // The alias checks compare the exact string: variables.css emits it as
+  // var(--sys-…), and a theme override of that sys token has to reach the component.
 
   it('fills a pressed Toggle like a primary Button', () => {
-    expect(comp.get('comp.toggle.bg.pressed')?.value).toBe('{sys.color.bg.primary.default}');
-    expect(comp.get('comp.toggle.text.pressed')?.value).toBe('{sys.color.text.onPrimary}');
+    expect(comp.get('comp.toggle.bg.pressed')).toBe('{sys.color.bg.primary.default}');
+    expect(comp.get('comp.toggle.text.pressed')).toBe('{sys.color.text.onPrimary}');
   });
 
   const markerPaper = {
@@ -545,12 +432,12 @@ describe('filled toggle and paper marker (GHD-77)', () => {
 
   for (const [variant, tone] of Object.entries(markerPaper)) {
     it(`highlights the ${variant} Marker with the light paper ${tone} tone`, () => {
-      expect(comp.get(`comp.marker.color.${variant}`)?.value).toBe(`{sys.color.paper.${tone}}`);
+      expect(comp.get(`comp.marker.color.${variant}`)).toBe(`{sys.color.paper.${tone}}`);
     });
 
     for (const theme of THEMES) {
       it(`${theme}: text.primary on the ${variant} Marker ≥ 4.5:1`, () => {
-        const map = themeMap(theme);
+        const map = loadTheme(theme);
         const ratio = contrast(
           resolve('sys.color.text.primary', map),
           resolve(`comp.marker.color.${variant}`, map),
