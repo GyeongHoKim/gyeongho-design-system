@@ -1,5 +1,48 @@
 # @ghds/web-components
 
+## 0.17.0
+
+### Minor Changes
+
+- f21147c: `gh-checkbox`, `gh-combobox`, `gh-date-picker`, `gh-input`, `gh-radio`, `gh-select`, `gh-slider`, `gh-switch`, `gh-textarea` and `gh-toggle` work again once the `<fieldset disabled>` around them is enabled. Before, a disabled fieldset set the control's own `disabled`, and that attribute kept the control disabled after the fieldset was enabled.
+
+  A disabled fieldset no longer changes `el.disabled` or the `disabled` attribute, which now hold only what you set. To ask whether a control is disabled by either, use `el.matches(':disabled')`. The disabled styles select `:host(:disabled)`, so a control in a disabled fieldset still looks disabled.
+
+- 2918219: A `gh-resizable-group` drag now also ends when the browser cancels the pointer or the group leaves the page. Text selection comes back on, set to whatever the page had before the drag.
+
+  `@ghds/web-components/resizable-handle` exports the handle's event names (`HANDLE_POINTERDOWN_EVENT`, `HANDLE_KEY_EVENT`) and their detail types (`PointerDownDetail`, `ResizeKeyDetail`), and adds both events to `HTMLElementEventMap`.
+
+### Patch Changes
+
+- 45d950d: `gh-sidebar` falls back to `--comp-sidebar-width` (256px) when `--gh-sidebar-width` is not set, and its collapsed rail uses `--comp-sidebar-rail` (56px). The old fallback was 16rem, which is the same 256px at the default root font size but grew with a larger root font. The collapsed rail was `--sys-spacing-2xl` (48px), so it is 8px wider now and matches the React `Sidebar`.
+- a3bf12a: `gh-toast` caps its width at `--comp-toast-maxWidth` (384px). It was 24rem, the same width at the default root font size, but it grew with a larger root font.
+- 0fb8ad1: The popup panels stack on their `comp` z-index tokens. `gh-popover` and `gh-hover-card` move from the tooltip layer down to the overlay layer, as in React, so a tooltip now shows above an open popover. `gh-date-picker`'s calendar moves from the dropdown layer up to the overlay layer, where the React DatePicker opens it. `gh-navigation-menu` stays on the dropdown layer.
+
+  The labels of `gh-input`, `gh-textarea`, `gh-select` and `gh-combobox` use primary text colour, as the React fields do. They read `comp.input.text.label`, `comp.textarea.text.label`, `comp.select.trigger.text.label` and, for `gh-combobox`, `comp.label.text.default`, so retheming those tokens now reaches the web fields too.
+
+- f3f7eab: `gh-card` draws its outline with the `comp.card.sketch` roughness and bowing, as React's `Card` does. It looks the same with the default tokens, but a theme that overrides `comp.card.sketch` now changes `gh-card` too.
+- 2a1409a: `disabled` on `gh-checkbox-group` and `gh-radio-group` now disables the `gh-checkbox` and `gh-radio` elements slotted into it, as `gh-input-group` does for its input. Before, the checkboxes and radios still took clicks. The group writes `disabled="gh-checkbox-group"` (or `"gh-radio-group"`) on each one and removes only that value when it is enabled again, so a `disabled` you set on a control yourself stays.
+- b1442a2: A mouse press on an item in a `gh-menubar` menu no longer closes the menu before the click lands, so clicking the item selects it and fires `menu-select`. The same goes for a `gh-menu` inside any other shadow root.
+- 4ac539b: `gh-navigation-menu` no longer marks a link whose `href` is only a hash or query (`#`, `#section`, `?tab=x`) as the current page on the home path. It now matches the current page the same way `gh-nav-menu` and React's `NavMenu` do.
+
+  Removing the `current` attribute from `gh-nav-menu` no longer throws while rendering. Both menus now clear the highlight instead.
+
+- 4676063: A `gh-carousel` that is moved in the document keeps updating its Previous and Next buttons and the active dot as it scrolls or resizes. A moved `gh-message-scroller` keeps following new messages, and when it comes back it scrolls to the newest one if the reader was at the bottom.
+- 11b7c6c: `gh-select`, `gh-combobox`, `gh-date-picker`, `gh-menu`, `gh-navigation-menu`, `gh-context-menu` and `gh-popover` close when they leave the document, as `gh-nav-menu` already did. One that was open when it was moved comes back closed, so it opens under its trigger again and closes on a click outside. Closing this way fires no event and moves no focus. A popup removed while it is opening no longer starts following its trigger.
+- 47b3758: A `gh-select` list that is closed and opened again before the next render no longer leaves its first position and size watchers running after the list closes.
+- 29ac5fb: `gh-tooltip` leaves an `aria-describedby` that its trigger already has in place. It used to replace that value when it opened and remove it when it closed. Removing an open tooltip now also takes its `aria-describedby` off the trigger.
+- 1832a85: `gh-input` now reads its outline, padding, gap, value colour and sketch settings from the `comp.input` tokens, as React's `Input` does. It looks the same with the default tokens, but a theme that overrides `comp.input` now changes `gh-input` too.
+- 1addd63: Calling `focus()` on a `gh-menu` now focuses its trigger button.
+
+  ArrowLeft and ArrowRight in a `gh-menubar` skip a disabled menu. Focus used to stop in front of it.
+
+- Updated dependencies [99ee9ab]
+- Updated dependencies [4e94b1a]
+- Updated dependencies [29633e0]
+- Updated dependencies [138342d]
+  - @ghds/core@0.1.0
+  - @ghds/tokens@0.20.0
+
 ## 0.16.0
 
 ### Minor Changes
