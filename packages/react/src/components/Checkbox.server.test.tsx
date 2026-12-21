@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const REACT_18_SERVER_WARNING = 'useLayoutEffect does nothing on the server';
 
@@ -21,6 +21,7 @@ vi.mock('react', async (importOriginal) => {
 describe('Checkbox on the server', () => {
   it('renders without the React 18 layout effect warning', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    onTestFinished(() => error.mockRestore());
     const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
     Object.defineProperty(globalThis, 'document', { value: undefined, configurable: true });
     try {
@@ -33,6 +34,5 @@ describe('Checkbox on the server', () => {
       if (descriptor) Object.defineProperty(globalThis, 'document', descriptor);
     }
     expect(error).not.toHaveBeenCalledWith(expect.stringContaining(REACT_18_SERVER_WARNING));
-    error.mockRestore();
   });
 });
