@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse, roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -12,10 +13,10 @@ export type GhSkeletonVariant = 'rect' | 'text' | 'circle';
  * `<gh-skeleton>` — a hand-drawn loading placeholder.
  *
  * A sketchy filled shape (`@ghds/sketch-core`) that gently pulses opacity while
- * content loads. Colours, radius, and the pulse duration are token-driven
- * (`comp.skeleton.*`); the dimmed opacity is `sys.opacity.disabled`. The pulse
- * is suppressed under `prefers-reduced-motion: reduce`. The host is
- * `aria-hidden` — announce the busy state on the region it replaces.
+ * content loads; the pulse is suppressed under `prefers-reduced-motion: reduce`.
+ * The host is `aria-hidden`, so announce the busy state on the region it
+ * replaces. Styled by the `comp.skeleton.*` tokens; the pulse dims to
+ * `sys.opacity.disabled`.
  *
  * The host element itself is the sized box (`inline-block`, matching the React
  * implementation); its width/height/radius are applied in `updated()` so the
@@ -99,9 +100,7 @@ export class GhSkeleton extends SketchyBase {
 
   /** The `resolvedRadius` token in px; the outline radius when none is computed. */
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(
-      this.variant === 'rect' ? tokens.comp.skeleton.radius : tokens.sys.radius.pill,
-    );
+    return toPx(this.variant === 'rect' ? tokens.comp.skeleton.radius : tokens.sys.radius.pill);
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
@@ -121,11 +120,7 @@ export class GhSkeleton extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.skeleton.sketch.roughness,
-      bowing: tokens.comp.skeleton.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.skeleton.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

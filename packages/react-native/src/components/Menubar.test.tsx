@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { cssColor, darkTheme, lightTheme, renderWithTheme, textColorOf } from '../test-utils.js';
 import { Menubar, type MenubarMenu } from './Menubar.js';
 
 const MENUS: MenubarMenu[] = [
@@ -34,8 +34,12 @@ describe('Menubar', () => {
     expect(onSelect).toHaveBeenCalledWith('file', 'open');
   });
 
-  it('renders in dark theme', () => {
-    renderWithTheme(<Menubar menus={MENUS} testID="mb" />, darkTheme);
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('paints the trigger labels in the menu trigger colour (%s)', (_name, theme) => {
+    renderWithTheme(<Menubar menus={MENUS} testID="mb" />, theme);
+    expect(textColorOf('File')).toBe(cssColor(theme.colors.menuTriggerText));
+    expect(textColorOf('Edit')).toBe(cssColor(theme.colors.menuTriggerText));
   });
 });

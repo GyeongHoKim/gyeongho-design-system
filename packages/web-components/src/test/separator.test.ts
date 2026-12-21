@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhSeparator } from '../components/separator.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-separator', () => {
   afterEach(cleanup);
@@ -11,8 +12,7 @@ describe('gh-separator', () => {
 
   it('exposes separator semantics with orientation', async () => {
     const el = await mount(new GhSeparator());
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    const internals = (el as any).internals as ElementInternals;
+    const internals = internalsOf(el);
     expect(internals.role).toBe('separator');
     expect(internals.ariaOrientation).toBe('horizontal');
     el.orientation = 'vertical';
@@ -24,8 +24,7 @@ describe('gh-separator', () => {
     const el = await mount(new GhSeparator());
     el.decorative = true;
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('none');
+    expect(internalsOf(el).role).toBe('none');
   });
 
   it('draws a sketch line once measured', async () => {

@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
@@ -7,28 +8,28 @@ import {
   forwardRef,
   type InputHTMLAttributes,
   useContext,
-  useId,
   useMemo,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { RadioGroupContext } from './RadioGroup.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface RadioProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
   label?: string;
-  /** This radio's own value — required, since a radio must identify itself within a group. */
+  /** This radio's own value. Required, since a radio must identify itself within a group. */
   value: string;
 }
 
 const radio = tokens.comp.radio;
 const c = cssVars.comp.radio;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SIZE = toPx(tokens.comp.radio.size);
 const DOT_INSET = SIZE / 4;
 
@@ -47,8 +48,8 @@ function resolveStroke(checked: boolean, hovered: boolean, disabled: boolean): s
  * {@link useSketch}, `shape: 'ellipse'`); the checked dot is a second, smaller
  * ellipse computed directly from `@ghds/sketch-core`, sharing the ring's
  * measured box and seed. A real `<input type="radio">` carries all native
- * keyboard/focus/mutual-exclusivity behavior — inside a `RadioGroup`, sharing
- * `name` gives arrow-key roving between radios for free.
+ * keyboard, focus and mutual-exclusion behavior. Inside a `RadioGroup`, the
+ * shared `name` gives arrow-key roving between radios for free.
  *
  * Used standalone (controlled via `checked`/`onChange`, or uncontrolled via
  * `defaultChecked`) or inside a `RadioGroup`, which supplies `name` and derives
@@ -73,12 +74,15 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
   const group = useContext(RadioGroupContext);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
   const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
 
   const isChecked = group ? group.value === value : (checked ?? internalChecked);
@@ -95,7 +99,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     roughness: radio.sketch.roughness,
     bowing: radio.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const dot = useMemo(() => {
@@ -137,28 +141,11 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
     height: SIZE,
     flexShrink: 0,
     borderRadius: '50%',
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.stroke.focus),
     ...style,
   };
 
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: isDisabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: isDisabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-  };
-
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>
@@ -168,7 +155,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
           width={size.width}
           height={size.height}
           strokeColor={stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
         />
         {dot && (
           <SketchSurface
@@ -176,7 +163,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
             width={size.width}
             height={size.height}
             strokeColor={dotColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={dotColor}
             fillRendering="fill"
           />
@@ -189,29 +176,14 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(function Radio(
           value={value}
           checked={isChecked}
           disabled={isDisabled}
-          style={inputStyle}
+          style={hiddenInputStyle(isDisabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...rest}
         />
       </span>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(isDisabled, c.text)}>
           {label}
         </Label>
       )}

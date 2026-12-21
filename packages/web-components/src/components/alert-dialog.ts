@@ -1,12 +1,10 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
+import { syncModalDialog } from '../dialog.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 import './button.js';
-
-let alertDialogUid = 0;
 
 /**
  * `<gh-alert-dialog>` — a hand-drawn confirmation dialog.
@@ -16,7 +14,7 @@ let alertDialogUid = 0;
  * backdrop click. Escape cancels. Renders a title, description and Cancel /
  * Confirm actions (`gh-button`); the confirm action uses the `danger` variant
  * when `variant="danger"`. Dispatches `confirm` and `cancel` `CustomEvent`s.
- * Colours and sketch parameters come from `@ghds/tokens` (`comp.alertDialog.*`).
+ * Styled by the `comp.alertDialog.*` tokens.
  */
 @customElement('gh-alert-dialog')
 export class GhAlertDialog extends SketchyBase {
@@ -94,29 +92,16 @@ export class GhAlertDialog extends SketchyBase {
 
   @query('dialog') private dialogEl?: HTMLDialogElement;
 
-  private readonly uid = `gh-alert-dialog-${alertDialogUid++}`;
+  private readonly uid = uniqueId('gh-alert-dialog');
 
   protected override get frame(): HTMLElement {
     return this.dialogEl ?? this;
   }
 
   protected override updated(changed: PropertyValues): void {
-    if (!changed.has('open')) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
+    super.updated(changed);
+    if (changed.has('open') && syncModalDialog(this.dialogEl, this.open) === 'opened') {
       this.measure();
-    } else if (!this.open && dialog.open) {
-      dialog.close();
     }
   }
 
@@ -129,16 +114,8 @@ export class GhAlertDialog extends SketchyBase {
     this.dispatchEvent(new CustomEvent('confirm', { bubbles: true, composed: true }));
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.alertDialog.sketch.roughness,
-      bowing: tokens.comp.alertDialog.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.alertDialog.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

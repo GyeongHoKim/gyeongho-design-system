@@ -1,11 +1,10 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useState } from 'react';
 import { type GestureResponderEvent, Pressable, type ViewStyle } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
-import { useSketch } from '../sketch/useSketch.js';
-import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
-import { IconColorContext } from './Icon.js';
+import { ToggleFace, useToggleSketch } from '../toggleFace.js';
 
 /** Props for {@link Toggle}. */
 export interface ToggleProps {
@@ -30,9 +29,9 @@ const CONTAINER_STYLE: ViewStyle = { alignSelf: 'flex-start' };
 /**
  * A hand-drawn two-state toggle button. Uses `accessibilityRole="button"` with
  * `accessibilityState={{ selected }}` — the standard RN pattern for a pressable
- * that stays "on". The sketchy outline comes from `@ghds/sketch-core`; every
- * colour, radius, padding and sketch parameter is a `comp.toggle` token from
- * `@ghds/tokens` via the Restyle theme.
+ * that stays "on". The sketchy outline comes from `@ghds/sketch-core`. Fill,
+ * stroke, label colour, padding and sketch parameters are `comp.toggle` tokens;
+ * a disabled label uses the shared sys disabled text colour.
  */
 export function Toggle({
   label,
@@ -44,17 +43,14 @@ export function Toggle({
   testID,
 }: ToggleProps) {
   const theme = useTheme<Theme>();
-  const [internalPressed, setInternalPressed] = useState(defaultPressed ?? false);
+  const [isPressed, setPressed] = useControllableState({
+    value: pressed,
+    defaultValue: defaultPressed ?? false,
+    onChange: onPressedChange,
+  });
   const [held, setHeld] = useState(false);
 
-  const isPressed = pressed ?? internalPressed;
-
-  const { onLayout, size, drawable } = useSketch({
-    inset: theme.borderWidths.default,
-    roughness: theme.toggleSketch.roughness,
-    bowing: theme.toggleSketch.bowing,
-    fillStyle: 'solid',
-  });
+  const { onLayout, size, drawable } = useToggleSketch();
 
   const backgroundHex = isPressed
     ? theme.colors.toggleBgPressed
@@ -67,14 +63,8 @@ export function Toggle({
     if (disabled) {
       return;
     }
-    const next = !isPressed;
-    if (pressed === undefined) {
-      setInternalPressed(next);
-    }
-    onPressedChange?.(next);
+    setPressed(!isPressed);
   };
-
-  const textColor = disabled ? 'textDisabled' : isPressed ? 'toggleTextPressed' : 'toggleText';
 
   return (
     <Pressable
@@ -87,8 +77,7 @@ export function Toggle({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: isPressed, disabled }}
-      // `accessibilityState.selected` has no React Native Web mapping — set
-      // `aria-pressed` directly so the web target announces the toggle state.
+      // react-native-web ignores accessibilityState.selected; set aria-pressed for the web.
       aria-pressed={isPressed}
       style={CONTAINER_STYLE}
     >
@@ -99,22 +88,9 @@ export function Toggle({
         fillColor={backgroundHex}
         strokeWidth={theme.borderWidths.default}
       />
-      <Box
-        flexDirection="row"
-        alignItems="center"
-        gap="xs"
-        paddingHorizontal="md"
-        paddingVertical="sm"
-        backgroundColor="transparent"
-      >
-        {/* A leading Icon follows the label colour, like `currentColor`. */}
-        <IconColorContext.Provider value={theme.colors[textColor]}>
-          {children}
-        </IconColorContext.Provider>
-        <Text variant="label" color={textColor}>
-          {label}
-        </Text>
-      </Box>
+      <ToggleFace label={label} selected={isPressed} disabled={disabled}>
+        {children}
+      </ToggleFace>
     </Pressable>
   );
 }

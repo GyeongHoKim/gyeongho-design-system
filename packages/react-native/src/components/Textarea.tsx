@@ -5,6 +5,7 @@ import {
   TextInput,
   type TextInputContentSizeChangeEventData,
 } from 'react-native';
+import { fieldStrokeColor } from '../fieldStroke.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -12,7 +13,7 @@ import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Textarea}. */
 export interface TextareaProps {
-  /** Visible, accessible label — required (there is no separate label element on RN). */
+  /** Visible label, also used as the accessible name. */
   label: string;
   /** Controlled text value. */
   value?: string;
@@ -35,13 +36,8 @@ export interface TextareaProps {
 }
 
 /**
- * Hand-drawn, multi-line text field. The sketchy outline comes from
- * `@ghds/sketch-core`; the border color reflects focus/disabled state using
- * `sys.color.border` tokens, and the text/placeholder colors and typography
- * come from the Restyle theme — the same generic fields `Input` already
- * consumes (no dedicated `comp.textarea` theme bridge needed). Focus only
- * swaps the stroke color — the geometry (and seed) stay fixed, so the outline
- * does not redraw.
+ * Hand-drawn multi-line text field. Focus and disabled change the outline's
+ * colour but not its geometry or seed, so it does not redraw.
  */
 export function Textarea({
   label,
@@ -58,9 +54,8 @@ export function Textarea({
   const minHeight = rows * theme.textVariants.body.lineHeight + theme.spacing.sm * 2;
   const [measuredHeight, setMeasuredHeight] = useState(minHeight);
 
-  // Keeps `measuredHeight` from going stale if `rows` (and so `minHeight`)
-  // grows without `onContentSizeChange` firing — e.g. `rows` changes but the
-  // text content doesn't.
+  // A larger `rows` raises minHeight without firing onContentSizeChange, since
+  // the text did not change.
   useEffect(() => {
     setMeasuredHeight((current) => Math.max(current, minHeight));
   }, [minHeight]);
@@ -72,14 +67,7 @@ export function Textarea({
     radius: theme.borderRadii.sm,
   });
 
-  let strokeColor: string;
-  if (disabled) {
-    strokeColor = theme.colors.borderSubtle;
-  } else if (focused) {
-    strokeColor = theme.colors.borderFocus;
-  } else {
-    strokeColor = theme.colors.borderDefault;
-  }
+  const strokeColor = fieldStrokeColor(theme, { disabled, focused });
 
   const handleContentSizeChange = (
     event: NativeSyntheticEvent<TextInputContentSizeChangeEventData>,
@@ -122,8 +110,8 @@ export function Textarea({
           testID={testID}
           accessibilityLabel={label}
           accessibilityState={{ disabled }}
-          // react-native-web renders `editable={false}` as `readonly` and drops
-          // `accessibilityState`, so set `aria-disabled` for the web target (GHD-106).
+          // react-native-web renders editable={false} as readonly and drops
+          // accessibilityState; set aria-disabled for the web.
           aria-disabled={disabled}
           style={{
             height: autoResize ? measuredHeight : minHeight,

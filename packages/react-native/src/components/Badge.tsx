@@ -51,9 +51,8 @@ const STROKE: Record<BadgeVariant, ColorKey> = {
 
 /**
  * A small hand-drawn status/label pill. The sketchy outline comes from
- * `@ghds/sketch-core` (rendered with `react-native-svg`) over a solid,
- * token-driven background; every colour and sketch parameter is sourced from
- * `@ghds/tokens` via the Restyle theme (`comp.badge.*`).
+ * `@ghds/sketch-core` (rendered with `react-native-svg`) over a solid
+ * background.
  */
 export function Badge({ children, variant = 'neutral', testID, accessibilityLabel }: BadgeProps) {
   const theme = useTheme<Theme>();
@@ -76,7 +75,7 @@ export function Badge({ children, variant = 'neutral', testID, accessibilityLabe
       borderRadius="pill"
       backgroundColor={BG[variant]}
       testID={testID}
-      // iOS only reads a View's label when it is `accessible` (GHD-87).
+      // iOS only reads a View's label when it is `accessible`.
       accessible={accessibilityLabel ? true : undefined}
       accessibilityLabel={accessibilityLabel}
     >

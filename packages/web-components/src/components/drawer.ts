@@ -1,11 +1,8 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, type PropertyValues } from 'lit';
-import { customElement, property, query } from 'lit/decorators.js';
+import { css, html, nothing } from 'lit';
+import { customElement } from 'lit/decorators.js';
+import { SketchyDialog } from '../dialog.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
-
-let drawerUid = 0;
 
 /**
  * `<gh-drawer>` — a hand-drawn bottom-anchored drawer.
@@ -13,11 +10,10 @@ let drawerUid = 0;
  * Built on the native `<dialog>` (`showModal()`) like `gh-modal`, anchored to
  * the bottom edge with a grabber handle. The panel is a sketchy, solid box
  * (`@ghds/sketch-core`). Reflects `open`, dispatches a `close` `CustomEvent` on
- * Escape / backdrop click. Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.drawer.*`).
+ * Escape / backdrop click. Styled by the `comp.drawer.*` tokens.
  */
 @customElement('gh-drawer')
-export class GhDrawer extends SketchyBase {
+export class GhDrawer extends SketchyDialog {
   static override styles = [
     SketchyBase.sketchStyles,
     css`
@@ -51,7 +47,7 @@ export class GhDrawer extends SketchyBase {
         width: var(--sys-spacing-xl);
         height: var(--sys-spacing-xs);
         margin: 0 auto var(--sys-spacing-md);
-        border-radius: var(--sys-radius-pill, var(--sys-radius-lg));
+        border-radius: var(--sys-radius-pill);
         background: var(--comp-drawer-stroke);
       }
 
@@ -76,84 +72,8 @@ export class GhDrawer extends SketchyBase {
     `,
   ];
 
-  /** Whether the drawer is shown. */
-  @property({ type: Boolean, reflect: true }) open = false;
-  /** Accessible title, rendered as a heading and wired to `aria-labelledby`. */
-  @property({ type: String }) heading = '';
-  /**
-   * Accessible name for a drawer without a `heading`. A `heading` wins, as it is what people see.
-   * Use this, not `aria-label` on the host, which has no role to name (GHD-138).
-   */
-  @property({ type: String }) label?: string | null;
-  /** Close when the backdrop is clicked. */
-  @property({ type: Boolean }) closeOnScrimClick = true;
-
-  @query('dialog') private dialogEl?: HTMLDialogElement;
-
-  private readonly titleId = `gh-drawer-${drawerUid++}-title`;
-
-  protected override get frame(): HTMLElement {
-    return this.dialogEl ?? this;
-  }
-
-  protected override updated(changed: PropertyValues): void {
-    if (!changed.has('open')) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog) {
-      return;
-    }
-    if (this.open && !dialog.open) {
-      try {
-        dialog.showModal();
-      } catch {
-        dialog.setAttribute('open', '');
-      }
-      this.measure();
-    } else if (!this.open && dialog.open) {
-      dialog.close();
-    }
-  }
-
-  private readonly requestClose = (): void => {
-    this.dispatchEvent(new CustomEvent('close', { bubbles: true, composed: true }));
-  };
-
-  private readonly onCancel = (event: Event): void => {
-    event.preventDefault();
-    this.requestClose();
-  };
-
-  private readonly onDialogClick = (event: MouseEvent): void => {
-    if (!this.closeOnScrimClick) {
-      return;
-    }
-    const dialog = this.dialogEl;
-    if (!dialog || event.target !== dialog) {
-      return;
-    }
-    const rect = dialog.getBoundingClientRect();
-    const inside =
-      event.clientX >= rect.left &&
-      event.clientX <= rect.right &&
-      event.clientY >= rect.top &&
-      event.clientY <= rect.bottom;
-    if (!inside) {
-      this.requestClose();
-    }
-  };
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.drawer.sketch.roughness,
-      bowing: tokens.comp.drawer.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.drawer.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {
@@ -165,7 +85,7 @@ export class GhDrawer extends SketchyBase {
     >
       ${this.renderSketch()}
       <div class="handle" aria-hidden="true"></div>
-      ${this.heading ? html`<h2 class="title" id=${this.titleId}>${this.heading}</h2>` : nothing}
+      ${this.renderTitle()}
       <div class="body"><slot></slot></div>
     </dialog>`;
   }

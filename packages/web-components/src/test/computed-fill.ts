@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { cssRules, cssTextOf, declarations } from './css-rules.js';
 
 /**
  * jsdom resolves neither custom properties nor shadow styles, so these helpers
@@ -31,29 +32,6 @@ export const themeVars = (theme: Theme): Map<string, string> => {
   }
   return vars;
 };
-
-/** Every rule of the component styles (base first), in source order. */
-const styleRules = (styles: unknown): { selectors: string[]; body: string }[] => {
-  const css = ([styles] as unknown[])
-    .flat(Infinity)
-    .map((r) => (r as { cssText: string }).cssText)
-    .join('\n')
-    .replace(/\/\*[\s\S]*?\*\//g, '');
-  return [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
-    selectors: (m[1] as string).split(',').map((sel) => sel.trim()),
-    body: m[2] as string,
-  }));
-};
-
-const declarations = (body: string): [string, string][] =>
-  body
-    .split(';')
-    .map((d) => d.trim())
-    .filter((d) => d.includes(':'))
-    .map((d) => {
-      const i = d.indexOf(':');
-      return [d.slice(0, i).trim(), d.slice(i + 1).trim()];
-    });
 
 /** Whether a `:host` / `:host(<compound>)` selector matches the host. */
 const hostMatches = (host: Element, selector: string): boolean => {
@@ -88,7 +66,7 @@ export const tokenColor = (name: string, theme: Theme): string =>
 export const computedSketchFill = (host: Element, styles: unknown, theme: Theme): string => {
   const props = themeVars(theme);
   let fill = 'none';
-  for (const rule of styleRules(styles)) {
+  for (const rule of cssRules(cssTextOf(styles))) {
     for (const [prop, value] of declarations(rule.body)) {
       if (prop.startsWith('--') && rule.selectors.some((sel) => hostMatches(host, sel))) {
         props.set(prop, value);

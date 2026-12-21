@@ -1,15 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import {
-  type ComponentProps,
-  type ComponentType,
-  type Ref,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, type View, type ViewStyle } from 'react-native';
-import { Box, Text } from './theme/primitives.js';
+import { FocusableBox, Text } from './theme/primitives.js';
 import type { Theme } from './theme/theme.js';
 
 /** Props for {@link PanelCloseButton}. */
@@ -27,15 +19,6 @@ export interface PanelCloseButtonProps {
    */
   buttonRef?: Ref<View>;
 }
-
-/**
- * React Native's types give `View` no `onFocus` or `onBlur` (they are on
- * `Pressable` and `TextInput`), but react-native-web passes them to the DOM for
- * any host view, as `Slider` relies on. Focus events bubble in React.
- */
-const FocusableBox = Box as unknown as ComponentType<
-  ComponentProps<typeof Box> & { onFocus?: () => void; onBlur?: () => void }
->;
 
 /** Kept in the accessibility tree and in the tab order, but out of sight. */
 const VISUALLY_HIDDEN: ViewStyle = {

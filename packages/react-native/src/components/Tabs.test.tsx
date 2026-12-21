@@ -45,4 +45,13 @@ describe('Tabs', () => {
     expect(fontClass(screen.getByText('First'))).toBe(fontClass(screen.getByText('label face')));
     expect(fontClass(screen.getByText('Second'))).toBe(fontClass(screen.getByText('body face')));
   });
+
+  it('reports a pressed tab but keeps the controlled one selected', () => {
+    const onValueChange = vi.fn();
+    renderWithTheme(<Tabs items={ITEMS} value="a" onValueChange={onValueChange} />);
+    fireEvent.click(screen.getByText('Second'));
+    expect(onValueChange).toHaveBeenCalledWith('b');
+    expect(screen.getByText('First panel')).toBeInTheDocument();
+    expect(screen.queryByText('Second panel')).toBeNull();
+  });
 });

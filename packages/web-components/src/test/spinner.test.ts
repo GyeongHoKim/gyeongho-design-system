@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhSpinner } from '../components/spinner.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-spinner', () => {
   afterEach(cleanup);
@@ -12,18 +13,15 @@ describe('gh-spinner', () => {
   it('exposes a status role with a default label', async () => {
     const el = await mount(new GhSpinner());
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('status');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.ariaLabel).toBe('Loading');
+    expect(internalsOf(el).role).toBe('status');
+    expect(internalsOf(el).ariaLabel).toBe('Loading');
   });
 
   it('applies a custom label', async () => {
     const el = await mount(new GhSpinner());
     el.label = 'Saving';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.ariaLabel).toBe('Saving');
+    expect(internalsOf(el).ariaLabel).toBe('Saving');
   });
 
   it('reflects the size attribute', async () => {

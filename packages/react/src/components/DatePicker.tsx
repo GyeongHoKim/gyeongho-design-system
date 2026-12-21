@@ -1,14 +1,15 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, useEffect, useId, useState } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Calendar } from './Calendar.js';
 import { Icon } from './Icon.js';
 import { Label } from './Label.js';
 import { Popover } from './Popover.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface DatePickerProps {
   /** Controlled selected date. */
@@ -30,8 +31,6 @@ export interface DatePickerProps {
 
 const datePicker = tokens.comp.datePicker;
 const c = cssVars.comp.datePicker;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, disabled: boolean): string {
   if (disabled) {
@@ -45,10 +44,10 @@ function defaultFormat(date: Date): string {
 }
 
 /**
- * A hand-drawn date picker: a sketchy field trigger that opens a {@link Popover}
- * containing a {@link Calendar}. Selecting a day fills the field and closes the
- * popover. Colours, padding and sketch parameters come from `@ghds/tokens`
- * (`comp.datePicker.*`); the calendar keyboard model comes from `Calendar`.
+ * A hand-drawn date picker: a sketchy field trigger that opens a
+ * {@link Popover} containing a {@link Calendar}. Selecting a day fills the
+ * field and closes the popover. Styled by the `comp.datePicker.*` tokens; the
+ * keyboard model is the `Calendar`'s.
  */
 export function DatePicker({
   value,
@@ -61,9 +60,11 @@ export function DatePicker({
   isDateDisabled,
 }: DatePickerProps) {
   const fieldId = useId();
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState<Date | undefined>(defaultValue);
-  const selected = isControlled ? value : internalValue;
+  const [selected, setSelected] = useControllableState<Date | undefined, Date>({
+    value,
+    defaultValue,
+    onChange,
+  });
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
 
@@ -75,7 +76,7 @@ export function DatePicker({
     fillStyle: 'solid',
     roughness: datePicker.sketch.roughness,
     bowing: datePicker.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   // A field disabled while open closes, so no date can be picked (GHD-145).
@@ -86,10 +87,7 @@ export function DatePicker({
   }, [disabled]);
 
   const handleSelect = (date: Date) => {
-    if (!isControlled) {
-      setInternalValue(date);
-    }
-    onChange?.(date);
+    setSelected(date);
     setOpen(false);
   };
 
@@ -107,14 +105,12 @@ export function DatePicker({
     background: 'transparent',
     color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const trigger = (
     <button
-      ref={mergeRefs(sketchRef)}
+      ref={sketchRef}
       id={fieldId}
       type="button"
       disabled={disabled}
@@ -127,7 +123,7 @@ export function DatePicker({
         width={size.width}
         height={size.height}
         strokeColor={resolveStroke(focused, disabled)}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={disabled ? c.field.bg.disabled : c.field.bg.default}
         fillRendering="fill"
       />

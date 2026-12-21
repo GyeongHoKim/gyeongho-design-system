@@ -79,7 +79,7 @@ describe('Marker', () => {
     expect(renderedPaths(container).length).toBeGreaterThan(0);
   });
 
-  it('draws highlighter strokes only — no sketched outline box', () => {
+  it('draws highlighter strokes without an outline box', () => {
     fakeLayout([rect(10, 5, 100, 24)], rect(10, 5, 0, 0));
     const { container } = render(<Marker>x</Marker>);
     const expected = highlightFor(0, 0, 100, 24, SEED);
@@ -100,7 +100,7 @@ describe('Marker', () => {
 
   it('highlights every line box when the text wraps', () => {
     // The first fragment ends line one; the second starts at the paragraph's
-    // left edge, left of the svg origin — so its x is negative.
+    // left edge, left of the svg origin, so its x is negative.
     fakeLayout([rect(120, 0, 180, 24), rect(20, 30, 90, 24)], rect(120, 0, 0, 0));
     const { container } = render(<Marker>wraps across two lines</Marker>);
     const first = highlightFor(0, 0, 180, 24, SEED);

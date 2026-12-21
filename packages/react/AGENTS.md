@@ -5,7 +5,14 @@
 
 React component library for GHDS. All components consume design values from `@ghds/tokens` — never hardcode design values (see the root Code Quality Gate).
 
-- Components live in `src/components/`.
+- `src/components/` holds only public components, one file per subpath export, and their tests. Code the
+  components share lives beside it: `useSketch`, `useInlineSketch` and `SketchSurface` in `src/sketch/`, other
+  hooks in `src/hooks/`, helpers in `src/lib/` (Card's paper and fastener in `src/lib/card/`), and test
+  helpers in `src/test/`.
+- Logic that touches no DOM and that the other platforms need too, such as `paginationRange`, the
+  resizable panel math, roving and typeahead, comes from `@ghds/core`. DOM helpers that the web
+  components use too, such as `isComposing`, `scrollToOption` and the Marker line boxes, come from
+  `@ghds/core/dom`. Import them from there instead of adding a copy to `src/lib/`.
 - Each component has a co-located test file (`ComponentName.test.tsx`).
 - Storybook stories live in `apps/storybook-react/stories/` (not colocated with `src/`) — same convention as `@ghds/react-native` and `@ghds/web-components`. Import the component from `@ghds/react`, not a relative path.
 - **No barrel export.** There is no `src/index.ts` and no `"."` entry in `package.json`'s `exports` — every component is its own subpath, kebab-case, matching the component's file name (`Button.tsx` → `@ghds/react/button`, `AlertDialog.tsx` → `@ghds/react/alert-dialog`). Adding a new component means adding a new `tsdown.config.ts` entry + a new `exports` map entry, not touching a shared barrel file.
@@ -67,7 +74,8 @@ left to a component, all in `src/lib/forcedColors.ts`:
   plate in the page colour, where it cannot be seen.
 - A row that only its background marks as highlighted or selected needs `highlightedRowStyle`, because the browser
   removes the background. On a row that can take focus itself, put it on a layer inside the row, as `Item`
-  does: an inline outline replaces the focus ring.
+  does: an inline outline replaces the focus ring. A listbox option row, as in `Select` and `Combobox`, takes
+  `optionRowStateStyle` instead, which also handles a row that is both selected and highlighted.
 - A surface that only its fill and shadow set apart, such as paper, needs `paperEdgeStyle`, because the browser
   removes both. Put it on a layer inside the surface, as `Card` does, so the surface keeps its focus ring.
 - A state that only the danger outline shows needs `invalidStrokeDasharray`, because every outline has the

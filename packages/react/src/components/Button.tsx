@@ -10,12 +10,14 @@ import {
   type MouseEventHandler,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Visual intent of the button. */
 export type ButtonVariant = 'primary' | 'danger' | 'neutral';
@@ -54,8 +56,6 @@ interface CaptureHandlers {
 // object; colors come from `c` as CSS-variable references so dark mode applies.
 const button = tokens.comp.button;
 const c = cssVars.comp.button;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface ButtonColors {
   readonly stroke: string;
@@ -122,10 +122,9 @@ function resolveColors(
 
 /**
  * A hand-drawn button. Its sketchy outline + fill come from `@ghds/sketch-core`
- * (via {@link useSketch}); every color, padding, radius, typography and sketch
- * parameter is sourced from `@ghds/tokens` (`comp.button.*` / `sys.*`). The
- * accessible `<button>` (or a slotted element via `asChild`) carries all native
- * keyboard/focus behaviour; the SVG is purely decorative (`aria-hidden`).
+ * (via {@link useSketch}). Styled by the `comp.button.*` tokens. The accessible
+ * `<button>` (or a slotted element via `asChild`) carries all native
+ * keyboard/focus behaviour; the SVG is decorative (`aria-hidden`).
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   {
@@ -158,14 +157,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     fillStyle: 'solid',
     roughness: button.sketch.roughness,
     bowing: button.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const colors = resolveColors(variant, state, disabled);
 
   const rootStyle: CSSProperties = {
-    // `position: relative` + `isolation: isolate` — scopes the `SketchSurface`
-    // (`z-index: -1`) to this button so an opaque ancestor can't paint over it.
     ...sketchHostStyle,
     display: 'inline-flex',
     alignItems: 'center',
@@ -178,12 +175,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     cursor: disabled ? 'not-allowed' : 'pointer',
     color: colors.text,
     ...(VARIANTS[variant].filledAtRest && !disabled ? onFillStyle : {}),
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...textStyle('label', { weight: true }),
+    ...focusRingStyle(focused, c.focus.ring),
     ...style,
   };
 
@@ -193,7 +186,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       width={size.width}
       height={size.height}
       strokeColor={colors.stroke}
-      strokeWidth={STROKE_WIDTH}
+      strokeWidth={SKETCH_STROKE_WIDTH}
       fillColor={colors.fill}
       fillRendering="fill"
       placeholderRadius={0}
@@ -228,7 +221,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
     },
   };
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   if (asChild) {
     // A slotted element (typically an `<a href>`) can't be natively disabled, so

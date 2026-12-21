@@ -1,12 +1,13 @@
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Kind of a {@link Callout} aside. */
 export type CalloutVariant = 'info' | 'tip' | 'warning';
@@ -29,8 +30,6 @@ export interface CalloutProps extends HTMLAttributes<HTMLDivElement> {
 
 const callout = tokens.comp.callout;
 const c = cssVars.comp.callout;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 const ICON: Record<CalloutVariant, IconName> = {
   info: 'info',
@@ -53,8 +52,7 @@ const DEFAULT_VARIANT_LABEL: Record<CalloutVariant, string> = {
  * Unlike {@link Alert} it is not a live region and cannot be dismissed: it
  * renders `role="note"` (overridable through props). The variant icon carries
  * an accessible name (`variantLabel`, localizable) so the kind of aside is
- * announced even without a heading. Colours, padding, and
- * sketch parameters come from `@ghds/tokens` (`comp.callout.*`).
+ * announced even without a heading. Styled by the `comp.callout.*` tokens.
  */
 export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout(
   { variant = 'info', heading, children, variantLabel, style, ...rest },
@@ -68,9 +66,9 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
     fillStyle: 'solid',
     roughness: callout.sketch.roughness,
     bowing: callout.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -80,9 +78,7 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
     boxSizing: 'border-box',
     padding: callout.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
     ...style,
   };
 
@@ -98,7 +94,7 @@ export const Callout = forwardRef<HTMLDivElement, CalloutProps>(function Callout
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

@@ -1,19 +1,11 @@
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react-dom';
 import { tokens } from '@ghds/tokens';
-import {
-  type CSSProperties,
-  type KeyboardEvent,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { type CSSProperties, type KeyboardEvent, useId, useRef, useState } from 'react';
+import { useAnchoredFloating, useAnchorToOpenTrigger } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { itemKeys, linkKey } from '../lib/itemKeys.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 /** A link inside a {@link NavigationMenu} dropdown panel. */
@@ -43,52 +35,54 @@ export interface NavigationMenuProps {
 
 const navigationMenu = tokens.comp.navigationMenu;
 const c = cssVars.comp.navigationMenu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
+
+const entryKey = (item: NavigationMenuItem) => item.label;
 
 /**
  * A hand-drawn navigation menu: a `<nav>` of top-level entries. A plain entry
  * renders an `<a>`; an entry with `links` renders a disclosure button that
  * opens a floating panel of links on hover/click, closing on Escape or outside
- * click. Positioned with `@floating-ui/react-dom`; colours come from
- * `@ghds/tokens` (`comp.navigationMenu.*`).
+ * click. Positioned with `@floating-ui/react-dom` and styled by the
+ * `comp.navigationMenu.*` tokens.
  */
 export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMenuProps) {
   const baseId = useId();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const triggersRef = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
+  // The pointer enters a trigger before it clicks, and a touch tap fires mouseenter too,
+  // so a click right after a hover opened the panel must keep it open.
+  const openedByHoverRef = useRef(false);
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open: openIndex !== null,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    whileElementsMounted: openIndex !== null ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(tokens.sys.spacing.xs)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-    ],
+    offset: tokens.sys.spacing.xs,
   });
+  useAnchorToOpenTrigger(refs.setReference, triggersRef, openIndex);
 
-  useEffect(() => {
-    if (openIndex !== null) {
-      refs.setReference(triggersRef.current[openIndex] ?? null);
-    }
-  }, [openIndex, refs]);
+  // A press on a trigger is left to its click handler, which toggles the panel.
+  useClickOutside([listRef, panelRef], openIndex !== null, () => setOpenIndex(null));
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    openIndex !== null,
-    useCallback(() => setOpenIndex(null), []),
-  );
+  const openPanel = (index: number, byHover = false) => {
+    openedByHoverRef.current = byHover;
+    setOpenIndex(index);
+  };
+
+  const handleTriggerClick = (index: number) => {
+    const openedByHover = openedByHoverRef.current;
+    openedByHoverRef.current = false;
+    setOpenIndex(openIndex === index && !openedByHover ? null : index);
+  };
 
   const openLinks = openIndex !== null ? (items[openIndex]?.links ?? []) : [];
+  const entryKeys = itemKeys(items, entryKey);
+  const linkKeys = itemKeys(openLinks, linkKey);
 
   const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      setOpenIndex(index);
+      openPanel(index);
     } else if (event.key === 'Escape') {
       setOpenIndex(null);
     }
@@ -122,19 +116,22 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
     display: openIndex !== null ? 'flex' : 'none',
     flexDirection: 'column',
     gap: tokens.sys.spacing.xs,
-    zIndex: tokens.sys.zIndex.dropdown,
+    zIndex: navigationMenu.panel.zIndex,
     minWidth: navigationMenu.panel.minWidth,
     boxSizing: 'border-box',
     padding: navigationMenu.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: navigationMenu.radius,
     boxShadow: c.shadow,
   };
 
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
+
   return (
     <nav aria-label={ariaLabel} style={navStyle}>
       <ul
+        ref={listRef}
         style={{
           display: 'flex',
           gap: tokens.sys.spacing.xs,
@@ -144,7 +141,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
         }}
       >
         {items.map((item, index) => (
-          <li key={item.label} onMouseLeave={() => openIndex === index && setOpenIndex(null)}>
+          <li key={entryKeys[index]} onMouseLeave={() => openIndex === index && setOpenIndex(null)}>
             {item.links ? (
               <button
                 ref={(el) => {
@@ -155,8 +152,8 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
                 aria-haspopup="menu"
                 aria-expanded={openIndex === index}
                 style={entryStyle(item.active ?? false)}
-                onClick={() => setOpenIndex((prev) => (prev === index ? null : index))}
-                onMouseEnter={() => setOpenIndex(index)}
+                onClick={() => handleTriggerClick(index)}
+                onMouseEnter={() => openIndex !== index && openPanel(index, true)}
                 onKeyDown={(event) => handleTriggerKeyDown(event, index)}
               >
                 {item.label}
@@ -178,7 +175,7 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
         ))}
       </ul>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         role="menu"
         aria-label={openIndex !== null ? items[openIndex]?.label : undefined}
         style={panelStyle}
@@ -192,9 +189,9 @@ export function NavigationMenu({ items, 'aria-label': ariaLabel }: NavigationMen
           }
         }}
       >
-        {openLinks.map((link) => (
+        {openLinks.map((link, index) => (
           <a
-            key={link.href}
+            key={linkKeys[index]}
             href={link.href}
             role="menuitem"
             style={{

@@ -1,6 +1,4 @@
 import type { IconName } from '@ghds/icons';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
@@ -32,7 +30,7 @@ const DEFAULT_VARIANT_LABEL: Record<GhCalloutVariant, string> = {
  * Unlike `<gh-alert>` it is not a live region and cannot be dismissed: it
  * exposes `role="note"` and dispatches no events. The variant icon carries an
  * accessible name (`variant-label`, localizable) so the kind of aside is
- * announced even without a heading. Token-driven (`comp.callout.*`).
+ * announced even without a heading. Styled by the `comp.callout.*` tokens.
  */
 @customElement('gh-callout')
 export class GhCallout extends SketchyBase {
@@ -107,16 +105,8 @@ export class GhCallout extends SketchyBase {
     this.internals.role = 'note';
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.callout.sketch.roughness,
-      bowing: tokens.comp.callout.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.callout.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

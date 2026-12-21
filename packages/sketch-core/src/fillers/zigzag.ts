@@ -1,14 +1,12 @@
 import { doubleLinePaths } from '../geometry/double-line.js';
 import type { Point, SketchOptions } from '../types.js';
-import { DEFAULT_HACHURE_GAP, hachureSegments, isPointInContours } from './hachure.js';
+import { hachureGap, hachureSegments, isPointInContours } from './hachure.js';
 
 /**
  * Each fill scan line is redrawn as a triangle wave instead of a straight line,
- * giving a denser "scribbled" pencil-shade. Wavelength and amplitude both derive
- * from `hachureGap`, so the texture stays coherent with the line spacing and
- * introduces no new design knob — the renderer still only feeds the one
- * `hachureGap` token. Every wave edge is double-stroked like the rest of the
- * engine, so the fill is sketchy too.
+ * giving a denser "scribbled" pencil-shade. Wavelength and amplitude come from
+ * `hachureGap`, so the texture lines up with the scan lines and needs no extra
+ * token. Every wave edge is double-stroked like the rest of the engine.
  *
  * Like hachure/ellipse, the fill must stay **inside the outline**. Each wave
  * peak swings perpendicular to the scan line, which can poke past a slanted or
@@ -16,7 +14,7 @@ import { DEFAULT_HACHURE_GAP, hachureSegments, isPointInContours } from './hachu
  * back onto the scan line (which is guaranteed inside between its crossings).
  */
 export function zigzag(contours: Point[][], o: SketchOptions, rng: () => number): string[] {
-  const gap = Math.max(o.hachureGap ?? DEFAULT_HACHURE_GAP, 0.1);
+  const gap = hachureGap(o);
   const step = gap; // one wave per scan-line gap → coherent grid
   const amp = gap / 2; // peaks sit halfway between neighbouring scan lines
 

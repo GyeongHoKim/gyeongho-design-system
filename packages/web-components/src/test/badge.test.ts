@@ -3,6 +3,7 @@ import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhBadge } from '../components/badge.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-badge', () => {
   afterEach(cleanup);
@@ -86,11 +87,9 @@ describe('gh-badge', () => {
   it('exposes an ARIA status role only when labelled', async () => {
     const el = await mount(new GhBadge());
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBeNull();
+    expect(internalsOf(el).role).toBeNull();
     el.label = '3 unread';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('status');
+    expect(internalsOf(el).role).toBe('status');
   });
 });

@@ -1,12 +1,16 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
   renderWithTheme,
+  setPlatformOS,
+  textColorOf,
 } from '../test-utils.js';
 import { AlertDialog } from './AlertDialog.js';
 
@@ -45,12 +49,43 @@ describe('AlertDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
-  it('renders in dark theme', () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('paints the title and description in the alert dialog tokens (%s)', (_name, theme) => {
     renderWithTheme(
-      <AlertDialog open onCancel={() => {}} onConfirm={() => {}} title="Are you sure?" />,
-      darkTheme,
+      <AlertDialog
+        open
+        onCancel={() => {}}
+        onConfirm={() => {}}
+        title="Are you sure?"
+        description="This cannot be undone."
+      />,
+      theme,
     );
-    expect(screen.getByText('Are you sure?')).toBeInTheDocument();
+    expect(textColorOf('Are you sure?')).toBe(cssColor(theme.colors.alertDialogTextTitle));
+    expect(textColorOf('This cannot be undone.')).toBe(cssColor(theme.colors.alertDialogTextBody));
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('fills the scrim with the alert dialog scrim token (%s)', (_name, theme) => {
+    renderWithTheme(
+      <AlertDialog
+        open
+        onCancel={() => {}}
+        onConfirm={() => {}}
+        title="Are you sure?"
+        testID="ad"
+      />,
+      theme,
+    );
+    expectScrimFill(
+      screen.getByTestId('ad-scrim'),
+      theme.colors.alertDialogScrim,
+      theme.modalScrimOpacity,
+    );
   });
 });
 
@@ -86,12 +121,9 @@ describe('AlertDialog overlay on the web (GHD-117)', () => {
   });
 
   describe('on iOS and Android', () => {
-    const webOS = Platform.OS;
-    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
-
     // The visible Cancel button already cancels, so the scrim is not a second one.
     it('exposes only the visible Cancel button', () => {
-      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      setPlatformOS('android');
       renderWithTheme(dialog(true));
       expect(screen.getAllByRole('button', { name: 'Cancel' })).toHaveLength(1);
       expect(screen.getByTestId('alert-scrim')).not.toHaveAttribute('aria-label');

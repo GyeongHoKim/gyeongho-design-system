@@ -15,11 +15,9 @@ export interface ButtonGroupProps {
 }
 
 /**
- * A layout wrapper that visually and semantically groups related buttons. It is
- * a pure layout + accessible-group container (exposed with
- * `accessibilityRole="toolbar"`); spacing comes from `@ghds/tokens`
- * (`comp.buttonGroup.gap`, which resolves to `sys.spacing.none`, so members sit
- * flush) via the Restyle theme.
+ * A layout wrapper that groups related buttons under
+ * `accessibilityRole="toolbar"`. The members are spaced by
+ * `comp.buttonGroup.gap`, which is zero today, so they sit flush.
  */
 export function ButtonGroup({
   children,
@@ -35,7 +33,7 @@ export function ButtonGroup({
   return (
     <Box
       style={style}
-      gap="none"
+      gap="buttonGroupGap"
       alignSelf="flex-start"
       accessibilityRole="toolbar"
       accessibilityLabel={accessibilityLabel}

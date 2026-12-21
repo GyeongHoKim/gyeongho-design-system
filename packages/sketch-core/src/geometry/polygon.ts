@@ -19,7 +19,7 @@ export function polygon(points: Point[], o: SketchOptions): SketchDrawable {
   const fillPaths = fill([points], o, rng);
 
   if (isElevated(o)) {
-    const shifted = offsetPoints(points, o.elevation ?? 0);
+    const shifted = offsetPoints(points, o.elevation);
     const shadowPaths = polylinePaths(shifted, true, o, shadowRng(o.seed));
     return { strokePaths, fillPaths, shadowPaths };
   }

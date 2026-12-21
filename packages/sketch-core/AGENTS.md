@@ -89,6 +89,29 @@ draws semicircular ends), returns `rectangle`'s output unchanged when `r <= 0`,
 and otherwise traces arc corners through `path`. Every shape except `line` emits
 `shadowPaths` when `o.elevation > 0`.
 
+The package also exports the building blocks the shapes are made from, plus the
+seed override used by visual tests:
+
+```ts
+linearizePath(d: string): Subpath[]          // strict parse + flatten; throws on bad `d`
+doubleLine(x1: number, y1: number, x2: number, y2: number, o: SketchOptions, rng: () => number): Op[][]
+offset(x: number, rng: () => number, roughness: number): number
+roughnessGain(length: number): number
+mulberry32(seed: number): () => number
+serialize(ops: Op[], precision?: number): string
+forcedSeed(): number | null
+setForcedSeed(seed: number | null): void
+DETERMINISTIC_SEED_GLOBAL                    // the globalThis key setForcedSeed writes
+```
+
+Renderers call `forcedSeed()` before falling back to a random per-instance
+seed. Unit tests pin a seed with `setForcedSeed()`. The Storybook previews
+write the `DETERMINISTIC_SEED_GLOBAL` key on `globalThis` directly when a
+browser-automation tool drives the page, so visual snapshots don't change
+between runs. `@ghds/icons` uses `linearizePath` in its tests to reject
+malformed icon paths. Renaming or removing any of them needs a changeset, the
+same as for the shape functions.
+
 ---
 
 ## Non-negotiable rules
@@ -147,6 +170,7 @@ src/
 ├── index.ts            # public API + type re-exports
 ├── types.ts            # SketchDrawable, SketchOptions, Op, Point
 ├── prng.ts             # seeded PRNG (Mulberry32)
+├── seed.ts             # forcedSeed/setForcedSeed: one global seed for snapshot hosts
 ├── geometry/
 │   ├── offset.ts       # roughness-driven jitter helpers
 │   ├── double-line.ts  # the core sketchy stroke (one edge → two paths) + polyline

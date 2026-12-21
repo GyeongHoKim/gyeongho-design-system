@@ -1,15 +1,34 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  fireLayout,
+  iconStrokes,
   lightTheme,
   modalOverlay,
+  outlineStrokes,
   panelCloseButton,
   renderWithTheme,
+  textColorOf,
 } from '../test-utils.js';
+import type { CalendarProps } from './Calendar.js';
 import { DatePicker } from './DatePicker.js';
+
+// The real Calendar, with the onChange it was last rendered with kept for a test to call.
+const calendar = vi.hoisted(() => ({ onChange: undefined as CalendarProps['onChange'] }));
+vi.mock('./Calendar.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./Calendar.js')>();
+  return {
+    ...actual,
+    Calendar: (props: CalendarProps) => {
+      calendar.onChange = props.onChange;
+      return <actual.Calendar {...props} />;
+    },
+  };
+});
 
 describe('DatePicker', () => {
   it('shows the placeholder when no value is set', () => {
@@ -49,7 +68,8 @@ describe('DatePicker disabled while open (GHD-145)', () => {
     expect(screen.queryByTestId('dp-calendar')).toBeNull();
   });
 
-  // The disabled state can arrive while a click is on its way to the day.
+  // The disabled state can arrive while a click is on its way to the day. The
+  // calendar closes before the click lands, so this covers the close on disable.
   it('ignores a day clicked as the field becomes disabled', () => {
     const onChange = vi.fn();
     const field = (disabled: boolean) => (
@@ -61,6 +81,22 @@ describe('DatePicker disabled while open (GHD-145)', () => {
     document.addEventListener('click', () => rerender(field(true)), { capture: true, once: true });
     // Not `fireEvent`: it would hold the disabled render back until the click is over.
     day.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  // The calendar renders once more with the disabled field's handler before
+  // the field closes it; a day pressed in that render must not set a date.
+  it('ignores a date chosen from the calendar of a disabled field', () => {
+    const onChange = vi.fn();
+    const { rerender } = renderWithTheme(
+      <DatePicker label="Due" value={value} onChange={onChange} testID="dp" />,
+    );
+    fireEvent.click(screen.getByTestId('dp'));
+    rerender(<DatePicker label="Due" value={value} onChange={onChange} testID="dp" disabled />);
+    const select = calendar.onChange;
+    // Fails if DatePicker stops rendering the mocked Calendar.
+    expect(select).toBeDefined();
+    act(() => select?.(new Date(2026, 6, 20)));
     expect(onChange).not.toHaveBeenCalled();
   });
 
@@ -83,44 +119,18 @@ describe.each([
     ['a value', new Date(2026, 6, 1)],
   ])('uses the text colour with %s', (_name, value) => {
     renderWithTheme(<DatePicker label="Due" value={value} testID="dp" />, theme);
-    const paths = screen.getByTestId('dp').querySelectorAll('svg[viewBox="0 0 24 24"] path');
-    const strokes = Array.from(paths, (path) => path.getAttribute('stroke'));
-    expect(new Set(strokes.filter((stroke) => stroke !== null && stroke !== 'none'))).toEqual(
-      new Set([theme.colors.datePickerTextValue]),
-    );
+    expect(new Set(iconStrokes('dp'))).toEqual(new Set([theme.colors.datePickerTextValue]));
   });
 });
-
-/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
-function rgb(hex: string): string {
-  const n = Number.parseInt(hex.slice(1, 7), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-}
-
-/** Give the field a size so its sketch outline is drawn. */
-function layout() {
-  act(() => {
-    const node = screen.getByTestId('dp') as HTMLElement & {
-      __reactLayoutHandler?: (e: unknown) => void;
-    };
-    node.__reactLayoutHandler?.({
-      nativeEvent: { layout: { x: 0, y: 0, width: 200, height: 40 } },
-    });
-  });
-}
 
 /** The field's background, the stroke colours of its outline and its icon, and its text colour. */
 function fieldColors(text: string) {
   const field = screen.getByTestId('dp');
-  const strokes = (selector: string) =>
-    Array.from(field.querySelectorAll(selector), (path) => path.getAttribute('stroke')).filter(
-      (stroke) => stroke !== null && stroke !== 'none',
-    );
   return {
     bg: getComputedStyle(field.firstElementChild as HTMLElement).backgroundColor,
-    outline: [...new Set(strokes('svg:not([viewBox="0 0 24 24"]) path'))],
-    icon: [...new Set(strokes('svg[viewBox="0 0 24 24"] path'))],
-    text: getComputedStyle(screen.getByText(text)).color,
+    outline: [...new Set(outlineStrokes(field))],
+    icon: [...new Set(iconStrokes(field))],
+    text: textColorOf(text),
   };
 }
 
@@ -139,27 +149,27 @@ describe.each([
       <DatePicker label="Due" placeholder="Pick a day" value={value} testID="dp" disabled />,
       theme,
     );
-    layout();
+    fireLayout('dp', { width: 200, height: 40 });
     // The field formats the date for the locale of the machine.
     const text =
       value?.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) ??
       'Pick a day';
     expect(fieldColors(text)).toEqual({
-      bg: rgb(colors.datePickerFieldBgDisabled),
+      bg: cssColor(colors.datePickerFieldBgDisabled),
       outline: [colors.datePickerFieldStrokeDisabled],
       icon: [colors.datePickerTextDisabled],
-      text: rgb(colors.datePickerTextDisabled),
+      text: cssColor(colors.datePickerTextDisabled),
     });
   });
 
   it('uses the enabled tokens when not disabled', () => {
     renderWithTheme(<DatePicker label="Due" placeholder="Pick a day" testID="dp" />, theme);
-    layout();
+    fireLayout('dp', { width: 200, height: 40 });
     expect(fieldColors('Pick a day')).toEqual({
-      bg: rgb(colors.datePickerFieldBgDefault),
+      bg: cssColor(colors.datePickerFieldBgDefault),
       outline: [colors.datePickerFieldStrokeDefault],
       icon: [colors.datePickerTextValue],
-      text: rgb(colors.datePickerTextPlaceholder),
+      text: cssColor(colors.datePickerTextPlaceholder),
     });
   });
 });

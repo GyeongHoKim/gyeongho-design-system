@@ -1,13 +1,12 @@
 import { useTheme } from '@shopify/restyle';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
+import { DialogPanelContent } from '../dialogPanel.js';
 import { panelDialogProps } from '../overlay.js';
-import { PanelCloseButton } from '../panelClose.js';
-import { PanelName } from '../panelName.js';
-import { panelScrimProps } from '../scrim.js';
+import { dialogScrimStyle, panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as RNModal, Text } from '../theme/primitives.js';
+import { Box, PortalModal } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
 /** Props for {@link Drawer}. */
@@ -35,10 +34,8 @@ export interface DrawerProps {
 
 /**
  * A hand-drawn drawer: a bottom sheet anchored to the bottom edge with a grab
- * handle. Built on React Native's `Modal` — the touch-native counterpart to a
- * desktop dialog. Like the React and Web Components drawers it appears without
- * an animation. Colours and sketch parameters come from `@ghds/tokens`
- * (`comp.drawer.*`) via the Restyle theme.
+ * handle, built on React Native's `Modal`. Like the React and Web Components
+ * drawers, it appears without an animation.
  */
 export function Drawer({
   open,
@@ -58,24 +55,16 @@ export function Drawer({
   });
 
   return (
-    <RNModal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={name}
-      transparent
-      // No slide: while it runs, react-native-web leaves the overlay's
-      // `aria-modal` without a role. The React and Web Components drawers do not
-      // animate either (GHD-117).
-      animationType="none"
       onRequestClose={onClose}
       testID={testID}
     >
       <Box flex={1} justifyContent="flex-end">
         <Pressable
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: theme.colors.drawerScrim, opacity: theme.modalScrimOpacity },
-          ]}
+          style={dialogScrimStyle(theme.colors.drawerScrim, theme.modalScrimOpacity)}
           onPress={onClose}
           {...panelScrimProps()}
           testID={testID ? `${testID}-scrim` : undefined}
@@ -104,23 +93,19 @@ export function Drawer({
               backgroundColor: theme.colors.drawerStroke,
             }}
           />
-          <PanelName title={title} label={accessibilityLabel} />
-          {title !== undefined && (
-            <Text variant="title" color="textPrimary" marginBottom="md">
-              {title}
-            </Text>
-          )}
-          {typeof children === 'string' ? (
-            <Text variant="body" color="textSecondary">
-              {children}
-            </Text>
-          ) : (
-            children
-          )}
-          {/* Touch screen readers have no Escape key (GHD-120). */}
-          {closeButton && <PanelCloseButton label="Close" onPress={onClose} />}
+          <DialogPanelContent
+            title={title}
+            accessibilityLabel={accessibilityLabel}
+            closeButton={closeButton}
+            closeLabel="Close"
+            onClose={onClose}
+            titleColor="textPrimary"
+            bodyColor="textSecondary"
+          >
+            {children}
+          </DialogPanelContent>
         </Box>
       </Box>
-    </RNModal>
+    </PortalModal>
   );
 }

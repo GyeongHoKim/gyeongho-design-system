@@ -32,6 +32,70 @@ describe('gh-toaster', () => {
     expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(0);
   });
 
+  it('auto-dismisses after 5 seconds by default', async () => {
+    const el = await mount(new GhToaster());
+    el.show({ message: 'bye' });
+    await el.updateComplete;
+    vi.advanceTimersByTime(4999);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(1);
+    vi.advanceTimersByTime(1);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(0);
+  });
+
+  it('keeps a toast with duration 0 until it is dismissed', async () => {
+    const el = await mount(new GhToaster());
+    el.show({ message: 'stay', duration: 0 });
+    vi.advanceTimersByTime(60000);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(1);
+  });
+
+  it('restarts the timer when show() replaces a toast by id', async () => {
+    const el = await mount(new GhToaster());
+    const id = el.show({ message: 'first', duration: 3000 });
+    vi.advanceTimersByTime(2000);
+    el.show({ id, message: 'second', duration: 3000 });
+    vi.advanceTimersByTime(2000);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelector('gh-toast')?.textContent).toBe('second');
+    vi.advanceTimersByTime(1000);
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(0);
+  });
+
+  it('fires dismiss once with the id of the toast that went away', async () => {
+    const el = await mount(new GhToaster());
+    const handler = vi.fn();
+    el.addEventListener('dismiss', handler);
+    const id = el.show({ message: 'bye', duration: 3000 });
+    el.dismiss(id);
+    vi.advanceTimersByTime(3000);
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect((handler.mock.calls[0]?.[0] as CustomEvent<string>).detail).toBe(id);
+  });
+
+  it('clear() removes every toast and leaves no timer running', async () => {
+    const el = await mount(new GhToaster());
+    el.show({ message: 'one', duration: 3000 });
+    el.show({ message: 'two', duration: 3000 });
+    el.clear();
+    await el.updateComplete;
+    expect(el.shadowRoot?.querySelectorAll('gh-toast').length).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('stops its timers when it is removed from the page', async () => {
+    const el = await mount(new GhToaster());
+    const handler = vi.fn();
+    el.addEventListener('dismiss', handler);
+    el.show({ message: 'bye', duration: 3000 });
+    el.remove();
+    vi.advanceTimersByTime(3000);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
   it('dismiss(id) removes a specific toast', async () => {
     const el = await mount(new GhToaster());
     const id = el.show({ message: 'keep', duration: 0 });

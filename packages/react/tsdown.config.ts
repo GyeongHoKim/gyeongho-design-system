@@ -71,8 +71,8 @@ export default defineConfig({
     tooltip: 'src/components/Tooltip.tsx',
     // Internal-only — built so components can import them, but deliberately
     // NOT listed in package.json `exports` (no external consumers today).
-    'sketch-surface': 'src/components/SketchSurface.tsx',
-    'use-sketch': 'src/hooks/useSketch.ts',
+    'sketch-surface': 'src/sketch/SketchSurface.tsx',
+    'use-sketch': 'src/sketch/useSketch.ts',
     'merge-refs': 'src/lib/mergeRefs.ts',
     units: 'src/lib/units.ts',
   },

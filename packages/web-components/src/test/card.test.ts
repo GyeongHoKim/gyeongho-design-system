@@ -1,11 +1,29 @@
-import type { CSSResultGroup, CSSResultOrNative } from 'lit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhCard } from '../components/card.js';
+import { cssTextOf } from './css-rules.js';
 import { cleanup, mount, setSize, settle } from './fixture.js';
+import { internalsOf } from './internals.js';
 
-/** Flatten a (recursively nested) Lit styles group into its leaf sheets. */
-function flattenStyles(group: CSSResultGroup): CSSResultOrNative[] {
-  return Array.isArray(group) ? group.flatMap(flattenStyles) : [group];
+interface SurfaceState {
+  /** The paper wraps a slotted anchor, which fills the whole card. */
+  link: boolean;
+  /** The title link's overlay stretches across the paper. */
+  stretched: boolean;
+  /** The paper draws the keyboard focus ring for its link. */
+  ring: boolean;
+}
+
+/** The link state the shadow paper is drawn in. */
+function surfaceState(el: GhCard): SurfaceState {
+  const paper = el.shadowRoot?.querySelector('.content');
+  if (!paper) {
+    throw new Error('gh-card rendered no .content surface');
+  }
+  return {
+    link: paper.classList.contains('link'),
+    stretched: paper.classList.contains('stretched'),
+    ring: paper.classList.contains('focus-visible'),
+  };
 }
 
 describe('gh-card', () => {
@@ -76,19 +94,20 @@ describe('gh-card', () => {
     expect(el.hasAttribute('elevated')).toBe(true);
   });
 
-  it('accepts an accessible label without error', async () => {
+  it('exposes a plain labelled card as a named group', async () => {
     const el = await mount(new GhCard());
     el.label = 'Profile';
     await el.updateComplete;
-    expect(el.label).toBe('Profile');
+    expect(internalsOf(el).role).toBe('group');
+    expect(internalsOf(el).ariaLabel).toBe('Profile');
+    el.label = '';
+    await el.updateComplete;
+    expect(internalsOf(el).role).toBeNull();
+    expect(internalsOf(el).ariaLabel).toBeNull();
   });
 
   describe('link mode', () => {
-    const cssText = (): string =>
-      ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+    const cssText = (): string => cssTextOf(GhCard.styles);
 
     it('renders a div surface and no anchor by default', async () => {
       const el = await mount(new GhCard());
@@ -230,8 +249,7 @@ describe('gh-card', () => {
     it('keeps a div surface and slots the consumer anchor, with no shadow anchor', async () => {
       const el = await mount(withAnchor());
       expect(el.shadowRoot?.querySelector('a')).toBeNull();
-      const content = el.shadowRoot?.querySelector('div.content');
-      expect(content?.classList.contains('link')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
       expect(el.querySelector('a')?.getAttribute('href')).toBe('/docs/tokens/');
     });
 
@@ -246,7 +264,7 @@ describe('gh-card', () => {
       const el = new GhCard();
       el.innerHTML = '<p>Text with <a href="/x">an inline link</a></p>';
       await mount(el);
-      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
     });
 
     it('does not become a link card when a title slot sits next to the anchor', async () => {
@@ -254,7 +272,7 @@ describe('gh-card', () => {
       el.innerHTML = '<span slot="title">Title</span><a href="/x">Body</a>';
       await mount(el);
       // The title is outside the anchor, so it must keep the surface padding.
-      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
     });
 
     it('forwards focus() and click() to the slotted anchor', async () => {
@@ -272,10 +290,7 @@ describe('gh-card', () => {
     });
 
     it('moves the surface padding onto the anchor so the whole card is clickable', () => {
-      const css = ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const css = cssTextOf(GhCard.styles);
       expect(css).toMatch(/\.content\.link\s*{[^}]*padding: 0/);
       expect(css).toMatch(/::slotted\(a\)\s*{[^}]*display: block/);
       expect(css).toMatch(/\.content\.link\.focus-visible[^{]*{[^}]*var\(--comp-card-focus-ring\)/);
@@ -285,10 +300,7 @@ describe('gh-card', () => {
     // by nature, so it lifts and changes stroke on hover without `interactive`,
     // and lifts on keyboard focus (focus-visible) but not on mouse focus.
     it('lifts and changes stroke on hover and keyboard focus without `interactive`', () => {
-      const css = ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const css = cssTextOf(GhCard.styles);
       expect(css).toMatch(
         /:host\(:hover\) \.content\.link > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
       );
@@ -318,17 +330,15 @@ describe('gh-card', () => {
       const anchor = el.querySelector('a') as HTMLAnchorElement;
       anchor.focus();
       await el.updateComplete;
-      const content = el.shadowRoot?.querySelector('div.content');
-      expect(content?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
       anchor.blur();
       await el.updateComplete;
-      expect(content?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
     });
 
     it('shows the ring when keyboard input follows a mouse focus, without a new focusin', async () => {
       const el = await mount(withAnchor());
       const anchor = el.querySelector('a') as HTMLAnchorElement;
-      const content = el.shadowRoot?.querySelector('div.content');
       // Mouse focus: the browser does not match :focus-visible.
       let focusVisible = false;
       const matches = anchor.matches.bind(anchor);
@@ -338,12 +348,12 @@ describe('gh-card', () => {
       });
       anchor.focus();
       await el.updateComplete;
-      expect(content?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
       // A key press switches the modality to keyboard while focus stays put.
       focusVisible = true;
       anchor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
       await el.updateComplete;
-      expect(content?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
     });
 
     it('forwards label to the slotted anchor and removes it when cleared', async () => {
@@ -372,6 +382,25 @@ describe('gh-card', () => {
       expect(anchor.getAttribute('aria-label')).toBe('Own name');
     });
 
+    it('leaves a label the author set back to the forwarded text', async () => {
+      const el = withAnchor();
+      el.label = 'Card label';
+      await mount(el);
+      const anchor = el.querySelector('a') as HTMLAnchorElement;
+      anchor.setAttribute('aria-label', 'Mine');
+      el.requestUpdate();
+      await el.updateComplete;
+      anchor.setAttribute('aria-label', 'Card label');
+      el.requestUpdate();
+      await el.updateComplete;
+      el.label = 'Other';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+      el.label = '';
+      await el.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('Card label');
+    });
+
     it('removes the forwarded label when the anchor stops being the link', async () => {
       const el = withAnchor();
       el.label = 'Card label';
@@ -384,17 +413,16 @@ describe('gh-card', () => {
 
     it('leaves link mode when a title heading is added, and re-enters it when removed', async () => {
       const el = await mount(withAnchor());
-      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
-      expect(content()?.classList.contains('link')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
       const title = document.createElement('h3');
       title.slot = 'title';
       title.textContent = 'Title';
       el.prepend(title);
       await settle(el);
-      expect(content()?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
       title.remove();
       await settle(el);
-      expect(content()?.classList.contains('link')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
     });
 
     it('follows the slotted anchor gaining or losing href after render', async () => {
@@ -402,14 +430,13 @@ describe('gh-card', () => {
       el.innerHTML = '<a>Body</a>';
       await mount(el);
       const anchor = el.querySelector('a') as HTMLAnchorElement;
-      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
-      expect(content()?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
       anchor.setAttribute('href', '/x/');
       await settle(el);
-      expect(content()?.classList.contains('link')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
       anchor.removeAttribute('href');
       await settle(el);
-      expect(content()?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
     });
 
     it('never renders a shadow anchor around a light-DOM link next to a sibling, even with href', async () => {
@@ -419,7 +446,7 @@ describe('gh-card', () => {
       await mount(el);
       expect(el.shadowRoot?.querySelector('a')).toBeNull();
       // Not the sole child, so the anchor does not fill the card either.
-      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
     });
 
     it('moves the focus ring onto the paper when link mode starts while the anchor is focused', async () => {
@@ -429,14 +456,13 @@ describe('gh-card', () => {
       const anchor = el.querySelector('a') as HTMLAnchorElement;
       anchor.focus();
       await el.updateComplete;
-      const content = (): Element | null | undefined => el.shadowRoot?.querySelector('div.content');
-      expect(content()?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).link).toBe(false);
       // Link mode suppresses the anchor's own outline, so the paper must take the ring.
       el.querySelector('h3')?.remove();
       await settle(el);
       expect(document.activeElement).toBe(anchor);
-      expect(content()?.classList.contains('link')).toBe(true);
-      expect(content()?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
     });
 
     it('reconciles link mode after reconnecting when the anchor changed while detached', async () => {
@@ -447,7 +473,7 @@ describe('gh-card', () => {
       el.querySelector('a')?.setAttribute('href', '/x/');
       document.body.append(el);
       await settle(el);
-      expect(el.shadowRoot?.querySelector('div.content')?.classList.contains('link')).toBe(true);
+      expect(surfaceState(el).link).toBe(true);
     });
   });
 
@@ -466,8 +492,6 @@ describe('gh-card', () => {
     const lightStyles = (root: ParentNode = document): HTMLStyleElement[] => [
       ...root.querySelectorAll<HTMLStyleElement>('style[data-ghds-light-styles="gh-card"]'),
     ];
-    const content = (el: GhCard): Element | null | undefined =>
-      el.shadowRoot?.querySelector('div.content');
 
     afterEach(() => {
       for (const style of lightStyles()) style.remove();
@@ -480,15 +504,15 @@ describe('gh-card', () => {
       el.innerHTML =
         '<h3 slot="title"><a href="/docs/tokens/">Tokens</a></h3><p>Body <button>Act</button></p>';
       await mount(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
       expect(lightStyles()).toHaveLength(0);
       el.titleLink = true;
       await el.updateComplete;
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
       el.titleLink = false;
       await el.updateComplete;
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(false);
     });
 
@@ -522,10 +546,10 @@ describe('gh-card', () => {
       heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
       el.append(heading);
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
       heading.querySelector('a')?.removeAttribute('href');
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
     });
 
     it('renders no shadow anchor around two title links of a title-link card', async () => {
@@ -534,7 +558,7 @@ describe('gh-card', () => {
       el.innerHTML = '<h3 slot="title"><a href="/a">A</a> <a href="/b">B</a></h3><p>Body</p>';
       await mount(el);
       expect(el.shadowRoot?.querySelector('a')).toBeNull();
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
     });
 
     it("leaves a nested card's title link to that card", async () => {
@@ -548,7 +572,7 @@ describe('gh-card', () => {
       expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
       outer.titleLink = true;
       await settle(outer);
-      expect(content(outer)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(outer).stretched).toBe(false);
       outer.titleLink = false;
       await settle(outer);
       expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
@@ -570,7 +594,7 @@ describe('gh-card', () => {
       const anchor = el.querySelector('a') as HTMLAnchorElement;
       anchor.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
     });
 
     it('drops the ring when the link stops its focusout', async () => {
@@ -581,10 +605,10 @@ describe('gh-card', () => {
       document.body.append(after);
       anchor.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
       after.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
       after.remove();
     });
 
@@ -671,6 +695,77 @@ describe('gh-card', () => {
       parking.remove();
     });
 
+    // Each card's MutationObserver fires in the order the cards were built, so
+    // building the new card first makes it update before the old one.
+    describe.each([
+      ['the old card', false],
+      ['the new card', true],
+    ])('when a link moves between connected cards and %s updates first', (_, newCardFirst) => {
+      const move = async (newLabel: string): Promise<[GhCard, GhCard, HTMLAnchorElement]> => {
+        const make = (): GhCard => {
+          const card = titled();
+          card.label = newLabel;
+          card.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+          return card;
+        };
+        const early = newCardFirst ? make() : null;
+        const first = withTitleLink();
+        first.label = 'Old card';
+        const second = early ?? make();
+        await mount(first);
+        await mount(second);
+        const anchor = first.querySelector('a') as HTMLAnchorElement;
+        second.querySelector('h3')?.append(anchor);
+        await settle(first);
+        await settle(second);
+        return [first, second, anchor];
+      };
+
+      it("gives the link the new card's label, which the old card then leaves alone", async () => {
+        const [first, second, anchor] = await move('New card');
+        expect(anchor.getAttribute('aria-label')).toBe('New card');
+        first.label = 'Changed';
+        await first.updateComplete;
+        first.remove();
+        expect(anchor.getAttribute('aria-label')).toBe('New card');
+        second.label = '';
+        await second.updateComplete;
+        expect(anchor.hasAttribute('aria-label')).toBe(false);
+      });
+
+      it('drops the old label when the new card has none', async () => {
+        const [, , anchor] = await move('');
+        expect(anchor.hasAttribute('aria-label')).toBe(false);
+      });
+
+      it('keeps the link stretched over the new card', async () => {
+        const [, second, anchor] = await move('New card');
+        expect(anchor.hasAttribute('data-ghds-card-link')).toBe(true);
+        expect(surfaceState(second).stretched).toBe(true);
+      });
+    });
+
+    it('leaves the link to the card it moved into while the old card was detached', async () => {
+      const first = withTitleLink();
+      first.label = 'Old card';
+      await mount(first);
+      const anchor = first.querySelector('a') as HTMLAnchorElement;
+      first.remove();
+      const second = titled();
+      second.label = 'New card';
+      second.innerHTML = '<h3 slot="title"></h3><p>Body</p>';
+      await mount(second);
+      second.querySelector('h3')?.append(anchor);
+      await settle(second);
+      document.body.append(first);
+      await settle(first);
+      first.label = 'Changed';
+      await first.updateComplete;
+      expect(anchor.getAttribute('aria-label')).toBe('New card');
+      second.remove();
+      expect(anchor.hasAttribute('aria-label')).toBe(false);
+    });
+
     it('leaves the link unlabelled and unmarked when an update lands after it disconnects', async () => {
       const el = withTitleLink();
       el.label = 'Card label';
@@ -694,8 +789,8 @@ describe('gh-card', () => {
       await mount(el);
       expect(el.shadowRoot?.querySelector('a')).toBeNull();
       expect(el.querySelector('a')?.hasAttribute('data-ghds-card-link')).toBe(true);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
-      expect(content(el)?.classList.contains('link')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(true);
+      expect(surfaceState(el).link).toBe(false);
     });
 
     it('adds its light-DOM styles to the document once for every card', async () => {
@@ -706,12 +801,14 @@ describe('gh-card', () => {
       const css = styles[0]?.textContent ?? '';
       // The link takes the title colour, not the browser's link colour.
       expect(css).toMatch(
-        /gh-card > \[slot='title'\] a\[data-ghds-card-link\]\s*{[^}]*color: inherit !important[^}]*text-decoration: none !important/,
+        /gh-card > \[slot='title'\] a\[data-ghds-card-link\]\s*{[^}]*color: inherit !important/,
+      );
+      expect(css).toMatch(
+        /gh-card > \[slot='title'\] a\[data-ghds-card-link\]\s*{[^}]*text-decoration: none !important/,
       );
       // The overlay covers the whole paper, padding included.
-      expect(css).toMatch(
-        /a\[data-ghds-card-link\]::after\s*{[^}]*content: ''[^}]*position: absolute/,
-      );
+      expect(css).toMatch(/a\[data-ghds-card-link\]::after\s*{[^}]*content: ''/);
+      expect(css).toMatch(/a\[data-ghds-card-link\]::after\s*{[^}]*position: absolute/);
       // The ring is drawn on the paper, as for a wrapping link.
       expect(css).toMatch(
         /a\[data-ghds-card-link\]\[data-ghds-card-link-ring\]:focus-visible\s*{[^}]*outline: none/,
@@ -761,14 +858,14 @@ describe('gh-card', () => {
       });
       anchor.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
       focusVisible = true;
       anchor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
       anchor.blur();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
     });
 
     it('forwards label to the title link', async () => {
@@ -786,7 +883,7 @@ describe('gh-card', () => {
       anchor.removeAttribute('href');
       await settle(el);
       expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
 
       anchor.setAttribute('href', '/docs/tokens/');
       await settle(el);
@@ -795,7 +892,7 @@ describe('gh-card', () => {
       el.querySelector('h3')?.remove();
       await settle(el);
       expect(anchor.hasAttribute('data-ghds-card-link')).toBe(false);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
     });
 
     it('picks up a link added to the title heading after render', async () => {
@@ -805,7 +902,7 @@ describe('gh-card', () => {
       const heading = el.querySelector('h3') as HTMLHeadingElement;
       heading.innerHTML = '<a href="/docs/tokens/">Tokens</a>';
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
     });
 
     // The link became the title link without a new focusin; its own outline
@@ -817,11 +914,11 @@ describe('gh-card', () => {
       const second = el.querySelectorAll('a')[1] as HTMLAnchorElement;
       second.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       el.querySelector('a')?.remove();
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
     });
 
     // Static HTML: a keyboard user can tab to the link before the card
@@ -835,8 +932,8 @@ describe('gh-card', () => {
       await el.updateComplete;
       el.querySelector('h3')?.setAttribute('slot', 'title');
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
     });
 
     it('leaves the mark on a link moved into another card', async () => {
@@ -892,12 +989,12 @@ describe('gh-card', () => {
       el.innerHTML =
         '<span slot="title"><a href="/a">A</a></span><span slot="title"><a href="/b">B</a></span><p>Body</p>';
       await mount(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       const sole = titled();
       sole.innerHTML =
         '<span slot="title">Kicker</span><h3 slot="title"><a href="/b">B</a></h3><p>Body</p>';
       await mount(sole);
-      expect(content(sole)?.classList.contains('stretched')).toBe(true);
+      expect(surfaceState(sole).stretched).toBe(true);
     });
 
     // Firefox can remove a focused link without a focusout reaching the card.
@@ -907,7 +1004,7 @@ describe('gh-card', () => {
       const heading = el.querySelector('h3') as HTMLHeadingElement;
       anchor.focus();
       await el.updateComplete;
-      expect(content(el)?.classList.contains('focus-visible')).toBe(true);
+      expect(surfaceState(el).ring).toBe(true);
       // Detach without a focusout, then put it back unfocused.
       const stop = (event: Event) => event.stopImmediatePropagation();
       el.addEventListener('focusout', stop, { capture: true });
@@ -916,7 +1013,7 @@ describe('gh-card', () => {
       await settle(el);
       heading.append(anchor);
       await settle(el);
-      expect(content(el)?.classList.contains('focus-visible')).toBe(false);
+      expect(surfaceState(el).ring).toBe(false);
     });
 
     it("drops a card's forwarded label from a link moved into another card", async () => {
@@ -942,7 +1039,7 @@ describe('gh-card', () => {
       el.innerHTML =
         '<h3 slot="title"><svg><a href="/x"><text>Icon</text></a></svg> Tokens</h3><p>Body</p>';
       await mount(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       expect(() => el.click()).not.toThrow();
     });
 
@@ -950,10 +1047,10 @@ describe('gh-card', () => {
       const el = titled();
       el.innerHTML = '<h3 slot="later"><a href="/docs/tokens/">Tokens</a></h3><p>Body</p>';
       await mount(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(false);
+      expect(surfaceState(el).stretched).toBe(false);
       el.querySelector('h3')?.setAttribute('slot', 'title');
       await settle(el);
-      expect(content(el)?.classList.contains('stretched')).toBe(true);
+      expect(surfaceState(el).stretched).toBe(true);
     });
 
     // A live list or table in the body must not re-render the card.
@@ -968,10 +1065,7 @@ describe('gh-card', () => {
     });
 
     it('lifts, changes stroke and draws the ring like a wrapping link card', () => {
-      const css = ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const css = cssTextOf(GhCard.styles);
       expect(css).toMatch(
         /:host\(:hover\) \.content\.stretched > \.sketch[^{]*{[^}]*--comp-card-stroke-hover/,
       );
@@ -991,10 +1085,7 @@ describe('gh-card', () => {
     // whatever the paper's padding, height or the title's direction; .body
     // stays unpositioned and the decorations go below the content instead.
     it('sizes the overlay from the paper, keeping the content above the decorations', async () => {
-      const css = ([GhCard.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const css = cssTextOf(GhCard.styles);
       expect(css).toMatch(/\.content\.stretched > \.body\s*{[^}]*position: static/);
       expect(css).toMatch(/\.content\.stretched\s*{[^}]*isolation: isolate/);
       expect(css).toMatch(/\.content\.stretched > :not\(\.body\)\s*{[^}]*z-index: -1/);
@@ -1006,10 +1097,7 @@ describe('gh-card', () => {
   });
 
   describe('paper variants', () => {
-    const cssText = (): string =>
-      flattenStyles(GhCard.styles)
-        .map((r) => ('cssText' in r ? r.cssText : ''))
-        .join('\n');
+    const cssText = (): string => cssTextOf(GhCard.styles);
 
     it('defaults to plain/neutral/none/none and reflects attributes', async () => {
       const el = await mount(new GhCard());
@@ -1113,7 +1201,7 @@ describe('gh-card', () => {
       expect(cssText()).toMatch(
         /\.margin-line\s*{[^}]*inset-inline-start: var\(--comp-card-lined-margin-offset\)/,
       );
-      // The rules gradient is the only background image; the margin is no longer painted there.
+      // The margin line is its own element, not a 90deg gradient in the background.
       expect(cssText()).not.toMatch(/linear-gradient\(\s*90deg/);
       el.variant = 'sticky';
       await el.updateComplete;

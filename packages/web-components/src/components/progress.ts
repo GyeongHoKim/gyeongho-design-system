@@ -1,4 +1,4 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
+import { toPx } from '@ghds/core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, svg } from 'lit';
@@ -6,18 +6,17 @@ import { customElement, property } from 'lit/decorators.js';
 import { syncOwnedAttribute } from '../owned-attributes.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
-const INSET = Number.parseFloat(tokens.sys.border.width.default);
+const INSET = toPx(tokens.sys.border.width.default);
 /** Width fraction of the sweeping segment while indeterminate. */
 const INDETERMINATE_FRACTION = 0.4;
 
 /**
  * `<gh-progress>` — a hand-drawn progress bar.
  *
- * The rail and fill are sketchy pills (`@ghds/sketch-core`); colours,
- * height and sketch parameters are token-driven (`comp.progress.*`). Set `value`
- * for a determinate bar or leave it unset for an indeterminate sweep
- * (suppressed under `prefers-reduced-motion: reduce`). Exposed as
- * `role="progressbar"` with the appropriate `aria-value*`.
+ * The rail and fill are sketchy pills (`@ghds/sketch-core`). Set `value` for a
+ * determinate bar or leave it unset for an indeterminate sweep (suppressed
+ * under `prefers-reduced-motion: reduce`). Exposed as `role="progressbar"` with
+ * the appropriate `aria-value*`. Styled by the `comp.progress.*` tokens.
  */
 @customElement('gh-progress')
 export class GhProgress extends SketchyBase {
@@ -135,11 +134,6 @@ export class GhProgress extends SketchyBase {
     }
   }
 
-  // Required by SketchyBase; unused because `render()` draws two layers directly.
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return roundedRectangle(0, 0, width, height, this.cornerRadius(width, height), options);
-  }
-
   /** The `.track` / `.fill` clip carries the (pill) radius; trace its rendered value. */
   protected override get radiusSurface(): Element | null {
     return this.renderRoot.querySelector('.track');
@@ -147,15 +141,11 @@ export class GhProgress extends SketchyBase {
 
   /** Pill radius shared with the CSS clip; clamped to half the height. */
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.progress.radius);
+    return toPx(tokens.comp.progress.radius);
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.progress.sketch.roughness,
-      bowing: tokens.comp.progress.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.progress.sketch, fillStyle: 'solid' };
   }
 
   private renderLayer(
@@ -176,7 +166,7 @@ export class GhProgress extends SketchyBase {
       Math.max(1, width - INSET * 2),
       Math.max(1, height - INSET * 2),
       radius,
-      { ...this.sketchParams(), seed: this.effectiveSeed },
+      this.sketchOptions(),
     );
     return html`<svg
       width=${width}

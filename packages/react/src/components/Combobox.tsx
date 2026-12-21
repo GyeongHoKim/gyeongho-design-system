@@ -1,34 +1,24 @@
-import {
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  size as sizeMiddleware,
-  useFloating,
-} from '@floating-ui/react-dom';
+import { filterOptionsByLabel } from '@ghds/core';
+import { isComposing } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
   type KeyboardEvent,
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useControllableState } from '../hooks/useControllableState.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import {
-  highlightedRowStyle,
-  highlightedSelectedRowStyle,
-  onFillStyle,
-} from '../lib/forcedColors.js';
-import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
+import { optionRowStateStyle } from '../lib/forcedColors.js';
 import {
   PLACEHOLDER_ATTRIBUTES,
   PlaceholderStyle,
@@ -36,9 +26,11 @@ import {
   placeholderRuleRef,
 } from '../lib/placeholder.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Label } from './Label.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** One selectable option in a {@link Combobox}. */
 export interface ComboboxOption {
@@ -68,8 +60,6 @@ export interface ComboboxProps {
 
 const combobox = tokens.comp.combobox;
 const c = cssVars.comp.combobox;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, disabled: boolean): string {
   if (disabled) {
@@ -78,18 +68,12 @@ function resolveStroke(focused: boolean, disabled: boolean): string {
   return focused ? c.stroke.focus : c.stroke.default;
 }
 
-function filterOptions(options: ComboboxOption[], query: string): ComboboxOption[] {
-  const q = query.toLowerCase();
-  return options.filter((o) => o.label.toLowerCase().includes(q));
-}
-
 /**
  * A hand-drawn searchable combobox (WAI-ARIA editable combobox + listbox). A
  * real `<input role="combobox">` filters a `role="listbox"` of options; DOM
- * focus stays on the input while `aria-activedescendant` drives a roving
- * highlight. ArrowUp/Down move the highlight, Enter selects, Escape closes.
- * Positioned with `@floating-ui/react-dom`; colours and sketch parameters come
- * from `@ghds/tokens` (`comp.combobox.*`).
+ * focus stays on the input while `aria-activedescendant` moves the highlight.
+ * ArrowUp/Down move the highlight, Enter selects, Escape closes. Positioned
+ * with `@floating-ui/react-dom` and styled by the `comp.combobox.*` tokens.
  */
 export function Combobox({
   options,
@@ -102,17 +86,18 @@ export function Combobox({
   id,
   emptyMessage = 'No results',
 }: ComboboxProps) {
-  const reactId = useId();
-  const comboId = id ?? reactId;
+  const comboId = useFieldId(id);
   const listboxId = `${comboId}-listbox`;
   const getOptionId = useCallback(
     (optionValue: string) => `${comboId}-option-${optionValue}`,
     [comboId],
   );
 
-  const isControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState(defaultValue ?? '');
-  const currentValue = isControlled ? value : internalValue;
+  const [currentValue, setCurrentValue] = useControllableState({
+    value,
+    defaultValue: defaultValue ?? '',
+    onChange: onValueChange,
+  });
 
   const selectedOption = options.find((o) => o.value === currentValue);
   // What the user typed since the list last closed. Without a search the full option
@@ -129,29 +114,14 @@ export function Combobox({
   const panelRef = useRef<HTMLDivElement>(null);
 
   const filtered = useMemo(
-    () => (search === undefined ? options : filterOptions(options, search)),
+    () => (search === undefined ? options : filterOptionsByLabel(options, search)),
     [options, search],
   );
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(tokens.sys.spacing.xs)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-      sizeMiddleware({
-        padding: toPx(tokens.sys.spacing.sm),
-        apply({ rects, availableHeight, elements }) {
-          Object.assign(elements.floating.style, {
-            minWidth: `${rects.reference.width}px`,
-            maxHeight: `${availableHeight}px`,
-          });
-        },
-      }),
-    ],
+    offset: tokens.sys.spacing.xs,
+    fitToAnchor: true,
   });
 
   const {
@@ -162,7 +132,7 @@ export function Combobox({
     fillStyle: 'solid',
     roughness: combobox.sketch.roughness,
     bowing: combobox.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   // Close without choosing, and drop the search so the selected label shows again.
@@ -171,8 +141,7 @@ export function Combobox({
     setSearch(undefined);
   }, []);
 
-  const outsideRefs = useMemo(() => [wrapperRef, panelRef], []);
-  useClickOutside(outsideRefs, open, dismiss);
+  useClickOutside([wrapperRef, panelRef], open, dismiss);
 
   // A combobox disabled while open closes, so its options cannot be chosen.
   useEffect(() => {
@@ -199,10 +168,7 @@ export function Combobox({
     if (disabled || option.disabled) {
       return;
     }
-    if (!isControlled) {
-      setInternalValue(option.value);
-    }
-    onValueChange?.(option.value);
+    setCurrentValue(option.value);
     dismiss();
   };
 
@@ -294,9 +260,7 @@ export function Combobox({
     color: disabled ? c.text.disabled : c.text.value,
     cursor: disabled ? 'not-allowed' : 'text',
     ...placeholderColor(disabled ? c.text.disabled : c.text.placeholder),
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const panelStyle: CSSProperties = {
@@ -308,27 +272,31 @@ export function Combobox({
     boxSizing: 'border-box',
     padding: tokens.sys.spacing.xs,
     background: c.listbox.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke.default}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke.default}`,
     borderRadius: combobox.radius,
     overflowY: 'auto',
   };
+
+  const inputWrapRef = useMergedRefs(refs.setReference, sketchRef, wrapperRef);
+  const mergedInputRef = useMergedRefs(inputRef, placeholderRuleRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <div style={fieldStyle}>
       <PlaceholderStyle />
       {label !== undefined && <Label htmlFor={comboId}>{label}</Label>}
-      <div ref={mergeRefs(refs.setReference, sketchRef, wrapperRef)} style={inputWrapStyle}>
+      <div ref={inputWrapRef} style={inputWrapStyle}>
         <SketchSurface
           drawable={drawable}
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, disabled)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />
         <input
-          ref={mergeRefs(inputRef, placeholderRuleRef)}
+          ref={mergedInputRef}
           id={comboId}
           type="text"
           role="combobox"
@@ -361,7 +329,7 @@ export function Combobox({
         />
       </div>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={listboxId}
         role="listbox"
         aria-label={label}
@@ -396,16 +364,16 @@ export function Combobox({
                 : highlighted
                   ? c.option.bg.hover
                   : 'transparent',
-              ...(selected && !option.disabled ? onFillStyle : {}),
-              ...(highlighted
-                ? selected && forcedColors
-                  ? highlightedSelectedRowStyle
-                  : highlightedRowStyle
-                : {}),
+              ...optionRowStateStyle({
+                selected,
+                highlighted,
+                disabled: Boolean(option.disabled),
+                forcedColors,
+              }),
             };
             return (
               // biome-ignore lint/a11y/useKeyWithClickEvents: keyboard handling lives on the input (aria-activedescendant); options are pointer targets only
-              // biome-ignore lint/a11y/useFocusableInteractive: options are never focused — DOM focus stays on the combobox input by design
+              // biome-ignore lint/a11y/useFocusableInteractive: options are never focused; DOM focus stays on the combobox input
               <div
                 key={option.value}
                 id={getOptionId(option.value)}

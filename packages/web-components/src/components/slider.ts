@@ -1,35 +1,30 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { ellipse, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, type PropertyValues, svg } from 'lit';
+import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
-const THUMB_SIZE = Number.parseFloat(tokens.comp.slider.thumb.size);
-const TRACK_HEIGHT = Number.parseFloat(tokens.comp.slider.track.height);
-const STROKE_WIDTH = Number.parseFloat(tokens.sys.border.width.default);
+const THUMB_SIZE = toPx(tokens.comp.slider.thumb.size);
+const TRACK_HEIGHT = toPx(tokens.comp.slider.track.height);
+const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const INSET = STROKE_WIDTH;
 
 /**
  * `<gh-slider>` — a hand-drawn range slider.
  *
- * Renders a real, invisible `<input type="range">` spanning the full track —
- * it carries every interaction (dragging, clicking the track, and the
- * browser's own Arrow/Home/End/PageUp/PageDown keyboard behavior) with zero
- * custom pointer/keydown handling, the same "real native element drives
- * behavior" rule every sibling component follows. The rail is the base
- * `sketch()` rectangle (a thin strip centered in the taller frame); the fill
- * and thumb are two further shapes computed directly from
- * `@ghds/sketch-core`, sharing the frame's measured size and seed — the same
- * multi-shape trick `gh-switch`'s thumb already uses.
+ * An invisible native `<input type="range">` covers the track and handles
+ * pointer and keyboard input. The rail is the base `sketch()` rectangle; the
+ * fill and thumb are two more sketch-core shapes sharing the frame's size and
+ * seed, like `gh-switch`'s thumb.
  *
  * v1 scope: a single thumb (no two-thumb range mode), horizontal only.
  */
 @customElement('gh-slider')
-export class GhSlider extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSlider extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -47,7 +42,7 @@ export class GhSlider extends SketchyBase {
         --ghds-sketch-fill-color: var(--comp-slider-bg-rail-default);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-slider-stroke-disabled);
         cursor: not-allowed;
         --ghds-sketch-fill-color: var(--comp-slider-bg-rail-disabled);
@@ -87,7 +82,7 @@ export class GhSlider extends SketchyBase {
         stroke: var(--comp-slider-bg-fill-hover);
       }
 
-      :host([disabled]) .fill path {
+      :host(:disabled) .fill path {
         fill: var(--comp-slider-bg-fill-disabled);
         stroke: var(--comp-slider-bg-fill-disabled);
       }
@@ -107,7 +102,7 @@ export class GhSlider extends SketchyBase {
         stroke: var(--comp-slider-thumb-stroke-focus);
       }
 
-      :host([disabled]) .thumb path {
+      :host(:disabled) .thumb path {
         fill: var(--comp-slider-thumb-bg-disabled);
         stroke: var(--comp-slider-thumb-stroke-disabled);
       }
@@ -128,7 +123,7 @@ export class GhSlider extends SketchyBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-slider-text-disabled);
       }
     `,
@@ -149,8 +144,7 @@ export class GhSlider extends SketchyBase {
   @query('.track') private trackEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly sliderId = `gh-slider-${Math.random().toString(36).slice(2)}`;
+  private readonly sliderId = uniqueId('gh-slider');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native `<input type="range">` reset behavior.
   private defaultValue = 0;
@@ -162,10 +156,6 @@ export class GhSlider extends SketchyBase {
   protected override firstUpdated(): void {
     super.firstUpdated();
     this.defaultValue = this.value;
-  }
-
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
   }
 
   private percent(): number {
@@ -218,11 +208,12 @@ export class GhSlider extends SketchyBase {
   }
 
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.slider.sketch, fillStyle: 'solid' };
+  }
+
+  /** Inset by half a thumb at each end, so the thumb stays inside the frame at 0% and 100%. */
+  private thumbCenterX(): number {
+    return this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
   }
 
   private renderFill(): unknown {
@@ -230,38 +221,24 @@ export class GhSlider extends SketchyBase {
       return nothing;
     }
     const { railY, railWidth, railHeight } = this.railGeometry(this.sketchWidth, this.sketchHeight);
-    const thumbCenterX = this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
-    const fillWidth = Math.max(0, Math.min(railWidth, thumbCenterX - INSET));
+    const fillWidth = Math.max(0, Math.min(railWidth, this.thumbCenterX() - INSET));
     if (fillWidth <= 0) {
       return nothing;
     }
-    const drawable = rectangle(INSET, railY, fillWidth, railHeight, {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="fill" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    const drawable = rectangle(INSET, railY, fillWidth, railHeight, this.sketchOptions());
+    return this.renderFillLayer('fill', drawable);
   }
 
   private renderThumb(): unknown {
     if (this.sketchWidth <= 0 || this.sketchHeight <= 0) {
       return nothing;
     }
-    const thumbCenterX = this.percent() * (this.sketchWidth - THUMB_SIZE) + THUMB_SIZE / 2;
-    const x = thumbCenterX - THUMB_SIZE / 2;
+    const x = this.thumbCenterX() - THUMB_SIZE / 2;
     const y = (this.sketchHeight - THUMB_SIZE) / 2;
-    const drawable = ellipse(x, y, THUMB_SIZE, THUMB_SIZE, {
-      roughness: tokens.comp.slider.sketch.roughness,
-      bowing: tokens.comp.slider.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="thumb" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer(
+      'thumb',
+      ellipse(x, y, THUMB_SIZE, THUMB_SIZE, this.sketchOptions()),
+    );
   }
 
   private readonly handleInput = (): void => {
@@ -277,32 +254,9 @@ export class GhSlider extends SketchyBase {
     this.value = this.defaultValue;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = Number(state);
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 
@@ -319,7 +273,7 @@ export class GhSlider extends SketchyBase {
           .value=${String(this.value)}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @input=${this.handleInput}
           @change=${this.handleChange}
         />

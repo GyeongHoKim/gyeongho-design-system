@@ -1,15 +1,13 @@
 import { type DependencyList, useEffect, useRef } from 'react';
-import { AccessibilityInfo, type Animated } from 'react-native';
+import { AccessibilityInfo, Animated } from 'react-native';
 
 /**
  * Start an `Animated` loop unless the OS "reduce motion" setting is on, and
- * stop it on cleanup. Shared by Spinner, Progress, and Skeleton so the
- * reduce-motion guard and loop lifecycle live in one place rather than being
- * copy-pasted per component.
+ * stop it on cleanup. Spinner, Progress and Skeleton use it.
  *
- * @param createLoop  Lazily builds the loop (closes over the caller's `Animated.Value`s).
- * @param deps        Effect dependencies — re-create the loop when these change.
- * @param enabled     When `false`, no loop runs (e.g. a determinate Progress).
+ * @param createLoop  Builds the loop once the setting is known to be off.
+ * @param deps        The loop is rebuilt when these change.
+ * @param enabled     When `false`, no loop runs (a determinate Progress, say).
  */
 export function useReducedMotionLoop(
   createLoop: () => Animated.CompositeAnimation,
@@ -23,18 +21,62 @@ export function useReducedMotionLoop(
     }
     let cancelled = false;
     let loop: Animated.CompositeAnimation | undefined;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled || reduce) {
-        return;
-      }
-      loop = createLoop();
-      loop.start();
-    });
+    AccessibilityInfo.isReduceMotionEnabled().then(
+      (reduce) => {
+        if (cancelled || reduce) {
+          return;
+        }
+        loop = createLoop();
+        loop.start();
+      },
+      () => {
+        // The setting could not be read (see `startReduceMotionWatch`), so
+        // the loop stays off.
+      },
+    );
     return () => {
       cancelled = true;
       loop?.stop();
     };
   }, [...deps, enabled]);
+}
+
+/**
+ * Animate `value` to `toValue` with `Animated.timing`, or set it there in one
+ * step when the OS "reduce motion" setting is on. Returns a cancel function
+ * for an effect's cleanup: it drops the move if the setting has not been read
+ * yet, so a stale target cannot land after a newer one.
+ *
+ * If the setting cannot be read, the value is set to `toValue` at once. The
+ * caller is usually revealing content, and waiting for an answer that never
+ * comes would leave it hidden.
+ */
+export function animateUnlessReducedMotion(
+  value: Animated.Value,
+  toValue: number,
+  config: Omit<Animated.TimingAnimationConfig, 'toValue'>,
+): () => void {
+  let cancelled = false;
+  AccessibilityInfo.isReduceMotionEnabled().then(
+    (reduce) => {
+      if (cancelled) {
+        return;
+      }
+      if (reduce) {
+        value.setValue(toValue);
+        return;
+      }
+      Animated.timing(value, { ...config, toValue }).start();
+    },
+    () => {
+      if (!cancelled) {
+        value.setValue(toValue);
+      }
+    },
+  );
+  return () => {
+    cancelled = true;
+  };
 }
 
 /*

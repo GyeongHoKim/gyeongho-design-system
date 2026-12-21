@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { expectDecorativeSketchLayer } from '../test/sketch.js';
 import { ScrollArea } from './ScrollArea.js';
 
 describe('ScrollArea', () => {
@@ -14,28 +15,24 @@ describe('ScrollArea', () => {
 
   it('draws a decorative sketch border', () => {
     const { container } = render(<ScrollArea>content</ScrollArea>);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
+    expectDecorativeSketchLayer(container);
   });
 
   it('themes the native scrollbar on the viewport', () => {
-    const { container } = render(<ScrollArea>content</ScrollArea>);
-    // The viewport is the last child of the root (after the sketch surface).
-    const viewport = container.firstElementChild?.lastElementChild as HTMLElement;
+    render(<ScrollArea>content</ScrollArea>);
+    const viewport = screen.getByText('content');
     expect(viewport).toHaveStyle({ scrollbarWidth: 'thin' });
   });
 
   it('makes the viewport keyboard-focusable so keyboard users can scroll it (GHD-106)', () => {
-    const { container } = render(<ScrollArea>content</ScrollArea>);
-    const viewport = container.firstElementChild?.lastElementChild as HTMLElement;
+    render(<ScrollArea>content</ScrollArea>);
+    const viewport = screen.getByText('content');
     expect(viewport).toHaveAttribute('tabindex', '0');
   });
 
   it('scrolls horizontally when orientation is horizontal', () => {
-    const { container } = render(<ScrollArea orientation="horizontal">content</ScrollArea>);
-    const viewport = container.firstElementChild?.lastElementChild as HTMLElement;
+    render(<ScrollArea orientation="horizontal">content</ScrollArea>);
+    const viewport = screen.getByText('content');
     expect(viewport).toHaveStyle({ overflowX: 'auto', overflowY: 'hidden' });
   });
 });

@@ -1,8 +1,13 @@
-import { rectangle, roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { toPx } from '@ghds/core';
+import { rectangle, roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { toPx } from '../lib/units.js';
+import {
+  expectDecorativeSketchLayer,
+  expectTracesRoundedRect,
+  renderWithPinnedSeed,
+} from '../test/sketch.js';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from './Item.js';
 
 vi.mock('@ghds/sketch-core', async (importOriginal) => {
@@ -11,8 +16,12 @@ vi.mock('@ghds/sketch-core', async (importOriginal) => {
 });
 
 describe('Item', () => {
+  const SKETCH = {
+    roughness: tokens.comp.item.sketch.roughness,
+    bowing: tokens.comp.item.sketch.bowing,
+  };
+
   afterEach(() => {
-    setForcedSeed(null);
     vi.mocked(rectangle).mockClear();
     vi.mocked(roundedRectangle).mockClear();
   });
@@ -31,30 +40,14 @@ describe('Item', () => {
   );
 
   it('traces the outline with comp.item.radius, like its rounded background (GHD-74)', () => {
-    setForcedSeed(0x5eed);
-    const { container } = render(
+    const { container } = renderWithPinnedSeed(
       <Item variant="outline" selected>
         <ItemContent>
           <ItemTitle>Invoices</ItemTitle>
         </ItemContent>
       </Item>,
     );
-    // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
-    const inset = toPx(tokens.sys.border.width.default);
-    const expected = roundedRectangle(
-      inset,
-      inset,
-      160 - 2 * inset,
-      48 - 2 * inset,
-      toPx(tokens.comp.item.radius),
-      {
-        roughness: tokens.comp.item.sketch.roughness,
-        bowing: tokens.comp.item.sketch.bowing,
-        seed: 0x5eed,
-      },
-    );
-    const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-    expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+    expectTracesRoundedRect(container, toPx(tokens.comp.item.radius), SKETCH);
   });
 
   it('renders composed media, content and actions', () => {
@@ -83,10 +76,7 @@ describe('Item', () => {
     expect(plain.querySelector('svg')).toBeNull();
 
     const { container: outline } = render(<Item variant="outline">x</Item>);
-    const svg = outline.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(outline.querySelectorAll('svg path').length).toBeGreaterThan(0);
+    expectDecorativeSketchLayer(outline);
   });
 
   it('forwards a role to the root element', () => {
@@ -101,20 +91,12 @@ describe('Item', () => {
   it.each([12, '12px'])(
     'traces a caller style.borderRadius (%s) instead of the token (GHD-74)',
     (borderRadius) => {
-      setForcedSeed(0x5eed);
-      const { container } = render(
+      const { container } = renderWithPinnedSeed(
         <Item variant="outline" style={{ borderRadius }}>
           x
         </Item>,
       );
-      const inset = toPx(tokens.sys.border.width.default);
-      const expected = roundedRectangle(inset, inset, 160 - 2 * inset, 48 - 2 * inset, 12, {
-        roughness: tokens.comp.item.sketch.roughness,
-        bowing: tokens.comp.item.sketch.bowing,
-        seed: 0x5eed,
-      });
-      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      expectTracesRoundedRect(container, 12, SKETCH);
     },
   );
 

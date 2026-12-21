@@ -1,8 +1,36 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { expectDecorativeSketchLayer, sketchPaints } from '../test/sketch.js';
 import { Checkbox } from './Checkbox.js';
+
+interface CommitSnapshot {
+  property: boolean;
+  marked: boolean;
+}
+
+/**
+ * Reports the Checkbox rendered before it as the next frame will paint it. A
+ * later sibling's layout effect runs after the Checkbox's own and before paint.
+ */
+function CommitProbe({
+  label,
+  onCommit,
+}: {
+  label: string;
+  onCommit: (snapshot: CommitSnapshot) => void;
+}) {
+  useLayoutEffect(() => {
+    const field = screen.getByLabelText(label) as HTMLInputElement;
+    onCommit({
+      property: field.indeterminate,
+      marked: sketchPaints(document.body).fills.has(cssVars.comp.checkbox.bg.checked.default),
+    });
+  });
+  return null;
+}
 
 describe('Checkbox', () => {
   it('associates the label with the input', () => {
@@ -10,18 +38,9 @@ describe('Checkbox', () => {
     expect(screen.getByLabelText('Subscribe')).toBeInTheDocument();
   });
 
-  it('renders a decorative sketch box', () => {
+  it('draws a decorative sketch box in its own stacking context', () => {
     const { container } = render(<Checkbox label="Subscribe" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Checkbox label="Subscribe" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('toggles uncontrolled via click', async () => {
@@ -63,6 +82,26 @@ describe('Checkbox', () => {
     expect(field.indeterminate).toBe(false);
   });
 
+  it('shows a new indeterminate prop in the same commit, mark and DOM property alike', () => {
+    const seen: CommitSnapshot[] = [];
+    const ui = (indeterminate: boolean) => (
+      <>
+        <Checkbox label="Select all" indeterminate={indeterminate} />
+        <CommitProbe label="Select all" onCommit={(snapshot) => seen.push(snapshot)} />
+      </>
+    );
+
+    const { rerender } = render(ui(false));
+    rerender(ui(true));
+    rerender(ui(false));
+
+    expect(seen).toEqual([
+      { property: false, marked: false },
+      { property: true, marked: true },
+      { property: false, marked: false },
+    ]);
+  });
+
   it('disables the field', async () => {
     const user = userEvent.setup();
     render(<Checkbox label="Locked" disabled />);
@@ -77,34 +116,16 @@ describe('Checkbox', () => {
   describe('indeterminate palette (GHD-97)', () => {
     const c = cssVars.comp.checkbox;
 
-    /** The fill and outline colours of the sketch box. */
-    function boxColors(container: HTMLElement): {
-      fill: Set<string | null>;
-      stroke: Set<string | null>;
-    } {
-      const svg = container.querySelector('svg');
-      expect(svg).not.toBeNull();
-      const paths = Array.from(svg?.querySelectorAll('path') ?? []);
-      return {
-        fill: new Set(paths.map((p) => p.getAttribute('fill')).filter((v) => v !== 'none')),
-        stroke: new Set(
-          paths
-            .filter((p) => p.getAttribute('fill') === 'none')
-            .map((p) => p.getAttribute('stroke')),
-        ),
-      };
-    }
-
     it('fills an unchecked indeterminate box with the checked fill and outline', () => {
       const { container } = render(<Checkbox label="Select all" indeterminate />);
-      const colors = boxColors(container);
-      expect(colors.fill).toEqual(new Set([c.bg.checked.default]));
-      expect(colors.stroke).toEqual(new Set([c.stroke.checked]));
+      const { fills, strokes } = sketchPaints(container);
+      expect(fills).toEqual(new Set([c.bg.checked.default]));
+      expect(strokes).toEqual(new Set([c.stroke.checked]));
     });
 
     it('uses the checked disabled fill when disabled and indeterminate', () => {
       const { container } = render(<Checkbox label="Select all" indeterminate disabled />);
-      expect(boxColors(container).fill).toEqual(new Set([c.bg.checked.disabled]));
+      expect(sketchPaints(container).fills).toEqual(new Set([c.bg.checked.disabled]));
     });
 
     it('keeps the unchecked palette once a click clears indeterminate', async () => {
@@ -121,7 +142,18 @@ describe('Checkbox', () => {
       await user.click(screen.getByLabelText('Select all'));
       // The emitted value is the native toggle of `checked`, not the mixed state.
       expect(emitted).toEqual([true]);
-      expect(boxColors(container).fill).toEqual(new Set([c.bg.unchecked.default]));
+      expect(sketchPaints(container).fills).toEqual(new Set([c.bg.unchecked.default]));
     });
+  });
+
+  it('outlines the box in the hover stroke while hovered', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Checkbox label="Subscribe" />);
+    const hover = cssVars.comp.checkbox.stroke.hover;
+    expect(sketchPaints(container).strokes).not.toContain(hover);
+    await user.hover(screen.getByLabelText('Subscribe'));
+    expect(sketchPaints(container).strokes).toContain(hover);
+    await user.unhover(screen.getByLabelText('Subscribe'));
+    expect(sketchPaints(container).strokes).not.toContain(hover);
   });
 });

@@ -5,8 +5,8 @@ import { customElement, property } from 'lit/decorators.js';
  * `<gh-empty>` — an empty / zero-state placeholder.
  *
  * A centred column with an optional icon (named `icon` slot), a heading and
- * description (props or default slot), and an optional `actions` slot. Spacing
- * and colours come from `@ghds/tokens` (`comp.empty.*`).
+ * description (props or default slot), and an optional `actions` slot. Styled
+ * by the `comp.empty.*` tokens.
  */
 @customElement('gh-empty')
 export class GhEmpty extends LitElement {

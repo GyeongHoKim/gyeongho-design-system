@@ -1,3 +1,5 @@
+import { initialPanelSizes, panelBounds, resizePair, toPx } from '@ghds/core';
+import { lockTextSelection } from '@ghds/core/dom';
 import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import {
@@ -10,15 +12,15 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface } from './SketchSurface.js';
+import { SketchSurface } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Layout axis a {@link ResizablePanelGroup} splits along. */
 export type ResizableDirection = 'horizontal' | 'vertical';
@@ -26,10 +28,6 @@ export type ResizableDirection = 'horizontal' | 'vertical';
 const c = cssVars.comp.resizable;
 const STROKE_WIDTH = toPx(tokens.comp.resizable.size);
 const KEYBOARD_STEP = 5;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /* ------------------------------------------------------------------ Panel */
 
@@ -135,7 +133,7 @@ export const ResizableHandle = forwardRef<
       : line(0, height / 2, width, height / 2, options);
   }, [size, horizontal, seed]);
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const handleStyle: CSSProperties = {
     position: 'relative',
@@ -205,19 +203,17 @@ export interface ResizablePanelGroupProps extends HTMLAttributes<HTMLDivElement>
   direction: ResizableDirection;
 }
 
-function panelBounds(panel: ReactElement<ResizablePanelProps>): { min: number; max: number } {
-  return { min: panel.props.minSize ?? 10, max: panel.props.maxSize ?? 90 };
-}
-
 /**
- * A hand-drawn resizable split view built on pointer events — no third-party
- * engine. Lay out {@link ResizablePanel}s separated by {@link ResizableHandle}s;
- * dragging a handle (or focusing it and pressing the arrow keys) redistributes
- * space between its two neighbours. Sizes are percentages of the group.
+ * A hand-drawn resizable split view built on pointer events, with no
+ * third-party engine. Lay out {@link ResizablePanel}s separated by
+ * {@link ResizableHandle}s; dragging a handle (or focusing it and pressing the
+ * arrow keys) redistributes space between its two neighbours. Sizes are
+ * percentages of the group.
  */
 export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGroupProps>(
   function ResizablePanelGroup({ direction, children, style, ...rest }, forwardedRef) {
     const groupRef = useRef<HTMLDivElement | null>(null);
+    const ref = useMergedRefs(groupRef, forwardedRef);
     const horizontal = direction === 'horizontal';
 
     const items = Children.toArray(children).filter(isValidElement) as ReactElement[];
@@ -225,42 +221,22 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
       (item) => item.type === ResizablePanel,
     ) as ReactElement<ResizablePanelProps>[];
 
-    const [sizes, setSizes] = useState<number[]>(() => {
-      const count = panels.length;
-      if (count === 0) {
-        return [];
-      }
-      const even = 100 / count;
-      const raw = panels.map((panel) => panel.props.defaultSize ?? even);
-      const total = raw.reduce((sum, value) => sum + value, 0);
-      return total > 0 ? raw.map((value) => (value / total) * 100) : raw;
-    });
+    const [sizes, setSizes] = useState<number[]>(() =>
+      initialPanelSizes(panels.map((panel) => panel.props.defaultSize)),
+    );
 
-    const resizePair = (before: number, startSizes: number[], deltaPct: number) => {
-      const a = before;
-      const b = before + 1;
-      const sizeA = startSizes[a];
-      const sizeB = startSizes[b];
-      const panelA = panels[a];
-      const panelB = panels[b];
-      if (a < 0 || b >= startSizes.length || sizeA === undefined || sizeB === undefined) {
-        return;
+    const resize = (before: number, startSizes: number[], deltaPct: number) => {
+      const bounds = panels.map((panel) => panelBounds(panel.props));
+      const next = resizePair(startSizes, before, deltaPct, bounds);
+      if (next) {
+        setSizes(next);
       }
-      if (!panelA || !panelB) {
-        return;
-      }
-      const pairTotal = sizeA + sizeB;
-      const boundsA = panelBounds(panelA);
-      const boundsB = panelBounds(panelB);
-      let nextA = clamp(sizeA + deltaPct, boundsA.min, boundsA.max);
-      // Keep the pair's combined size constant, then re-clamp against B.
-      const nextB = clamp(pairTotal - nextA, boundsB.min, boundsB.max);
-      nextA = pairTotal - nextB;
-      const next = [...startSizes];
-      next[a] = nextA;
-      next[b] = nextB;
-      setSizes(next);
     };
+
+    const endDrag = useRef<(() => void) | null>(null);
+    // A group can unmount mid-drag, on a route change for example. End the
+    // drag then, so the window listeners go and the page gets text selection back.
+    useEffect(() => () => endDrag.current?.(), []);
 
     const startDrag = (before: number, event: ReactPointerEvent<HTMLDivElement>) => {
       const group = groupRef.current;
@@ -268,22 +244,28 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
         return;
       }
       event.preventDefault();
+      // A second pointer can press a handle before the first lets go.
+      endDrag.current?.();
       const extent = horizontal ? group.clientWidth : group.clientHeight;
       const startPos = horizontal ? event.clientX : event.clientY;
       const startSizes = [...sizes];
+      const releaseTextSelection = lockTextSelection();
       const onMove = (moveEvent: PointerEvent) => {
         const pos = horizontal ? moveEvent.clientX : moveEvent.clientY;
         const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
-        resizePair(before, startSizes, deltaPct);
+        resize(before, startSizes, deltaPct);
       };
-      const onUp = () => {
+      const stop = () => {
         window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-        document.body.style.userSelect = '';
+        window.removeEventListener('pointerup', stop);
+        window.removeEventListener('pointercancel', stop);
+        releaseTextSelection();
+        endDrag.current = null;
       };
       window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      document.body.style.userSelect = 'none';
+      window.addEventListener('pointerup', stop);
+      window.addEventListener('pointercancel', stop);
+      endDrag.current = stop;
     };
 
     const groupStyle: CSSProperties = {
@@ -314,14 +296,14 @@ export const ResizablePanelGroup = forwardRef<HTMLDivElement, ResizablePanelGrou
           __direction: direction,
           __valueNow: sizes[before],
           __onResizeStart: (event: ReactPointerEvent<HTMLDivElement>) => startDrag(before, event),
-          __onResizeKey: (deltaPct: number) => resizePair(before, sizes, deltaPct),
+          __onResizeKey: (deltaPct: number) => resize(before, sizes, deltaPct),
         });
       }
       return item;
     });
 
     return (
-      <div ref={mergeRefs(groupRef, forwardedRef)} style={groupStyle} {...rest}>
+      <div ref={ref} style={groupStyle} {...rest}>
         {rendered}
       </div>
     );

@@ -1,9 +1,11 @@
+import { tokens } from '@ghds/tokens';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSelect } from '../components/select.js';
 import '../components/select-listbox.js';
 import '../components/form-field.js';
+import { toPx } from '@ghds/core';
 import { cssTextOf, declares } from './css-rules.js';
-import { cleanup, mount } from './fixture.js';
+import { cleanup, mount, pointerDown, press, setSize, settle } from './fixture.js';
 
 const FRUIT_OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -26,10 +28,6 @@ function trigger(el: GhSelect): HTMLButtonElement {
     throw new Error('trigger not rendered');
   }
   return button;
-}
-
-function pressKey(el: HTMLElement, key: string): void {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, composed: true }));
 }
 
 /** The id of the option the trigger points to, when it exists in the trigger's own shadow root. */
@@ -119,21 +117,14 @@ describe('gh-select', () => {
     expect(el.value).toBe('apple');
   });
 
-  it('mirrors the form-disabled callback to the disabled property', async () => {
-    const el = await mountSelect();
-    el.formDisabledCallback(true);
-    await el.updateComplete;
-    expect(el.disabled).toBe(true);
-  });
-
   it('opens and highlights the first option on ArrowDown, then moves the highlight', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
+    press(t, 'ArrowDown');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-apple');
 
-    pressKey(t, 'ArrowDown');
+    press(t, 'ArrowDown');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-banana');
   });
@@ -150,9 +141,9 @@ describe('gh-select', () => {
   it('skips disabled options when moving the highlight', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'ArrowDown');
+    press(t, 'ArrowDown');
+    press(t, 'ArrowDown');
+    press(t, 'ArrowDown');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-date');
   });
@@ -160,12 +151,12 @@ describe('gh-select', () => {
   it('jumps to the first/last enabled option on Home/End', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'End');
+    press(t, 'ArrowDown');
+    press(t, 'End');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-date');
 
-    pressKey(t, 'Home');
+    press(t, 'Home');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-apple');
   });
@@ -173,9 +164,9 @@ describe('gh-select', () => {
   it('selects the highlighted option on Enter and closes the panel', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'Enter');
+    press(t, 'ArrowDown');
+    press(t, 'ArrowDown');
+    press(t, 'Enter');
     await el.updateComplete;
     expect(el.value).toBe('banana');
     expect(t.getAttribute('aria-expanded')).toBe('false');
@@ -184,8 +175,8 @@ describe('gh-select', () => {
   it('closes on Escape without selecting', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'Escape');
+    press(t, 'ArrowDown');
+    press(t, 'Escape');
     await el.updateComplete;
     expect(el.value).toBe('');
     expect(t.getAttribute('aria-expanded')).toBe('false');
@@ -194,11 +185,27 @@ describe('gh-select', () => {
   it('jumps to a matching option via typeahead', async () => {
     const el = await mountSelect();
     const t = trigger(el);
-    pressKey(t, 'ArrowDown');
-    pressKey(t, 'd');
-    pressKey(t, 'a');
+    press(t, 'ArrowDown');
+    press(t, 'd');
+    press(t, 'a');
     await el.updateComplete;
     expect(activeDescendantId(el)).toContain('option-date');
+  });
+
+  it('starts the typeahead search over after a pause', async () => {
+    vi.useFakeTimers();
+    try {
+      const el = await mountSelect();
+      const t = trigger(el);
+      press(t, 'ArrowDown');
+      press(t, 'd');
+      vi.advanceTimersByTime(500);
+      press(t, 'a');
+      await el.updateComplete;
+      expect(activeDescendantId(el)).toContain('option-apple');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('closes when clicking outside the trigger and panel', async () => {
@@ -212,6 +219,59 @@ describe('gh-select', () => {
     outside.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
     await el.updateComplete;
     expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('stays open on a pointerdown on one of its options', async () => {
+    const el = await mountSelect();
+    trigger(el).click();
+    await el.updateComplete;
+    pointerDown(el.shadowRoot?.querySelector('[role="option"]') as HTMLElement);
+    await el.updateComplete;
+    expect(trigger(el).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('hangs the list below the trigger by the panel offset, at least as wide as the trigger', async () => {
+    const el = await mountSelect();
+    // jsdom's viewport has no height, so a taller trigger would flip the list above it.
+    await setSize(el, 160, 0);
+    trigger(el).click();
+    await settle(el);
+    const list = el.shadowRoot?.querySelector('gh-select-listbox') as HTMLElement;
+    expect(list.style.top).toBe(`${toPx(tokens.comp.select.panel.offset)}px`);
+    expect(list.style.minWidth).toBe('160px');
+  });
+
+  it('stops watching the list once closed, also after it closed and opened before a render', async () => {
+    const watching = new Set<unknown>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {
+          watching.add(this);
+        }
+        unobserve(): void {}
+        disconnect(): void {
+          watching.delete(this);
+        }
+      },
+    );
+    try {
+      const el = await mountSelect();
+      // The sketched borders always watch their size.
+      const closed = watching.size;
+      trigger(el).click();
+      await el.updateComplete;
+      expect(watching.size).toBeGreaterThan(closed);
+      // The next render sees an open list, as if nothing had happened.
+      press(trigger(el), 'Escape');
+      trigger(el).click();
+      await el.updateComplete;
+      press(trigger(el), 'Escape');
+      await el.updateComplete;
+      expect(watching.size).toBe(closed);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('does not open when disabled', async () => {
@@ -279,6 +339,14 @@ describe('gh-select', () => {
       el.disabled = false;
       await el.updateComplete;
       expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('closes the list when its fieldset disables it', async () => {
+      const el = await mountOpen();
+      el.formDisabledCallback(true);
+      await el.updateComplete;
+      expect(trigger(el).getAttribute('aria-expanded')).toBe('false');
+      expect(el.shadowRoot?.querySelector('gh-select-listbox')?.hasAttribute('open')).toBe(false);
     });
 
     it('ignores an option chosen before the list closes', async () => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhInputOtp, GhInputOtpCell } from '../components/input-otp.js';
-import { cleanup, mount, nth, setSize } from './fixture.js';
+import { cleanup, eventDetails, mount, nth, setSize } from './fixture.js';
 
 function inputs(el: GhInputOtp): HTMLInputElement[] {
   return [...(el.shadowRoot?.querySelectorAll<HTMLInputElement>('.cell input') ?? [])];
@@ -47,7 +47,7 @@ describe('gh-input-otp', () => {
     el.addEventListener('gh-change', changed);
     await type(el, 0, '1');
     expect(el.value).toBe('1');
-    expect((changed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ value: '1' });
+    expect(eventDetails(changed)[0]).toEqual({ value: '1' });
     await type(el, 1, '2');
     expect(el.value).toBe('12');
   });
@@ -88,7 +88,7 @@ describe('gh-input-otp', () => {
     nth(inputs(el), 0).dispatchEvent(paste);
     await el.updateComplete;
     expect(el.value).toBe('4821');
-    expect((completed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual({ value: '4821' });
+    expect(eventDetails(completed)[0]).toEqual({ value: '4821' });
   });
 
   it('reflects disabled and invalid, and flags every cell danger when invalid', async () => {

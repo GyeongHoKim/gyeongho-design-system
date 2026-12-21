@@ -1,14 +1,13 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { isComposing } from '@ghds/core/dom';
+import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
-import { isComposing } from '../is-composing.js';
-import { SketchyBase } from '../sketchy-base.js';
+import { FormControlBase } from '../form-control.js';
+import { submitImplicitly } from '../implicit-submit.js';
+import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 export type GhInputType = 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'number';
-
-let inputIdCounter = 0;
 
 /** Validity flags mirrored from the inner `<input>` (all but `customError`). */
 const VALIDITY_FLAGS = [
@@ -24,60 +23,15 @@ const VALIDITY_FLAGS = [
 ] as const;
 
 /**
- * The form's default button: its first submit button in tree order, native
- * (`<button>`, `<input type="submit|image">`) or `gh-button`.
- *
- * `form.elements` leaves out `<input type="image">`, so the candidates come
- * from the form's root in tree order, kept when the form owns them (which also
- * covers controls tied to the form by a `form` attribute).
- */
-function defaultButton(form: HTMLFormElement): HTMLElement | null {
-  const root = form.getRootNode() as Document | ShadowRoot;
-  for (const element of Array.from(
-    root.querySelectorAll<HTMLElement>('button, input, gh-button'),
-  )) {
-    if ((element as { form?: unknown }).form !== form || isLinkModeButton(element)) {
-      continue;
-    }
-    if (element instanceof HTMLInputElement) {
-      if (element.type === 'submit' || element.type === 'image') {
-        return element;
-      }
-    } else if ((element as { type?: unknown }).type === 'submit') {
-      return element;
-    }
-  }
-  return null;
-}
-
-/**
- * A `gh-button` in link mode (an enabled `href`, or a light-DOM `<a href>`)
- * is a link, not a submit button, so it cannot be the default button.
- */
-function isLinkModeButton(element: HTMLElement): boolean {
-  if (element.localName !== 'gh-button') {
-    return false;
-  }
-  return (element as { linkMode?: unknown }).linkMode === true;
-}
-
-/** `:disabled` also covers a button inside a disabled `<fieldset>`. */
-function isDisabled(button: HTMLElement): boolean {
-  return button.matches(':disabled') || (button as { disabled?: unknown }).disabled === true;
-}
-
-/**
  * `<gh-input>` — a hand-drawn, form-associated text field.
  *
  * The box is a sketchy rectangle outline from `@ghds/sketch-core`; a real
  * `<input>` provides editing, caret and keyboard behaviour. Via `ElementInternals`
  * the element participates in `<form>` submission, reset, disabling and
- * constraint validation. All colours, spacing and typography come from tokens.
+ * constraint validation. Styled by the `comp.input.*` tokens.
  */
 @customElement('gh-input')
-export class GhInput extends SketchyBase {
-  static formAssociated = true;
-
+export class GhInput extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -88,7 +42,7 @@ export class GhInput extends SketchyBase {
     css`
       :host {
         display: inline-block;
-        color: var(--sys-color-border-default);
+        color: var(--comp-input-stroke-default);
       }
 
       :host(:hover) {
@@ -96,17 +50,17 @@ export class GhInput extends SketchyBase {
       }
 
       :host(:focus-within) {
-        color: var(--sys-color-border-focus);
+        color: var(--comp-input-stroke-focus);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--sys-color-border-subtle);
       }
 
       .field {
         display: flex;
         flex-direction: column;
-        gap: var(--sys-spacing-xs);
+        gap: var(--comp-input-gap);
       }
 
       label {
@@ -114,7 +68,7 @@ export class GhInput extends SketchyBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-input-text-label);
       }
 
       .required-mark {
@@ -131,11 +85,11 @@ export class GhInput extends SketchyBase {
         box-sizing: border-box;
         width: 100%;
         margin: 0;
-        padding: var(--sys-spacing-sm) var(--sys-spacing-md);
+        padding: var(--comp-input-padding-vertical) var(--comp-input-padding-horizontal);
         background: transparent;
         border: none;
         outline: none;
-        color: var(--sys-color-text-primary);
+        color: var(--comp-input-text-value);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
         font-weight: var(--sys-typography-body-fontWeight);
@@ -173,7 +127,7 @@ export class GhInput extends SketchyBase {
   @property({ type: String }) type: GhInputType = 'text';
   /** Placeholder text shown when empty. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also used as the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables editing and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -183,26 +137,20 @@ export class GhInput extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
   @query('.input-wrap') private frameEl!: HTMLDivElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly inputId = `gh-input-${++inputIdCounter}`;
+  private readonly inputId = uniqueId('gh-input');
 
   /** The drawn box is the input row only — not the label above it. */
   protected override get frame(): HTMLElement {
     return this.frameEl ?? this;
   }
 
-  /** Reflects the live form value of the underlying control. */
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
+  protected override sketchParams(): SketchParams {
+    return tokens.comp.input.sketch;
   }
 
   /** Mirrors the control's validity (e.g. for `:host` constraint styling). */
   get validity(): ValidityState {
     return this.internals.validity;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
   }
 
   protected override firstUpdated(): void {
@@ -215,7 +163,8 @@ export class GhInput extends SketchyBase {
       changed.has('value') ||
       changed.has('type') ||
       changed.has('required') ||
-      changed.has('disabled')
+      changed.has('disabled') ||
+      changed.has('formDisabled')
     ) {
       this.syncFormValue();
     }
@@ -263,11 +212,10 @@ export class GhInput extends SketchyBase {
   };
 
   /**
-   * Implicit submission. The browser only submits a form on Enter for inputs
-   * the form owns, and the `<input>` in this shadow root has no form owner, so
-   * the host does it. Like the native default action, it runs after dispatch
-   * finishes, so any listener (on the host or an ancestor) can cancel it with
-   * `preventDefault()`. Enter that confirms an IME composition is ignored.
+   * Enter submits the form (see {@link submitImplicitly}). Like the native
+   * default action, it runs after dispatch finishes, so any listener on the
+   * host or an ancestor can cancel it with `preventDefault()`. Enter that
+   * confirms an IME composition is ignored.
    */
   private readonly handleKeydown = (event: KeyboardEvent): void => {
     if (event.key !== 'Enter' || isComposing(event)) {
@@ -275,66 +223,19 @@ export class GhInput extends SketchyBase {
     }
     setTimeout(() => {
       const form = this.form;
-      if (!form || event.defaultPrevented || this.disabled) {
-        return;
-      }
-      // Follow native implicit submission: activate the default button, so
-      // its name/value and form* overrides apply, and do nothing when it is
-      // disabled. With no submit button at all, submit directly.
-      const button = defaultButton(form);
-      if (!button) {
-        form.requestSubmit();
-      } else if (isDisabled(button)) {
-        return;
-      } else if (button instanceof HTMLButtonElement || button instanceof HTMLInputElement) {
-        // Native implicit submission clicks the default button, so its click
-        // listeners run and can cancel the submission.
-        button.click();
-      } else {
-        // gh-button handles clicks on its inner button, not on the host, so
-        // fire the click on the host for its listeners and submit unless one
-        // cancels it. A custom element cannot be a submitter.
-        const click = new MouseEvent('click', { bubbles: true, cancelable: true, composed: true });
-        if (button.dispatchEvent(click)) {
-          form.requestSubmit();
-        }
+      if (form && !event.defaultPrevented && !this.isDisabled) {
+        submitImplicitly(form);
       }
     });
   };
-
-  // --- Form-associated lifecycle callbacks ---------------------------------
 
   formResetCallback(): void {
     this.value = '';
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = state;
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner `<input>`, the element that is the control, as gh-button forwards its
-   * host ARIA. This is how a wrapping `gh-form-field` names and describes this
-   * control (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 
@@ -361,7 +262,7 @@ export class GhInput extends SketchyBase {
           type=${this.type}
           name=${this.name || nothing}
           placeholder=${this.placeholder || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           ?required=${this.required}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || this.placeholder || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}

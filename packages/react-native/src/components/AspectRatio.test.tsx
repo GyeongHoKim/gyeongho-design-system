@@ -14,19 +14,18 @@ describe('AspectRatio', () => {
     expect(screen.getByText('Framed content')).toBeInTheDocument();
   });
 
-  it('exposes a testID handle', () => {
-    renderWithTheme(<AspectRatio testID="ratio-box" ratio={16 / 9} />);
-    expect(screen.getByTestId('ratio-box')).toBeInTheDocument();
+  it('keeps a square box by default', () => {
+    renderWithTheme(<AspectRatio testID="box" />);
+    expect(Number(getComputedStyle(screen.getByTestId('box')).aspectRatio)).toBe(1);
   });
 
-  it('renders a custom ratio without error', () => {
+  it('sizes the box to the given ratio', () => {
     renderWithTheme(
-      <AspectRatio ratio={4 / 3} testID="four-three">
+      <AspectRatio ratio={4 / 3} testID="box">
         <Text>4:3</Text>
       </AspectRatio>,
     );
-    expect(screen.getByTestId('four-three')).toBeInTheDocument();
-    expect(screen.getByText('4:3')).toBeInTheDocument();
+    expect(Number(getComputedStyle(screen.getByTestId('box')).aspectRatio)).toBeCloseTo(4 / 3);
   });
 
   it('is exposed as a labelled region when an accessibility label is given', () => {

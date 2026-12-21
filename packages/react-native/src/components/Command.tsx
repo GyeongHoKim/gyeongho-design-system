@@ -1,3 +1,4 @@
+import { matchesCommandQuery } from '@ghds/core';
 import { useTheme } from '@shopify/restyle';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput } from 'react-native';
@@ -6,7 +7,7 @@ import { PanelCloseButton } from '../panelClose.js';
 import { panelScrimProps } from '../scrim.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
-import { Box, PortalModal as Modal, Text } from '../theme/primitives.js';
+import { Box, PortalModal, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 
@@ -39,20 +40,10 @@ export interface CommandProps {
   testID?: string;
 }
 
-function matches(item: CommandItem, query: string): boolean {
-  if (query === '') {
-    return true;
-  }
-  const haystack = [item.label, item.group ?? '', ...(item.keywords ?? [])].join(' ').toLowerCase();
-  return haystack.includes(query);
-}
-
 /**
  * A hand-drawn command palette: a searchable list of commands in a modal. Built
  * on React Native's `Modal` (the same overlay pattern as `Modal`) with a
- * `TextInput` filter and a scrollable, optionally grouped list. Colours and
- * sketch parameters come from `@ghds/tokens` (`comp.command.*`) via the Restyle
- * theme.
+ * `TextInput` filter and a scrollable, optionally grouped list.
  */
 export function Command({
   open,
@@ -65,7 +56,7 @@ export function Command({
 }: CommandProps) {
   const theme = useTheme<Theme>();
   const [query, setQuery] = useState('');
-  // On the web, closing returns the focus to where it was before (GHD-122).
+  // On the web, closing returns the focus to where it was before.
   const returnFocus = useReturnFocusOnDismiss(open);
 
   const { onLayout, size, drawable } = useSketch({
@@ -75,10 +66,10 @@ export function Command({
     radius: theme.borderRadii.lg,
   });
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return items.filter((item) => matches(item, q));
-  }, [items, query]);
+  const filtered = useMemo(
+    () => items.filter((item) => matchesCommandQuery(item, query)),
+    [items, query],
+  );
 
   // Group filtered commands, preserving first-seen group order.
   const groups = useMemo(() => {
@@ -105,14 +96,10 @@ export function Command({
   };
 
   return (
-    <Modal
+    <PortalModal
       visible={open}
-      // react-native-web gives the overlay `role="dialog"`; name it (GHD-117).
+      // react-native-web makes the overlay the dialog; this names it.
       accessibilityLabel={placeholder}
-      transparent
-      // No fade: while one runs, react-native-web leaves the overlay's `aria-modal`
-      // without a role. React and Web Components do not fade either (GHD-117).
-      animationType="none"
       statusBarTranslucent
       onRequestClose={onClose}
       onDismiss={returnFocus}
@@ -219,10 +206,9 @@ export function Command({
               ))
             )}
           </ScrollView>
-          {/* Touch screen readers have no Escape key (GHD-120). */}
           <PanelCloseButton label="Close" onPress={onClose} />
         </Box>
       </Box>
-    </Modal>
+    </PortalModal>
   );
 }

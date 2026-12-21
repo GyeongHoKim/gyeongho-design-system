@@ -1,12 +1,9 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 import './icon.js';
-
-let collapsibleUid = 0;
 
 /**
  * `<gh-collapsible>` — a hand-drawn single disclosure.
@@ -14,8 +11,7 @@ let collapsibleUid = 0;
  * A header `<button>` (slot `trigger`, or the `label` prop) toggles a content
  * region drawn inside a sketchy outlined box (`@ghds/sketch-core`). Wires
  * `aria-expanded` / `aria-controls`, dispatches a `toggle` `CustomEvent<boolean>`.
- * Colours, padding and sketch parameters come from `@ghds/tokens`
- * (`comp.collapsible.*`).
+ * Styled by the `comp.collapsible.*` tokens.
  */
 @customElement('gh-collapsible')
 export class GhCollapsible extends SketchyBase {
@@ -88,7 +84,7 @@ export class GhCollapsible extends SketchyBase {
 
   @query('.region') private regionEl?: HTMLElement;
 
-  private readonly uid = `gh-collapsible-${collapsibleUid++}`;
+  private readonly uid = uniqueId('gh-collapsible');
 
   protected override get frame(): HTMLElement {
     return this.regionEl ?? this;
@@ -110,15 +106,8 @@ export class GhCollapsible extends SketchyBase {
     );
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.collapsible.sketch.roughness,
-      bowing: tokens.comp.collapsible.sketch.bowing,
-    };
+    return tokens.comp.collapsible.sketch;
   }
 
   protected override render(): unknown {

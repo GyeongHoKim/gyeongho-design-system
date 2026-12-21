@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
@@ -6,15 +7,17 @@ import {
   type CSSProperties,
   forwardRef,
   type InputHTMLAttributes,
-  useId,
   useMemo,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface SwitchProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size' | 'role' | 'aria-checked'> {
@@ -24,18 +27,26 @@ export interface SwitchProps
 
 const sw = tokens.comp.switch;
 const c = cssVars.comp.switch;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_WIDTH = toPx(tokens.comp.switch.track.width);
 const TRACK_HEIGHT = toPx(tokens.comp.switch.track.height);
 const THUMB_SIZE = toPx(tokens.comp.switch.thumb.size);
 const THUMB_INSET = toPx(tokens.comp.switch.thumb.inset);
 
+function resolveTrackFill(checked: boolean, hovered: boolean, disabled: boolean): string {
+  if (disabled) {
+    return checked ? c.bg.on.disabled : c.bg.off.disabled;
+  }
+  if (!checked) {
+    return c.bg.off.default;
+  }
+  return hovered ? c.bg.on.hover : c.bg.on.default;
+}
+
 /**
  * A hand-drawn switch (toggle). Renders a real
- * `<input type="checkbox" role="switch">` — browsers compute `aria-checked`
- * from the native `checked` property regardless of the role override, so
- * Space toggles and correct AT announcement come free, no custom keydown
+ * `<input type="checkbox" role="switch">`. Browsers compute `aria-checked` from
+ * the native `checked` property even with the role override, so Space toggles
+ * it and assistive tech announces it correctly without a custom keydown
  * handler. The track comes from `@ghds/sketch-core` (via {@link useSketch});
  * the thumb is a second, smaller ellipse computed directly from
  * `@ghds/sketch-core`, positioned left/right based on checked state.
@@ -57,11 +68,14 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
   const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
 
   const isChecked = checked ?? internalChecked;
@@ -76,7 +90,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     roughness: sw.sketch.roughness,
     bowing: sw.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const thumb = useMemo(() => {
@@ -93,15 +107,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     });
   }, [isChecked, size, seed]);
 
-  const trackFill = disabled
-    ? isChecked
-      ? c.bg.on.disabled
-      : c.bg.off.disabled
-    : isChecked
-      ? hovered
-        ? c.bg.on.hover
-        : c.bg.on.default
-      : c.bg.off.default;
+  const trackFill = resolveTrackFill(isChecked, hovered, disabled);
   const trackStroke = disabled
     ? c.stroke.disabled
     : isChecked
@@ -136,28 +142,11 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     width: TRACK_WIDTH,
     height: TRACK_HEIGHT,
     flexShrink: 0,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.stroke.focus),
     ...style,
   };
 
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: disabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: disabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-  };
-
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>
@@ -167,7 +156,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
           width={size.width}
           height={size.height}
           strokeColor={trackStroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={trackFill}
           fillRendering="fill"
         />
@@ -177,7 +166,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
             width={size.width}
             height={size.height}
             strokeColor={thumbColor}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={thumbColor}
             fillRendering="fill"
           />
@@ -191,28 +180,13 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
           checked={isChecked}
           aria-checked={isChecked}
           disabled={disabled}
-          style={inputStyle}
+          style={hiddenInputStyle(disabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
         />
       </span>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(disabled, c.text)}>
           {label}
         </Label>
       )}

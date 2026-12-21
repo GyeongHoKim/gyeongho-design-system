@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { act, screen } from '@testing-library/react';
+import { AccessibilityInfo, Animated } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test-utils.js';
 import { Progress } from './Progress.js';
 
@@ -10,14 +11,25 @@ vi.mock('../theme/primitives.js', async (importOriginal) => ({
 }));
 
 describe('Progress', () => {
-  it('exposes a progressbar role with a label', () => {
-    renderWithTheme(<Progress value={40} label="Upload" testID="p" />);
-    const bar = screen.getByTestId('p');
-    expect(bar).toHaveAttribute('role', 'progressbar');
-    expect(bar).toHaveAttribute('aria-label', 'Upload');
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('is a progressbar named by its label that reports its value', () => {
+    renderWithTheme(<Progress value={40} label="Upload" />);
+    const bar = screen.getByRole('progressbar', { name: 'Upload' });
     // Flat aria-value* props are what react-native-web actually forwards.
     expect(bar).toHaveAttribute('aria-valuenow', '40');
+    expect(bar).toHaveAttribute('aria-valuemin', '0');
     expect(bar).toHaveAttribute('aria-valuemax', '100');
+  });
+
+  it('reports no value while indeterminate', () => {
+    renderWithTheme(<Progress label="Loading" />);
+    const bar = screen.getByRole('progressbar', { name: 'Loading' });
+    expect(bar).not.toHaveAttribute('aria-valuenow');
+    expect(bar).not.toHaveAttribute('aria-valuemin');
+    expect(bar).not.toHaveAttribute('aria-valuemax');
   });
 
   // iOS only reads a View's role, label and value when `accessible` is true (GHD-87).
@@ -32,16 +44,23 @@ describe('Progress', () => {
     expect(screen.getByTestId('bare')).toHaveAttribute('data-accessible', 'true');
   });
 
-  it('renders determinate and indeterminate without error', () => {
-    renderWithTheme(
-      <>
-        <Progress value={0} label="empty" testID="empty" />
-        <Progress value={100} label="full" testID="full" />
-        <Progress label="loading" testID="indet" />
-      </>,
-    );
-    for (const id of ['empty', 'full', 'indet']) {
-      expect(screen.getByTestId(id)).toBeInTheDocument();
+  describe('sweep animation', () => {
+    async function renderAndSettle(value?: number) {
+      vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const loop = vi.spyOn(Animated, 'loop');
+      renderWithTheme(<Progress value={value} label="Upload" />);
+      await act(async () => {});
+      return loop;
     }
+
+    it('runs while indeterminate', async () => {
+      const loop = await renderAndSettle();
+      expect(loop).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not run for a determinate bar', async () => {
+      const loop = await renderAndSettle(40);
+      expect(loop).not.toHaveBeenCalled();
+    });
   });
 });

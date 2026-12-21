@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhSidebar } from '../components/sidebar.js';
-import { cleanup, mount } from './fixture.js';
+import { cssTextOf, lastValueFor } from './css-rules.js';
+import { cleanup, eventDetails, mount } from './fixture.js';
 
 describe('gh-sidebar', () => {
   afterEach(cleanup);
@@ -30,6 +31,14 @@ describe('gh-sidebar', () => {
     expect(el.collapsed).toBe(true);
     expect(el.hasAttribute('collapsed')).toBe(true);
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect((handler.mock.calls[0]?.[0] as CustomEvent<boolean>).detail).toBe(true);
+    expect(eventDetails<boolean>(handler)[0]).toBe(true);
+  });
+
+  it('is comp.sidebar.width wide unless --gh-sidebar-width is set, and comp.sidebar.rail wide collapsed', () => {
+    const cssText = cssTextOf(GhSidebar.styles);
+    expect(lastValueFor(cssText, ':host', 'width')).toBe(
+      'var(--gh-sidebar-width, var(--comp-sidebar-width))',
+    );
+    expect(lastValueFor(cssText, ':host([collapsed])', 'width')).toBe('var(--comp-sidebar-rail)');
   });
 });

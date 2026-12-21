@@ -65,9 +65,7 @@ function buildGrid(month: Date): Date[] {
 
 /**
  * A hand-drawn month calendar. Renders a 6-week grid with today, selected and
- * disabled (out-of-range) states and prev/next month navigation. Pure date math
- * — no date library. All colours come from `@ghds/tokens` (`comp.calendar.*`)
- * via the Restyle theme.
+ * disabled (out-of-range) states and prev/next month navigation.
  */
 export function Calendar({
   value,
@@ -150,9 +148,9 @@ export function Calendar({
               accessibilityRole="button"
               accessibilityLabel={date.toDateString()}
               accessibilityState={{ selected, disabled }}
-              // `accessibilityState.selected` has no React Native Web mapping, and
-              // `aria-selected` is not allowed on a button — set `aria-pressed` so the
-              // web target announces the selected day, as the React Calendar does.
+              // react-native-web ignores accessibilityState.selected, and
+              // aria-selected is not allowed on a button, so the web gets
+              // aria-pressed, as in the React Calendar.
               aria-pressed={selected}
               style={{
                 width: theme.spacing.xl,

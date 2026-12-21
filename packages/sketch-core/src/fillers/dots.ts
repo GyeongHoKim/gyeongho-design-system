@@ -1,7 +1,7 @@
 import { offset } from '../geometry/offset.js';
 import { serialize } from '../serialize.js';
 import type { Op, Point, SketchOptions } from '../types.js';
-import { DEFAULT_HACHURE_GAP, hachureSegments } from './hachure.js';
+import { hachureGap, hachureSegments } from './hachure.js';
 
 /** Bézier circle constant: control-arm length for a quarter-circle ≈ r·4(√2−1)/3. */
 const KAPPA = 0.5522847498;
@@ -28,7 +28,7 @@ function dotPath(cx: number, cy: number, r: number): string {
  * strokes. Centres are lightly jittered so the grid reads as hand-placed.
  */
 export function dots(contours: Point[][], o: SketchOptions, rng: () => number): string[] {
-  const gap = Math.max(o.hachureGap ?? DEFAULT_HACHURE_GAP, 0.1);
+  const gap = hachureGap(o);
   const r = Math.max(gap / 4, 0.5);
 
   const paths: string[] = [];

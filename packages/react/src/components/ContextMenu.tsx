@@ -1,4 +1,4 @@
-import { autoUpdate, flip, shift, useFloating } from '@floating-ui/react-dom';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -11,11 +11,12 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 
 /** One entry in a {@link ContextMenu}. */
 export interface ContextMenuItem {
@@ -37,42 +38,27 @@ export interface ContextMenuProps {
 
 const contextMenu = tokens.comp.contextMenu;
 const c = cssVars.comp.contextMenu;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn context menu. Right-clicking (or the context-menu key on) the
  * wrapped area opens a floating `role="menu"` at the pointer, positioned via a
  * `@floating-ui/react-dom` virtual reference. Arrow keys / Home / End move a
- * roving focus, Enter / Space activate, Escape closes. Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.contextMenu.*`).
+ * roving focus, Enter / Space activate, Escape closes. Styled by the
+ * `comp.contextMenu.*` tokens.
  */
 export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   const menuId = useId();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const coords = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const areaRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
 
-  const enabledIndexes = useMemo(
-    () =>
-      items
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [items],
-  );
-  const firstEnabled = enabledIndexes[0] ?? 0;
-  const lastEnabled = enabledIndexes[enabledIndexes.length - 1] ?? 0;
+  const enabled = useMemo(() => enabledIndexes(items), [items]);
+  const first = firstEnabled(enabled);
+  const last = lastEnabled(enabled);
 
-  const { refs, floatingStyles } = useFloating({
-    open,
-    placement: 'right-start',
-    strategy: 'fixed',
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [flip(), shift({ padding: toPx(tokens.sys.spacing.sm) })],
-  });
+  const { refs, floatingStyles } = useAnchoredFloating({ open, placement: 'right-start' });
 
   // Position the menu against a zero-size virtual box at the pointer.
   const setVirtualReference = useCallback(() => {
@@ -88,17 +74,12 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     coords.current = { x, y };
     setVirtualReference();
     setOpen(true);
-    setActiveIndex(firstEnabled);
+    setActiveIndex(first);
   };
 
   const close = () => setOpen(false);
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([panelRef], open, close);
 
   useEffect(() => {
     if (open) {
@@ -107,13 +88,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
   }, [open, activeIndex]);
 
   const moveActive = (direction: 1 | -1) => {
-    const positions = enabledIndexes;
-    if (positions.length === 0) {
-      return;
-    }
-    const currentPos = positions.indexOf(activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(enabled, activeIndex, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveIndex(next);
     }
@@ -139,11 +114,11 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
         break;
       case 'Home':
         event.preventDefault();
-        setActiveIndex(firstEnabled);
+        setActiveIndex(first);
         break;
       case 'End':
         event.preventDefault();
-        setActiveIndex(lastEnabled);
+        setActiveIndex(last);
         break;
       case 'Escape':
         event.preventDefault();
@@ -171,16 +146,17 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
     boxSizing: 'border-box',
     padding: contextMenu.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: contextMenu.radius,
     boxShadow: c.shadow,
   };
+
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
 
   return (
     <>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: the area only opens the menu on contextmenu; its own contents keep their semantics */}
       <div
-        ref={areaRef}
         onContextMenu={(event) => {
           event.preventDefault();
           openAt(event.clientX, event.clientY);
@@ -189,7 +165,7 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
         {children}
       </div>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         id={menuId}
         role="menu"
         tabIndex={-1}
@@ -204,8 +180,11 @@ export function ContextMenu({ items, onSelect, children }: ContextMenuProps) {
             padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
             borderRadius: contextMenu.radius,
             cursor: item.disabled ? 'not-allowed' : 'pointer',
-            color: item.danger ? c.item.danger : c.text,
-            opacity: item.disabled ? 0.5 : 1,
+            color: item.disabled
+              ? cssVars.sys.color.text.disabled
+              : item.danger
+                ? c.item.danger
+                : c.text,
             background: highlighted && !item.disabled ? c.item.hover : 'transparent',
             outline: 'none',
             ...(highlighted && !item.disabled ? highlightedRowStyle : {}),

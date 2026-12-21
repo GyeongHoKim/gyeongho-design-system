@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GhButton } from '../components/button.js';
+import { cssTextOf, declares } from './css-rules.js';
 import { cleanup, mount, setSize, settle } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-button', () => {
   afterEach(cleanup);
@@ -129,11 +131,7 @@ describe('gh-button', () => {
   });
 
   describe('filled variants (GHD-77)', () => {
-    const cssText = (): string =>
-      ([GhButton.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+    const cssText = (): string => cssTextOf(GhButton.styles);
 
     it('draws a solid fill region behind the label once sized', async () => {
       const el = await mount(new GhButton());
@@ -149,9 +147,10 @@ describe('gh-button', () => {
 
     it('fills primary with comp.button.bg.primary and labels it with comp.button.text.primary', () => {
       const css = cssText();
-      expect(css).toMatch(
-        /:host\s*\{[^}]*color:\s*var\(--comp-button-text-primary\)[^}]*--ghds-sketch-fill-color:\s*var\(--comp-button-bg-primary-default\)/,
-      );
+      expect(declares(css, ':host', 'color', '--comp-button-text-primary')).toBe(true);
+      expect(
+        declares(css, ':host', '--ghds-sketch-fill-color', '--comp-button-bg-primary-default'),
+      ).toBe(true);
       expect(css).toContain('var(--comp-button-bg-primary-hover)');
       expect(css).toContain('var(--comp-button-bg-primary-active)');
       expect(css).toContain('var(--comp-button-stroke-primary)');
@@ -184,9 +183,6 @@ describe('gh-button', () => {
   });
 
   describe('accessibility tree (GHD-67)', () => {
-    const internalsOf = (el: GhButton): ElementInternals =>
-      (el as unknown as { internals: ElementInternals }).internals;
-
     it('leaves the host role-less so the inner <button> is the only button', async () => {
       const el = await mount(new GhButton());
       expect(internalsOf(el).role).toBeNull();
@@ -328,7 +324,6 @@ describe('gh-button', () => {
       expect(el.shadowRoot?.querySelector('button')).not.toBeNull();
       el.href = '/ko/';
       await el.updateComplete;
-      // The link's role now comes from the inner <a>, not a host role="button".
       expect(el.shadowRoot?.querySelector('a')).not.toBeNull();
       expect(el.shadowRoot?.querySelector('button')).toBeNull();
     });
@@ -409,10 +404,7 @@ describe('gh-button', () => {
     });
 
     it('styles the slotted anchor from button tokens, with a focus ring', () => {
-      const css = ([GhButton.styles] as unknown[])
-        .flat(Infinity)
-        .map((r) => (r as { cssText: string }).cssText)
-        .join('\n');
+      const css = cssTextOf(GhButton.styles);
       expect(css).toMatch(/::slotted\(a\)[^{]*{[^}]*var\(--comp-button-padding-vertical\)/);
       expect(css).toMatch(/::slotted\(a:focus-visible\)[^{]*{[^}]*var\(--comp-button-focus-ring\)/);
     });

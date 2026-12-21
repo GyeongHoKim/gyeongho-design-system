@@ -1,9 +1,10 @@
 import { line, path, rectangle, type SketchDrawable } from '@ghds/sketch-core';
 import { useTheme } from '@shopify/restyle';
-import { useMemo, useRef, useState } from 'react';
-import { type LayoutChangeEvent, View } from 'react-native';
+import { useMemo } from 'react';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { makeSeed } from '../sketch/options.js';
+import { labelledImageProps } from '../a11y.js';
+import { useMeasuredSeed } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 
@@ -37,31 +38,22 @@ export interface ChartProps {
 
 /**
  * A minimal hand-drawn chart (bar or line) rendered with `react-native-svg`.
- * The geometry is sketched by `@ghds/sketch-core` (so bars/lines match the rest
- * of GHDS), and every colour comes from `@ghds/tokens` — the categorical series
- * palette is `comp.chart.series.1…5` (which alias `sys.color.chart.*`), with the
- * axis in `comp.chart.axis`. A labelled chart is a single `accessible` image
- * element (iOS only reads a View's label when `accessible` is true); its SVG
- * marks and axis text are not read separately. An unlabelled chart is hidden.
+ * The geometry is sketched by `@ghds/sketch-core`, so bars and lines match the
+ * rest of GHDS. Series 1-5 take `comp.chart.series.1…5` (aliases of
+ * `sys.color.chart.*`) and the axis `comp.chart.axis`. A labelled chart is a
+ * single `accessible` image element (iOS only reads a View's label when
+ * `accessible` is true); its SVG marks and axis text are not read separately.
+ * An unlabelled chart is hidden.
  */
 export function Chart({ type, data, series = 1, height, accessibilityLabel, testID }: ChartProps) {
   const theme = useTheme<Theme>();
-  const [width, setWidth] = useState(0);
-  const seedRef = useRef<number | null>(null);
-  if (seedRef.current === null) {
-    seedRef.current = makeSeed();
-  }
-  const seed = seedRef.current;
+  const { onLayout, size, seed } = useMeasuredSeed();
+  const { width } = size;
 
   const plotHeight = height ?? theme.spacing['2xl'] * 3;
   const inset = theme.borderWidths.default * 2;
   const strokeWidth = theme.chartStrokeWidth;
   const seriesColor = theme.colors[`chartSeries${series}` as const];
-
-  const onLayout = (event: LayoutChangeEvent) => {
-    const next = event.nativeEvent.layout.width;
-    setWidth((prev) => (prev === next ? prev : next));
-  };
 
   const { marks, baseline } = useMemo<{
     marks: { id: string; drawable: SketchDrawable }[];
@@ -112,23 +104,16 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
   ]);
 
   return (
-    <Box
-      testID={testID}
-      accessible={accessibilityLabel ? true : undefined}
-      accessibilityRole={accessibilityLabel ? 'image' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      accessibilityElementsHidden={accessibilityLabel ? undefined : true}
-      importantForAccessibility={accessibilityLabel ? undefined : 'no-hide-descendants'}
-      // react-native-web drops the two native-only props above; `aria-hidden`
-      // keeps an unlabelled chart's axis text out of the browser tree.
-      aria-hidden={accessibilityLabel ? undefined : true}
-    >
+    <Box testID={testID} {...labelledImageProps(accessibilityLabel)}>
       <View onLayout={onLayout} style={{ width: '100%', height: plotHeight }}>
         {width > 0 && (
           <Svg width={width} height={plotHeight}>
-            {baseline?.strokePaths.map((d) => (
+            {/* A zero-length segment sketches to the same path data on both
+                passes, so the data cannot be the key. */}
+            {baseline?.strokePaths.map((d, i) => (
               <Path
-                key={`axis:${d}`}
+                // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                key={`axis-${i}`}
                 d={d}
                 stroke={theme.colors.chartAxis}
                 strokeWidth={strokeWidth}
@@ -139,18 +124,20 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
             {marks.flatMap((mark) => [
               // Bars use the `solid` fill: closed rings painted as regions,
               // as in the React Chart.
-              ...mark.drawable.fillPaths.map((d) => (
+              ...mark.drawable.fillPaths.map((d, i) => (
                 <Path
-                  key={`fill-${mark.id}:${d}`}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                  key={`fill-${mark.id}-${i}`}
                   d={d}
                   fill={seriesColor}
                   fillRule="evenodd"
                   stroke="none"
                 />
               )),
-              ...mark.drawable.strokePaths.map((d) => (
+              ...mark.drawable.strokePaths.map((d, i) => (
                 <Path
-                  key={`stroke-${mark.id}:${d}`}
+                  // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
+                  key={`stroke-${mark.id}-${i}`}
                   d={d}
                   stroke={seriesColor}
                   strokeWidth={strokeWidth}
@@ -164,8 +151,13 @@ export function Chart({ type, data, series = 1, height, accessibilityLabel, test
         )}
       </View>
       <Box flexDirection="row" marginTop="xs">
-        {data.map((datum) => (
-          <Box key={datum.label} flex={1} alignItems="center">
+        {data.map((datum, i) => (
+          <Box
+            // biome-ignore lint/suspicious/noArrayIndexKey: labels may repeat, as the bar ids allow
+            key={`${datum.label}-${i}`}
+            flex={1}
+            alignItems="center"
+          >
             <Text variant="caption" color="chartText" numberOfLines={1}>
               {datum.label}
             </Text>

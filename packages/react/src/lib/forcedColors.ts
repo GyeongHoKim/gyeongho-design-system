@@ -38,12 +38,40 @@ export const paperEdgeStyle: CSSProperties = {
 
 /**
  * For the highlighted row when it is also selected: a ring in the label colour, inside
- * the accent fill. It would show in normal mode, so use it with `useForcedColors`.
+ * the accent fill. It would show in normal mode.
  */
-export const highlightedSelectedRowStyle: CSSProperties = {
+const highlightedSelectedRowStyle: CSSProperties = {
   outline: `${RING_WIDTH} solid currentColor`,
   outlineOffset: `calc(-2 * ${RING_WIDTH})`,
 };
+
+export interface OptionRowState {
+  readonly selected: boolean;
+  readonly highlighted: boolean;
+  readonly disabled: boolean;
+  /** From `useForcedColors`. */
+  readonly forcedColors: boolean;
+}
+
+/**
+ * The forced colors styles for a row of a listbox, such as a Select or Combobox
+ * option. A disabled row gets none of them. The selected row keeps its accent fill
+ * with `onFillStyle`, which also stops the browser from painting the transparent ring,
+ * so when that row is highlighted it needs the ring in its label colour instead
+ * (GHD-142).
+ */
+export function optionRowStateStyle({
+  selected,
+  highlighted,
+  disabled,
+  forcedColors,
+}: OptionRowState): CSSProperties {
+  if (disabled) {
+    return {};
+  }
+  const ring = selected && forcedColors ? highlightedSelectedRowStyle : highlightedRowStyle;
+  return { ...(selected ? onFillStyle : {}), ...(highlighted ? ring : {}) };
+}
 
 /**
  * Dashes for the outline of an invalid field that has no error text. The danger colour

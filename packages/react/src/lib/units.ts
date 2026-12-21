@@ -1,12 +1,4 @@
-/**
- * Parse the numeric part of a token dimension string (`"2px"` → `2`). Tokens are
- * the source of the value; this only adapts the unit-suffixed web string into
- * the bare number that SVG geometry/attributes need.
- */
-export function toPx(value: string): number {
-  const n = Number.parseFloat(value);
-  return Number.isFinite(n) ? n : 0;
-}
+import { toPx } from '@ghds/core';
 
 /** `12`, `12.5` or `.5`: unambiguous alternatives, so matching is linear. */
 const UNSIGNED_DECIMAL = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
@@ -16,9 +8,9 @@ function pxLength(value: string | number): number | undefined {
   if (typeof value === 'number') {
     return Number.isFinite(value) ? Math.max(0, value) : undefined;
   }
-  // CSS requires the unit on any non-zero length. Parsed without the old
-  // `\d*\.?\d+px` regex, which backtracks polynomially on long digit runs
-  // (CodeQL js/polynomial-redos).
+  // CSS requires the unit on any non-zero length. A string scan, since a regex
+  // like `\d*\.?\d+px` backtracks polynomially on long digit runs (CodeQL
+  // js/polynomial-redos).
   const trimmed = value.trim();
   if (trimmed === '0') return 0;
   if (!trimmed.endsWith('px')) return undefined;

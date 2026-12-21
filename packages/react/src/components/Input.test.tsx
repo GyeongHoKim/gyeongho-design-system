@@ -2,6 +2,8 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
+import { expectDecorativeSketchLayer } from '../test/sketch.js';
 import { FormField } from './FormField.js';
 import { Input } from './Input.js';
 
@@ -19,18 +21,9 @@ describe('Input', () => {
     expect(field).toHaveValue('Ada');
   });
 
-  it('renders a decorative sketch box', () => {
+  it('draws a decorative sketch box in its own stacking context', () => {
     const { container } = render(<Input label="City" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Input label="City" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('marks the field invalid and announces the error', () => {
@@ -62,7 +55,7 @@ describe('Input', () => {
     expect(field).toHaveAttribute('aria-describedby', screen.getByRole('alert').id);
   });
 
-  it('remains unaffected by FormField when not wrapped (regression guard)', () => {
+  it('remains unaffected by FormField when not wrapped', () => {
     render(<Input label="Email" error="Required" />);
     const field = screen.getByLabelText('Email');
     expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -70,22 +63,20 @@ describe('Input', () => {
   });
 
   describe('placeholder colour (GHD-108)', () => {
-    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
-
     it('paints the placeholder with the placeholder token', () => {
       render(<Input label="Email" placeholder="you@example.com" />);
       const field = screen.getByLabelText('Email');
       expect(field).toHaveAttribute('data-ghds-placeholder', '');
-      expect(colorVar(field)).toBe(cssVars.comp.input.text.placeholder);
-      expect(document.querySelector('style')?.textContent).toContain(
-        '[data-ghds-placeholder]::placeholder',
-      );
+      expect(placeholderColorOf(field)).toBe(cssVars.comp.input.text.placeholder);
+      expectPlaceholderRuleInstalled();
     });
 
     it('switches the placeholder to the disabled token when disabled at runtime', () => {
       const { rerender } = render(<Input label="Email" placeholder="x" />);
       rerender(<Input label="Email" placeholder="x" disabled />);
-      expect(colorVar(screen.getByLabelText('Email'))).toBe(cssVars.comp.input.text.disabled);
+      expect(placeholderColorOf(screen.getByLabelText('Email'))).toBe(
+        cssVars.comp.input.text.disabled,
+      );
     });
   });
 

@@ -1,3 +1,4 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import type { IconName } from '@ghds/icons';
 import { tokens } from '@ghds/tokens';
 import {
@@ -11,12 +12,15 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useSketch } from '../hooks/useSketch.js';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { usePrefersReducedMotion } from '../hooks/usePrefersReducedMotion.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** Severity of a {@link Toast}. */
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
@@ -32,9 +36,6 @@ export type ToasterPosition =
 
 const toast_ = tokens.comp.toast;
 const c = cssVars.comp.toast;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
-const DEFAULT_DURATION = 5000;
 
 const ICON: Record<ToastVariant, IconName> = {
   info: 'info',
@@ -44,8 +45,8 @@ const ICON: Record<ToastVariant, IconName> = {
 };
 
 // ---------------------------------------------------------------------------
-// Store — a tiny module-level notification store the `toast()` API writes to
-// and every mounted `Toaster` subscribes to (react-hot-toast / sonner shape).
+// Store: a module-level notification store the `toast()` API writes to and
+// every mounted `Toaster` subscribes to (react-hot-toast / sonner shape).
 // ---------------------------------------------------------------------------
 
 /** A queued notification. */
@@ -128,7 +129,7 @@ function addToast(message: ReactNode, options: ToastOptions = {}): string {
       message,
       title: options.title,
       variant: options.variant ?? 'info',
-      duration: options.duration ?? DEFAULT_DURATION,
+      duration: options.duration ?? TOAST_DEFAULT_DURATION,
     },
   ];
   emit();
@@ -171,7 +172,7 @@ export const toast: ToastFn = Object.assign(
 );
 
 // ---------------------------------------------------------------------------
-// Presentational Toast — renders a single notification card.
+// Toast: renders a single notification card.
 // ---------------------------------------------------------------------------
 
 export interface ToastProps {
@@ -188,10 +189,10 @@ export interface ToastProps {
 /**
  * A hand-drawn toast card: a sketchy, elevated box (`@ghds/sketch-core`) with a
  * severity icon, an optional title, a message and a dismiss button. This is the
- * presentational unit rendered by {@link Toaster} for each notification; use the
- * imperative {@link toast} API to enqueue them. `danger` uses `role="alert"`
- * (assertive); the rest use `role="status"` (polite). Colours and sketch
- * parameters come from `@ghds/tokens` (`comp.toast.*`).
+ * presentational unit rendered by {@link Toaster} for each notification; use
+ * the imperative {@link toast} API to enqueue them. `danger` uses
+ * `role="alert"` (assertive); the rest use `role="status"` (polite). Styled by
+ * the `comp.toast.*` tokens.
  */
 export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
   { variant = 'info', title, children, onDismiss },
@@ -205,9 +206,9 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     fillStyle: 'solid',
     roughness: toast_.sketch.roughness,
     bowing: toast_.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -216,13 +217,11 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
     alignItems: 'flex-start',
     gap: toast_.gap,
     boxSizing: 'border-box',
-    width: '20rem',
-    maxWidth: '90vw',
+    width: '100%',
+    maxWidth: toast_.maxWidth,
     padding: toast_.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (
@@ -237,7 +236,7 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
         width={size.width}
         height={size.height}
         strokeColor={c.stroke[variant]}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
         shadowColor={c.stroke[variant]}
@@ -276,64 +275,13 @@ export const Toast = forwardRef<HTMLDivElement, ToastProps>(function Toast(
 });
 
 // ---------------------------------------------------------------------------
-// Toaster — the portal viewport that renders and auto-dismisses queued toasts.
+// Toaster: the portal viewport that renders and auto-dismisses queued toasts.
 // ---------------------------------------------------------------------------
 
 export interface ToasterProps {
   /** Viewport anchor. Defaults to `'bottom-right'`. */
   position?: ToasterPosition;
 }
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
-function ToasterItem({ record }: { record: ToastRecord }) {
-  const [entered, setEntered] = useState(false);
-  const reduced = useRef(prefersReducedMotion());
-
-  useEffect(() => {
-    // Flip to the entered state after mount so the transition runs from the
-    // initial (offset/transparent) style. Reduced motion skips the transition.
-    setEntered(true);
-  }, []);
-
-  useEffect(() => {
-    if (record.duration <= 0) {
-      return;
-    }
-    const timer = setTimeout(() => dismissToast(record.id), record.duration);
-    return () => clearTimeout(timer);
-  }, [record.id, record.duration]);
-
-  const wrapperStyle: CSSProperties = {
-    opacity: entered ? 1 : 0,
-    transform: entered ? 'translateY(0)' : 'translateY(0.5rem)',
-    transition: reduced.current
-      ? undefined
-      : `opacity ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.enter}, transform ${tokens.sys.animation.duration.normal} ${tokens.sys.animation.easing.enter}`,
-  };
-
-  return (
-    <div style={wrapperStyle}>
-      <Toast
-        variant={record.variant}
-        title={record.title}
-        onDismiss={() => dismissToast(record.id)}
-      >
-        {record.message}
-      </Toast>
-    </div>
-  );
-}
-
-// A layout effect on the client; on the server, where it would only warn
-// (React 18), a plain effect that never runs.
-const useClientLayoutEffect = typeof document !== 'undefined' ? useLayoutEffect : useEffect;
 
 /**
  * Whether `node` is an element that can take the focus. Reads the node type
@@ -491,9 +439,42 @@ function ToasterRow({
       }
     };
   }, []);
+
+  const reducedMotion = usePrefersReducedMotion();
+  const [entered, setEntered] = useState(false);
+  // A toast mounts transparent and offset and enters from an effect, which gives
+  // the transition a style to start from.
+  useEffect(() => {
+    setEntered(true);
+  }, []);
+
+  useEffect(() => {
+    if (record.duration <= 0) {
+      return;
+    }
+    const timer = setTimeout(() => dismissToast(record.id), record.duration);
+    return () => clearTimeout(timer);
+  }, [record.id, record.duration]);
+
+  const { duration, easing } = tokens.sys.animation;
+  const rowStyle: CSSProperties = {
+    pointerEvents: 'auto',
+    opacity: entered ? 1 : 0,
+    transform: entered ? 'translateY(0)' : `translateY(${tokens.sys.spacing.sm})`,
+    transition: reducedMotion
+      ? undefined
+      : `opacity ${duration.normal} ${easing.enter}, transform ${duration.normal} ${easing.enter}`,
+  };
+
   return (
-    <div ref={rowRef} style={{ pointerEvents: 'auto' }}>
-      <ToasterItem record={record} />
+    <div ref={rowRef} style={rowStyle}>
+      <Toast
+        variant={record.variant}
+        title={record.title}
+        onDismiss={() => dismissToast(record.id)}
+      >
+        {record.message}
+      </Toast>
     </div>
   );
 }

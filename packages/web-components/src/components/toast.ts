@@ -1,6 +1,5 @@
+import { TOAST_DEFAULT_DURATION } from '@ghds/core';
 import type { IconName } from '@ghds/icons';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
@@ -17,9 +16,6 @@ const ICON: Record<GhToastVariant, IconName> = {
   danger: 'warning',
 };
 
-/** Auto-dismiss timeout (behavioural timing, not a motion token). */
-const DEFAULT_DURATION = 5000;
-
 /**
  * `<gh-toast>` — a hand-drawn toast notification (the per-item visual).
  *
@@ -28,7 +24,7 @@ const DEFAULT_DURATION = 5000;
  * standalone it can still auto-dismiss after `duration` (a `gh-toaster` sets
  * `duration=0` and owns the timing instead). `danger` exposes `role="alert"`;
  * the rest `role="status"`. Reflects `open` and dispatches a `close` event on
- * auto-dismiss / close button. Token-driven (`comp.toast.*`).
+ * auto-dismiss / close button. Styled by the `comp.toast.*` tokens.
  */
 @customElement('gh-toast')
 export class GhToast extends SketchyBase {
@@ -65,7 +61,7 @@ export class GhToast extends SketchyBase {
         gap: var(--comp-toast-gap);
         box-sizing: border-box;
         width: 100%;
-        max-width: 24rem;
+        max-width: var(--comp-toast-maxWidth);
         padding: var(--comp-toast-padding);
         font-family: var(--sys-typography-body-fontFamily);
         font-size: var(--sys-typography-body-fontSize);
@@ -106,7 +102,7 @@ export class GhToast extends SketchyBase {
   @property({ type: String, reflect: true }) variant: GhToastVariant = 'info';
   @property({ type: String }) heading = '';
   /** Auto-dismiss after this many ms; `0` to persist. */
-  @property({ type: Number }) duration = DEFAULT_DURATION;
+  @property({ type: Number }) duration = TOAST_DEFAULT_DURATION;
 
   @query('.toast') private toastEl?: HTMLElement;
 
@@ -153,16 +149,8 @@ export class GhToast extends SketchyBase {
     }
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.toast.sketch.roughness,
-      bowing: tokens.comp.toast.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.toast.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

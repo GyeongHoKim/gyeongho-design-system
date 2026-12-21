@@ -1,3 +1,4 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
@@ -7,13 +8,14 @@ import {
   type ReactNode,
   useId,
   useRef,
-  useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 /** One collapsible section. */
 export interface AccordionItem {
@@ -42,8 +44,6 @@ export interface AccordionProps
 
 const accordion = tokens.comp.accordion;
 const c = cssVars.comp.accordion;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface AccordionItemViewProps {
   item: AccordionItem;
@@ -68,7 +68,7 @@ function AccordionItemView({
     fillStyle: 'solid',
     roughness: accordion.sketch.roughness,
     bowing: accordion.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const rootStyle: CSSProperties = {
@@ -89,10 +89,7 @@ function AccordionItemView({
     background: 'transparent',
     color: item.disabled ? cssVars.sys.color.text.disabled : c.text.header,
     cursor: item.disabled ? 'not-allowed' : 'pointer',
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
+    ...textStyle('label', { weight: true }),
     textAlign: 'left',
   };
 
@@ -100,9 +97,7 @@ function AccordionItemView({
     position: 'relative',
     padding: `0 ${accordion.padding} ${accordion.padding}`,
     color: c.text.content,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   return (
@@ -112,7 +107,7 @@ function AccordionItemView({
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />
@@ -149,24 +144,20 @@ function AccordionItemView({
  * A hand-drawn accordion (disclosure pattern). Each section is a sketchy box
  * (`@ghds/sketch-core`) with a header button (`aria-expanded` /
  * `aria-controls`) and a collapsible `role="region"`. `type="single"` keeps at
- * most one section open; `"multiple"` allows many. All colours, padding, and
- * sketch parameters come from `@ghds/tokens` (`comp.accordion.*`).
+ * most one section open; `"multiple"` allows many. Styled by the
+ * `comp.accordion.*` tokens.
  */
 export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Accordion(
   { items, type = 'single', value, defaultValue, onValueChange, style, ...rest },
   ref,
 ) {
   const reactId = useId();
-  const [internalValue, setInternalValue] = useState<string[]>(defaultValue ?? []);
-  const open = value ?? internalValue;
+  const [open, setOpen] = useControllableState<string[]>({
+    value,
+    defaultValue: defaultValue ?? [],
+    onChange: onValueChange,
+  });
   const headersRef = useRef<(HTMLButtonElement | null)[]>([]);
-
-  const setOpen = (next: string[]) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
 
   const toggle = (itemValue: string) => {
     const isOpen = open.includes(itemValue);
@@ -178,32 +169,30 @@ export const Accordion = forwardRef<HTMLDivElement, AccordionProps>(function Acc
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const enabled = items.map((item, i) => ({ item, i })).filter((x) => !x.item.disabled);
-    const pos = enabled.findIndex((x) => x.i === index);
-    if (pos === -1 || enabled.length === 0) {
+    const enabled = enabledIndexes(items);
+    if (!enabled.includes(index)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = stepWrapped(enabled, index, 1, 'stay');
         break;
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = stepWrapped(enabled, index, -1, 'stay');
         break;
       case 'Home':
-        nextPos = 0;
+        next = firstEnabled(enabled);
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = lastEnabled(enabled);
         break;
       default:
         return;
     }
     event.preventDefault();
-    const next = enabled[nextPos];
-    if (next) {
-      headersRef.current[next.i]?.focus();
+    if (next !== undefined) {
+      headersRef.current[next]?.focus();
     }
   };
 

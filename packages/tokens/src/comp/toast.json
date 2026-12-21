@@ -24,6 +24,7 @@
       },
       "padding": { "$type": "dimension", "$value": "{sys.spacing.md}" },
       "gap": { "$type": "dimension", "$value": "{sys.spacing.sm}" },
+      "maxWidth": { "$type": "dimension", "$value": "{sys.toast.maxWidth}" },
       "zIndex": { "$type": "number", "$value": "{sys.zIndex.toast}" },
       "sketch": {
         "$type": "number",

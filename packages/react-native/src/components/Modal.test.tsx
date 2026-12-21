@@ -1,12 +1,18 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { Platform } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
+  darkTheme,
   expectNamedOverlay,
+  expectScrimFill,
   expectScrimOutOfFocus,
+  lightTheme,
   modalOverlay,
+  overlayHtml,
   panelCloseButton,
   renderWithTheme,
+  setPlatformOS,
+  textColorOf,
 } from '../test-utils.js';
 import { Text } from '../theme/primitives.js';
 import { Modal } from './Modal.js';
@@ -43,6 +49,45 @@ describe('Modal', () => {
   });
 });
 
+describe.each([
+  ['light', lightTheme],
+  ['dark', darkTheme],
+])('Modal in the %s theme', (_name, theme) => {
+  it('paints the title and plain-text content in the modal text tokens', () => {
+    renderWithTheme(
+      <Modal open onClose={() => {}} title="Settings">
+        Body
+      </Modal>,
+      theme,
+    );
+    expect(textColorOf('Settings')).toBe(cssColor(theme.colors.modalTextTitle));
+    expect(textColorOf('Body')).toBe(cssColor(theme.colors.modalTextBody));
+  });
+
+  it.each([true, false])(
+    'fills the scrim with the modal scrim token (closeOnScrimClick=%s)',
+    (closeOnScrimClick) => {
+      renderWithTheme(
+        <Modal
+          open
+          onClose={() => {}}
+          title="Settings"
+          closeOnScrimClick={closeOnScrimClick}
+          testID="modal"
+        >
+          Body
+        </Modal>,
+        theme,
+      );
+      expectScrimFill(
+        screen.getByTestId('modal-scrim'),
+        theme.colors.modalScrimColor,
+        theme.modalScrimOpacity,
+      );
+    },
+  );
+});
+
 describe('Modal overlay (GHD-117)', () => {
   const modal = (open: boolean) => (
     <Modal open={open} onClose={() => {}} title="Settings" testID="modal">
@@ -62,6 +107,17 @@ describe('Modal overlay (GHD-117)', () => {
       </Modal>,
     );
     expectNamedOverlay('Quick actions');
+  });
+
+  // The name already skips an empty title, so the panel shows no empty heading either.
+  it('renders an empty title as no title', () => {
+    const overlayWith = (title?: string) =>
+      overlayHtml(
+        <Modal open onClose={() => {}} title={title} accessibilityLabel="Quick actions">
+          Body
+        </Modal>,
+      );
+    expect(overlayWith('')).toBe(overlayWith(undefined));
   });
 
   it('keeps the visible title as the name when accessibilityLabel is also set (GHD-138)', () => {
@@ -106,11 +162,8 @@ describe('Modal overlay (GHD-117)', () => {
     expect(modalOverlay()).toBeNull();
   });
   describe('on iOS and Android', () => {
-    const webOS = Platform.OS;
-    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
-
     it('exposes the scrim as a Close dialog button', () => {
-      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      setPlatformOS('ios');
       renderWithTheme(modal(true));
       expect(screen.getByTestId('modal-scrim')).toHaveAttribute('role', 'button');
       expect(screen.getByTestId('modal-scrim')).toHaveAttribute('aria-label', 'Close dialog');
@@ -118,7 +171,7 @@ describe('Modal overlay (GHD-117)', () => {
 
     // A button that does nothing would mislead screen reader users.
     it('does not expose the scrim as a button when pressing it does not close', () => {
-      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      setPlatformOS('ios');
       renderWithTheme(
         <Modal open onClose={() => {}} title="Settings" closeOnScrimClick={false} testID="modal">
           <Text>Body</Text>

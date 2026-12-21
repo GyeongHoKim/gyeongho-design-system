@@ -1,3 +1,4 @@
+import { tokens } from '@ghds/tokens';
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,35 @@ describe('Calendar', () => {
       'aria-pressed',
       'true',
     );
+  });
+
+  it('marks a clicked day as selected when uncontrolled', async () => {
+    render(<Calendar defaultValue={JUNE_2026} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Sat Jun 20 2026' }));
+    expect(screen.getByRole('button', { pressed: true })).toHaveAccessibleName('Sat Jun 20 2026');
+  });
+
+  it('keeps a controlled value and reports the clicked day', async () => {
+    const onSelect = vi.fn<(date: Date) => void>();
+    render(<Calendar value={JUNE_2026} onSelect={onSelect} />);
+    const day20 = screen.getByRole('button', { name: 'Sat Jun 20 2026' });
+    await userEvent.click(day20);
+    expect(onSelect.mock.calls[0]?.[0].getDate()).toBe(20);
+    expect(screen.getByRole('button', { pressed: true })).toHaveAccessibleName('Mon Jun 15 2026');
+    expect(day20).toHaveAttribute('tabindex', '0');
+  });
+
+  it('opens on the month of its value when no month is given', () => {
+    render(<Calendar defaultValue={new Date(2027, 2, 4)} />);
+    expect(screen.getByText('March 2027')).toBeInTheDocument();
+  });
+
+  it('keeps a controlled month and reports the requested one', async () => {
+    const onMonthChange = vi.fn<(month: Date) => void>();
+    render(<Calendar month={JUNE_2026} onMonthChange={onMonthChange} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(onMonthChange.mock.calls[0]?.[0].getMonth()).toBe(6);
+    expect(screen.getByText('June 2026')).toBeInTheDocument();
   });
 
   it('moves focus with arrow keys (roving tabindex)', async () => {
@@ -72,5 +102,13 @@ describe('Calendar', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Sat Jun 20 2026' }));
     expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('dims a disabled day with sys.opacity.disabled', () => {
+    render(<Calendar defaultMonth={JUNE_2026} isDateDisabled={(d) => d.getDate() === 20} />);
+    expect(screen.getByRole('button', { name: 'Sat Jun 20 2026' }).style.opacity).toBe(
+      String(tokens.sys.opacity.disabled),
+    );
+    expect(screen.getByRole('button', { name: 'Fri Jun 19 2026' }).style.opacity).toBe('1');
   });
 });

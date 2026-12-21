@@ -1,11 +1,13 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { outlineRadius, toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { outlineRadius } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   /** Current value. Omit for an indeterminate bar. */
@@ -21,21 +23,22 @@ export interface ProgressProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 
 const progress = tokens.comp.progress;
 const c = cssVars.comp.progress;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TRACK_HEIGHT = toPx(tokens.comp.progress.track.height);
 /** Pill radius shared with the clip; `roundedRectangle` clamps it to half the height. */
 const RADIUS = toPx(progress.radius);
 const DURATION_MS = Number.parseFloat(progress.duration);
 /** Width of the sweeping segment while indeterminate. */
 const INDETERMINATE_SEGMENT = '40%';
+const SWEEP_KEYFRAMES: Keyframe[] = [
+  { transform: 'translateX(-100%)' },
+  { transform: 'translateX(250%)' },
+];
 
 /**
  * A hand-drawn progress bar. The rail and fill are sketchy pills from
- * `@ghds/sketch-core`; every colour, height and sketch parameter comes from
- * `@ghds/tokens` (`comp.progress.*`). Pass a `value` for a determinate bar, or
- * omit it for an indeterminate sweep (suppressed under
- * `prefers-reduced-motion: reduce`).
+ * `@ghds/sketch-core`, styled by the `comp.progress.*` tokens. Pass a `value`
+ * for a determinate bar, or omit it for an indeterminate sweep (suppressed
+ * under `prefers-reduced-motion: reduce`).
  *
  * Exposed as `role="progressbar"` with the appropriate `aria-value*`.
  */
@@ -43,9 +46,8 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
   { value, max = 100, label, 'aria-label': ariaLabel = label, style, ...rest },
   forwardedRef,
 ) {
-  // A `NaN` value (e.g. `loaded / total` with `total === 0`) is treated as
-  // indeterminate — matching `<gh-progress>` — rather than rendering an invalid
-  // `NaN%` width and `aria-valuenow="NaN"`.
+  // A `NaN` value (e.g. `loaded / total` with `total === 0`) is indeterminate,
+  // as in `<gh-progress>`, so no `NaN%` width or `aria-valuenow="NaN"` renders.
   const indeterminate = value === undefined || Number.isNaN(value);
   const percent = indeterminate ? 0 : Math.min(1, Math.max(0, value / max));
 
@@ -57,7 +59,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     roughness: progress.sketch.roughness,
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the pill clip (or a caller's `style.borderRadius` on the track)
     // instead of drawing square ends it cuts off.
     radius: outlineRadius(style?.borderRadius, progress.radius),
@@ -71,19 +73,19 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
     roughness: progress.sketch.roughness,
     bowing: progress.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the pill clip instead of drawing square ends it cuts off.
     radius: RADIUS,
   });
 
-  const rootRef = mergeRefs(railRef, forwardedRef);
+  const rootRef = useMergedRefs(railRef, forwardedRef);
   const fillWrapperRef = useRef<HTMLDivElement>(null);
 
-  useLoopingAnimation(
-    fillWrapperRef,
-    [{ transform: 'translateX(-100%)' }, { transform: 'translateX(250%)' }],
-    { durationMs: DURATION_MS * 3, easing: 'ease-in-out', enabled: indeterminate },
-  );
+  useLoopingAnimation(fillWrapperRef, SWEEP_KEYFRAMES, {
+    durationMs: DURATION_MS * 3,
+    easing: 'ease-in-out',
+    enabled: indeterminate,
+  });
 
   const trackStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -123,7 +125,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
         width={railSize.width}
         height={railSize.height}
         strokeColor={c.stroke.rail}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg.rail}
         fillRendering="fill"
       />
@@ -134,7 +136,7 @@ export const Progress = forwardRef<HTMLDivElement, ProgressProps>(function Progr
             width={fillSize.width}
             height={fillSize.height}
             strokeColor={c.stroke.fill}
-            strokeWidth={STROKE_WIDTH}
+            strokeWidth={SKETCH_STROKE_WIDTH}
             fillColor={c.bg.fill}
             fillRendering="fill"
           />

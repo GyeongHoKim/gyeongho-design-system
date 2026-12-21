@@ -1,8 +1,8 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
-import { Platform, TextInput } from 'react-native';
+import { AccessibilityInfo, Animated, TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { modalOverlay, renderWithTheme } from '../test-utils.js';
+import { lightTheme, modalOverlay, renderWithTheme, setPlatformOS } from '../test-utils.js';
 import { Button } from './Button.js';
 import { Toast, Toaster, toast } from './Toast.js';
 
@@ -44,6 +44,13 @@ describe('Toast (per-item visual)', () => {
     renderWithTheme(<Toast title="Hi" onDismiss={onDismiss} />);
     fireEvent.click(screen.getByLabelText('Dismiss'));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('fills its container up to the theme toastMaxWidth', () => {
+    renderWithTheme(<Toast title="Hi" testID="toast" />);
+    const style = screen.getByTestId('toast').style;
+    expect(style.width).toBe('100%');
+    expect(style.maxWidth).toBe(`${lightTheme.toastMaxWidth}px`);
   });
 });
 
@@ -102,6 +109,48 @@ describe('toast() system + Toaster', () => {
   });
 });
 
+describe('Toaster entrance motion', () => {
+  afterEach(() => {
+    act(() => toast.dismissAll());
+    vi.restoreAllMocks();
+  });
+
+  const showToast = async () => {
+    renderWithTheme(<Toaster />);
+    act(() => {
+      toast({ title: 'Saved', duration: 0 });
+    });
+    await act(async () => {});
+  };
+
+  it('fades a toast in over the fast duration', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const timing = vi.spyOn(Animated, 'timing');
+    await showToast();
+    expect(timing).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ toValue: 1, duration: lightTheme.animationDuration.fast }),
+    );
+    expect(screen.getByRole('status')).toBeVisible();
+  });
+
+  it('shows a toast without fading when motion is reduced', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = vi.spyOn(Animated, 'timing');
+    await showToast();
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.getByRole('status')).toBeVisible();
+  });
+
+  // React Native rejects the query when its native accessibility module is
+  // unavailable.
+  it('shows a toast when the reduce-motion query fails', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(null);
+    await showToast();
+    expect(screen.getByRole('status')).toBeVisible();
+  });
+});
+
 // React and Web Components show toasts in a fixed region that leaves the page
 // usable; a react-native `Modal` covers the page, traps the focus and, on the
 // web, takes every click (GHD-124).
@@ -156,15 +205,10 @@ describe('Toaster is not modal (GHD-124)', () => {
   // A react-native `Modal` sits above the app on iOS and Android and takes the
   // touches there too, so the region is a plain absolutely positioned view.
   it.each(['ios', 'android'] as const)('places the region over the app on %s', (os) => {
-    const webOS = Platform.OS;
-    Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
-    try {
-      showToast();
-      expect(modalOverlay()).toBeNull();
-      expect(getComputedStyle(screen.getByTestId('toaster')).position).toBe('absolute');
-    } finally {
-      Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true });
-    }
+    setPlatformOS(os);
+    showToast();
+    expect(modalOverlay()).toBeNull();
+    expect(getComputedStyle(screen.getByTestId('toaster')).position).toBe('absolute');
   });
 
   it('renders nothing while no toast is shown', () => {

@@ -1,6 +1,8 @@
 import { useTheme } from '@shopify/restyle';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, type LayoutChangeEvent, Pressable, View } from 'react-native';
+import { Animated, type LayoutChangeEvent, Pressable, View } from 'react-native';
+import { useControllableState } from '../controllable.js';
+import { animateUnlessReducedMotion } from '../motion.js';
 import { Box, Text } from '../theme/primitives.js';
 import type { Theme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
@@ -25,9 +27,8 @@ export interface CollapsibleProps {
 
 /**
  * A hand-drawn collapsible (disclosure). The content region animates its height
- * open via `Animated`; the animation is skipped when the OS "reduce motion"
- * setting is on (checked through `AccessibilityInfo`, mirroring `motion.ts`).
- * Colours come from `@ghds/tokens` (`comp.collapsible.*`) via the Restyle theme.
+ * open, unless the OS "reduce motion" setting is on (see
+ * `animateUnlessReducedMotion`).
  */
 export function Collapsible({
   label,
@@ -39,44 +40,30 @@ export function Collapsible({
   testID,
 }: CollapsibleProps) {
   const theme = useTheme<Theme>();
-  const [internalOpen, setInternalOpen] = useState(defaultOpen ?? false);
+  const [open, setOpen] = useControllableState({
+    value: controlledOpen,
+    defaultValue: defaultOpen ?? false,
+    onChange: onOpenChange,
+  });
   const [contentHeight, setContentHeight] = useState(0);
   const progress = useRef(new Animated.Value(defaultOpen ? 1 : 0)).current;
 
-  const open = controlledOpen ?? internalOpen;
   const openDuration = theme.animationDuration.normal;
 
-  useEffect(() => {
-    let cancelled = false;
-    const target = open ? 1 : 0;
-    AccessibilityInfo.isReduceMotionEnabled().then((reduce) => {
-      if (cancelled) {
-        return;
-      }
-      if (reduce) {
-        progress.setValue(target);
-        return;
-      }
-      Animated.timing(progress, {
-        toValue: target,
+  useEffect(
+    () =>
+      animateUnlessReducedMotion(progress, open ? 1 : 0, {
         duration: openDuration,
         useNativeDriver: false,
-      }).start();
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, progress, openDuration]);
+      }),
+    [open, progress, openDuration],
+  );
 
   const toggle = () => {
     if (disabled) {
       return;
     }
-    const next = !open;
-    if (controlledOpen === undefined) {
-      setInternalOpen(next);
-    }
-    onOpenChange?.(next);
+    setOpen(!open);
   };
 
   const onContentLayout = (event: LayoutChangeEvent) => {

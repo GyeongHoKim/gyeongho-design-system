@@ -1,5 +1,3 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
@@ -52,8 +50,7 @@ function addDays(date: Date, days: number): Date {
  * week, Home/End jump to the week edges, PageUp/PageDown change month, Enter or
  * Space selects. Selection is an ISO `YYYY-MM-DD` string in `value`; changes
  * dispatch a `select` `CustomEvent<string>`. The frame is drawn as a sketchy
- * box (`@ghds/sketch-core`). Colours and sketch parameters come from
- * `@ghds/tokens` (`comp.calendar.*`).
+ * box (`@ghds/sketch-core`). Styled by the `comp.calendar.*` tokens.
  */
 @customElement('gh-calendar')
 export class GhCalendar extends SketchyBase {
@@ -292,16 +289,8 @@ export class GhCalendar extends SketchyBase {
     return weeks;
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.calendar.sketch.roughness,
-      bowing: tokens.comp.calendar.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.calendar.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

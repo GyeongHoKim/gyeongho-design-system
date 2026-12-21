@@ -1,3 +1,4 @@
+import { linearizePath } from '@ghds/sketch-core';
 import { describe, expect, it } from 'vitest';
 import { getIconPath, ICON_VIEWBOX, iconNames, iconPaths, iconSeed, isIconName } from './index.js';
 
@@ -7,11 +8,20 @@ describe('@ghds/icons', () => {
     expect([...iconNames]).toEqual([...iconNames].sort());
   });
 
-  it('every icon has a non-empty path string', () => {
-    for (const name of iconNames) {
-      expect(typeof iconPaths[name]).toBe('string');
-      expect(iconPaths[name].trim().length).toBeGreaterThan(0);
-      expect(iconPaths[name]).toMatch(/^M/); // a path starts with a moveto
+  // The renderers draw icons through sketch-core's path(), which turns a parse
+  // error into an empty drawable. Parsing strictly here keeps a typo from
+  // shipping as a blank icon.
+  it.each(iconNames)('%s parses to points inside the grid', (name) => {
+    const d = iconPaths[name];
+    expect(d).toMatch(/^M/);
+
+    const points = linearizePath(d).flatMap((subpath) => subpath.points);
+    expect(points.length).toBeGreaterThan(0);
+    for (const [x, y] of points) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(ICON_VIEWBOX);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(ICON_VIEWBOX);
     }
   });
 
@@ -25,12 +35,7 @@ describe('@ghds/icons', () => {
   });
 
   it('ships sun and moon icons for light/dark theme toggles', () => {
-    expect(isIconName('sun')).toBe(true);
-    expect(isIconName('moon')).toBe(true);
-    expect(getIconPath('sun')).toBe(iconPaths.sun);
-    expect(getIconPath('moon')).toBe(iconPaths.moon);
-    expect(iconNames).toContain('sun');
-    expect(iconNames).toContain('moon');
+    expect(iconNames).toEqual(expect.arrayContaining(['sun', 'moon']));
   });
 
   it('exposes the 24×24 authoring grid', () => {

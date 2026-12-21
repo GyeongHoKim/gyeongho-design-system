@@ -8,20 +8,10 @@ import { Bubble } from '../components/Bubble.js';
 import { Marker } from '../components/Marker.js';
 import { Modal } from '../components/Modal.js';
 import { Popover } from '../components/Popover.js';
-import { renderWithTheme } from '../test-utils.js';
+import { cssColor, modalOverlay, renderWithTheme, textColorOf } from '../test-utils.js';
 import { TextColorReset as PublicTextColorReset } from './index.js';
-import { Box, Text, TextColorReset, type TextProps } from './primitives.js';
+import { Box, PortalModal, Text, TextColorReset, type TextProps } from './primitives.js';
 import { darkTheme, lightTheme } from './theme.js';
-
-/** `#rrggbb` → the `rgb(r, g, b)` string jsdom reports for a computed colour. */
-function rgb(hex: string): string {
-  const n = Number.parseInt(hex.slice(1, 7), 16);
-  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-}
-
-function colorOf(text: string): string {
-  return getComputedStyle(screen.getByText(text)).color;
-}
 
 describe('Text default colour (GHD-88)', () => {
   it('the default text variant uses text.primary in both themes', () => {
@@ -31,22 +21,22 @@ describe('Text default colour (GHD-88)', () => {
 
   it('renders bare text in the dark text.primary on the dark theme', () => {
     renderWithTheme(<Text>plain</Text>, darkTheme);
-    expect(colorOf('plain')).toBe(rgb(darkTokens.sys.color.text.primary));
+    expect(textColorOf('plain')).toBe(cssColor(darkTokens.sys.color.text.primary));
   });
 
   it('renders bare text in the light text.primary on the light theme', () => {
     renderWithTheme(<Text>plain</Text>, lightTheme);
-    expect(colorOf('plain')).toBe(rgb(lightTokens.sys.color.text.primary));
+    expect(textColorOf('plain')).toBe(cssColor(lightTokens.sys.color.text.primary));
   });
 
   it('keeps text.primary when only a variant is chosen', () => {
     renderWithTheme(<Text variant="heading">title</Text>, darkTheme);
-    expect(colorOf('title')).toBe(rgb(darkTokens.sys.color.text.primary));
+    expect(textColorOf('title')).toBe(cssColor(darkTokens.sys.color.text.primary));
   });
 
   it('lets an explicit colour win over the default', () => {
     renderWithTheme(<Text color="textDanger">oops</Text>, darkTheme);
-    expect(colorOf('oops')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('oops')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('nested text without a colour inherits the parent colour, as on the web', () => {
@@ -56,7 +46,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       darkTheme,
     );
-    expect(colorOf('inner')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('inner')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('nested text inherits a colour the parent sets through style', () => {
@@ -66,7 +56,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       darkTheme,
     );
-    expect(colorOf('styled')).toBe('rgb(1, 2, 3)');
+    expect(textColorOf('styled')).toBe('rgb(1, 2, 3)');
   });
 
   it('inherits the parent text colour through a layout Box', () => {
@@ -78,7 +68,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       darkTheme,
     );
-    expect(colorOf('deep')).toBe(rgb(darkTokens.sys.color.text.link));
+    expect(textColorOf('deep')).toBe(cssColor(darkTokens.sys.color.text.link));
   });
 
   // A custom theme may give a variant its own colour (GHD-88 review).
@@ -97,7 +87,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       dangerHeadingTheme,
     );
-    expect(colorOf('inner')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('inner')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('nested text inherits a coloured custom variant through a layout Box', () => {
@@ -109,7 +99,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       dangerHeadingTheme,
     );
-    expect(colorOf('boxed')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('boxed')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('a nested coloured variant keeps its own colour inside a coloured parent', () => {
@@ -119,7 +109,7 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       dangerHeadingTheme,
     );
-    expect(colorOf('own')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('own')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('a coloured variant keeps its own colour inside a parent through a Box', () => {
@@ -131,12 +121,12 @@ describe('Text default colour (GHD-88)', () => {
       </Text>,
       dangerHeadingTheme,
     );
-    expect(colorOf('own boxed')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('own boxed')).toBe(cssColor(darkTokens.sys.color.text.danger));
   });
 
   it('Marker text is text.primary on the dark theme', () => {
     renderWithTheme(<Marker>marked</Marker>, darkTheme);
-    expect(colorOf('marked')).toBe(rgb(darkTokens.sys.color.text.primary));
+    expect(textColorOf('marked')).toBe(cssColor(darkTokens.sys.color.text.primary));
   });
 
   it('Marker inside a sent Bubble keeps the bubble text colour', () => {
@@ -146,7 +136,7 @@ describe('Text default colour (GHD-88)', () => {
       </Bubble>,
       darkTheme,
     );
-    expect(colorOf('marked')).toBe(rgb(darkTokens.comp.bubble.text.sent));
+    expect(textColorOf('marked')).toBe(cssColor(darkTokens.comp.bubble.text.sent));
   });
 });
 
@@ -161,7 +151,7 @@ describe('Text colour does not cross an overlay portal (GHD-88)', () => {
       lightTheme,
     );
     fireEvent.click(screen.getByText('open'));
-    expect(colorOf('inside')).toBe(rgb(lightTokens.sys.color.text.primary));
+    expect(textColorOf('inside')).toBe(cssColor(lightTokens.sys.color.text.primary));
   });
 
   it('modal content inside a coloured Text keeps text.primary', () => {
@@ -173,7 +163,7 @@ describe('Text colour does not cross an overlay portal (GHD-88)', () => {
       </Text>,
       lightTheme,
     );
-    expect(colorOf('in modal')).toBe(rgb(lightTokens.sys.color.text.primary));
+    expect(textColorOf('in modal')).toBe(cssColor(lightTokens.sys.color.text.primary));
   });
 
   it('a consumer portal wrapped in TextColorReset keeps text.primary inside a sent Bubble', () => {
@@ -191,7 +181,7 @@ describe('Text colour does not cross an overlay portal (GHD-88)', () => {
       </Bubble>,
       lightTheme,
     );
-    expect(colorOf('consumer modal')).toBe(rgb(lightTokens.sys.color.text.primary));
+    expect(textColorOf('consumer modal')).toBe(cssColor(lightTokens.sys.color.text.primary));
   });
 
   it('exports TextColorReset from the public theme entry point', () => {
@@ -251,6 +241,36 @@ describe('Text window-size subscription (GHD-88)', () => {
       </Text>,
       responsiveTheme,
     );
-    expect(colorOf('nested')).toBe(rgb(darkTokens.sys.color.text.danger));
+    expect(textColorOf('nested')).toBe(cssColor(darkTokens.sys.color.text.danger));
+  });
+});
+
+describe('PortalModal', () => {
+  it('shows a see-through overlay so the panel scrim decides the backdrop', () => {
+    renderWithTheme(
+      <PortalModal visible accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(getComputedStyle(modalOverlay() as HTMLElement).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+  });
+
+  it('is a dialog as soon as it opens and is gone as soon as it closes', () => {
+    const { rerender } = renderWithTheme(
+      <PortalModal visible accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(screen.getByRole('dialog', { name: 'Panel' })).toBe(modalOverlay());
+
+    rerender(
+      <PortalModal visible={false} accessibilityLabel="Panel">
+        <Text>content</Text>
+      </PortalModal>,
+    );
+    expect(modalOverlay()).toBeNull();
+    expect(screen.queryByText('content')).toBeNull();
   });
 });

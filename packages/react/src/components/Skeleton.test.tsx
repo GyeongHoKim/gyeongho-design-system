@@ -1,12 +1,16 @@
-import { roundedRectangle, setForcedSeed } from '@ghds/sketch-core';
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { toPx } from '../lib/units.js';
+import { describe, expect, it } from 'vitest';
+import { expectTracesRoundedRect, renderWithPinnedSeed } from '../test/sketch.js';
 import { Skeleton, type SkeletonVariant } from './Skeleton.js';
 
 describe('Skeleton', () => {
-  afterEach(() => setForcedSeed(null));
+  const SKETCH = {
+    roughness: tokens.comp.skeleton.sketch.roughness,
+    bowing: tokens.comp.skeleton.sketch.bowing,
+    fillStyle: 'solid',
+  } as const;
 
   const roundedCases: { variant: SkeletonVariant; radius: string }[] = [
     { variant: 'rect', radius: tokens.comp.skeleton.radius },
@@ -15,25 +19,8 @@ describe('Skeleton', () => {
 
   for (const { variant, radius } of roundedCases) {
     it(`traces the ${variant} outline with its radius, like its rounded clip (GHD-75)`, () => {
-      setForcedSeed(0x5eed);
-      const { container } = render(<Skeleton variant={variant} />);
-      // The mock ResizeObserver reports 160×48 (src/test/setup.ts).
-      const inset = toPx(tokens.sys.border.width.default);
-      const expected = roundedRectangle(
-        inset,
-        inset,
-        160 - 2 * inset,
-        48 - 2 * inset,
-        toPx(radius),
-        {
-          roughness: tokens.comp.skeleton.sketch.roughness,
-          bowing: tokens.comp.skeleton.sketch.bowing,
-          fillStyle: 'solid',
-          seed: 0x5eed,
-        },
-      );
-      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      const { container } = renderWithPinnedSeed(<Skeleton variant={variant} />);
+      expectTracesRoundedRect(container, toPx(radius), SKETCH);
     });
   }
 
@@ -68,24 +55,8 @@ describe('Skeleton', () => {
   it.each([0, '0px', 12])(
     'traces a caller style.borderRadius (%s) instead of the token (GHD-75)',
     (borderRadius) => {
-      setForcedSeed(0x5eed);
-      const { container } = render(<Skeleton style={{ borderRadius }} />);
-      const inset = toPx(tokens.sys.border.width.default);
-      const expected = roundedRectangle(
-        inset,
-        inset,
-        160 - 2 * inset,
-        48 - 2 * inset,
-        toPx(String(borderRadius)),
-        {
-          roughness: tokens.comp.skeleton.sketch.roughness,
-          bowing: tokens.comp.skeleton.sketch.bowing,
-          fillStyle: 'solid',
-          seed: 0x5eed,
-        },
-      );
-      const ds = [...container.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
-      expect(ds).toEqual(expect.arrayContaining(expected.strokePaths));
+      const { container } = renderWithPinnedSeed(<Skeleton style={{ borderRadius }} />);
+      expectTracesRoundedRect(container, toPx(String(borderRadius)), SKETCH);
     },
   );
 });

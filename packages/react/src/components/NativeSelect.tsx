@@ -1,18 +1,15 @@
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
-import {
-  type CSSProperties,
-  type FocusEvent,
-  forwardRef,
-  type SelectHTMLAttributes,
-  useState,
-} from 'react';
+import { type CSSProperties, forwardRef, type SelectHTMLAttributes } from 'react';
 import { useFormFieldWiring } from '../hooks/useFormFieldWiring.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFocusState } from '../hooks/useInteractionState.js';
+import { fieldErrorStyle, fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface NativeSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   /** Visible label. Associated to the select via Radix `Label` for accessibility. */
@@ -23,8 +20,6 @@ export interface NativeSelectProps extends Omit<SelectHTMLAttributes<HTMLSelectE
 
 const nativeSelect = tokens.comp.nativeSelect;
 const c = cssVars.comp.nativeSelect;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function resolveStroke(focused: boolean, hasError: boolean): string {
   if (hasError) {
@@ -34,13 +29,12 @@ function resolveStroke(focused: boolean, hasError: boolean): string {
 }
 
 /**
- * A hand-drawn wrapper around a real native `<select>`. Unlike {@link Select}
- * (a fully custom listbox), this keeps the platform's native dropdown — useful
- * on touch devices and for long option lists — and only restyles the closed
- * control with the sketchy box and a chevron. Every colour, padding, radius and
- * sketch parameter comes from `@ghds/tokens` (`comp.nativeSelect.*`). A Radix
- * `Label` is associated with the `<select>`, and error state is exposed via
- * `aria-invalid` + `aria-describedby` and a `role="alert"` message.
+ * A hand-drawn wrapper around a real native `<select>`. {@link Select} builds
+ * its own listbox; this keeps the platform's native dropdown, which suits touch
+ * devices and long option lists, and only restyles the closed control with the
+ * sketchy box and a chevron. Styled by the `comp.nativeSelect.*` tokens. A
+ * Radix `Label` is associated with the `<select>`, and error state is exposed
+ * via `aria-invalid` + `aria-describedby` and a `role="alert"` message.
  */
 export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(function NativeSelect(
   {
@@ -67,7 +61,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     showOwnError,
   } = useFormFieldWiring(id, label, error);
 
-  const [focused, setFocused] = useState(false);
+  const { focused, handlers } = useFocusState<HTMLSelectElement>({ onFocus, onBlur });
 
   const {
     ref: sketchRef,
@@ -77,7 +71,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     fillStyle: 'solid',
     roughness: nativeSelect.sketch.roughness,
     bowing: nativeSelect.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const fieldStyle: CSSProperties = {
@@ -88,13 +82,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     ...style,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.text.label,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.text.label);
 
   const controlStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -117,10 +105,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     WebkitAppearance: 'none',
     MozAppearance: 'none',
     color: disabled ? c.text.disabled : c.text.value,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     cursor: disabled ? 'not-allowed' : 'pointer',
   };
 
@@ -133,13 +118,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
     color: disabled ? c.icon.disabled : c.icon.default,
   };
 
-  const errorStyle: CSSProperties = {
-    color: c.text.danger,
-    fontFamily: tokens.sys.typography.caption.fontFamily,
-    fontSize: tokens.sys.typography.caption.fontSize,
-    fontWeight: tokens.sys.typography.caption.fontWeight,
-    lineHeight: String(tokens.sys.typography.caption.lineHeight),
-  };
+  const errorStyle = fieldErrorStyle(c.text.danger);
 
   return (
     <div style={fieldStyle}>
@@ -154,7 +133,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
           width={size.width}
           height={size.height}
           strokeColor={resolveStroke(focused, hasError)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.bg.disabled : c.bg.default}
           fillRendering="fill"
         />
@@ -167,14 +146,7 @@ export const NativeSelect = forwardRef<HTMLSelectElement, NativeSelectProps>(fun
             [ariaDescribedByProp, describedBy].filter(Boolean).join(' ') || undefined
           }
           style={selectStyle}
-          onFocus={(event: FocusEvent<HTMLSelectElement>) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event: FocusEvent<HTMLSelectElement>) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...rest}
         >
           {children}

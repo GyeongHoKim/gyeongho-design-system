@@ -1,11 +1,4 @@
-import {
-  autoUpdate,
-  flip,
-  offset,
-  shift,
-  size as sizeMiddleware,
-  useFloating,
-} from '@floating-ui/react-dom';
+import { createTypeahead, findTypeaheadMatch } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import {
@@ -16,26 +9,25 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useActiveOptionInView } from '../hooks/useActiveOptionInView.js';
+import { useAnchoredFloating } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useFieldId } from '../hooks/useFieldId.js';
 import { useForcedColors } from '../hooks/useForcedColors.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { fieldLabelStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import {
-  highlightedRowStyle,
-  highlightedSelectedRowStyle,
-  onFillStyle,
-} from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
+import { optionRowStateStyle } from '../lib/forcedColors.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
-import { toPx } from '../lib/units.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 interface RegisteredOption {
   value: string;
@@ -55,7 +47,7 @@ interface SelectContextValue {
   readonly forcedColors: boolean;
 }
 
-/** Internal — read by {@link SelectOption} when rendered inside a {@link Select}. */
+/** Read by each {@link SelectOption} inside a {@link Select}. */
 const SelectContext = createContext<SelectContextValue | null>(null);
 
 export interface SelectProps {
@@ -82,8 +74,6 @@ export interface SelectOptionProps {
 
 const select = tokens.comp.select;
 const c = cssVars.comp.select;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const TYPEAHEAD_RESET_MS = 500;
 
 function resolveTriggerStroke(focused: boolean, hovered: boolean, disabled: boolean): string {
@@ -104,19 +94,13 @@ function resolveOptionBg(selected: boolean, highlighted: boolean): string {
 }
 
 /**
- * A hand-drawn single-select dropdown. Unlike every other GHDS form control,
- * the trigger is a real `<button>` but the listbox panel and its keyboard
- * model are hand-implemented (no native `<select>` involved) — a real
- * `<select>`'s native dropdown UI can't be restyled to match the hand-drawn
- * aesthetic. Follows the WAI-ARIA "select-only combobox" pattern:
- * `role="combobox"` trigger + `role="listbox"` panel, with
- * `aria-activedescendant` driving a roving highlight — DOM focus never
- * leaves the trigger button while the panel is open.
+ * A hand-drawn single-select dropdown. A native `<select>` list cannot be
+ * restyled, so this follows the WAI-ARIA select-only combobox pattern: a
+ * `role="combobox"` button opens a `role="listbox"` panel, and
+ * `aria-activedescendant` moves the highlight while focus stays on the button.
  *
- * Positioned via `@floating-ui/react-dom`'s `useFloating`, `position: fixed`
- * (no portal/reparenting) — this is clipped only by an ancestor that
- * establishes a new containing block (`transform`/`filter`/`contain`), an
- * accepted v1 limitation.
+ * The panel is `position: fixed` and is not portalled, so an ancestor with
+ * `transform`, `filter` or `contain` still clips it.
  */
 export function Select({
   value,
@@ -128,8 +112,7 @@ export function Select({
   id,
   children,
 }: SelectProps) {
-  const reactId = useId();
-  const selectId = id ?? reactId;
+  const selectId = useFieldId(id);
   const listboxId = `${selectId}-listbox`;
   const getOptionId = useCallback(
     (optionValue: string) => `${selectId}-option-${optionValue}`,
@@ -142,39 +125,17 @@ export function Select({
   const [internalValue, setInternalValue] = useState(defaultValue);
   const [highlightedValue, setHighlightedValue] = useState<string | undefined>(undefined);
   const optionsRef = useRef<RegisteredOption[]>([]);
-  const typeaheadRef = useRef<{ buffer: string; timeout: ReturnType<typeof setTimeout> | null }>({
-    buffer: '',
-    timeout: null,
-  });
+  const [typeahead] = useState(() => createTypeahead(TYPEAHEAD_RESET_MS));
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   const isControlled = value !== undefined;
   const currentValue = isControlled ? value : internalValue;
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    // The panel is always mounted (just hidden via `display:none` — see
-    // below) so `SelectOption` children can register on first render; without
-    // gating on `open`, `autoUpdate`'s scroll/resize listeners would run for
-    // this Select's entire mounted lifetime instead of only while it's open.
-    whileElementsMounted: open ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(select.panel.offset)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-      sizeMiddleware({
-        padding: toPx(tokens.sys.spacing.sm),
-        apply({ rects, availableHeight, elements }) {
-          Object.assign(elements.floating.style, {
-            minWidth: `${rects.reference.width}px`,
-            maxHeight: `${availableHeight}px`,
-          });
-        },
-      }),
-    ],
+    offset: select.panel.offset,
+    fitToAnchor: true,
   });
 
   const {
@@ -185,7 +146,7 @@ export function Select({
     fillStyle: 'solid',
     roughness: select.sketch.roughness,
     bowing: select.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const getEnabledOptions = useCallback(
@@ -224,6 +185,8 @@ export function Select({
     [disabled, isControlled, onValueChange],
   );
 
+  useEffect(() => typeahead.reset, [typeahead]);
+
   // A select disabled while open closes, so no option can be chosen (GHD-145).
   useEffect(() => {
     if (disabled) {
@@ -259,13 +222,7 @@ export function Select({
     ],
   );
 
-  // Click-outside-to-close (shared with Menu via useClickOutside).
-  const outsideRefs = useMemo(() => [triggerRef, panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    open,
-    useCallback(() => setOpen(false), []),
-  );
+  useClickOutside([triggerRef, panelRef], open, () => setOpen(false));
 
   /** Moves the highlight from the keyboard, and scrolls the list to it. */
   const highlight = (optionValue: string | undefined) => {
@@ -383,17 +340,7 @@ export function Select({
           if (!open) {
             openWithoutHighlight();
           }
-          const typeahead = typeaheadRef.current;
-          typeahead.buffer += event.key.toLowerCase();
-          if (typeahead.timeout) {
-            clearTimeout(typeahead.timeout);
-          }
-          typeahead.timeout = setTimeout(() => {
-            typeahead.buffer = '';
-          }, TYPEAHEAD_RESET_MS);
-          const match = getEnabledOptions().find((option) =>
-            option.label.toLowerCase().startsWith(typeahead.buffer),
-          );
+          const match = findTypeaheadMatch(getEnabledOptions(), typeahead.push(event.key));
           if (match) {
             highlight(match.value);
           }
@@ -410,13 +357,7 @@ export function Select({
     fontFamily: tokens.sys.typography.body.fontFamily,
   };
 
-  const labelStyle: CSSProperties = {
-    color: c.trigger.text.label,
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-  };
+  const labelStyle = fieldLabelStyle(c.trigger.text.label);
 
   const triggerStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -432,23 +373,18 @@ export function Select({
     outline: 'none',
     background: 'transparent',
     color: disabled ? c.trigger.text.disabled : c.trigger.text.default,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    fontWeight: tokens.sys.typography.body.fontWeight,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body', { weight: true }),
     cursor: disabled ? 'not-allowed' : 'pointer',
   };
 
   const panelStyle: CSSProperties = {
     ...floatingStyles,
-    // Always mounted (see the render below) so `SelectOption` children register
-    // themselves on first render and the trigger can show the selected label
-    // before the panel has ever been opened — visibility is toggled here rather
-    // than by conditionally rendering the panel at all.
+    // Always mounted, so options register on first render and the trigger can
+    // show the selected label before the panel ever opens.
     display: open ? 'flex' : 'none',
     zIndex: select.panel.zIndex,
     background: c.panel.bg,
-    border: `${STROKE_WIDTH}px solid ${c.panel.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.panel.stroke}`,
     borderRadius: select.panel.radius,
     boxShadow: c.panel.shadow,
     padding: select.panel.padding,
@@ -458,7 +394,8 @@ export function Select({
     overflowY: 'auto',
   };
 
-  const ref = mergeRefs(sketchRef, refs.setReference, triggerRef);
+  const ref = useMergedRefs(sketchRef, refs.setReference, triggerRef);
+  const floatingRef = useMergedRefs(panelRef, refs.setFloating);
 
   return (
     <div style={fieldStyle}>
@@ -492,7 +429,7 @@ export function Select({
           width={size.width}
           height={size.height}
           strokeColor={resolveTriggerStroke(focused, hovered, disabled)}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={disabled ? c.trigger.bg.disabled : c.trigger.bg.default}
           fillRendering="fill"
         />
@@ -512,7 +449,7 @@ export function Select({
         />
       </button>
       <div
-        ref={mergeRefs(panelRef, refs.setFloating)}
+        ref={floatingRef}
         id={listboxId}
         role="listbox"
         aria-label={label}
@@ -529,9 +466,8 @@ export function Select({
 }
 
 /**
- * One option inside a {@link Select}. Has no standalone meaning outside an
- * open `Select` panel — no native element backs it, and its highlight/
- * selected state is entirely driven by the parent's context.
+ * One option inside a {@link Select}. It throws outside one, since the Select
+ * owns its highlighted and selected state.
  */
 export function SelectOption({ value, disabled = false, children }: SelectOptionProps) {
   const ctx = useContext(SelectContext);
@@ -539,11 +475,9 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
     throw new Error('SelectOption must be rendered inside a Select');
   }
 
-  // Only a plain string `children` gives a meaningful typeahead label — for
-  // JSX children (e.g. an icon + text), `String(children)` would stringify to
-  // `"[object Object]"` and silently break/collide typeahead matching, so this
-  // option is simply excluded from typeahead instead (a graceful v1
-  // degradation, not a workaround for an error case).
+  // Typeahead can only match text. `String(children)` would turn JSX children
+  // (an icon and text, say) into "[object Object]", so they get an empty label,
+  // which typeahead never matches.
   const labelText = typeof children === 'string' ? children : '';
 
   useEffect(() => {
@@ -566,19 +500,19 @@ export function SelectOption({ value, disabled = false, children }: SelectOption
         ? c.option.text.selected
         : c.option.text.default,
     background: disabled ? c.option.bg.default : resolveOptionBg(isSelected, isHighlighted),
-    ...(isSelected && !disabled ? onFillStyle : {}),
-    ...(isHighlighted && !disabled
-      ? isSelected && ctx.forcedColors
-        ? highlightedSelectedRowStyle
-        : highlightedRowStyle
-      : {}),
+    ...optionRowStateStyle({
+      selected: isSelected,
+      highlighted: isHighlighted,
+      disabled,
+      forcedColors: ctx.forcedColors,
+    }),
     fontFamily: tokens.sys.typography.body.fontFamily,
     fontSize: tokens.sys.typography.body.fontSize,
   };
 
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: intentionally not a keyboard focus target — Select's aria-activedescendant pattern keeps real DOM focus on the trigger button; Enter/Space there select the highlighted option.
-    // biome-ignore lint/a11y/useFocusableInteractive: same reason — options are never individually focusable by design (aria-activedescendant, not roving tabindex).
+    // biome-ignore lint/a11y/useKeyWithClickEvents: focus stays on the trigger (aria-activedescendant), where Enter and Space select the highlighted option.
+    // biome-ignore lint/a11y/useFocusableInteractive: options never take focus; the trigger points at the highlighted one with aria-activedescendant.
     <div
       id={ctx.getOptionId(value)}
       role="option"

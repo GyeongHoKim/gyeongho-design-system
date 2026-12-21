@@ -1,7 +1,8 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
+import { toPx } from '@ghds/core';
+import type { SketchOptions } from '@ghds/sketch-core';
 import { ellipse, line, rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, svg } from 'lit';
+import { css, html, type SVGTemplateResult, svg } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
@@ -15,6 +16,7 @@ export type GhChartType = 'bar' | 'line';
 
 const GRID_LINES = 4;
 const SERIES_COLORS = 5;
+const SEED_STRIDE = 101;
 
 /**
  * `<gh-chart>` — a hand-drawn bar or line chart.
@@ -22,8 +24,8 @@ const SERIES_COLORS = 5;
  * Renders `series` against `labels` as sketchy bars or lines
  * (`@ghds/sketch-core`), with a grid and axes. Series cycle through
  * `sys.color.chart.1..5` (via `comp.chart.series.*`). Exposes `role="img"` with
- * an `aria-label` summary. All colours and sketch parameters come from
- * `@ghds/tokens` (`comp.chart.*`); the pixel `height` is a public layout prop.
+ * an `aria-label` summary. Styled by the `comp.chart.*` tokens; the pixel
+ * `height` is a public layout prop.
  */
 @customElement('gh-chart')
 export class GhChart extends SketchyBase {
@@ -118,10 +120,6 @@ export class GhChart extends SketchyBase {
 
   private readonly internals: ElementInternals = this.attachInternals();
 
-  protected override get frame(): HTMLElement {
-    return this;
-  }
-
   protected override updated(): void {
     this.internals.role = 'img';
     this.internals.ariaLabel = this.label || this.autoLabel();
@@ -132,26 +130,12 @@ export class GhChart extends SketchyBase {
     return `${this.type} chart${names ? ` of ${names}` : ''}`;
   }
 
-  // Abstract member of SketchyBase; unused because this component paints many
-  // shapes itself in render() rather than a single frame drawable.
-  protected override sketch(): SketchDrawable {
-    return { strokePaths: [], fillPaths: [] };
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.chart.sketch.roughness,
-      bowing: tokens.comp.chart.sketch.bowing,
-    };
+    return tokens.comp.chart.sketch;
   }
 
   private options(index: number, extra?: Partial<SketchOptions>): SketchOptions {
-    return {
-      roughness: tokens.comp.chart.sketch.roughness,
-      bowing: tokens.comp.chart.sketch.bowing,
-      seed: this.effectiveSeed + index * 101,
-      ...extra,
-    };
+    return { ...this.sketchParams(), seed: this.effectiveSeed + index * SEED_STRIDE, ...extra };
   }
 
   private renderPlot(): unknown {
@@ -160,10 +144,10 @@ export class GhChart extends SketchyBase {
     if (w <= 0 || h <= 0) {
       return svg``;
     }
-    const padL = Number.parseFloat(tokens.sys.spacing.xl);
-    const padB = Number.parseFloat(tokens.sys.spacing.xl);
-    const padT = Number.parseFloat(tokens.sys.spacing.md);
-    const padR = Number.parseFloat(tokens.sys.spacing.md);
+    const padL = toPx(tokens.sys.spacing.xl);
+    const padB = toPx(tokens.sys.spacing.xl);
+    const padT = toPx(tokens.sys.spacing.md);
+    const padR = toPx(tokens.sys.spacing.md);
     const x0 = padL;
     const y0 = padT;
     const plotW = Math.max(w - padL - padR, 1);
@@ -194,7 +178,7 @@ export class GhChart extends SketchyBase {
       const groupPad = slot * 0.2;
       const barW = (slot - groupPad) / seriesCount;
       this.series.forEach((s, si) => {
-        const paths: string[] = [];
+        const bars: SVGTemplateResult[] = [];
         s.values.forEach((value, vi) => {
           const barH = (value / max) * plotH;
           const bx = x0 + vi * slot + groupPad / 2 + si * barW;
@@ -206,15 +190,12 @@ export class GhChart extends SketchyBase {
             Math.max(barH, 1),
             this.options(seedIndex++, { fillStyle: 'hachure' }),
           );
-          paths.push(...drawable.fillPaths.map((d) => `F${d}`), ...drawable.strokePaths);
+          bars.push(
+            ...drawable.fillPaths.map((d) => svg`<path class="series-fill" d=${d}></path>`),
+            ...drawable.strokePaths.map((d) => svg`<path class="series-stroke" d=${d}></path>`),
+          );
         });
-        nodes.push(
-          svg`<g class=${`s${(si % SERIES_COLORS) + 1}`}>${paths.map((d) =>
-            d.startsWith('F')
-              ? svg`<path class="series-fill" d=${d.slice(1)}></path>`
-              : svg`<path class="series-stroke" d=${d}></path>`,
-          )}</g>`,
-        );
+        nodes.push(svg`<g class=${`s${(si % SERIES_COLORS) + 1}`}>${bars}</g>`);
       });
     } else {
       this.series.forEach((s, si) => {
@@ -233,7 +214,7 @@ export class GhChart extends SketchyBase {
         }
         const dots: string[] = [];
         for (const [px, py] of points) {
-          const dotR = Number.parseFloat(tokens.sys.spacing.xs);
+          const dotR = toPx(tokens.sys.spacing.xs);
           dots.push(
             ...ellipse(
               px - dotR,

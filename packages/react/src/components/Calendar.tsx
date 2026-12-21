@@ -7,9 +7,10 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useControllableState } from '../hooks/useControllableState.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { toPx } from '../lib/units.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import { Icon } from './Icon.js';
 
 export interface CalendarProps {
@@ -33,7 +34,6 @@ export interface CalendarProps {
 
 const calendar = tokens.comp.calendar;
 const c = cssVars.comp.calendar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MONTHS = [
   'January',
@@ -75,9 +75,8 @@ function keyOf(date: Date): string {
 /**
  * A hand-drawn month calendar. Renders a `role="grid"` of day buttons with a
  * roving tabindex: arrow keys move by day/week, PageUp/PageDown change month,
- * Home/End jump to the week's edges, Enter/Space select. Selected, today and
- * disabled days are styled from `@ghds/tokens` (`comp.calendar.*`). Uses only
- * the native `Date` — no date library.
+ * Home/End jump to the week's edges, Enter/Space select. Styled by the
+ * `comp.calendar.*` tokens. Uses the native `Date` and no date library.
  */
 export function Calendar({
   value,
@@ -90,13 +89,15 @@ export function Calendar({
   'aria-label': ariaLabel = 'Calendar',
 }: CalendarProps) {
   const today = useMemo(() => startOfDay(new Date()), []);
-  const isValueControlled = value !== undefined;
-  const [internalValue, setInternalValue] = useState<Date | undefined>(defaultValue);
-  const selected = isValueControlled ? value : internalValue;
-
-  const isMonthControlled = month !== undefined;
-  const [internalMonth, setInternalMonth] = useState<Date>(() => defaultMonth ?? selected ?? today);
-  const displayedMonth = isMonthControlled ? month : internalMonth;
+  const [selected, setSelected] = useControllableState<Date | undefined, Date>({
+    value,
+    defaultValue,
+  });
+  const [displayedMonth, setMonth] = useControllableState<Date>({
+    value: month,
+    defaultValue: () => defaultMonth ?? selected ?? today,
+    onChange: onMonthChange,
+  });
 
   const [focusedDate, setFocusedDate] = useState<Date>(() => selected ?? defaultMonth ?? today);
   const cellsRef = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -110,13 +111,6 @@ export function Calendar({
       cellsRef.current.get(keyOf(focusedDate))?.focus();
     }
   }, [focusedDate]);
-
-  const setMonth = (next: Date) => {
-    if (!isMonthControlled) {
-      setInternalMonth(next);
-    }
-    onMonthChange?.(next);
-  };
 
   // Build the 6-week grid (weeks start Sunday).
   const weeks = useMemo(() => {
@@ -158,9 +152,7 @@ export function Calendar({
     if (disabled(date)) {
       return;
     }
-    if (!isValueControlled) {
-      setInternalValue(date);
-    }
+    setSelected(date);
     setFocusedDate(date);
     onSelect?.(date);
   };
@@ -219,7 +211,7 @@ export function Calendar({
     boxSizing: 'border-box',
     padding: calendar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: calendar.radius,
     color: c.text.default,
     fontFamily: tokens.sys.typography.body.fontFamily,
@@ -296,10 +288,12 @@ export function Calendar({
                   background: isSelected ? c.cell.selected : 'transparent',
                   color: isSelected ? c.cell.selectedText : inMonth ? c.text.default : c.text.muted,
                   outline:
-                    isToday && !isSelected ? `${STROKE_WIDTH}px solid ${c.cell.today}` : 'none',
-                  outlineOffset: `-${STROKE_WIDTH}px`,
+                    isToday && !isSelected
+                      ? `${SKETCH_STROKE_WIDTH}px solid ${c.cell.today}`
+                      : 'none',
+                  outlineOffset: `-${SKETCH_STROKE_WIDTH}px`,
                   ...(isSelected ? onFillStyle : {}),
-                  opacity: isDisabled ? 0.4 : 1,
+                  opacity: isDisabled ? tokens.sys.opacity.disabled : 1,
                   cursor: isDisabled ? 'not-allowed' : 'pointer',
                   fontFamily: tokens.sys.typography.body.fontFamily,
                   fontSize: tokens.sys.typography.body.fontSize,

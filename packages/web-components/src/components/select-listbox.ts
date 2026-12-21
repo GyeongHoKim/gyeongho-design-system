@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
 import { roundedRectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
@@ -15,15 +16,14 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 export { type GhSelectOption, getSelectOptionId };
 
 /**
- * `<gh-select-listbox>` — the floating panel for `<gh-select>`.
+ * `<gh-select-listbox>` — the floating panel for `<gh-select>` and
+ * `<gh-combobox>`.
  *
- * **Internal — not intended for standalone use.** It is nested directly inside
- * `gh-select`'s own shadow-DOM template (not slotted, not reparented) and
- * positioned by its parent, which owns the trigger+panel relationship and
- * calls `@floating-ui/dom`'s `computePosition()`/`autoUpdate()` on it. It is
- * its own `SketchyBase` instance (own measured box, seed, `ResizeObserver`)
- * because the trigger and the panel are two visually-independent surfaces —
- * a sketch instance cannot span two shadow roots.
+ * Internal: used only by `gh-select` and `gh-combobox`. It sits directly in the
+ * parent's shadow-DOM template (not slotted, not reparented), and the parent
+ * owns the trigger and panel pair and positions it with `@floating-ui/dom`. It
+ * is its own `SketchyBase` instance (own measured box, seed, `ResizeObserver`)
+ * because one sketch instance cannot span two shadow roots.
  *
  * `gh-select` and `gh-combobox` render the listbox themselves and put it in the
  * `listbox` slot, and this element is then only the box around it. The trigger
@@ -114,9 +114,11 @@ export class GhSelectListbox extends SketchyBase {
   }
 
   protected override cornerRadiusFallback(): number {
-    return Number.parseFloat(tokens.comp.select.panel.radius);
+    return toPx(tokens.comp.select.panel.radius);
   }
 
+  // Picked by hand: comp.select.sketch also holds an elevation, which this
+  // panel does not draw.
   protected override sketchParams(): SketchParams {
     return {
       roughness: tokens.comp.select.sketch.roughness,

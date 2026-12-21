@@ -1,11 +1,12 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
+import { containsCurrent, isExactCurrent } from '../current-path.js';
 import { anchorMenuPanel } from '../floating.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One navigation link in a `gh-nav-menu` panel. */
 export interface GhNavMenuItem {
@@ -15,37 +16,14 @@ export interface GhNavMenuItem {
   label: string;
 }
 
-let navMenuUid = 0;
-
-/**
- * Strip query / hash and trailing slashes so paths compare cleanly. A hash- or
- * query-only href (`#`, `#section`, `?tab=x`) has no path to compare and
- * returns `null`, so it never matches the current page.
- */
-function normalizePath(path: string): string | null {
-  // String scans instead of `/[?#].*$/` and `/\/+$/`, which backtrack
-  // polynomially on long runs of `#` or `/`.
-  const cut = path.search(/[?#]/);
-  const bare = cut === -1 ? path : path.slice(0, cut);
-  if (bare === '') {
-    return null;
-  }
-  let end = bare.length;
-  while (end > 0 && bare[end - 1] === '/') {
-    end--;
-  }
-  return bare.slice(0, end) || '/';
-}
-
 /**
  * `<gh-nav-menu>` — a hand-drawn site-navigation dropdown.
  *
  * A disclosure, not an action menu: a `<button aria-expanded aria-controls>`
  * trigger shows / hides a floating panel holding a plain list (`<ul>` / `<li>`)
  * of real `<a href>` links, so every entry keeps native link behaviour (open in
- * new tab, copy link address, crawlability). There is deliberately **no**
- * `role="menu"` / `role="menuitem"` anywhere — those roles are for command
- * sets (ARIA APG), use `gh-menu` for actions.
+ * new tab, copy link address, crawlability). It uses no `menu`/`menuitem`
+ * roles; those are for actions (`gh-menu`).
  *
  * Keyboard: Enter / Space on the trigger toggle the panel; ArrowDown / ArrowUp
  * on the trigger open it and focus the first / last link; Tab moves through
@@ -57,9 +35,8 @@ function normalizePath(path: string): string | null {
  * matches exactly gets `aria-current="page"`, and the trigger is underlined
  * when any link is the current path or an ancestor of it (`/components/` on
  * `/components/button/`). Query strings, hashes and trailing slashes are
- * ignored when comparing. Positioned with `@floating-ui/dom`;
- * colours and sketch parameters come from `comp.menu.*` (the same visual
- * family as `gh-menu`).
+ * ignored when comparing. Positioned with `@floating-ui/dom`. Styled by the
+ * `comp.menu.*` tokens, like `gh-menu`.
  */
 @customElement('gh-nav-menu')
 export class GhNavMenu extends SketchyBase {
@@ -167,7 +144,7 @@ export class GhNavMenu extends SketchyBase {
     `,
   ];
 
-  /** Panel links (property only — `attribute: false`, like `gh-menu`'s `items`). */
+  /** Panel links. */
   @property({ attribute: false }) items: GhNavMenuItem[] = [];
   /** Trigger text. Slotted content, when given, replaces it visually. */
   @property({ type: String }) label = '';
@@ -179,8 +156,9 @@ export class GhNavMenu extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLButtonElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-nav-menu-${navMenuUid++}`;
+  private readonly uid = uniqueId('gh-nav-menu');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close(false));
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
@@ -194,37 +172,9 @@ export class GhNavMenu extends SketchyBase {
     super.disconnectedCallback();
   }
 
-  /** True when `href` is exactly the current path. */
-  private isExactCurrent(href: string): boolean {
-    if (this.current === '') {
-      return false;
-    }
-    const cur = normalizePath(this.current);
-    return cur !== null && cur === normalizePath(href);
-  }
-
-  /** True when the current path is `href` or a descendant of it. */
-  private containsCurrent(href: string): boolean {
-    if (this.current === '') {
-      return false;
-    }
-    const cur = normalizePath(this.current);
-    const base = normalizePath(href);
-    if (cur === null || base === null) {
-      return false;
-    }
-    return cur === base || cur.startsWith(`${base}/`);
-  }
-
   private links(): HTMLAnchorElement[] {
     return [...(this.panelEl?.querySelectorAll<HTMLAnchorElement>('.link') ?? [])];
   }
-
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close(false);
-    }
-  };
 
   private readonly onFocusOut = (event: FocusEvent): void => {
     // Close when focus leaves the component (e.g. Tab past the last link).
@@ -242,7 +192,7 @@ export class GhNavMenu extends SketchyBase {
   private stopListening(): void {
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
     this.removeEventListener('focusout', this.onFocusOut);
   }
 
@@ -250,7 +200,7 @@ export class GhNavMenu extends SketchyBase {
   private async show(focus?: 'first' | 'last'): Promise<void> {
     if (!this.open) {
       this.open = true;
-      document.addEventListener('pointerdown', this.onPointerDown);
+      this.outsidePress.listen();
       this.addEventListener('focusout', this.onFocusOut);
       await this.updateComplete;
       // close() or a disconnect may have run during the await; anchoring now
@@ -326,21 +276,13 @@ export class GhNavMenu extends SketchyBase {
     next?.focus();
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.menu.sketch.roughness,
-      bowing: tokens.comp.menu.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.menu.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {
     const panelId = `${this.uid}-panel`;
-    const groupCurrent = this.items.some((item) => this.containsCurrent(item.href));
+    const groupCurrent = this.items.some((item) => containsCurrent(this.current, item.href));
     return html`<button
         class=${groupCurrent ? 'trigger current' : 'trigger'}
         id=${this.uid}
@@ -365,7 +307,7 @@ export class GhNavMenu extends SketchyBase {
                 <a
                   class="link"
                   href=${item.href}
-                  aria-current=${ifDefined(this.isExactCurrent(item.href) ? 'page' : undefined)}
+                  aria-current=${ifDefined(isExactCurrent(this.current, item.href) ? 'page' : undefined)}
                   @click=${() => this.close(false)}
                   >${item.label}</a
                 >

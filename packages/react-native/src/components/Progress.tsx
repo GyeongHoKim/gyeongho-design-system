@@ -25,12 +25,10 @@ export interface ProgressProps {
 const INDETERMINATE_FRACTION = 0.4;
 
 /**
- * A hand-drawn progress bar. The rail and fill are solid, token-driven surfaces
- * with a sketchy outline from `@ghds/sketch-core` (rendered with
- * `react-native-svg`); every colour, height and sketch parameter is sourced
- * from `@ghds/tokens` via the Restyle theme (`comp.progress.*`). Pass a `value`
- * for a determinate bar, or omit it for an indeterminate sweep (suppressed when
- * the OS "reduce motion" setting is on).
+ * A hand-drawn progress bar. The rail and fill are solid surfaces with a
+ * sketchy outline from `@ghds/sketch-core` (rendered with `react-native-svg`).
+ * Pass a `value` for a determinate bar, or omit it for an indeterminate sweep
+ * (suppressed when the OS "reduce motion" setting is on).
  */
 export function Progress({ value, max = 100, label, testID }: ProgressProps) {
   const theme = useTheme<Theme>();
@@ -100,13 +98,12 @@ export function Progress({ value, max = 100, label, testID }: ProgressProps) {
       backgroundColor="progressBgRail"
       style={{ width: '100%', height, borderRadius: radius, overflow: 'hidden' }}
       testID={testID}
-      // iOS only reads a View's role, label and value when it is `accessible` (GHD-87).
+      // iOS only reads a View's role, label and value when it is `accessible`.
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      // `accessibilityValue` drives native VoiceOver/TalkBack; react-native-web
-      // does not forward the nested object, so the flat `aria-value*` props are
-      // set for the web target (same gap class as Slider/Select — [[ghds-rnw-prop-gaps]]).
+      // react-native-web drops the nested accessibilityValue; set the flat
+      // aria-value* props for the web.
       accessibilityValue={indeterminate ? undefined : { min: 0, max, now: value }}
       aria-valuemin={indeterminate ? undefined : 0}
       aria-valuemax={indeterminate ? undefined : max}

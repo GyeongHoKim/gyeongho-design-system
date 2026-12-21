@@ -6,7 +6,7 @@
 
 ## Project Overview
 
-GHDS (GH Design System) is a cross-platform design system monorepo. It provides shared design tokens, React components, framework-agnostic web components, and React Native components.
+GHDS (GH Design System) is a cross-platform design system monorepo. It provides shared design tokens, React components, framework-agnostic web components, and React Native components. All three component libraries draw their hand-drawn outlines and icons from the same geometry engine and icon data.
 
 **Monorepo structure:**
 
@@ -14,9 +14,13 @@ GHDS (GH Design System) is a cross-platform design system monorepo. It provides 
 ghds/
 ├── packages/
 │   ├── tokens/          # @ghds/tokens — single source of truth for all design values
+│   ├── sketch-core/     # @ghds/sketch-core — hand-drawn geometry engine (shapes → SVG path data)
+│   ├── icons/           # @ghds/icons — icon path data on a 24×24 grid, sketched at render time
+│   ├── core/            # @ghds/core — component logic shared by the three component libraries
 │   ├── react/           # @ghds/react — React component library
 │   ├── web-components/  # @ghds/web-components — framework-agnostic web components
-│   └── react-native/    # @ghds/react-native — React Native component library
+│   ├── react-native/    # @ghds/react-native — React Native component library
+│   └── tsconfig/        # @ghds/tsconfig — shared TypeScript configs (private)
 ├── apps/                # Documentation and demo apps (Storybook)
 ├── turbo.json           # Turborepo pipeline config
 ├── pnpm-workspace.yaml  # pnpm workspace definition
@@ -34,9 +38,13 @@ Each package has its own `AGENTS.md` with the conventions, commands, and pattern
 | Package | Guide | What it covers |
 | --- | --- | --- |
 | `@ghds/tokens` | [`packages/tokens/AGENTS.md`](packages/tokens/AGENTS.md) | 3-tier token architecture, naming, adding tokens, validation, Penpot export |
+| `@ghds/sketch-core` | [`packages/sketch-core/AGENTS.md`](packages/sketch-core/AGENTS.md) | Geometry IR, determinism and seeding, public API, source layout |
+| `@ghds/icons` | [`packages/icons/AGENTS.md`](packages/icons/AGENTS.md) | Icon path rules, adding an icon |
+| `@ghds/core` | [`packages/core/AGENTS.md`](packages/core/AGENTS.md) | Shared component logic, the browser-only `/dom` subpath, what belongs there, public API |
 | `@ghds/react` | [`packages/react/AGENTS.md`](packages/react/AGENTS.md) | React component authoring, testing, Storybook |
 | `@ghds/web-components` | [`packages/web-components/AGENTS.md`](packages/web-components/AGENTS.md) | Lit components, custom element conventions |
 | `@ghds/react-native` | [`packages/react-native/AGENTS.md`](packages/react-native/AGENTS.md) | RN component authoring, Metro/pnpm setup |
+| `@ghds/tsconfig` | [`packages/tsconfig/AGENTS.md`](packages/tsconfig/AGENTS.md) | TypeScript presets and how a package extends one |
 
 ---
 

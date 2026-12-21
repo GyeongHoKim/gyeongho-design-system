@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhAvatar } from '../components/avatar.js';
 import { cleanup, mount, setSize } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-avatar', () => {
   afterEach(cleanup);
@@ -29,17 +30,14 @@ describe('gh-avatar', () => {
     const el = await mount(new GhAvatar());
     el.name = 'Ada Lovelace';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBe('img');
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.ariaLabel).toBe('Ada Lovelace');
+    expect(internalsOf(el).role).toBe('img');
+    expect(internalsOf(el).ariaLabel).toBe('Ada Lovelace');
   });
 
   it('is decorative when it has neither name nor alt', async () => {
     const el = await mount(new GhAvatar());
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    expect((el as any).internals.role).toBeNull();
+    expect(internalsOf(el).role).toBeNull();
   });
 
   it('draws a sketch ellipse outline once measured', async () => {

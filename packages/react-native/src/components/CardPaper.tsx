@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Ellipse, Line } from 'react-native-svg';
+import { HIDDEN_FROM_ACCESSIBILITY } from '../a11y.js';
 import type { Theme } from '../theme/theme.js';
 
 export type CardVariant = 'plain' | 'sticky' | 'lined';
@@ -15,13 +16,6 @@ const VIEW_WIDTH = 28;
 const VIEW_HEIGHT = 30;
 const HEAD_X = 14;
 const HEAD_Y = 11;
-
-const hiddenFromAccessibility = {
-  // `aria-hidden` is what react-native-web renders; the other two are native-only.
-  'aria-hidden': true,
-  accessibilityElementsHidden: true,
-  importantForAccessibility: 'no-hide-descendants',
-} as const;
 
 /** Lean angle (degrees) of a card; only paper variants lean. */
 export function cardAngle(theme: Theme, variant: CardVariant, tilt: CardTilt): number {
@@ -62,7 +56,7 @@ export function CardFastenerMark({
     const edgeXs = [edgeWidth / 2, tape.width - edgeWidth / 2];
     return (
       <View
-        {...hiddenFromAccessibility}
+        {...HIDDEN_FROM_ACCESSIBILITY}
         testID="card-tape"
         style={{
           position: 'absolute',
@@ -78,7 +72,7 @@ export function CardFastenerMark({
         }}
       >
         <Svg
-          {...hiddenFromAccessibility}
+          {...HIDDEN_FROM_ACCESSIBILITY}
           pointerEvents="none"
           testID="card-tape-edges"
           width={tape.width}
@@ -106,7 +100,7 @@ export function CardFastenerMark({
   const scale = pin.size / VIEW_WIDTH;
   return (
     <Svg
-      {...hiddenFromAccessibility}
+      {...HIDDEN_FROM_ACCESSIBILITY}
       pointerEvents="none"
       testID="card-pin"
       viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
@@ -149,7 +143,10 @@ export function LinedGuides({ height }: { height: number }) {
   const rules = Array.from({ length: count }, (_, i) => first + i * rule.gap);
 
   return (
-    <View {...hiddenFromAccessibility} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+    <View
+      {...HIDDEN_FROM_ACCESSIBILITY}
+      style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}
+    >
       <View
         testID="card-margin-line"
         style={{

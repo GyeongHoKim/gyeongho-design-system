@@ -1,25 +1,24 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { ellipse, rectangle } from '@ghds/sketch-core';
+import { toPx } from '@ghds/core';
+import { ellipse } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
-import { css, html, nothing, svg } from 'lit';
+import { css, html, nothing } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { setCustomState } from '../custom-state.js';
+import { FormControlBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-switch>` — a hand-drawn toggle switch.
  *
- * Renders a real `<input type="checkbox" role="switch">` in the shadow DOM —
- * browsers compute `aria-checked` from the native `checked` property
- * regardless of the role override, so Space toggles and correct AT
- * announcement come free. The track comes from `@ghds/sketch-core` (filled
- * solid); the thumb is a second, smaller ellipse computed directly from
- * `@ghds/sketch-core`, positioned left/right based on checked state.
+ * Renders a native `<input type="checkbox" role="switch">`; browsers derive
+ * `aria-checked` from its `checked`, so Space and screen-reader state work
+ * natively. The track comes from `@ghds/sketch-core` (filled solid); the thumb
+ * is a second, smaller ellipse computed directly from `@ghds/sketch-core`,
+ * positioned left/right based on checked state.
  */
 @customElement('gh-switch')
-export class GhSwitch extends SketchyBase {
-  static formAssociated = true;
-
+export class GhSwitch extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -49,16 +48,16 @@ export class GhSwitch extends SketchyBase {
         --ghds-sketch-fill-color: var(--comp-switch-bg-off-default);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--comp-switch-stroke-disabled);
         cursor: not-allowed;
       }
 
-      :host([disabled][checked]) {
+      :host(:disabled[checked]) {
         --ghds-sketch-fill-color: var(--comp-switch-bg-on-disabled);
       }
 
-      :host([disabled]:not([checked])) {
+      :host(:disabled:not([checked])) {
         --ghds-sketch-fill-color: var(--comp-switch-bg-off-disabled);
       }
 
@@ -104,7 +103,7 @@ export class GhSwitch extends SketchyBase {
         stroke: var(--comp-switch-thumb-color-checked);
       }
 
-      :host([disabled]) .thumb path {
+      :host(:disabled) .thumb path {
         fill: var(--comp-switch-thumb-color-disabled);
         stroke: var(--comp-switch-thumb-color-disabled);
       }
@@ -125,7 +124,7 @@ export class GhSwitch extends SketchyBase {
         font-size: var(--sys-typography-body-fontSize);
       }
 
-      :host([disabled]) label {
+      :host(:disabled) label {
         color: var(--comp-switch-text-disabled);
       }
     `,
@@ -145,8 +144,7 @@ export class GhSwitch extends SketchyBase {
   @query('.track') private trackEl!: HTMLDivElement;
   @query('input') private inputEl!: HTMLInputElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly switchId = `gh-switch-${Math.random().toString(36).slice(2)}`;
+  private readonly switchId = uniqueId('gh-switch');
   // Captured once on first render — the authored `checked` state, restored by
   // `formResetCallback`, matching native `<input type="checkbox" checked>` reset behavior.
   private defaultChecked = false;
@@ -160,30 +158,12 @@ export class GhSwitch extends SketchyBase {
     this.defaultChecked = this.checked;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.switch.sketch.roughness,
-      bowing: tokens.comp.switch.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.switch.sketch, fillStyle: 'solid' };
   }
 
   protected override updated(): void {
-    // `ElementInternals.states` (CustomStateSet) isn't implemented in every
-    // environment yet (e.g. jsdom) — guard so this degrades gracefully rather
-    // than throwing where it's unsupported.
-    this.internals.states?.delete('checked');
-    if (this.checked) {
-      this.internals.states?.add('checked');
-    }
+    setCustomState(this.internals, 'checked', this.checked);
     this.internals.setFormValue(this.checked ? this.value : null);
   }
 
@@ -191,19 +171,11 @@ export class GhSwitch extends SketchyBase {
     if (this.sketchWidth <= 0 || this.sketchHeight <= 0) {
       return nothing;
     }
-    const size = Number.parseFloat(tokens.comp.switch.thumb.size);
-    const thumbInset = Number.parseFloat(tokens.comp.switch.thumb.inset);
+    const size = toPx(tokens.comp.switch.thumb.size);
+    const thumbInset = toPx(tokens.comp.switch.thumb.inset);
     const y = (this.sketchHeight - size) / 2;
     const x = this.checked ? this.sketchWidth - size - thumbInset : thumbInset;
-    const drawable = ellipse(x, y, size, size, {
-      roughness: tokens.comp.switch.sketch.roughness,
-      bowing: tokens.comp.switch.sketch.bowing,
-      seed: this.effectiveSeed,
-      fillStyle: 'solid',
-    });
-    return html`<svg class="thumb" viewBox="0 0 ${this.sketchWidth} ${this.sketchHeight}" aria-hidden="true" focusable="false">
-      ${drawable.fillPaths.map((d) => svg`<path d=${d}></path>`)}
-    </svg>`;
+    return this.renderFillLayer('thumb', ellipse(x, y, size, size, this.sketchOptions()));
   }
 
   private readonly handleChange = (): void => {
@@ -215,31 +187,8 @@ export class GhSwitch extends SketchyBase {
     this.checked = this.defaultChecked;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   formStateRestoreCallback(state: string | File | FormData | null): void {
     this.checked = typeof state === 'string';
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner control and must re-render when they change: a wrapping
-   * `gh-form-field` names and describes this control through them (GHD-106).
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {
@@ -253,7 +202,7 @@ export class GhSwitch extends SketchyBase {
           aria-checked=${this.checked}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @change=${this.handleChange}
         />
       </div>

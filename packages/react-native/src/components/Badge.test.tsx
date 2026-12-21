@@ -1,7 +1,14 @@
 import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { UseSketchParams } from '../sketch/useSketch.js';
-import { lightTheme, renderWithTheme } from '../test-utils.js';
+import {
+  cssColor,
+  fireLayout,
+  lightTheme,
+  outlineStrokes,
+  renderWithTheme,
+  textColorOf,
+} from '../test-utils.js';
 import { Badge } from './Badge.js';
 
 // jsdom never fires `onLayout`, so no path is drawn; record what Badge asks
@@ -35,29 +42,23 @@ describe('Badge', () => {
     expect(screen.getByText('New')).toBeInTheDocument();
   });
 
-  it('exposes a testID handle', () => {
+  const { colors } = lightTheme;
+  it.each([
+    ['neutral', colors.badgeTextNeutral, colors.badgeStrokeNeutral],
+    ['primary', colors.badgeTextPrimary, colors.badgeStrokePrimary],
+    ['success', colors.badgeTextSuccess, colors.badgeStrokeSuccess],
+    ['warning', colors.badgeTextWarning, colors.badgeStrokeWarning],
+    ['danger', colors.badgeTextDanger, colors.badgeStrokeDanger],
+    ['info', colors.badgeTextInfo, colors.badgeStrokeInfo],
+  ] as const)('draws the %s variant in its text and stroke tokens', (variant, text, stroke) => {
     renderWithTheme(
-      <Badge testID="my-badge" variant="success">
-        Done
+      <Badge variant={variant} testID="badge">
+        Label
       </Badge>,
     );
-    expect(screen.getByTestId('my-badge')).toBeInTheDocument();
-  });
-
-  it('renders every variant without error', () => {
-    renderWithTheme(
-      <>
-        <Badge variant="neutral">n</Badge>
-        <Badge variant="primary">p</Badge>
-        <Badge variant="success">s</Badge>
-        <Badge variant="warning">w</Badge>
-        <Badge variant="danger">d</Badge>
-        <Badge variant="info">i</Badge>
-      </>,
-    );
-    for (const label of ['n', 'p', 's', 'w', 'd', 'i']) {
-      expect(screen.getByText(label)).toBeInTheDocument();
-    }
+    fireLayout('badge', { width: 64, height: 24 });
+    expect(textColorOf('Label')).toBe(cssColor(text));
+    expect(new Set(outlineStrokes('badge'))).toEqual(new Set([stroke]));
   });
 
   it('applies an accessibility label when provided', () => {

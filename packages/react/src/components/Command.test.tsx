@@ -1,10 +1,12 @@
 import { tokens } from '@ghds/tokens';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
 import { scrollToOption } from '../lib/scrollToOption.js';
+import { duplicateKeyWarnings } from '../test/keyWarnings.js';
+import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
 import { Command, CommandDialog, type CommandGroup } from './Command.js';
 
 // jsdom has no layout, so this file only checks when the list is asked to scroll.
@@ -58,6 +60,21 @@ describe('Command', () => {
     expect(options[0]).toHaveTextContent('Search emoji');
   });
 
+  it.each([
+    ['ignores spaces around the query', 'billing ', 'Billing'],
+    ['matches a query that runs from the label into a keyword', 'emoji icon', 'Search emoji'],
+  ])('%s', async (_title, query, label) => {
+    render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
+    await userEvent.type(screen.getByRole('combobox'), query);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([label]);
+  });
+
+  it('does not match a group heading', async () => {
+    render(<Command groups={GROUPS} autoFocus={false} aria-label="Command palette" />);
+    await userEvent.type(screen.getByRole('combobox'), 'settings');
+    expect(screen.queryAllByRole('option')).toHaveLength(0);
+  });
+
   it('runs the highlighted command with Enter', async () => {
     const onSelect = vi.fn();
     render(
@@ -72,6 +89,49 @@ describe('Command', () => {
     input.focus();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(onSelect).toHaveBeenCalledWith('search');
+  });
+
+  it('moves the highlight with the arrow keys, skipping disabled commands and wrapping', async () => {
+    const groups: CommandGroup[] = [
+      {
+        heading: 'Suggestions',
+        items: [
+          { value: 'calendar', label: 'Calendar' },
+          { value: 'search', label: 'Search emoji', disabled: true },
+          { value: 'profile', label: 'Profile' },
+        ],
+      },
+    ];
+    render(<Command groups={groups} autoFocus={false} aria-label="Command palette" />);
+    const input = screen.getByRole('combobox');
+    const highlighted = () =>
+      document.getElementById(input.getAttribute('aria-activedescendant') ?? '')?.textContent;
+    input.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toBe('Profile');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(highlighted()).toBe('Calendar');
+    await userEvent.keyboard('{ArrowUp}');
+    expect(highlighted()).toBe('Profile');
+  });
+
+  it('paints a disabled command with the disabled text colour', () => {
+    const groups: CommandGroup[] = [
+      {
+        heading: 'Suggestions',
+        items: [
+          { value: 'calendar', label: 'Calendar' },
+          { value: 'search', label: 'Search emoji', disabled: true },
+        ],
+      },
+    ];
+    render(<Command groups={groups} autoFocus={false} aria-label="Command palette" />);
+    const disabled = screen.getByRole('option', { name: 'Search emoji' });
+    expect(disabled.style.color).toBe(cssVars.sys.color.text.disabled);
+    expect(disabled.style.opacity).toBe('');
+    expect(screen.getByRole('option', { name: 'Calendar' }).style.color).toBe(
+      cssVars.comp.command.text.default,
+    );
   });
 
   it.each([{ isComposing: true }, { keyCode: 229 }])(
@@ -101,6 +161,38 @@ describe('Command', () => {
     expect(onClose).not.toHaveBeenCalled();
     await userEvent.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('runs the row the pointer moved over in a filtered list', async () => {
+    const onSelect = vi.fn();
+    render(<Command groups={GROUPS} onSelect={onSelect} autoFocus={false} />);
+    const input = screen.getByRole('combobox');
+    await userEvent.type(input, 'l');
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Calendar',
+      'Profile',
+      'Billing',
+    ]);
+    const billing = screen.getByRole('option', { name: 'Billing' });
+    fireEvent.mouseMove(billing);
+    expect(input).toHaveAttribute('aria-activedescendant', billing.id);
+    expect(billing).toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith('billing');
+  });
+
+  it('keeps groups that share a heading apart, with no duplicate keys', async () => {
+    const files = (value: string) => ({ heading: 'Files', items: [{ value, label: value }] });
+    const warnings = await duplicateKeyWarnings(() => {
+      const view = render(<Command groups={[files('a'), files('b')]} autoFocus={false} />);
+      view.rerender(<Command groups={[files('b'), files('c')]} autoFocus={false} />);
+    });
+    const groups = screen.getAllByRole('group', { name: 'Files' });
+    expect(groups.map((group) => within(group).getByRole('option').textContent)).toEqual([
+      'b',
+      'c',
+    ]);
+    expect(warnings).toEqual([]);
   });
 
   it('shows the empty message when nothing matches', async () => {
@@ -141,9 +233,8 @@ describe('Command', () => {
       render(<Command groups={GROUPS} />);
       const input = screen.getByRole('combobox');
       expect(input).toHaveAttribute('data-ghds-placeholder', '');
-      expect(input.style.getPropertyValue('--ghds-placeholder-color')).toBe(
-        cssVars.comp.command.input.placeholder,
-      );
+      expect(placeholderColorOf(input)).toBe(cssVars.comp.command.input.placeholder);
+      expectPlaceholderRuleInstalled();
     });
   });
 
@@ -158,21 +249,22 @@ describe('Command', () => {
     it('keeps the highlight when the parent passes equal groups again, and resets it for new ones', async () => {
       const view = render(<Command groups={GROUPS} autoFocus={false} />);
       const input = screen.getByRole('combobox');
+      const highlighted = (name: string) =>
+        expect(input).toHaveAttribute(
+          'aria-activedescendant',
+          screen.getByRole('option', { name }).id,
+        );
       await userEvent.type(input, '{ArrowDown}{ArrowDown}');
-      const profile = screen.getByRole('option', { name: 'Profile' });
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
 
       view.rerender(<Command groups={structuredClone(GROUPS)} autoFocus={false} />);
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
 
       view.rerender(<Command groups={GROUPS.slice(1)} autoFocus={false} />);
-      expect(input).toHaveAttribute('aria-activedescendant', profile.id);
+      highlighted('Profile');
       await userEvent.type(input, '{ArrowDown}');
       view.rerender(<Command groups={GROUPS} autoFocus={false} />);
-      expect(input).toHaveAttribute(
-        'aria-activedescendant',
-        screen.getByRole('option', { name: 'Calendar' }).id,
-      );
+      highlighted('Calendar');
     });
 
     it('never points to another row while the commands change', async () => {

@@ -16,7 +16,7 @@ export type GhCarouselOrientation = 'horizontal' | 'vertical';
  * one viewport per step and disable at the track ends. The root is a
  * `role="region"` labelled as a carousel; arrow keys scroll along the
  * orientation axis, and indicator dots (shown when there is more than one slide)
- * jump to a slide. Gap and indicator colours come from `comp.carousel.*` tokens.
+ * jump to a slide. Styled by the `comp.carousel.*` tokens.
  */
 @customElement('gh-carousel')
 export class GhCarousel extends LitElement {
@@ -115,25 +115,31 @@ export class GhCarousel extends LitElement {
     return this.orientation !== 'vertical';
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // The viewport exists only after the first render, which firstUpdated covers.
+    if (this.hasUpdated) {
+      this.observeViewport();
+    }
+  }
+
   override disconnectedCallback(): void {
-    this.viewportEl?.removeEventListener('scroll', this.refresh);
     this.resizeObserver?.disconnect();
     this.resizeObserver = undefined;
     super.disconnectedCallback();
   }
 
   protected override firstUpdated(): void {
-    const el = this.viewportEl;
-    if (!el) {
+    this.observeViewport();
+    this.syncSlides();
+  }
+
+  private observeViewport(): void {
+    if (this.resizeObserver || typeof ResizeObserver === 'undefined') {
       return;
     }
-    el.addEventListener('scroll', this.refresh, { passive: true });
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(this.refresh);
-      this.resizeObserver.observe(el);
-    }
-    this.syncSlides();
-    this.refresh();
+    this.resizeObserver = new ResizeObserver(this.refresh);
+    this.resizeObserver.observe(this.viewportEl);
   }
 
   /** The slotted slides in DOM order. */
@@ -212,7 +218,12 @@ export class GhCarousel extends LitElement {
         >
           <gh-icon name=${horizontal ? 'chevron-left' : 'chevron-up'} size="sm"></gh-icon>
         </gh-button>
-        <div class="viewport" tabindex="0" @keydown=${this.handleKeyDown}>
+        <div
+          class="viewport"
+          tabindex="0"
+          @keydown=${this.handleKeyDown}
+          @scroll=${this.refresh}
+        >
           <slot @slotchange=${this.syncSlides}></slot>
         </div>
         <gh-button

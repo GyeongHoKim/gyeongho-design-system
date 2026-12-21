@@ -6,7 +6,7 @@ import { tokens } from '@ghds/tokens';
  *
  * Components consume colors through these references so that toggling
  * `[data-theme="dark"]` (or `prefers-color-scheme`) on an ancestor re-themes
- * them live — the dark values are supplied by `@ghds/tokens/css`. The token's
+ * them live; `@ghds/tokens/css` supplies the dark values. The token's
  * light value is embedded as the `var()` fallback (sourced from the tokens
  * object, never hand-written), so a component still renders correctly if a
  * consumer forgets to load the stylesheet.

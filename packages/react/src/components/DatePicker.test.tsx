@@ -3,6 +3,7 @@ import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { sketchPaints } from '../test/sketch.js';
 import { DatePicker } from './DatePicker.js';
 
 describe('DatePicker', () => {
@@ -39,18 +40,47 @@ describe('DatePicker', () => {
     expect(onChange.mock.calls[0]?.[0].getDate()).toBe(15);
   });
 
+  it('keeps a controlled value and reports the picked date', async () => {
+    const onChange = vi.fn<(date: Date) => void>();
+    render(
+      <DatePicker
+        label="Due date"
+        value={new Date(2026, 5, 10)}
+        onChange={onChange}
+        format={(date) => `day ${date.getDate()}`}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mon Jun 15 2026' }));
+    expect(onChange.mock.calls[0]?.[0].getDate()).toBe(15);
+    expect(screen.getByText('day 10')).toBeInTheDocument();
+  });
+
+  it('shows the picked date when uncontrolled', async () => {
+    render(
+      <DatePicker
+        label="Due date"
+        defaultValue={new Date(2026, 5, 10)}
+        format={(date) => `day ${date.getDate()}`}
+      />,
+    );
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('button', { name: 'Mon Jun 15 2026' }));
+    expect(screen.getByText('day 15')).toBeInTheDocument();
+  });
+
   it('sizes the field from the comp.datePicker.field.minWidth token', () => {
     render(<DatePicker label="Due date" />);
-    expect(
-      screen.getByRole('button').closest<HTMLElement>('[style*="min-width"]')?.style.minWidth,
-    ).toBe(tokens.comp.datePicker.field.minWidth);
+    expect(screen.getByRole('button', { name: 'Due date' }).style.minWidth).toBe(
+      tokens.comp.datePicker.field.minWidth,
+    );
   });
 
   describe('disabled (GHD-144)', () => {
     const c = cssVars.comp.datePicker;
     const trigger = () => screen.getByRole('button');
-    const sketchPaints = (attribute: 'fill' | 'stroke') =>
-      [...trigger().querySelectorAll('svg path')].map((path) => path.getAttribute(attribute));
+    const fills = () => sketchPaints(trigger()).fills;
+    const strokes = () => sketchPaints(trigger()).strokes;
 
     it.each([
       ['the placeholder', undefined, 'Pick a day'],
@@ -74,26 +104,26 @@ describe('DatePicker', () => {
 
     it('fills and outlines the field with the disabled tokens', () => {
       render(<DatePicker label="Due date" disabled />);
-      expect(sketchPaints('fill')).toContain(c.field.bg.disabled);
-      expect(sketchPaints('stroke')).toContain(c.field.stroke.disabled);
-      expect(sketchPaints('fill')).not.toContain(c.field.bg.default);
-      expect(sketchPaints('stroke')).not.toContain(c.field.stroke.default);
+      expect(fills()).toContain(c.field.bg.disabled);
+      expect(strokes()).toContain(c.field.stroke.disabled);
+      expect(fills()).not.toContain(c.field.bg.default);
+      expect(strokes()).not.toContain(c.field.stroke.default);
     });
 
     it('drops the focus outline when it becomes disabled while focused', () => {
       const { rerender } = render(<DatePicker label="Due date" />);
       act(() => trigger().focus());
-      expect(sketchPaints('stroke')).toContain(c.field.stroke.focus);
+      expect(strokes()).toContain(c.field.stroke.focus);
       rerender(<DatePicker label="Due date" disabled />);
-      expect(sketchPaints('stroke')).toContain(c.field.stroke.disabled);
-      expect(sketchPaints('stroke')).not.toContain(c.field.stroke.focus);
+      expect(strokes()).toContain(c.field.stroke.disabled);
+      expect(strokes()).not.toContain(c.field.stroke.focus);
     });
 
     it('uses the enabled tokens when not disabled', () => {
       render(<DatePicker label="Due date" value={new Date(2026, 5, 15)} />);
       expect(trigger().style.color).toBe(c.text.value);
-      expect(sketchPaints('fill')).toContain(c.field.bg.default);
-      expect(sketchPaints('stroke')).toContain(c.field.stroke.default);
+      expect(fills()).toContain(c.field.bg.default);
+      expect(strokes()).toContain(c.field.stroke.default);
     });
   });
 

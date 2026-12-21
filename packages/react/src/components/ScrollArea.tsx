@@ -1,10 +1,10 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Which axis (or axes) a {@link ScrollArea} scrolls. */
 export type ScrollAreaOrientation = 'vertical' | 'horizontal' | 'both';
@@ -16,8 +16,6 @@ export interface ScrollAreaProps extends HTMLAttributes<HTMLDivElement> {
 
 const scrollArea = tokens.comp.scrollArea;
 const c = cssVars.comp.scrollArea;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 const OVERFLOW: Record<ScrollAreaOrientation, Pick<CSSProperties, 'overflowX' | 'overflowY'>> = {
   vertical: { overflowX: 'hidden', overflowY: 'auto' },
@@ -44,10 +42,10 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
   } = useSketch<HTMLDivElement>({
     roughness: scrollArea.sketch.roughness,
     bowing: scrollArea.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,
@@ -74,7 +72,7 @@ export const ScrollArea = forwardRef<HTMLDivElement, ScrollAreaProps>(function S
         width={size.width}
         height={size.height}
         strokeColor={c.thumb.default}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
       />
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must be keyboard-focusable so keyboard users can scroll it (WCAG 2.1.1, axe scrollable-region-focusable). */}
       <div style={viewportStyle} tabIndex={0}>

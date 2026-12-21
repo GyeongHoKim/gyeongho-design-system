@@ -62,3 +62,49 @@ export function comboboxControlsProps(listboxId: string, expanded: boolean): obj
   }
   return {};
 }
+
+/** Where the trigger is and how much room the panel has, for {@link placeListPanel}. */
+export interface ListPanelSpace {
+  /** The trigger's top, in window coordinates. */
+  anchorTop: number;
+  anchorHeight: number;
+  windowHeight: number;
+  /** The height the options need, or an estimate until they lay out. */
+  listHeight: number;
+  /** The space between the trigger and the panel. */
+  gap: number;
+  /** The space the panel keeps from the window's top and bottom. */
+  edge: number;
+}
+
+/** The result of {@link placeListPanel}. */
+export interface ListPanelPlacement {
+  top: number;
+  maxHeight: number;
+  openAbove: boolean;
+}
+
+/**
+ * Places an options panel next to its trigger, as the React and Web Components
+ * panels do with their offset and size middleware (GHD-121). The panel opens
+ * below unless the list does not fit there and there is more room above, and
+ * its height is capped at the space on that side. Above the trigger, the panel
+ * ends `gap` above it.
+ */
+export function placeListPanel({
+  anchorTop,
+  anchorHeight,
+  windowHeight,
+  listHeight,
+  gap,
+  edge,
+}: ListPanelSpace): ListPanelPlacement {
+  const spaceBelow = windowHeight - (anchorTop + anchorHeight) - gap - edge;
+  const spaceAbove = anchorTop - gap - edge;
+  const openAbove = listHeight > spaceBelow && spaceAbove > spaceBelow;
+  const maxHeight = Math.max(0, openAbove ? spaceAbove : spaceBelow);
+  const top = openAbove
+    ? anchorTop - gap - Math.min(listHeight, maxHeight)
+    : anchorTop + anchorHeight + gap;
+  return { top, maxHeight, openAbove };
+}

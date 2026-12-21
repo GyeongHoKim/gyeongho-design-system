@@ -40,10 +40,9 @@ export const IconColorContext = createContext<string | undefined>(undefined);
 
 /**
  * A hand-drawn icon. The path geometry is the single source of truth in
- * `@ghds/icons`; it is sketched by `@ghds/sketch-core` (so it matches the rest
- * of GHDS) and rendered via `react-native-svg` — the only platform difference
- * from the web adapter. Size and default color come from `@ghds/tokens` (via the
- * Restyle theme), or from an enclosing {@link IconColorContext}. The seed is
+ * `@ghds/icons`; it is sketched by `@ghds/sketch-core`, like the rest of GHDS,
+ * and drawn with `react-native-svg`. Without a `color`, it takes the colour of
+ * an enclosing {@link IconColorContext}, or else `iconDefault`. The seed is
  * derived from the icon name, so an icon looks identical everywhere.
  */
 export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
@@ -65,8 +64,8 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
       width={dimension}
       height={dimension}
       viewBox={`0 0 ${ICON_VIEWBOX} ${ICON_VIEWBOX}`}
-      // On web an unpositioned svg is painted under a SketchBackground sibling;
-      // a checked Checkbox's mark vanished under the solid fill (GHD-96).
+      // On the web an unpositioned svg is painted under a SketchBackground
+      // sibling, so a checked Checkbox's solid fill would hide its mark.
       style={SKETCH_CONTENT_STYLE}
       accessible={label ? true : undefined}
       accessibilityRole={label ? 'image' : undefined}
@@ -78,7 +77,7 @@ export function Icon({ name, size = 'md', color, label, testID }: IconProps) {
         <Path
           // A zero-length segment (a `Z` back at the subpath's start) sketches
           // to the same path data on both passes, so the data cannot be the
-          // key (GHD-118). The list changes only with the icon and the sketch
+          // key. The list changes only with the icon and the sketch
           // settings, so the index is stable.
           // biome-ignore lint/suspicious/noArrayIndexKey: paths are a fixed, ordered IR list
           key={i}

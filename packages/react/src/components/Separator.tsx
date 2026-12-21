@@ -1,11 +1,11 @@
+import { toPx } from '@ghds/core';
 import { line, type SketchDrawable } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useMemo } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Layout axis of a {@link Separator}. */
 export type SeparatorOrientation = 'horizontal' | 'vertical';
@@ -28,9 +28,8 @@ const THICKNESS = STROKE_WIDTH * 3;
 /**
  * A hand-drawn separator (divider). Draws a single sketchy line
  * (`@ghds/sketch-core`) along its main axis. Exposed as `role="separator"` with
- * `aria-orientation` (or `role="none"` when `decorative`). Colour and thickness
- * come from `@ghds/tokens` (`comp.separator.*`); the SVG is decorative
- * (`aria-hidden`).
+ * `aria-orientation` (or `role="none"` when `decorative`). Styled by the
+ * `comp.separator.*` tokens; the SVG is decorative (`aria-hidden`).
  */
 export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Separator(
   { orientation = 'horizontal', decorative = false, style, ...rest },
@@ -61,7 +60,7 @@ export const Separator = forwardRef<HTMLDivElement, SeparatorProps>(function Sep
       : line(0, height / 2, width, height / 2, options);
   }, [size, vertical, seed]);
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const rootStyle: CSSProperties = {
     ...sketchHostStyle,

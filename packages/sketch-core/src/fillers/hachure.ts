@@ -6,8 +6,16 @@ import type { Point, SketchOptions } from '../types.js';
  * values. Renderers SHOULD pass `hachureGap`/`hachureAngle` from `@ghds/tokens`;
  * these constants only keep the engine functional in isolation (e.g. tests).
  */
-export const DEFAULT_HACHURE_GAP = 4;
+const DEFAULT_HACHURE_GAP = 4;
 export const DEFAULT_HACHURE_ANGLE = -41;
+
+/**
+ * Distance between scan lines. Zigzag and dots space their texture by it too.
+ * The 0.1 floor stops a zero or negative gap from looping forever.
+ */
+export function hachureGap(o: SketchOptions): number {
+  return Math.max(o.hachureGap ?? DEFAULT_HACHURE_GAP, 0.1);
+}
 
 export interface Segment {
   x1: number;
@@ -35,7 +43,7 @@ export function hachureSegments(contours: Point[][], o: SketchOptions): Segment[
   if (rings.length === 0) {
     return [];
   }
-  const gap = Math.max(o.hachureGap ?? DEFAULT_HACHURE_GAP, 0.1);
+  const gap = hachureGap(o);
   const angle = ((o.hachureAngle ?? DEFAULT_HACHURE_ANGLE) * Math.PI) / 180;
 
   // Trig is loop-invariant: compute it once for the forward rotation (-angle,

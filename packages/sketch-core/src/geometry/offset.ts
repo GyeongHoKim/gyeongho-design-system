@@ -1,7 +1,4 @@
-/**
- * Symmetric jitter in `[-x, +x]`, scaled by roughness. The single source of
- * the hand-drawn wobble — every perturbed coordinate flows through here.
- */
+/** Symmetric jitter in `[-x, +x]`, scaled by roughness. */
 export function offset(x: number, rng: () => number, roughness: number): number {
   return roughness * (rng() * 2 * x - x);
 }

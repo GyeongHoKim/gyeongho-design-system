@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhButtonGroup } from '../components/button-group.js';
 import { cleanup, mount } from './fixture.js';
+import { internalsOf } from './internals.js';
 
 describe('gh-button-group', () => {
   afterEach(cleanup);
@@ -13,8 +14,7 @@ describe('gh-button-group', () => {
     const el = await mount(new GhButtonGroup());
     el.label = 'Text style';
     await el.updateComplete;
-    // biome-ignore lint/suspicious/noExplicitAny: reading ElementInternals in test
-    const internals = (el as any).internals as ElementInternals;
+    const internals = internalsOf(el);
     expect(internals.role).toBe('group');
     expect(internals.ariaLabel).toBe('Text style');
     expect(internals.ariaOrientation).toBe('horizontal');

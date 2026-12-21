@@ -1,13 +1,14 @@
 import { tokens } from '@ghds/tokens';
-import { type CSSProperties, type ReactNode, useEffect, useId, useRef } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
-import { useSketch } from '../hooks/useSketch.js';
+import { useFocusTrap } from '../hooks/useFocusTrap.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { isComposing } from '../lib/isComposing.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
 import { MODAL_MAX_HEIGHT } from '../lib/modalSize.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface ModalProps {
   /** Whether the dialog is shown. */
@@ -26,18 +27,13 @@ export interface ModalProps {
 
 const modal = tokens.comp.modal;
 const c = cssVars.comp.modal;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
-const FOCUSABLE =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
  * A hand-drawn modal dialog. Renders through a portal on `document.body` with a
  * scrim, a sketchy panel (`@ghds/sketch-core`), `role="dialog"` +
- * `aria-modal="true"`, focus trapping (Tab cycles within the dialog), focus
- * restoration to the previously-focused element on close, Escape-to-close, and
- * body scroll lock. Colours and sketch parameters come from `@ghds/tokens`
- * (`comp.modal.*`).
+ * `aria-modal="true"`, focus trapping, focus restoration, Escape-to-close and
+ * body scroll lock (see {@link useFocusTrap}). Styled by the `comp.modal.*`
+ * tokens.
  */
 export function Modal({
   open,
@@ -48,8 +44,7 @@ export function Modal({
   closeOnScrimClick = true,
 }: ModalProps) {
   const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const previousFocus = useRef<HTMLElement | null>(null);
+  const { containerRef, onKeyDown } = useFocusTrap<HTMLDivElement>(open, onClose);
 
   const {
     ref: sketchRef,
@@ -59,65 +54,13 @@ export function Modal({
     fillStyle: 'solid',
     roughness: modal.sketch.roughness,
     bowing: modal.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
-  const ref = mergeRefs(panelRef, sketchRef);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-    previousFocus.current = (document.activeElement as HTMLElement) ?? null;
-    const panel = panelRef.current;
-    const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE);
-    (focusables && focusables.length > 0 ? focusables[0] : panel)?.focus();
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      previousFocus.current?.focus?.();
-    };
-  }, [open]);
+  const panelRef = useMergedRefs(containerRef, sketchRef);
 
   if (!open) {
     return null;
   }
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'Escape' && !isComposing(event.nativeEvent)) {
-      event.stopPropagation();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const panel = panelRef.current;
-    if (!panel) {
-      return;
-    }
-    const focusables = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    if (focusables.length === 0) {
-      // Nothing focusable inside — keep focus on the dialog.
-      event.preventDefault();
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    // The panel itself (tabIndex=-1) receives focus when a non-focusable body
-    // element is clicked; treat it like the pre-first position so Shift+Tab
-    // wraps to the end instead of escaping the portal.
-    if (event.shiftKey && (active === first || active === panel)) {
-      event.preventDefault();
-      last?.focus();
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault();
-      first?.focus();
-    }
-  };
 
   const overlayStyle: CSSProperties = {
     position: 'fixed',
@@ -146,31 +89,26 @@ export function Modal({
     overflow: 'auto',
     padding: modal.panel.padding,
     color: c.text.body,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
   };
 
   const titleStyle: CSSProperties = {
     position: 'relative',
     margin: `0 0 ${modal.panel.gap}`,
     color: c.text.title,
-    fontFamily: tokens.sys.typography.title.fontFamily,
-    fontSize: tokens.sys.typography.title.fontSize,
-    fontWeight: tokens.sys.typography.title.fontWeight,
-    lineHeight: String(tokens.sys.typography.title.lineHeight),
+    ...textStyle('title', { weight: true }),
   };
 
   return createPortal(
     // biome-ignore lint/a11y/noStaticElementInteractions: keydown here only traps Tab / forwards Escape for the dialog; the dialog itself owns focus
-    <div style={overlayStyle} onKeyDown={handleKeyDown}>
+    <div style={overlayStyle} onKeyDown={onKeyDown}>
       <div
         style={scrimStyle}
         aria-hidden="true"
         onClick={closeOnScrimClick ? onClose : undefined}
       />
       <div
-        ref={ref}
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title ? undefined : ariaLabel}
@@ -183,7 +121,7 @@ export function Modal({
           width={size.width}
           height={size.height}
           strokeColor={c.panel.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.panel.bg}
           fillRendering="fill"
         />

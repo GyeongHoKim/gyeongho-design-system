@@ -1,3 +1,4 @@
+import { toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { Label } from '@radix-ui/react-label';
 import {
@@ -6,27 +7,29 @@ import {
   forwardRef,
   type InputHTMLAttributes,
   useContext,
-  useEffect,
-  useId,
   useRef,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useClientLayoutEffect } from '../hooks/useClientLayoutEffect.js';
+import { useFieldId } from '../hooks/useFieldId.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { controlLabelStyle, focusRingStyle, hiddenInputStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 import { CheckboxGroupContext } from './CheckboxGroup.js';
 import { Icon } from './Icon.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
 
 export interface CheckboxProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   /** Visible label. Associated to the input via Radix `Label` for accessibility. */
   label?: string;
   /**
-   * DOM-only tri-state indicator — not a native HTML attribute. Set imperatively
-   * on the underlying `<input>` via `element.indeterminate`, matching native
-   * checkbox behavior. Purely visual; does not affect `checked`/form value.
+   * Shows the mixed state. DOM-only; there is no HTML attribute for it, so it
+   * is set as `element.indeterminate` on the `<input>`. It leaves `checked` and
+   * the form value alone.
    */
   indeterminate?: boolean;
   /** Identifies this checkbox within a `CheckboxGroup`. Ignored standalone. */
@@ -35,14 +38,12 @@ export interface CheckboxProps
 
 const checkbox = tokens.comp.checkbox;
 const c = cssVars.comp.checkbox;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const SIZE = toPx(tokens.comp.checkbox.size);
 
 /**
- * Box colours. `marked` is true when the box shows a mark — checked *or*
- * indeterminate — so the mixed state uses the checked palette like native
- * checkboxes, and its `minus` keeps contrast against the fill (GHD-97).
+ * Box colours. `marked` is true when the box is checked or indeterminate, so
+ * the mixed state uses the checked palette like a native checkbox and its
+ * `minus` keeps contrast against the fill (GHD-97).
  */
 function resolveColors(marked: boolean, hovered: boolean, disabled: boolean) {
   if (disabled) {
@@ -58,16 +59,15 @@ function resolveColors(marked: boolean, hovered: boolean, disabled: boolean) {
 }
 
 /**
- * A hand-drawn checkbox. The sketchy box comes from `@ghds/sketch-core` (via
- * {@link useSketch}); the check/indeterminate mark reuses the existing `Icon`
- * component (`check`/`minus`) rather than inventing new glyph geometry. A real
- * `<input type="checkbox">` carries all native keyboard/focus/form behavior;
- * the sketch box and mark are purely decorative (`aria-hidden`).
+ * A hand-drawn checkbox. The box comes from `@ghds/sketch-core` (via
+ * {@link useSketch}) and the mark is the `check` or `minus` {@link Icon}. A
+ * real `<input type="checkbox">` handles keyboard, focus and form behavior;
+ * the box and mark are `aria-hidden`.
  *
  * Works controlled (`checked`/`onChange`) or uncontrolled (`defaultChecked`),
- * like a native input. Inside a `CheckboxGroup`, `checked` is derived from the
- * group's `value` array via `value` — the group's own `onValueChange` still
- * fires alongside any `onChange` passed directly to this Checkbox.
+ * like a native input. Inside a `CheckboxGroup`, `checked` follows whether the
+ * group's `value` array holds this checkbox's `value`, and the group's
+ * `onValueChange` fires alongside any `onChange` passed here.
  */
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   {
@@ -88,12 +88,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   },
   forwardedRef,
 ) {
-  const reactId = useId();
-  const inputId = id ?? reactId;
+  const inputId = useFieldId(id);
   const group = useContext(CheckboxGroupContext);
 
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLInputElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
   const [internalChecked, setInternalChecked] = useState(defaultChecked ?? false);
   const [internalIndeterminate, setInternalIndeterminate] = useState(indeterminate);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -105,11 +108,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   // Mirrors native checkbox activation: clicking clears `indeterminate`, so we
   // track it as internal state (like `internalChecked`) rather than trusting
   // the `indeterminate` prop to still match the real DOM property after a click.
-  useEffect(() => {
+  // A changed prop replaces it during render, so the frame that shows the new
+  // prop already draws its mark.
+  const [prevIndeterminate, setPrevIndeterminate] = useState(indeterminate);
+  if (indeterminate !== prevIndeterminate) {
+    setPrevIndeterminate(indeterminate);
     setInternalIndeterminate(indeterminate);
-  }, [indeterminate]);
+  }
 
-  useEffect(() => {
+  useClientLayoutEffect(() => {
     if (inputRef.current) {
       inputRef.current.indeterminate = internalIndeterminate;
     }
@@ -124,7 +131,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     roughness: checkbox.sketch.roughness,
     bowing: checkbox.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
   const colors = resolveColors(isChecked || internalIndeterminate, hovered, isDisabled);
@@ -158,28 +165,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     width: SIZE,
     height: SIZE,
     flexShrink: 0,
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.stroke.focus}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
+    ...focusRingStyle(focused, c.stroke.focus),
     ...style,
   };
 
-  const inputStyle: CSSProperties = {
-    position: 'absolute',
-    inset: 0,
-    width: '100%',
-    height: '100%',
-    margin: 0,
-    opacity: 0,
-    cursor: isDisabled ? 'not-allowed' : 'pointer',
-  };
-
-  const labelStyle: CSSProperties = {
-    color: isDisabled ? c.text.disabled : c.text.label,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-  };
-
-  const ref = mergeRefs(sketchRef, inputRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, inputRef, forwardedRef);
 
   return (
     <span style={fieldStyle}>
@@ -189,7 +179,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           width={size.width}
           height={size.height}
           strokeColor={colors.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={colors.fill}
           fillRendering="fill"
         />
@@ -207,29 +197,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           value={value}
           checked={isChecked}
           disabled={isDisabled}
-          style={inputStyle}
+          style={hiddenInputStyle(isDisabled)}
           onChange={handleChange}
-          onMouseEnter={(event) => {
-            setHovered(true);
-            onMouseEnter?.(event);
-          }}
-          onMouseLeave={(event) => {
-            setHovered(false);
-            onMouseLeave?.(event);
-          }}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
+          {...handlers}
           {...rest}
         />
       </span>
       {label !== undefined && (
-        <Label htmlFor={inputId} style={labelStyle}>
+        <Label htmlFor={inputId} style={controlLabelStyle(isDisabled, c.text)}>
           {label}
         </Label>
       )}

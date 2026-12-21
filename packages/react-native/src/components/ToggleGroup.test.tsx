@@ -1,6 +1,6 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { darkTheme, renderWithTheme } from '../test-utils.js';
+import { darkTheme, paddedStyle, renderWithSpacing, renderWithTheme } from '../test-utils.js';
 import { lightTheme } from '../theme/theme.js';
 import { Icon } from './Icon.js';
 import { ToggleGroup, ToggleGroupItem } from './ToggleGroup.js';
@@ -16,6 +16,24 @@ describe('ToggleGroup', () => {
     expect(screen.getByRole('button', { name: 'Left' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Center' })).toBeInTheDocument();
   });
+
+  it.each(['single', 'multiple'] as const)(
+    'exposes a %s group as a named group of toggle buttons',
+    (type) => {
+      renderWithTheme(
+        <ToggleGroup type={type} accessibilityLabel="Align">
+          <ToggleGroupItem value="left" label="Left" />
+        </ToggleGroup>,
+      );
+      const group = screen.getByRole('group', { name: 'Align' });
+      expect(within(group).getByRole('button', { name: 'Left' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(screen.queryByRole('radiogroup')).toBeNull();
+      expect(screen.queryByRole('toolbar')).toBeNull();
+    },
+  );
 
   it('wraps horizontal groups and keeps vertical groups in one column', () => {
     const { rerender } = renderWithTheme(
@@ -100,5 +118,42 @@ describe('ToggleGroup', () => {
       </ToggleGroup>,
     );
     expect(new Set(iconStrokes('ico'))).toEqual(new Set([lightTheme.colors.toggleTextPressed]));
+  });
+
+  it('reports presses but follows a controlled value', () => {
+    const onValueChange = vi.fn();
+    const { rerender } = renderWithTheme(
+      <ToggleGroup type="single" value={['left']} onValueChange={onValueChange}>
+        <ToggleGroupItem value="left" label="Left" />
+        <ToggleGroupItem value="center" label="Center" />
+      </ToggleGroup>,
+    );
+    const left = screen.getByRole('button', { name: 'Left' });
+    const center = screen.getByRole('button', { name: 'Center' });
+    fireEvent.click(center);
+    expect(onValueChange).toHaveBeenCalledWith(['center']);
+    expect(left).toHaveAttribute('aria-pressed', 'true');
+    expect(center).toHaveAttribute('aria-pressed', 'false');
+    rerender(
+      <ToggleGroup type="single" value={['center']} onValueChange={onValueChange}>
+        <ToggleGroupItem value="left" label="Left" />
+        <ToggleGroupItem value="center" label="Center" />
+      </ToggleGroup>,
+    );
+    expect(left).toHaveAttribute('aria-pressed', 'false');
+    expect(center).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('spaces items by toggleGroupGap and pads them like a Toggle', () => {
+    renderWithSpacing(
+      <ToggleGroup accessibilityLabel="Align" testID="grp">
+        <ToggleGroupItem value="left" label="Left" />
+      </ToggleGroup>,
+      { toggleGroupGap: 7, toggleHorizontal: 21, toggleVertical: 13 },
+    );
+    expect(getComputedStyle(screen.getByTestId('grp')).gap).toBe('7px');
+    const face = paddedStyle(screen.getByRole('button', { name: 'Left' }));
+    expect(face.paddingLeft).toBe('21px');
+    expect(face.paddingTop).toBe('13px');
   });
 });

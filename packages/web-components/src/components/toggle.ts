@@ -1,9 +1,9 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
+import { setCustomState } from '../custom-state.js';
 import { onFill } from '../forced-colors.js';
+import { FormAssociatedBase } from '../form-control.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
 
 /**
@@ -13,13 +13,10 @@ import { type SketchParams, SketchyBase } from '../sketchy-base.js';
  * (`@ghds/sketch-core`, solid fill) changes fill with the pressed state. The
  * pressed state is also exposed via `internals.states` (`:state(pressed)`).
  * Form-associated: when `name` is set it contributes `value` while pressed.
- * Colours, padding and sketch parameters come from `@ghds/tokens`
- * (`comp.toggle.*`).
+ * Styled by the `comp.toggle.*` tokens.
  */
 @customElement('gh-toggle')
-export class GhToggle extends SketchyBase {
-  static formAssociated = true;
-
+export class GhToggle extends FormAssociatedBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -44,9 +41,9 @@ export class GhToggle extends SketchyBase {
         ${onFill}
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         cursor: not-allowed;
-        opacity: var(--sys-opacity-disabled, 0.5);
+        opacity: var(--sys-opacity-disabled);
       }
 
       button {
@@ -105,7 +102,6 @@ export class GhToggle extends SketchyBase {
   /** Accessible label when no visible text is slotted. */
   @property({ type: String }) label = '';
 
-  private readonly internals: ElementInternals = this.attachInternals();
   private defaultPressed = false;
 
   protected override firstUpdated(): void {
@@ -113,34 +109,19 @@ export class GhToggle extends SketchyBase {
     this.defaultPressed = this.pressed;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
   protected override updated(changed: PropertyValues): void {
     if (changed.has('pressed')) {
-      this.internals.states?.delete('pressed');
-      if (this.pressed) {
-        this.internals.states?.add('pressed');
-      }
+      setCustomState(this.internals, 'pressed', this.pressed);
     }
     this.internals.setFormValue(this.pressed ? this.value : null);
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.toggle.sketch.roughness,
-      bowing: tokens.comp.toggle.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.toggle.sketch, fillStyle: 'solid' };
   }
 
   private readonly onClick = (): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     this.pressed = !this.pressed;
@@ -151,17 +132,13 @@ export class GhToggle extends SketchyBase {
     this.pressed = this.defaultPressed;
   }
 
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
   protected override render(): unknown {
     return html`<button
       part="button"
       type="button"
       aria-pressed=${this.pressed ? 'true' : 'false'}
       aria-label=${this.label || nothing}
-      ?disabled=${this.disabled}
+      ?disabled=${this.isDisabled}
       @click=${this.onClick}
     >
       ${this.renderSketch()}

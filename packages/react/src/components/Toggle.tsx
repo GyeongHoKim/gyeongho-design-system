@@ -6,12 +6,15 @@ import {
   type MouseEvent,
   useState,
 } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useInteractionState } from '../hooks/useInteractionState.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
+import { focusRingStyle } from '../lib/controlStyles.js';
 import { cssVars } from '../lib/cssVars.js';
 import { onFillStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 export interface ToggleProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'aria-pressed'> {
@@ -25,15 +28,12 @@ export interface ToggleProps
 
 const toggle = tokens.comp.toggle;
 const c = cssVars.comp.toggle;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 /**
  * A hand-drawn two-state toggle button. Renders a `<button>` with
  * `aria-pressed`; Space/Enter toggle it natively. The sketchy outline + fill
- * come from `@ghds/sketch-core` (via {@link useSketch}) — the same drawing the
- * `Button` uses — and every colour, padding and sketch parameter comes from
- * `@ghds/tokens` (`comp.toggle.*`). The SVG is decorative (`aria-hidden`).
+ * come from `@ghds/sketch-core` (via {@link useSketch}), drawn like `Button`'s.
+ * Styled by the `comp.toggle.*` tokens. The SVG is decorative (`aria-hidden`).
  */
 export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle(
   {
@@ -54,8 +54,12 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
   forwardedRef,
 ) {
   const [internalPressed, setInternalPressed] = useState(defaultPressed);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const { hovered, focused, handlers } = useInteractionState<HTMLButtonElement>({
+    onMouseEnter,
+    onMouseLeave,
+    onFocus,
+    onBlur,
+  });
 
   const isPressed = pressed ?? internalPressed;
 
@@ -67,10 +71,10 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     fillStyle: 'solid',
     roughness: toggle.sketch.roughness,
     bowing: toggle.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
 
   const fill = isPressed ? c.bg.pressed : hovered ? c.bg.hover : c.bg.default;
 
@@ -88,13 +92,9 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
     cursor: disabled ? 'not-allowed' : 'pointer',
     color: isPressed ? c.text.pressed : c.text.default,
     ...(isPressed ? onFillStyle : {}),
-    fontFamily: tokens.sys.typography.label.fontFamily,
-    fontSize: tokens.sys.typography.label.fontSize,
-    fontWeight: tokens.sys.typography.label.fontWeight,
-    lineHeight: String(tokens.sys.typography.label.lineHeight),
-    outline: focused ? `${STROKE_WIDTH}px solid ${c.focus.ring}` : 'none',
-    outlineOffset: tokens.sys.spacing.xs,
-    opacity: disabled ? 0.5 : 1,
+    ...textStyle('label', { weight: true }),
+    ...focusRingStyle(focused, c.focus.ring),
+    opacity: disabled ? tokens.sys.opacity.disabled : 1,
     ...style,
   };
 
@@ -115,22 +115,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
       data-state={isPressed ? 'on' : 'off'}
       style={rootStyle}
       onClick={handleClick}
-      onMouseEnter={(e) => {
-        setHovered(true);
-        onMouseEnter?.(e);
-      }}
-      onMouseLeave={(e) => {
-        setHovered(false);
-        onMouseLeave?.(e);
-      }}
-      onFocus={(e) => {
-        setFocused(true);
-        onFocus?.(e);
-      }}
-      onBlur={(e) => {
-        setFocused(false);
-        onBlur?.(e);
-      }}
+      {...handlers}
       {...rest}
     >
       <SketchSurface
@@ -138,7 +123,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(function Toggle
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={fill}
         fillRendering="fill"
         placeholderRadius={0}

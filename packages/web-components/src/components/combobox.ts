@@ -1,13 +1,12 @@
-import { autoUpdate, computePosition, flip, offset, shift, size } from '@floating-ui/dom';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { filterOptionsByLabel, toPx } from '@ghds/core';
+import { isComposing, scrollToOption } from '@ghds/core/dom';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { live } from 'lit/directives/live.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
-import { isComposing } from '../is-composing.js';
-import { scrollToOption, watchListHeight } from '../scroll-to-option.js';
+import { anchorPanel } from '../floating.js';
+import { FormControlBase } from '../form-control.js';
+import { OutsidePressController } from '../outside-press.js';
 import {
   type GhSelectOption,
   getSelectOptionId,
@@ -15,12 +14,12 @@ import {
   selectOptionStyles,
 } from '../select-options.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
+import { watchListHeight } from '../watch-list-height.js';
 import type { GhSelectListbox } from './select-listbox.js';
 import './select-listbox.js';
 
 export type { GhSelectOption };
-
-let comboboxUid = 0;
 
 /**
  * `<gh-combobox>` — a hand-drawn searchable select (autocomplete).
@@ -31,16 +30,13 @@ let comboboxUid = 0;
  * option, and closing without choosing drops the typed text (GHD-116).
  * A click, ArrowDown or typing opens the list; focus alone does not (GHD-135).
  * Arrow keys move the highlight, Enter selects, Escape closes. Form-associated
- * (submits `value` under `name`). Colours, padding and sketch parameters come
- * from `@ghds/tokens` (`comp.combobox.*`).
+ * (submits `value` under `name`). Styled by the `comp.combobox.*` tokens.
  *
  * `label` is shown above the field and names the input, as on `gh-select`
  * (GHD-114). To name it without a visible label, set `aria-label` on the host.
  */
 @customElement('gh-combobox')
-export class GhCombobox extends SketchyBase {
-  static formAssociated = true;
-
+export class GhCombobox extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -55,8 +51,8 @@ export class GhCombobox extends SketchyBase {
         color: var(--comp-combobox-stroke-default);
       }
 
-      /* Disabled tokens, like gh-input and gh-select, not a faded host (GHD-110). */
-      :host([disabled]) {
+      /* Disabled tokens, as on gh-input and gh-select (GHD-110). */
+      :host(:disabled) {
         color: var(--comp-combobox-stroke-disabled);
       }
 
@@ -67,7 +63,7 @@ export class GhCombobox extends SketchyBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-label-text-default);
       }
 
       .field {
@@ -118,7 +114,7 @@ export class GhCombobox extends SketchyBase {
         stroke: none;
       }
 
-      :host([disabled]) .sketch-fill {
+      :host(:disabled) .sketch-fill {
         fill: var(--comp-combobox-bg-disabled);
       }
     `,
@@ -132,7 +128,7 @@ export class GhCombobox extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder shown in the empty input. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Disables interaction and form participation. */
   @property({ type: Boolean, reflect: true }) disabled = false;
@@ -150,9 +146,9 @@ export class GhCombobox extends SketchyBase {
   @query('input') private inputEl!: HTMLInputElement;
   @query('gh-select-listbox') private listboxEl!: GhSelectListbox;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly comboId = `gh-combobox-${++comboboxUid}`;
+  private readonly comboId = uniqueId('gh-combobox');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.closeList());
   private stopWatchingHeight?: () => void;
   /** The rows of the open list at the last change, to tell new options from an equal array. */
   private shownRows = '';
@@ -166,36 +162,22 @@ export class GhCombobox extends SketchyBase {
     return this.fieldEl ?? this;
   }
 
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
   private get filtered(): GhSelectOption[] {
-    const q = this.search?.trim().toLowerCase();
-    if (!q) {
-      return this.options;
-    }
-    return this.options.filter((option) => option.label.toLowerCase().includes(q));
+    return this.search === undefined
+      ? this.options
+      : filterOptionsByLabel(this.options, this.search);
   }
 
   private enabled(): GhSelectOption[] {
     return this.filtered.filter((option) => !option.disabled);
   }
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.combobox.sketch.roughness,
-      bowing: tokens.comp.combobox.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.combobox.sketch, fillStyle: 'solid' };
   }
 
   private openList(): void {
-    if (this.disabled || this.open) {
+    if (this.isDisabled || this.open) {
       return;
     }
     this.open = true;
@@ -262,7 +244,7 @@ export class GhCombobox extends SketchyBase {
   }
 
   private commit(nextValue: string): void {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     const option = this.options.find((o) => o.value === nextValue);
@@ -282,7 +264,7 @@ export class GhCombobox extends SketchyBase {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
-    if (this.disabled) {
+    if (this.isDisabled) {
       return;
     }
     switch (event.key) {
@@ -333,16 +315,6 @@ export class GhCombobox extends SketchyBase {
     this.highlightedValue = (event as CustomEvent<{ value: string }>).detail.value;
   };
 
-  private readonly onOutsidePointerDown = (event: PointerEvent): void => {
-    if (!this.open) {
-      return;
-    }
-    const path = event.composedPath();
-    if (!path.includes(this) && !path.includes(this.listboxEl)) {
-      this.closeList();
-    }
-  };
-
   /** The id of the highlighted option, for `aria-activedescendant` on the control. */
   private get activeOptionId(): string | undefined {
     // An empty `highlightedValue` means no highlight, though an option may have an empty value.
@@ -362,27 +334,9 @@ export class GhCombobox extends SketchyBase {
     this.stopWatchingHeight = watchListHeight(this.listElement, () =>
       this.showOption(this.highlightedValue || this.value),
     );
-    this.cleanupAutoUpdate = autoUpdate(this.fieldEl, this.listboxEl, () => {
-      computePosition(this.fieldEl, this.listboxEl, {
-        placement: 'bottom-start',
-        strategy: 'fixed',
-        middleware: [
-          offset(Number.parseFloat(tokens.sys.spacing.xs)),
-          flip(),
-          shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) }),
-          size({
-            padding: Number.parseFloat(tokens.sys.spacing.sm),
-            apply: ({ rects, availableHeight }) => {
-              Object.assign(this.listboxEl.style, {
-                minWidth: `${rects.reference.width}px`,
-                maxHeight: `${availableHeight}px`,
-              });
-            },
-          }),
-        ],
-      }).then(({ x, y }) => {
-        Object.assign(this.listboxEl.style, { position: 'fixed', left: `${x}px`, top: `${y}px` });
-      });
+    this.cleanupAutoUpdate = anchorPanel(this.fieldEl, this.listboxEl, {
+      offset: toPx(tokens.sys.spacing.xs),
+      matchReferenceWidth: true,
     });
   }
 
@@ -394,7 +348,7 @@ export class GhCombobox extends SketchyBase {
   }
 
   override disconnectedCallback(): void {
-    document.removeEventListener('pointerdown', this.onOutsidePointerDown);
+    this.closeList();
     this.stopPositioning();
     super.disconnectedCallback();
   }
@@ -403,7 +357,7 @@ export class GhCombobox extends SketchyBase {
     super.willUpdate(changed);
     // A combobox disabled while open closes, so its options cannot be chosen,
     // and drops an uncommitted query so the field shows the selected label.
-    if (changed.has('disabled') && this.disabled) {
+    if (this.open && this.isDisabled) {
       this.closeList();
     }
   }
@@ -426,10 +380,10 @@ export class GhCombobox extends SketchyBase {
       if (this.open) {
         this.startPositioning();
         this.measure();
-        document.addEventListener('pointerdown', this.onOutsidePointerDown);
+        this.outsidePress.listen();
       } else {
         this.stopPositioning();
-        document.removeEventListener('pointerdown', this.onOutsidePointerDown);
+        this.outsidePress.stop();
       }
     }
   }
@@ -437,30 +391,6 @@ export class GhCombobox extends SketchyBase {
   formResetCallback(): void {
     this.value = '';
     this.search = undefined;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the inner `<input>`,
-   * the element that is the control, as gh-button forwards its host ARIA. This
-   * is how a wrapping `gh-form-field` names and describes this control
-   * (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
-    }
   }
 
   protected override render(): unknown {
@@ -482,7 +412,7 @@ export class GhCombobox extends SketchyBase {
           aria-description=${this.getAttribute('aria-description') || nothing}
           placeholder=${this.placeholder || nothing}
           .value=${live(this.fieldText)}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           @input=${this.onInput}
           @click=${() => this.openList()}
           @blur=${this.onBlur}

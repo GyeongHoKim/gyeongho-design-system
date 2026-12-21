@@ -158,6 +158,11 @@
       "$description": "Tier 2 semantic form field sizes (input-like triggers such as DatePicker and Combobox). Theme-invariant.",
       "minWidth": { "$value": "{ref.field.minWidth}" }
     },
+    "toast": {
+      "$type": "dimension",
+      "$description": "Tier 2 semantic toast sizes. Theme-invariant.",
+      "maxWidth": { "$value": "{ref.toast.maxWidth}" }
+    },
     "grid": {
       "columns": {
         "$type": "number",

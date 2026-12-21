@@ -1,10 +1,10 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useState } from 'react';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Rendered diameter of an {@link Avatar}. */
 export type AvatarSize = 'sm' | 'md' | 'lg';
@@ -12,7 +12,7 @@ export type AvatarSize = 'sm' | 'md' | 'lg';
 export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'children'> {
   /** Image URL. Falls back to initials (then an empty circle) if it fails to load. */
   src?: string;
-  /** Person/entity name — used for the accessible label and the initials fallback. */
+  /** Person/entity name, used for the accessible label and the initials fallback. */
   name?: string;
   /** Overrides the accessible label (defaults to `name`). */
   alt?: string;
@@ -22,8 +22,6 @@ export interface AvatarProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'chil
 
 const avatar = tokens.comp.avatar;
 const c = cssVars.comp.avatar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 interface TypographyRole {
   readonly fontFamily: string;
@@ -52,9 +50,8 @@ export function initialsFrom(name: string): string {
 /**
  * A hand-drawn circular avatar. Shows an image when `src` loads, otherwise the
  * initials derived from `name`, otherwise an empty sketched circle. The sketchy
- * ellipse outline comes from `@ghds/sketch-core` (via {@link useSketch}); every
- * colour, size and sketch parameter is sourced from `@ghds/tokens`
- * (`comp.avatar.*`).
+ * ellipse outline comes from `@ghds/sketch-core` (via {@link useSketch}).
+ * Styled by the `comp.avatar.*` tokens.
  */
 export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
   { src, name, alt, size = 'md', style, ...rest },
@@ -72,17 +69,16 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
     shape: 'ellipse',
     roughness: avatar.sketch.roughness,
     bowing: avatar.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
 
-  const ref = mergeRefs(sketchRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, forwardedRef);
   const dimension = avatar.size[size];
   const label = alt ?? name;
   const showImage = src !== undefined && failedSrc !== src;
   const font = FONT[size];
 
   const rootStyle: CSSProperties = {
-    // Scopes the `SketchSurface` (`z-index: -1`) to this avatar.
     ...sketchHostStyle,
     display: 'inline-flex',
     alignItems: 'center',
@@ -115,7 +111,7 @@ export const Avatar = forwardRef<HTMLSpanElement, AvatarProps>(function Avatar(
         width={measured.width}
         height={measured.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
       />
       {showImage ? (
         <img

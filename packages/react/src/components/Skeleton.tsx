@@ -1,11 +1,12 @@
 import { tokens } from '@ghds/tokens';
 import { type CSSProperties, forwardRef, type HTMLAttributes, useRef } from 'react';
 import { useLoopingAnimation } from '../hooks/useLoopingAnimation.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { outlineRadius, toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { outlineRadius } from '../lib/units.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Shape of a {@link Skeleton} placeholder. */
 export type SkeletonVariant = 'rect' | 'text' | 'circle';
@@ -21,22 +22,23 @@ export interface SkeletonProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'ch
 
 const skeleton = tokens.comp.skeleton;
 const c = cssVars.comp.skeleton;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 const DURATION_MS = Number.parseFloat(skeleton.duration);
-const PULSE_MIN = tokens.sys.opacity.disabled;
+const PULSE_KEYFRAMES: Keyframe[] = [
+  { opacity: 1 },
+  { opacity: tokens.sys.opacity.disabled },
+  { opacity: 1 },
+];
 const RECT_HEIGHT = tokens.sys.spacing.lg;
 const TEXT_HEIGHT = tokens.sys.spacing.md;
 const CIRCLE_SIZE = tokens.sys.spacing['2xl'];
 
 /**
- * A hand-drawn loading placeholder: a sketchy filled shape (`@ghds/sketch-core`)
- * that gently pulses opacity while content loads. Colours, radius, the pulse
- * duration, and the dimmed opacity all come from `@ghds/tokens`
- * (`comp.skeleton.*` / `sys.opacity.disabled`). The pulse is suppressed under
- * `prefers-reduced-motion: reduce`.
+ * A hand-drawn loading placeholder: a sketchy filled shape
+ * (`@ghds/sketch-core`) that gently pulses opacity while content loads. Styled
+ * by the `comp.skeleton.*` tokens, with `sys.opacity.disabled` as the dimmed
+ * opacity. The pulse is suppressed under `prefers-reduced-motion: reduce`.
  *
- * Purely decorative (`aria-hidden`) — announce the busy state on the region it
+ * It is decorative (`aria-hidden`), so announce the busy state on the region it
  * replaces (e.g. `aria-busy` on a container), not on each placeholder.
  */
 export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skeleton(
@@ -55,15 +57,15 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
     roughness: skeleton.sketch.roughness,
     bowing: skeleton.sketch.bowing,
     fillStyle: 'solid',
-    inset: INSET,
+    inset: SKETCH_INSET,
     // Follow the rounded clip (ignored for the circle's ellipse).
     radius: outlineRadius(style?.borderRadius, radius),
   });
 
   const hostRef = useRef<HTMLSpanElement>(null);
-  const ref = mergeRefs(sketchRef, hostRef, forwardedRef);
+  const ref = useMergedRefs(sketchRef, hostRef, forwardedRef);
 
-  useLoopingAnimation(hostRef, [{ opacity: 1 }, { opacity: PULSE_MIN }, { opacity: 1 }], {
+  useLoopingAnimation(hostRef, PULSE_KEYFRAMES, {
     durationMs: DURATION_MS * 3,
     easing: 'ease-in-out',
   });
@@ -95,7 +97,7 @@ export const Skeleton = forwardRef<HTMLSpanElement, SkeletonProps>(function Skel
         width={size.width}
         height={size.height}
         strokeColor={c.stroke}
-        strokeWidth={STROKE_WIDTH}
+        strokeWidth={SKETCH_STROKE_WIDTH}
         fillColor={c.bg}
         fillRendering="fill"
       />

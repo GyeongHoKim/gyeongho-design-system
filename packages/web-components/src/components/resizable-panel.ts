@@ -1,3 +1,4 @@
+import { DEFAULT_PANEL_BOUNDS } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property } from 'lit/decorators.js';
 
@@ -25,9 +26,9 @@ export class GhResizablePanel extends LitElement {
   /** Initial size as a percentage of the group. Defaults to an equal split. */
   @property({ type: Number, attribute: 'default-size' }) defaultSize?: number;
   /** Smallest size (percent) the panel may shrink to. Defaults to `10`. */
-  @property({ type: Number, attribute: 'min-size' }) minSize = 10;
+  @property({ type: Number, attribute: 'min-size' }) minSize = DEFAULT_PANEL_BOUNDS.min;
   /** Largest size (percent) the panel may grow to. Defaults to `90`. */
-  @property({ type: Number, attribute: 'max-size' }) maxSize = 90;
+  @property({ type: Number, attribute: 'max-size' }) maxSize = DEFAULT_PANEL_BOUNDS.max;
 
   protected override render(): unknown {
     return html`<slot></slot>`;

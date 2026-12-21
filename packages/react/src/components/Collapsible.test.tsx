@@ -29,6 +29,27 @@ describe('Collapsible', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
   });
 
+  it('keeps a controlled open state and reports the requested one', async () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <Collapsible label="Details" open={false} onOpenChange={onOpenChange}>
+        <p>Body content</p>
+      </Collapsible>,
+    );
+    const trigger = screen.getByRole('button', { name: /Details/ });
+    await userEvent.click(trigger);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    rerender(
+      <Collapsible label="Details" open onOpenChange={onOpenChange}>
+        <p>Body content</p>
+      </Collapsible>,
+    );
+    await userEvent.click(trigger);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('wires the trigger to the content via aria-controls', () => {
     render(
       <Collapsible label="Details" defaultOpen>

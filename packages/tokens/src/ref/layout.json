@@ -47,6 +47,11 @@
       "$type": "dimension",
       "$description": "Tier 1 form field sizes.",
       "minWidth": { "$value": "224px" }
+    },
+    "toast": {
+      "$type": "dimension",
+      "$description": "Tier 1 toast sizes.",
+      "maxWidth": { "$value": "384px" }
     }
   }
 }

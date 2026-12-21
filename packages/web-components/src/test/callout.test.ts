@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { GhCallout, type GhCalloutVariant } from '../components/callout.js';
 import { cleanup, mount, setSize } from './fixture.js';
-
-function internalsOf(el: GhCallout): ElementInternals {
-  return (el as unknown as { internals: ElementInternals }).internals;
-}
+import { internalsOf } from './internals.js';
 
 describe('gh-callout', () => {
   afterEach(cleanup);

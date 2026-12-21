@@ -1,11 +1,8 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
 import { css, html, nothing, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import { FORWARDED_ARIA, isForwardedAria } from '../forwarded-aria.js';
+import { FormControlBase } from '../form-control.js';
 import { SketchyBase } from '../sketchy-base.js';
-
-let textareaIdCounter = 0;
+import { uniqueId } from '../unique-id.js';
 
 /**
  * `<gh-textarea>` — a hand-drawn, form-associated multi-line text field.
@@ -19,9 +16,7 @@ let textareaIdCounter = 0;
  * `field-sizing: content`, which isn't supported in every browser yet).
  */
 @customElement('gh-textarea')
-export class GhTextarea extends SketchyBase {
-  static formAssociated = true;
-
+export class GhTextarea extends FormControlBase {
   static override shadowRootOptions: ShadowRootInit = {
     ...SketchyBase.shadowRootOptions,
     delegatesFocus: true,
@@ -43,7 +38,7 @@ export class GhTextarea extends SketchyBase {
         color: var(--sys-color-border-focus);
       }
 
-      :host([disabled]) {
+      :host(:disabled) {
         color: var(--sys-color-border-subtle);
       }
 
@@ -58,7 +53,7 @@ export class GhTextarea extends SketchyBase {
         font-size: var(--sys-typography-label-fontSize);
         font-weight: var(--sys-typography-label-fontWeight);
         line-height: var(--sys-typography-label-lineHeight);
-        color: var(--sys-color-text-secondary);
+        color: var(--comp-textarea-text-label);
       }
 
       .required-mark {
@@ -116,7 +111,7 @@ export class GhTextarea extends SketchyBase {
   @property({ type: String }) name = '';
   /** Placeholder text shown when empty. */
   @property({ type: String }) placeholder = '';
-  /** Optional visible label, also used as the accessible name. */
+  /** Optional visible label. It names the control ahead of a host `aria-label`. */
   @property({ type: String }) label = '';
   /** Visible row count — also the minimum height once measured. */
   @property({ type: Number }) rows = 2;
@@ -130,8 +125,7 @@ export class GhTextarea extends SketchyBase {
   @query('textarea') private textareaEl!: HTMLTextAreaElement;
   @query('.input-wrap') private frameEl!: HTMLDivElement;
 
-  private readonly internals: ElementInternals = this.attachInternals();
-  private readonly textareaId = `gh-textarea-${++textareaIdCounter}`;
+  private readonly textareaId = uniqueId('gh-textarea');
   // Captured once on first render — the authored `value`, restored by
   // `formResetCallback`, matching native `<textarea>` reset behavior.
   private defaultValue = '';
@@ -141,18 +135,9 @@ export class GhTextarea extends SketchyBase {
     return this.frameEl ?? this;
   }
 
-  /** Reflects the live form value of the underlying control. */
-  get form(): HTMLFormElement | null {
-    return this.internals.form;
-  }
-
   /** Mirrors the control's validity (e.g. for `:host` constraint styling). */
   get validity(): ValidityState {
     return this.internals.validity;
-  }
-
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
   }
 
   protected override firstUpdated(): void {
@@ -206,39 +191,13 @@ export class GhTextarea extends SketchyBase {
     this.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
   };
 
-  // --- Form-associated lifecycle callbacks ---------------------------------
-
   formResetCallback(): void {
     this.value = this.defaultValue;
-  }
-
-  formDisabledCallback(disabled: boolean): void {
-    this.disabled = disabled;
   }
 
   formStateRestoreCallback(state: string | File | FormData | null): void {
     if (typeof state === 'string') {
       this.value = state;
-    }
-  }
-
-  /**
-   * `aria-label` and `aria-description` set on the host are forwarded to the
-   * inner `<textarea>`, the element that is the control, as gh-button forwards its
-   * host ARIA. This is how a wrapping `gh-form-field` names and describes this
-   * control (GHD-106). A visible `label` still takes precedence for the name.
-   *
-   * Spread `super.observedAttributes` so Lit's own reactive attributes stay observed.
-   */
-  static override get observedAttributes(): string[] {
-    // biome-ignore lint/complexity/noThisInStatic: Lit finalizes on the subclass; only `super` keeps its reactive attributes.
-    return [...super.observedAttributes, ...FORWARDED_ARIA];
-  }
-
-  override attributeChangedCallback(name: string, old: string | null, value: string | null): void {
-    super.attributeChangedCallback(name, old, value);
-    if (isForwardedAria(name) && old !== value) {
-      this.requestUpdate();
     }
   }
 
@@ -265,7 +224,7 @@ export class GhTextarea extends SketchyBase {
           rows=${this.rows}
           name=${this.name || nothing}
           placeholder=${this.placeholder || nothing}
-          ?disabled=${this.disabled}
+          ?disabled=${this.isDisabled}
           ?required=${this.required}
           aria-label=${this.label ? nothing : this.getAttribute('aria-label') || this.placeholder || nothing}
           aria-description=${this.getAttribute('aria-description') || nothing}

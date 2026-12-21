@@ -1,13 +1,18 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { Platform } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  cssColor,
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  floatingPanelOf,
+  lightTheme,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
+  setPlatformOS,
+  stubWindowRect,
+  textColorOf,
 } from '../test-utils.js';
 import { NavigationMenu, type NavigationMenuItem } from './NavigationMenu.js';
 
@@ -48,9 +53,33 @@ describe('NavigationMenu', () => {
     expect(onSelect).toHaveBeenCalledWith('crm');
   });
 
-  it('highlights the active value in dark theme', () => {
-    renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />, darkTheme);
-    expect(screen.getByText('Pricing')).toBeInTheDocument();
+  it('places the panel below the entry that opened it', async () => {
+    const items: NavigationMenuItem[] = [
+      ...ITEMS,
+      { value: 'company', label: 'Company', links: [{ value: 'about', label: 'About' }] },
+    ];
+    renderWithTheme(<NavigationMenu items={items} testID="nm" />);
+    stubWindowRect(screen.getByTestId('nm-products'), { x: 8, y: 40, width: 90, height: 30 });
+    stubWindowRect(screen.getByTestId('nm-company'), { x: 220, y: 40, width: 90, height: 30 });
+    fireEvent.click(screen.getByTestId('nm-company'));
+    await waitFor(() => {
+      const panel = getComputedStyle(floatingPanelOf(screen.getByRole('menu')));
+      expect(panel.top).toBe(`${40 + 30 + lightTheme.spacing.xs}px`);
+      expect(panel.left).toBe('220px');
+      expect(panel.minWidth).toBe(`${lightTheme.overlayMinWidths.navigationMenu}px`);
+    });
+  });
+
+  describe.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ])('in the %s theme', (_name, theme) => {
+    it('paints the current page in the active text colour', () => {
+      renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />, theme);
+      expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('aria-current', 'page');
+      expect(textColorOf('Pricing')).toBe(cssColor(theme.colors.navigationMenuTextActive));
+      expect(textColorOf('Docs')).toBe(cssColor(theme.colors.navigationMenuTextDefault));
+    });
   });
 });
 
@@ -143,12 +172,9 @@ describe('NavigationMenu roles (GHD-125)', () => {
   });
 
   describe('on iOS and Android', () => {
-    const webOS = Platform.OS;
-    afterEach(() => Object.defineProperty(Platform, 'OS', { value: webOS, configurable: true }));
-
     // Native screen readers have no "current page"; they announce "selected".
     it.each(['ios', 'android'] as const)('marks the active entry as selected on %s', (os) => {
-      Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      setPlatformOS(os);
       renderWithTheme(<NavigationMenu items={ITEMS} value="pricing" testID="nm" />);
       expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute(
         'aria-selected',

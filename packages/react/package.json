@@ -377,6 +377,7 @@
   },
   "dependencies": {
     "@floating-ui/react-dom": "^2.1.8",
+    "@ghds/core": "workspace:*",
     "@ghds/icons": "workspace:*",
     "@ghds/sketch-core": "workspace:*",
     "@ghds/tokens": "workspace:*",

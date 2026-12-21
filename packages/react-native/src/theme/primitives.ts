@@ -2,6 +2,7 @@ import { createBox, createText, useResponsiveProp, useTheme } from '@shopify/res
 import {
   type ComponentProps,
   type ComponentPropsWithoutRef,
+  type ComponentType,
   createContext,
   createElement,
   type ForwardedRef,
@@ -14,6 +15,16 @@ import type { Theme } from './theme.js';
 
 /** Theme-aware layout primitive. All style props are typed against `Theme`. */
 export const Box = createBox<Theme>();
+
+/**
+ * {@link Box} with `onFocus` and `onBlur`. React Native types them only on
+ * `Pressable` and `TextInput`, but react-native-web passes them to the DOM for
+ * any host view, which is how a web build shows a focus ring on a plain view.
+ * Focus events bubble in React, so a handler here also hears its children.
+ */
+export const FocusableBox = Box as unknown as ComponentType<
+  ComponentProps<typeof Box> & { onFocus?: () => void; onBlur?: () => void }
+>;
 
 const RestyleText = createText<Theme>();
 
@@ -134,9 +145,18 @@ export function TextColorReset({ children }: { children?: ReactNode }) {
 /**
  * React Native's `Modal` with the inherited GHDS {@link Text} colour reset (see
  * {@link TextColorReset}). Every GHDS overlay renders through this, not `Modal`.
+ *
+ * The overlay is transparent because each panel draws its own scrim. It does
+ * not fade or slide: while an animation runs, react-native-web leaves the
+ * overlay's `aria-modal` without the `dialog` role. The React and Web
+ * Components overlays do not animate either.
  */
-export function PortalModal(props: ModalProps) {
-  return createElement(TextColorReset, null, createElement(Modal, props));
+export function PortalModal(props: Omit<ModalProps, 'transparent' | 'animationType'>) {
+  return createElement(
+    TextColorReset,
+    null,
+    createElement(Modal, { ...props, transparent: true, animationType: 'none' }),
+  );
 }
 
 export type BoxProps = ComponentProps<typeof Box>;

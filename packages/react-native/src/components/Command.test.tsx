@@ -6,6 +6,7 @@ import {
   darkTheme,
   expectNamedOverlay,
   expectScrimOutOfFocus,
+  focusBrackets,
   modalOverlay,
   panelCloseButton,
   renderWithTheme,
@@ -39,6 +40,25 @@ describe('Command', () => {
     fireEvent.change(screen.getByTestId('cmd-search'), { target: { value: 'dark' } });
     expect(screen.getByText('Toggle theme')).toBeInTheDocument();
     expect(screen.queryByText('New file')).toBeNull();
+  });
+
+  it.each([
+    ['ignores spaces around the query', 'dark ', 'Toggle theme'],
+    ['matches a query that runs from the label into a keyword', 'theme dark', 'Toggle theme'],
+  ])('%s', (_title, query, label) => {
+    renderWithTheme(<Command open onClose={() => {}} items={ITEMS} testID="cmd" />);
+    fireEvent.change(screen.getByTestId('cmd-search'), { target: { value: query } });
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.queryByText('New file')).toBeNull();
+  });
+
+  it('does not match a group heading', () => {
+    renderWithTheme(
+      <Command open onClose={() => {}} items={ITEMS} emptyText="Nothing" testID="cmd" />,
+    );
+    fireEvent.change(screen.getByTestId('cmd-search'), { target: { value: 'view' } });
+    expect(screen.queryByText('Toggle theme')).toBeNull();
+    expect(screen.getByText('Nothing')).toBeInTheDocument();
   });
 
   it('shows empty text when nothing matches', () => {
@@ -118,11 +138,7 @@ describe('Command overlay on the web (GHD-117)', () => {
       />,
     );
     expect(screen.getByRole('menuitem', { name: 'Quit' })).not.toHaveAttribute('tabindex');
-    const leading = screen.getByRole('dialog', { name: 'Type a command…' }).parentElement
-      ?.previousElementSibling;
-    if (!(leading instanceof HTMLElement)) {
-      throw new Error('focus trap bracket not found');
-    }
+    const { leading } = focusBrackets('Type a command…');
     // Shift+Tab from the search field focuses the trap's leading bracket, and
     // the trap moves focus to the last element in the panel it can focus: the
     // panel's Close button, after the items (GHD-120), never a disabled item.

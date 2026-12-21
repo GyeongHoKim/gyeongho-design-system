@@ -1,12 +1,13 @@
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { ifDefined } from 'lit/directives/if-defined.js';
 import { anchorMenuPanel } from '../floating.js';
 import { highlightedRow } from '../forced-colors.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 
 /** One menu entry. */
 export interface GhMenuItem {
@@ -31,8 +32,6 @@ function isLinkItem(item: GhMenuItem): boolean {
   return item.href !== undefined && item.href !== '';
 }
 
-let menuUid = 0;
-
 /**
  * `<gh-menu>` — a hand-drawn menu (dropdown).
  *
@@ -40,8 +39,8 @@ let menuUid = 0;
  * of `role="menuitem"`s. Enter/Space/ArrowDown open; Arrow/Home/End move focus;
  * Enter/Space activate; Escape closes and restores trigger focus. Dispatches a
  * `select` `CustomEvent<string>` for action items; items with an `href` render
- * as real links and navigate natively instead. Colours and sketch parameters are token-driven
- * (`comp.menu.*`).
+ * as real links and navigate natively instead. Styled by the `comp.menu.*`
+ * tokens.
  */
 @customElement('gh-menu')
 export class GhMenu extends SketchyBase {
@@ -146,35 +145,31 @@ export class GhMenu extends SketchyBase {
   @query('.trigger') private triggerEl?: HTMLButtonElement;
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-menu-${menuUid++}`;
+  private readonly uid = uniqueId('gh-menu');
   private cleanupAutoUpdate?: () => void;
+  private readonly outsidePress = new OutsidePressController(this, () => this.close(false));
 
   protected override get frame(): HTMLElement {
     return this.triggerEl ?? this;
   }
 
   private get enabledIndexes(): number[] {
-    return this.items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0);
+    return enabledIndexes(this.items);
   }
 
   override disconnectedCallback(): void {
-    this.cleanupAutoUpdate?.();
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.close(false);
     super.disconnectedCallback();
   }
-
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    const target = event.target as Node;
-    if (!this.contains(target)) {
-      this.close(false);
-    }
-  };
 
   private async openMenu(index: number): Promise<void> {
     this.open = true;
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
+    if (!this.open || !this.isConnected) {
+      return;
+    }
     const trigger = this.triggerEl;
     const panel = this.panelEl;
     if (trigger && panel) {
@@ -183,11 +178,16 @@ export class GhMenu extends SketchyBase {
     this.focusActive();
   }
 
+  /** Focuses the trigger button, which is what a keyboard user moves between in a menubar. */
+  override focus(options?: FocusOptions): void {
+    this.triggerEl?.focus(options);
+  }
+
   private close(restoreFocus = true): void {
     this.open = false;
     this.cleanupAutoUpdate?.();
     this.cleanupAutoUpdate = undefined;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
     if (restoreFocus) {
       this.triggerEl?.focus();
     }
@@ -205,10 +205,7 @@ export class GhMenu extends SketchyBase {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const positions = this.enabledIndexes;
-    const currentPos = positions.indexOf(this.activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(this.enabledIndexes, this.activeIndex, direction, 'fromEnds');
     if (next !== undefined) {
       this.activeIndex = next;
       this.focusActive();
@@ -235,8 +232,8 @@ export class GhMenu extends SketchyBase {
     if (this.disabled) {
       return;
     }
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       void this.openMenu(first);
@@ -247,8 +244,8 @@ export class GhMenu extends SketchyBase {
   };
 
   private readonly onPanelKeydown = (event: KeyboardEvent): void => {
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -297,16 +294,8 @@ export class GhMenu extends SketchyBase {
     }
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.menu.sketch.roughness,
-      bowing: tokens.comp.menu.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.menu.sketch, fillStyle: 'solid' };
   }
 
   private renderItem(item: GhMenuItem, index: number): unknown {
@@ -363,7 +352,7 @@ export class GhMenu extends SketchyBase {
         aria-expanded=${this.open ? 'true' : 'false'}
         aria-controls=${`${this.uid}-menu`}
         ?disabled=${this.disabled}
-        @click=${() => (this.open ? this.close(false) : this.openMenu(this.enabledIndexes[0] ?? 0))}
+        @click=${() => (this.open ? this.close(false) : this.openMenu(firstEnabled(this.enabledIndexes)))}
         @keydown=${this.onTriggerKeydown}
       >
         ${this.renderSketch()}

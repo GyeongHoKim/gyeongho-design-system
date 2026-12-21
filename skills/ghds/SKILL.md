@@ -153,7 +153,7 @@ All components below exist on all three platforms (`@ghds/react`, `@ghds/web-com
 | Whole-card link (e.g. a docs grid) | `Card` | React `asChild` with an `<a>` child; WC `href` (+ `target`/`rel`); not on RN |
 | Collapsible sections | `Accordion` | — |
 | Single disclosure toggle | `Collapsible` | WC is `open` + `toggle` event (no `defaultOpen`/controlled split) |
-| Divider between content | `Separator` | `decorative` defaults to `true` on RN vs `false` on React/WC — changes a11y exposure |
+| Divider between content | `Separator` | Exposed as `role="separator"` unless `decorative` |
 | Bounded scroll viewport | `ScrollArea` | `orientation`: vertical/horizontal/both; RN cannot theme the native scrollbar |
 | Fixed-ratio box | `AspectRatio` | Constrain content to a width/height `ratio` |
 | Draggable split panels | `Resizable` | Compound Panel/Handle/Group; give each Handle a `label` (no default name); no arrow-key resize on RN (touch-drag only) |

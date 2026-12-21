@@ -10,7 +10,7 @@ export interface AspectRatioProps extends HTMLAttributes<HTMLDivElement> {
 
 /**
  * A layout primitive that constrains its content to a fixed width-to-height
- * ratio using the native CSS `aspect-ratio` property. Purely structural — it
+ * ratio using the native CSS `aspect-ratio` property. Purely structural: it
  * owns no design values and paints nothing, so there is no sketch layer.
  *
  * Size a single child to `width: 100%; height: 100%` (e.g. an `<img>` with

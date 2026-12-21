@@ -14,6 +14,7 @@
       "offset": { "$type": "dimension", "$value": "{sys.spacing.xs}" },
       "minWidth": { "$type": "dimension", "$value": "{sys.overlay.minWidth.md}" },
       "shadow": { "$type": "shadow", "$value": "{sys.shadow.md}" },
+      "zIndex": { "$type": "number", "$value": "{sys.zIndex.overlay}" },
       "sketch": {
         "$type": "number",
         "roughness": { "$value": "{sys.sketch.roughness}" },

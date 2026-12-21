@@ -2,11 +2,12 @@ import { tokens } from '@ghds/tokens';
 import { type CSSProperties, type ReactNode, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../hooks/useFocusTrap.js';
-import { useSketch } from '../hooks/useSketch.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
-import { SketchSurface, sketchHostStyle } from './SketchSurface.js';
+import { textStyle } from '../lib/typography.js';
+import { SketchSurface, sketchHostStyle } from '../sketch/SketchSurface.js';
+import { SKETCH_INSET, SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
+import { useSketch } from '../sketch/useSketch.js';
 
 /** Edge the sheet slides in from. */
 export type SheetSide = 'left' | 'right' | 'top' | 'bottom';
@@ -30,8 +31,6 @@ export interface SheetProps {
 
 const sheet = tokens.comp.sheet;
 const c = cssVars.comp.sheet;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
-const INSET = STROKE_WIDTH;
 
 function panelPosition(side: SheetSide): CSSProperties {
   const horizontal = side === 'left' || side === 'right';
@@ -56,8 +55,7 @@ function panelPosition(side: SheetSide): CSSProperties {
  * A hand-drawn side sheet. Like {@link Modal} but anchored to a screen edge
  * (`side`). Rendered through a portal with a scrim, `role="dialog"` +
  * `aria-modal`, focus trapping, Escape-to-close, scroll lock and focus
- * restoration (see {@link useFocusTrap}). Colours and sketch parameters come
- * from `@ghds/tokens` (`comp.sheet.*`).
+ * restoration (see {@link useFocusTrap}). Styled by the `comp.sheet.*` tokens.
  */
 export function Sheet({
   open,
@@ -79,8 +77,10 @@ export function Sheet({
     fillStyle: 'solid',
     roughness: sheet.sketch.roughness,
     bowing: sheet.sketch.bowing,
-    inset: INSET,
+    inset: SKETCH_INSET,
   });
+
+  const panelRef = useMergedRefs(containerRef, sketchRef);
 
   if (!open) {
     return null;
@@ -102,9 +102,7 @@ export function Sheet({
     overflow: 'auto',
     padding: sheet.padding,
     color: cssVars.sys.color.text.primary,
-    fontFamily: tokens.sys.typography.body.fontFamily,
-    fontSize: tokens.sys.typography.body.fontSize,
-    lineHeight: String(tokens.sys.typography.body.lineHeight),
+    ...textStyle('body'),
     ...panelPosition(side),
   };
 
@@ -112,10 +110,7 @@ export function Sheet({
     position: 'relative',
     margin: `0 0 ${sheet.padding}`,
     color: cssVars.sys.color.text.primary,
-    fontFamily: tokens.sys.typography.title.fontFamily,
-    fontSize: tokens.sys.typography.title.fontSize,
-    fontWeight: tokens.sys.typography.title.fontWeight,
-    lineHeight: String(tokens.sys.typography.title.lineHeight),
+    ...textStyle('title', { weight: true }),
   };
 
   return createPortal(
@@ -126,7 +121,7 @@ export function Sheet({
         onClick={closeOnScrimClick ? onClose : undefined}
       />
       <div
-        ref={mergeRefs(containerRef, sketchRef)}
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title ? undefined : ariaLabel}
@@ -141,7 +136,7 @@ export function Sheet({
           width={size.width}
           height={size.height}
           strokeColor={c.stroke}
-          strokeWidth={STROKE_WIDTH}
+          strokeWidth={SKETCH_STROKE_WIDTH}
           fillColor={c.bg}
           fillRendering="fill"
         />

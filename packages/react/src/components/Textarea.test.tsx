@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { cssVars } from '../lib/cssVars.js';
+import { expectPlaceholderRuleInstalled, placeholderColorOf } from '../test/placeholder.js';
+import { expectDecorativeSketchLayer } from '../test/sketch.js';
 import { FormField } from './FormField.js';
 import { Textarea } from './Textarea.js';
 
@@ -23,18 +25,9 @@ describe('Textarea', () => {
     expect(field).toHaveValue('Ada');
   });
 
-  it('renders a decorative sketch box', () => {
+  it('draws a decorative sketch box in its own stacking context', () => {
     const { container } = render(<Textarea label="City" />);
-    expect(container.querySelectorAll('svg path').length).toBeGreaterThan(0);
-  });
-
-  it('isolates the sketch layer in its own stacking context', () => {
-    // Regression (GHD-44): the sketch surface paints at `z-index: -1` and must
-    // stay scoped to the control, or an opaque-background ancestor paints over it.
-    const { container } = render(<Textarea label="City" />);
-    const svg = container.querySelector('svg');
-    expect(svg).not.toBeNull();
-    expect(svg?.parentElement).toHaveStyle({ isolation: 'isolate' });
+    expectDecorativeSketchLayer(container);
   });
 
   it('marks the field invalid and announces the error', () => {
@@ -79,8 +72,8 @@ describe('Textarea', () => {
   it('syncs height on mount for an uncontrolled defaultValue, not just after the first keystroke', () => {
     render(<Textarea label="Bio" autoResize defaultValue={'line1\nline2\nline3'} />);
     const field = screen.getByLabelText('Bio') as HTMLTextAreaElement;
-    // jsdom's scrollHeight is always 0, but a non-empty height proves the sync
-    // ran on mount — before this fix it stayed '' until the user's first keystroke.
+    // jsdom's scrollHeight is always 0, so a height of 0px shows that the sync
+    // ran on mount, before any keystroke.
     expect(field.style.height).toBe('0px');
   });
 
@@ -106,7 +99,7 @@ describe('Textarea', () => {
     expect(field).toHaveAttribute('aria-describedby', screen.getByRole('alert').id);
   });
 
-  it('remains unaffected by FormField when not wrapped (regression guard)', () => {
+  it('remains unaffected by FormField when not wrapped', () => {
     render(<Textarea label="Bio" error="Required" />);
     const field = screen.getByLabelText('Bio');
     expect(field).toHaveAttribute('aria-invalid', 'true');
@@ -114,22 +107,20 @@ describe('Textarea', () => {
   });
 
   describe('placeholder colour (GHD-108)', () => {
-    const colorVar = (el: HTMLElement) => el.style.getPropertyValue('--ghds-placeholder-color');
-
     it('paints the placeholder with the placeholder token', () => {
       render(<Textarea label="Bio" placeholder="Tell us" />);
       const field = screen.getByLabelText('Bio');
       expect(field).toHaveAttribute('data-ghds-placeholder', '');
-      expect(colorVar(field)).toBe(cssVars.comp.textarea.text.placeholder);
-      expect(document.querySelector('style')?.textContent).toContain(
-        '[data-ghds-placeholder]::placeholder',
-      );
+      expect(placeholderColorOf(field)).toBe(cssVars.comp.textarea.text.placeholder);
+      expectPlaceholderRuleInstalled();
     });
 
     it('switches the placeholder to the disabled token when disabled at runtime', () => {
       const { rerender } = render(<Textarea label="Bio" placeholder="x" />);
       rerender(<Textarea label="Bio" placeholder="x" disabled />);
-      expect(colorVar(screen.getByLabelText('Bio'))).toBe(cssVars.comp.textarea.text.disabled);
+      expect(placeholderColorOf(screen.getByLabelText('Bio'))).toBe(
+        cssVars.comp.textarea.text.disabled,
+      );
     });
   });
 });

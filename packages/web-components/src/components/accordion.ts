@@ -1,5 +1,8 @@
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped } from '@ghds/core';
 import { css, html, LitElement } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
+import { uniqueId } from '../unique-id.js';
+import type { GhAccordionItem } from './accordion-item.js';
 import './accordion-item.js';
 
 /** One collapsible section's data. */
@@ -10,8 +13,6 @@ export interface GhAccordionItemData {
   content?: string;
   disabled?: boolean;
 }
-
-let accordionUid = 0;
 
 const NAV_KEYS = new Set(['ArrowDown', 'ArrowUp', 'Home', 'End']);
 
@@ -45,7 +46,7 @@ export class GhAccordion extends LitElement {
 
   @state() private internalValue: string[] = [];
 
-  private readonly uid = `gh-accordion-${accordionUid++}`;
+  private readonly uid = uniqueId('gh-accordion');
 
   private get open(): string[] {
     return this.value ?? this.internalValue;
@@ -77,33 +78,31 @@ export class GhAccordion extends LitElement {
     if (!NAV_KEYS.has(event.key)) {
       return;
     }
-    const itemEls = [...(this.shadowRoot?.querySelectorAll('gh-accordion-item') ?? [])];
-    const enabled = itemEls
-      .map((el, i) => ({ el, i }))
-      .filter((x) => !(x.el as { disabled?: boolean }).disabled);
-    const activeHost = this.shadowRoot?.activeElement;
-    const pos = enabled.findIndex((x) => x.el === activeHost);
-    if (pos === -1 || enabled.length === 0) {
+    const items = [...this.renderRoot.querySelectorAll('gh-accordion-item')];
+    const positions = enabledIndexes(items);
+    const current = items.indexOf(this.shadowRoot?.activeElement as GhAccordionItem);
+    if (!positions.includes(current)) {
       return;
     }
-    let nextPos = pos;
+    let next: number | undefined;
     switch (event.key) {
       case 'ArrowDown':
-        nextPos = (pos + 1) % enabled.length;
+        next = stepWrapped(positions, current, 1, 'stay');
         break;
       case 'ArrowUp':
-        nextPos = (pos - 1 + enabled.length) % enabled.length;
+        next = stepWrapped(positions, current, -1, 'stay');
         break;
       case 'Home':
-        nextPos = 0;
+        next = firstEnabled(positions);
         break;
       case 'End':
-        nextPos = enabled.length - 1;
+        next = lastEnabled(positions);
         break;
     }
     event.preventDefault();
-    const next = enabled[nextPos];
-    (next?.el as { focusHeader?: () => void } | undefined)?.focusHeader?.();
+    if (next !== undefined) {
+      items[next]?.focusHeader();
+    }
   };
 
   protected override render(): unknown {

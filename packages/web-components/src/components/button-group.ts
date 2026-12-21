@@ -7,8 +7,8 @@ export type GhButtonGroupOrientation = 'horizontal' | 'vertical';
  * `<gh-button-group>` — a layout wrapper that groups related buttons.
  *
  * Slots `<gh-button>` (or any control) into a flex row/column and exposes
- * `role="group"` with an optional `aria-label`. Gap and radius come from
- * `@ghds/tokens` (`comp.buttonGroup.*`).
+ * `role="group"` with an optional `aria-label`. Styled by the
+ * `comp.buttonGroup.*` tokens.
  */
 @customElement('gh-button-group')
 export class GhButtonGroup extends LitElement {

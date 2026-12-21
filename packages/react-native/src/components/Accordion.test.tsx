@@ -44,4 +44,18 @@ describe('Accordion', () => {
     fireEvent.click(screen.getByText('Section B'));
     expect(onValueChange).toHaveBeenCalledWith(['a', 'b']);
   });
+
+  it('reports presses but follows a controlled value', () => {
+    const onValueChange = vi.fn();
+    const { rerender } = renderWithTheme(
+      <Accordion items={ITEMS} value={['a']} onValueChange={onValueChange} />,
+    );
+    fireEvent.click(screen.getByText('Section B'));
+    expect(onValueChange).toHaveBeenCalledWith(['b']);
+    expect(screen.getByText('Body A')).toBeInTheDocument();
+    expect(screen.queryByText('Body B')).toBeNull();
+    rerender(<Accordion items={ITEMS} value={['b']} onValueChange={onValueChange} />);
+    expect(screen.queryByText('Body A')).toBeNull();
+    expect(screen.getByText('Body B')).toBeInTheDocument();
+  });
 });

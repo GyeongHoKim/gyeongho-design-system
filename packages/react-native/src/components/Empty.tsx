@@ -21,8 +21,7 @@ export interface EmptyProps {
 
 /**
  * A hand-drawn empty state. Centres an optional icon, a title, optional
- * description and optional action content. All colours, gaps and padding come
- * from `@ghds/tokens` (`comp.empty.*`) via the Restyle theme.
+ * description and optional action content.
  */
 export function Empty({ icon, title, description, children, testID }: EmptyProps) {
   const theme = useTheme<Theme>();

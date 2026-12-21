@@ -1,24 +1,18 @@
+import { initialPanelSizes, panelBounds, resizePair } from '@ghds/core';
+import { lockTextSelection } from '@ghds/core/dom';
 import { css, html, LitElement, type PropertyValues } from 'lit';
 import { customElement, property, query } from 'lit/decorators.js';
-import type { GhResizableDirection } from './resizable-handle.js';
-import { GhResizableHandle } from './resizable-handle.js';
+import {
+  type GhResizableDirection,
+  GhResizableHandle,
+  HANDLE_KEY_EVENT,
+  HANDLE_POINTERDOWN_EVENT,
+  type PointerDownDetail,
+  type ResizeKeyDetail,
+} from './resizable-handle.js';
 import { GhResizablePanel } from './resizable-panel.js';
 import './resizable-handle.js';
 import './resizable-panel.js';
-
-interface PointerDownDetail {
-  clientX: number;
-  clientY: number;
-  pointerId: number;
-}
-
-interface ResizeKeyDetail {
-  delta: number;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /**
  * `<gh-resizable-group>` — a hand-drawn resizable split view built on pointer
@@ -60,6 +54,8 @@ export class GhResizableGroup extends LitElement {
 
   private sizes: number[] = [];
   private readonly handleBefore = new Map<GhResizableHandle, number>();
+  /** Set while a drag is in progress. */
+  private endDrag?: () => void;
 
   private get horizontal(): boolean {
     return this.direction !== 'vertical';
@@ -67,19 +63,15 @@ export class GhResizableGroup extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.addEventListener(
-      'gh-resizable-handle-pointerdown',
-      this.handlePointerDown as EventListener,
-    );
-    this.addEventListener('gh-resizable-handle-key', this.handleResizeKey as EventListener);
+    this.addEventListener(HANDLE_POINTERDOWN_EVENT, this.handlePointerDown);
+    this.addEventListener(HANDLE_KEY_EVENT, this.handleResizeKey);
   }
 
   override disconnectedCallback(): void {
-    this.removeEventListener(
-      'gh-resizable-handle-pointerdown',
-      this.handlePointerDown as EventListener,
-    );
-    this.removeEventListener('gh-resizable-handle-key', this.handleResizeKey as EventListener);
+    this.removeEventListener(HANDLE_POINTERDOWN_EVENT, this.handlePointerDown);
+    this.removeEventListener(HANDLE_KEY_EVENT, this.handleResizeKey);
+    // A drag in progress would otherwise leave text selection off for the whole page.
+    this.endDrag?.();
     super.disconnectedCallback();
   }
 
@@ -112,10 +104,7 @@ export class GhResizableGroup extends LitElement {
       return;
     }
     if (this.sizes.length !== panels.length) {
-      const even = 100 / panels.length;
-      const raw = panels.map((panel) => panel.defaultSize ?? even);
-      const total = raw.reduce((sum, value) => sum + value, 0);
-      this.sizes = total > 0 ? raw.map((value) => (value / total) * 100) : raw;
+      this.sizes = initialPanelSizes(panels.map((panel) => panel.defaultSize));
     }
     this.apply(items);
   };
@@ -140,30 +129,13 @@ export class GhResizableGroup extends LitElement {
     }
   }
 
-  private resizePair(before: number, startSizes: number[], deltaPct: number): void {
-    const panels = this.panels;
-    const a = before;
-    const b = before + 1;
-    const sizeA = startSizes[a];
-    const sizeB = startSizes[b];
-    const panelA = panels[a];
-    const panelB = panels[b];
-    if (a < 0 || b >= startSizes.length || sizeA === undefined || sizeB === undefined) {
-      return;
+  private resize(before: number, startSizes: number[], deltaPct: number): void {
+    const bounds = this.panels.map((panel) => panelBounds(panel));
+    const next = resizePair(startSizes, before, deltaPct, bounds);
+    if (next) {
+      this.sizes = next;
+      this.apply(this.items);
     }
-    if (!panelA || !panelB) {
-      return;
-    }
-    const pairTotal = sizeA + sizeB;
-    let nextA = clamp(sizeA + deltaPct, panelA.minSize, panelA.maxSize);
-    // Keep the pair's combined size constant, then re-clamp against B.
-    const nextB = clamp(pairTotal - nextA, panelB.minSize, panelB.maxSize);
-    nextA = pairTotal - nextB;
-    const next = [...startSizes];
-    next[a] = nextA;
-    next[b] = nextB;
-    this.sizes = next;
-    this.apply(this.items);
   }
 
   private readonly handlePointerDown = (event: CustomEvent<PointerDownDetail>): void => {
@@ -178,20 +150,26 @@ export class GhResizableGroup extends LitElement {
     }
     const extent = this.horizontal ? group.clientWidth : group.clientHeight;
     const startPos = this.horizontal ? event.detail.clientX : event.detail.clientY;
+    // A second pointer can press a handle before the first one lets go.
+    this.endDrag?.();
     const startSizes = [...this.sizes];
     const onMove = (moveEvent: PointerEvent): void => {
       const pos = this.horizontal ? moveEvent.clientX : moveEvent.clientY;
       const deltaPct = extent > 0 ? ((pos - startPos) / extent) * 100 : 0;
-      this.resizePair(before, startSizes, deltaPct);
+      this.resize(before, startSizes, deltaPct);
     };
-    const onUp = (): void => {
+    const releaseTextSelection = lockTextSelection();
+    const endDrag = (): void => {
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      document.body.style.userSelect = '';
+      window.removeEventListener('pointerup', endDrag);
+      window.removeEventListener('pointercancel', endDrag);
+      releaseTextSelection();
+      this.endDrag = undefined;
     };
     window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    document.body.style.userSelect = 'none';
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    this.endDrag = endDrag;
   };
 
   private readonly handleResizeKey = (event: CustomEvent<ResizeKeyDetail>): void => {
@@ -200,7 +178,7 @@ export class GhResizableGroup extends LitElement {
     if (before === undefined) {
       return;
     }
-    this.resizePair(before, this.sizes, event.detail.delta);
+    this.resize(before, this.sizes, event.detail.delta);
   };
 
   protected override render(): unknown {

@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
 import { useState } from 'react';
 import { TextInput, type TextInputProps } from 'react-native';
+import { fieldStrokeColor } from '../fieldStroke.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box } from '../theme/primitives.js';
@@ -27,11 +28,9 @@ export interface InputProps {
 }
 
 /**
- * Hand-drawn text field. The sketchy outline comes from `@ghds/sketch-core`;
- * the border color reflects focus/disabled state using `sys.color.border`
- * tokens, and the text/placeholder colors and typography come from the Restyle
- * theme. Focus only swaps the stroke color — the geometry (and seed) stay
- * fixed, so the outline does not redraw.
+ * Hand-drawn text field. The sketchy outline comes from `@ghds/sketch-core`.
+ * Focus and disabled change the outline's colour but not its geometry or seed,
+ * so it does not redraw.
  */
 export function Input({
   value,
@@ -53,14 +52,7 @@ export function Input({
     radius: theme.borderRadii.sm,
   });
 
-  let strokeColor: string;
-  if (disabled) {
-    strokeColor = theme.colors.borderSubtle;
-  } else if (focused) {
-    strokeColor = theme.colors.borderFocus;
-  } else {
-    strokeColor = theme.colors.borderDefault;
-  }
+  const strokeColor = fieldStrokeColor(theme, { disabled, focused });
 
   return (
     <Box
@@ -89,8 +81,8 @@ export function Input({
         testID={testID}
         accessibilityLabel={accessibilityLabel ?? placeholder}
         accessibilityState={{ disabled }}
-        // react-native-web renders `editable={false}` as `readonly` and drops
-        // `accessibilityState`, so set `aria-disabled` for the web target (GHD-106).
+        // react-native-web renders editable={false} as readonly and drops
+        // accessibilityState; set aria-disabled for the web.
         aria-disabled={disabled}
         keyboardType={keyboardType}
         secureTextEntry={secureTextEntry}

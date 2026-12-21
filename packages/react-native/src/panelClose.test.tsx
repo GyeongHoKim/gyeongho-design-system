@@ -1,16 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { Platform, Pressable, Modal as RNModal, TextInput } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Pressable, Modal as RNModal, TextInput } from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
 import { PanelCloseButton } from './panelClose.js';
-import { lightTheme, renderWithTheme } from './test-utils.js';
+import { lightTheme, renderWithTheme, setPlatformOS } from './test-utils.js';
 import { Box, Text } from './theme/primitives.js';
-
-const webOS = Platform.OS;
-
-function setOS(os: string) {
-  Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
-}
 
 /** A panel in a Modal, as the GHDS overlays render one, with the close button last. */
 function Panel({
@@ -61,8 +55,6 @@ function isVisuallyHidden(element: HTMLElement): boolean {
 // Keyboard users close a panel with Escape; touch screen reader users have no
 // Escape key and need a control in the panel (GHD-120).
 describe('PanelCloseButton (GHD-120)', () => {
-  afterEach(() => setOS(webOS));
-
   it('is a button named by its label inside the dialog on the web', async () => {
     renderWithTheme(<Panel />);
     const dialog = await screen.findByRole('dialog', { name: 'Panel' });
@@ -156,8 +148,8 @@ describe('PanelCloseButton (GHD-120)', () => {
   });
 
   it('renders nothing on iOS and Android, where the scrim is the Close button', () => {
-    for (const os of ['ios', 'android']) {
-      setOS(os);
+    for (const os of ['ios', 'android'] as const) {
+      setPlatformOS(os);
       const { unmount } = renderWithTheme(
         <PanelCloseButton label="Close panel" onPress={() => {}} />,
       );

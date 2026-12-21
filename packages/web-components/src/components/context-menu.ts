@@ -1,16 +1,15 @@
 import { computePosition, flip, shift } from '@floating-ui/dom';
-import type { SketchDrawable, SketchOptions } from '@ghds/sketch-core';
-import { rectangle } from '@ghds/sketch-core';
+import { enabledIndexes, firstEnabled, lastEnabled, stepWrapped, toPx } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import { css, html, nothing } from 'lit';
 import { customElement, property, query, state } from 'lit/decorators.js';
 import { highlightedRow } from '../forced-colors.js';
+import { OutsidePressController } from '../outside-press.js';
 import { type SketchParams, SketchyBase } from '../sketchy-base.js';
+import { uniqueId } from '../unique-id.js';
 import type { GhMenuItem } from './menu.js';
 
 export type { GhMenuItem };
-
-let contextMenuUid = 0;
 
 /**
  * `<gh-context-menu>` — a hand-drawn right-click menu.
@@ -18,8 +17,8 @@ let contextMenuUid = 0;
  * Wraps a slotted target; a `contextmenu` (right-click) over it opens a floating
  * `role="menu"` of `role="menuitem"`s at the pointer, positioned with
  * `@floating-ui/dom`. Arrow / Home / End move the highlight, Enter/Space
- * activate, Escape closes. Dispatches a `select` `CustomEvent<string>`. Colours
- * and sketch parameters come from `@ghds/tokens` (`comp.contextMenu.*`).
+ * activate, Escape closes. Dispatches a `select` `CustomEvent<string>`. Styled
+ * by the `comp.contextMenu.*` tokens.
  */
 @customElement('gh-context-menu')
 export class GhContextMenu extends SketchyBase {
@@ -87,7 +86,7 @@ export class GhContextMenu extends SketchyBase {
     `,
   ];
 
-  /** The menu entries. Set `danger` on an item id via `dangerValues`. */
+  /** The menu entries. An item's `href` is ignored here; every item fires `select`. */
   @property({ attribute: false }) items: GhMenuItem[] = [];
   /** Item values rendered with the destructive colour. */
   @property({ attribute: false }) dangerValues: string[] = [];
@@ -97,7 +96,8 @@ export class GhContextMenu extends SketchyBase {
 
   @query('.panel') private panelEl?: HTMLElement;
 
-  private readonly uid = `gh-context-menu-${contextMenuUid++}`;
+  private readonly uid = uniqueId('gh-context-menu');
+  private readonly outsidePress = new OutsidePressController(this, () => this.close());
   private x = 0;
   private y = 0;
 
@@ -106,7 +106,7 @@ export class GhContextMenu extends SketchyBase {
   }
 
   private get enabledIndexes(): number[] {
-    return this.items.map((item, i) => (item.disabled ? -1 : i)).filter((i) => i >= 0);
+    return enabledIndexes(this.items);
   }
 
   override connectedCallback(): void {
@@ -116,7 +116,7 @@ export class GhContextMenu extends SketchyBase {
 
   override disconnectedCallback(): void {
     this.removeEventListener('contextmenu', this.onContextMenu);
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.close();
     super.disconnectedCallback();
   }
 
@@ -124,20 +124,17 @@ export class GhContextMenu extends SketchyBase {
     event.preventDefault();
     this.x = event.clientX;
     this.y = event.clientY;
-    void this.show(this.enabledIndexes[0] ?? 0);
-  };
-
-  private readonly onPointerDown = (event: PointerEvent): void => {
-    if (!event.composedPath().includes(this)) {
-      this.close();
-    }
+    void this.show(firstEnabled(this.enabledIndexes));
   };
 
   private async show(index: number): Promise<void> {
     this.open = true;
     this.activeIndex = index;
-    document.addEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.listen();
     await this.updateComplete;
+    if (!this.open || !this.isConnected) {
+      return;
+    }
     const panel = this.panelEl;
     if (panel) {
       const reference = {
@@ -156,7 +153,7 @@ export class GhContextMenu extends SketchyBase {
       const { x, y } = await computePosition(reference, panel, {
         strategy: 'fixed',
         placement: 'right-start',
-        middleware: [flip(), shift({ padding: Number.parseFloat(tokens.sys.spacing.sm) })],
+        middleware: [flip(), shift({ padding: toPx(tokens.sys.spacing.sm) })],
       });
       panel.style.left = `${x}px`;
       panel.style.top = `${y}px`;
@@ -167,7 +164,7 @@ export class GhContextMenu extends SketchyBase {
 
   private close(): void {
     this.open = false;
-    document.removeEventListener('pointerdown', this.onPointerDown);
+    this.outsidePress.stop();
   }
 
   private focusActive(): void {
@@ -178,10 +175,7 @@ export class GhContextMenu extends SketchyBase {
   }
 
   private moveActive(direction: 1 | -1): void {
-    const positions = this.enabledIndexes;
-    const currentPos = positions.indexOf(this.activeIndex);
-    const nextPos = (currentPos + direction + positions.length) % positions.length;
-    const next = positions[nextPos];
+    const next = stepWrapped(this.enabledIndexes, this.activeIndex, direction, 'fromEnds');
     if (next !== undefined) {
       this.activeIndex = next;
       this.focusActive();
@@ -199,8 +193,8 @@ export class GhContextMenu extends SketchyBase {
   }
 
   private readonly onPanelKeydown = (event: KeyboardEvent): void => {
-    const first = this.enabledIndexes[0] ?? 0;
-    const last = this.enabledIndexes[this.enabledIndexes.length - 1] ?? 0;
+    const first = firstEnabled(this.enabledIndexes);
+    const last = lastEnabled(this.enabledIndexes);
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
@@ -236,16 +230,8 @@ export class GhContextMenu extends SketchyBase {
     }
   };
 
-  protected override sketch(width: number, height: number, options: SketchOptions): SketchDrawable {
-    return rectangle(0, 0, width, height, options);
-  }
-
   protected override sketchParams(): SketchParams {
-    return {
-      roughness: tokens.comp.contextMenu.sketch.roughness,
-      bowing: tokens.comp.contextMenu.sketch.bowing,
-      fillStyle: 'solid',
-    };
+    return { ...tokens.comp.contextMenu.sketch, fillStyle: 'solid' };
   }
 
   protected override render(): unknown {

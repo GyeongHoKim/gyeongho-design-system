@@ -1,25 +1,30 @@
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/react-dom';
+import { enabledIndexes, firstEnabled, stepWrapped } from '@ghds/core';
 import { tokens } from '@ghds/tokens';
 import {
   type CSSProperties,
   type KeyboardEvent,
-  useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
+import { useAnchoredFloating, useAnchorToOpenTrigger } from '../hooks/useAnchoredFloating.js';
 import { useClickOutside } from '../hooks/useClickOutside.js';
+import { useMergedRefs } from '../hooks/useMergedRefs.js';
 import { cssVars } from '../lib/cssVars.js';
 import { highlightedRowStyle } from '../lib/forcedColors.js';
-import { mergeRefs } from '../lib/mergeRefs.js';
-import { toPx } from '../lib/units.js';
+import { itemKeys } from '../lib/itemKeys.js';
+import { SKETCH_STROKE_WIDTH } from '../sketch/sketchStroke.js';
 import type { MenuItem } from './Menu.js';
 
 /** One top-level menu in a {@link Menubar}. */
 export interface MenubarMenu {
   label: string;
+  /**
+   * Every item is an action that calls `onSelect`. Menubar ignores `href`,
+   * as the web-components and React Native menubars do.
+   */
   items: MenuItem[];
 }
 
@@ -34,14 +39,13 @@ export interface MenubarProps {
 
 const menubar = tokens.comp.menubar;
 const c = cssVars.comp.menubar;
-const STROKE_WIDTH = toPx(tokens.sys.border.width.default);
 
 /**
  * A hand-drawn menubar: a horizontal `role="menubar"` of menu buttons, each
  * opening a `role="menu"` dropdown. ArrowLeft/Right move between menus (and
  * switch the open one), ArrowDown/Enter opens and focuses the first item,
  * ArrowUp/Down move within a menu, Escape closes. Positioned with
- * `@floating-ui/react-dom`; colours come from `@ghds/tokens` (`comp.menubar.*`).
+ * `@floating-ui/react-dom` and styled by the `comp.menubar.*` tokens.
  */
 export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarProps) {
   const baseId = useId();
@@ -49,33 +53,21 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   const [focusedTrigger, setFocusedTrigger] = useState(0);
   const [activeItem, setActiveItem] = useState(0);
 
+  const barRef = useRef<HTMLDivElement>(null);
   const triggersRef = useRef<(HTMLButtonElement | null)[]>([]);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
 
-  const { refs, floatingStyles } = useFloating({
+  const { refs, floatingStyles } = useAnchoredFloating({
     open: openIndex !== null,
-    placement: 'bottom-start',
-    strategy: 'fixed',
-    whileElementsMounted: openIndex !== null ? autoUpdate : undefined,
-    middleware: [
-      offset(toPx(tokens.sys.spacing.xs)),
-      flip(),
-      shift({ padding: toPx(tokens.sys.spacing.sm) }),
-    ],
+    offset: tokens.sys.spacing.xs,
   });
-
-  // Anchor the shared dropdown to whichever trigger is open.
-  useEffect(() => {
-    if (openIndex !== null) {
-      refs.setReference(triggersRef.current[openIndex] ?? null);
-    }
-  }, [openIndex, refs]);
+  useAnchorToOpenTrigger(refs.setReference, triggersRef, openIndex);
 
   const openMenu = (index: number) => {
     setOpenIndex(index);
     setFocusedTrigger(index);
-    setActiveItem(0);
+    setActiveItem(firstEnabled(enabledIndexes(menus[index]?.items ?? [])));
   };
   const closeMenu = (restoreFocus = true) => {
     const index = openIndex;
@@ -85,22 +77,12 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     }
   };
 
-  const outsideRefs = useMemo(() => [panelRef], []);
-  useClickOutside(
-    outsideRefs,
-    openIndex !== null,
-    useCallback(() => setOpenIndex(null), []),
-  );
+  // A press on a trigger is left to its click handler, which toggles the menu.
+  useClickOutside([barRef, panelRef], openIndex !== null, () => setOpenIndex(null));
 
   const currentItems = openIndex !== null ? (menus[openIndex]?.items ?? []) : [];
-  const enabledItems = useMemo(
-    () =>
-      currentItems
-        .map((item, i) => ({ item, i }))
-        .filter((x) => !x.item.disabled)
-        .map((x) => x.i),
-    [currentItems],
-  );
+  const triggerKeys = itemKeys(menus, (menu) => menu.label);
+  const enabledItems = useMemo(() => enabledIndexes(currentItems), [currentItems]);
 
   useEffect(() => {
     if (openIndex !== null) {
@@ -119,12 +101,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
   };
 
   const moveItem = (direction: 1 | -1) => {
-    if (enabledItems.length === 0) {
-      return;
-    }
-    const pos = enabledItems.indexOf(activeItem);
-    const nextPos = (pos + direction + enabledItems.length) % enabledItems.length;
-    const next = enabledItems[nextPos];
+    const next = stepWrapped(enabledItems, activeItem, direction, 'fromMinusOne');
     if (next !== undefined) {
       setActiveItem(next);
     }
@@ -201,7 +178,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     boxSizing: 'border-box',
     padding: menubar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: menubar.radius,
   };
 
@@ -215,13 +192,15 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
     boxSizing: 'border-box',
     padding: menubar.padding,
     background: c.bg,
-    border: `${STROKE_WIDTH}px solid ${c.stroke}`,
+    border: `${SKETCH_STROKE_WIDTH}px solid ${c.stroke}`,
     borderRadius: menubar.radius,
   };
 
+  const floatingRef = useMergedRefs(refs.setFloating, panelRef);
+
   return (
     <>
-      <div role="menubar" aria-label={ariaLabel} style={barStyle}>
+      <div ref={barRef} role="menubar" aria-label={ariaLabel} style={barStyle}>
         {menus.map((menu, index) => {
           const triggerStyle: CSSProperties = {
             padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
@@ -236,7 +215,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
           };
           return (
             <button
-              key={menu.label}
+              key={triggerKeys[index]}
               ref={(el) => {
                 triggersRef.current[index] = el;
               }}
@@ -257,7 +236,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
         })}
       </div>
       <div
-        ref={mergeRefs(refs.setFloating, panelRef)}
+        ref={floatingRef}
         role="menu"
         aria-label={openIndex !== null ? menus[openIndex]?.label : undefined}
         style={panelStyle}
@@ -269,8 +248,7 @@ export function Menubar({ menus, onSelect, 'aria-label': ariaLabel }: MenubarPro
             padding: `${tokens.sys.spacing.xs} ${tokens.sys.spacing.sm}`,
             borderRadius: menubar.radius,
             cursor: item.disabled ? 'not-allowed' : 'pointer',
-            color: c.text,
-            opacity: item.disabled ? 0.5 : 1,
+            color: item.disabled ? cssVars.sys.color.text.disabled : c.text,
             background: highlighted && !item.disabled ? c.item.hover : 'transparent',
             outline: 'none',
             ...(highlighted && !item.disabled ? highlightedRowStyle : {}),

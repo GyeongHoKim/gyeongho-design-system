@@ -1,6 +1,7 @@
 import { useTheme } from '@shopify/restyle';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
+import { useControllableState } from '../controllable.js';
 import { SketchBackground } from '../sketch/SketchBackground.js';
 import { useSketch } from '../sketch/useSketch.js';
 import { Box, Text } from '../theme/primitives.js';
@@ -58,8 +59,7 @@ function TabButton({ item, selected, onPress }: TabButtonProps) {
       role="tab"
       accessibilityRole="tab"
       accessibilityState={{ selected, disabled: item.disabled }}
-      // accessibilityState.selected has no react-native-web mapping; set the flat
-      // aria-selected for the web target ([[ghds-rnw-prop-gaps]]).
+      // react-native-web ignores accessibilityState.selected; set aria-selected for the web.
       aria-selected={selected}
       tabIndex={selected ? 0 : -1}
       style={{
@@ -92,18 +92,19 @@ function TabButton({ item, selected, onPress }: TabButtonProps) {
 
 /**
  * A hand-drawn tabbed interface (WAI-ARIA Tabs pattern). The active tab is
- * filled with a sketchy box (`@ghds/sketch-core`); colours and sketch parameters
- * come from `@ghds/tokens` via the Restyle theme (`comp.tabs.*`). Selection is by
- * press; the active tab is exposed via `accessibilityState.selected`.
+ * filled with a sketchy box (`@ghds/sketch-core`). Selection is by press; the
+ * active tab is exposed via `accessibilityState.selected`.
  *
- * Known gap: arrow-key roving navigation (available on the React/Web-Component
- * builds) is not wired on React Native — `onKeyDown` is not part of RN's
- * `Pressable` (react-native-web only). Press/tap selection works everywhere.
+ * Unlike the React and Web Components builds, there is no arrow-key roving:
+ * React Native's `Pressable` has no `onKeyDown`.
  */
 export function Tabs({ items, value, defaultValue, onValueChange, label, testID }: TabsProps) {
   const theme = useTheme<Theme>();
-  const [internalValue, setInternalValue] = useState<string | undefined>(defaultValue);
-  const requested = value !== undefined ? value : internalValue;
+  const [requested, select] = useControllableState({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  });
   // Resolve to the requested tab only when it exists and is enabled; otherwise
   // fall back to the first enabled tab (keeps a disabled first tab from becoming
   // the active one, and recovers from a stale selection after `items` changes).
@@ -111,13 +112,6 @@ export function Tabs({ items, value, defaultValue, onValueChange, label, testID 
     requested !== undefined && items.some((item) => item.value === requested && !item.disabled)
       ? requested
       : (items.find((item) => !item.disabled)?.value ?? items[0]?.value);
-
-  const select = (next: string) => {
-    if (value === undefined) {
-      setInternalValue(next);
-    }
-    onValueChange?.(next);
-  };
 
   return (
     <Box testID={testID}>
