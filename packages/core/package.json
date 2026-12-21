@@ -1,6 +1,6 @@
 {
   "name": "@ghds/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Component logic shared by the GHDS React, web components and React Native packages. The root entry touches no DOM; @ghds/core/dom holds the browser helpers React and web components share. Zero runtime deps.",
   "license": "MIT",
   "repository": {

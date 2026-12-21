@@ -1,5 +1,32 @@
 # @ghds/react
 
+## 0.15.1
+
+### Patch Changes
+
+- cde5ca0: A disabled `Toggle` fades to `sys.opacity.disabled` (0.4) rather than a fixed 0.5, as `gh-toggle` does. Disabled rows in `Command`, `ContextMenu`, `Menubar` and `Sidebar` are drawn in `sys.color.text.disabled` at full opacity, as in the web components and React Native. That colour also wins over the danger colour of a `ContextMenu` item and the active colour of a `Sidebar` item.
+- b0b3f5a: `Command` and `Combobox` ignore spaces around the typed query, as in Web Components and React Native, so "billing " still finds "Billing". `Command` also searches a command's label and keywords as one string, so a query such as "emoji icon" can run from the label into a keyword.
+- fca27b4: `Toast` fills its container up to `comp.toast.maxWidth` (384px), as `gh-toast` and the React Native `Toast` do. It was a fixed 20rem wide (at most 90vw). In the `Toaster` a toast grows with its message up to that width and stays inside the viewport padding.
+- dd467cb: `Sidebar` takes its width from `comp.sidebar.width` (256px) and, when collapsed, from `comp.sidebar.rail` (56px). The expanded sidebar was a hardcoded 15rem (240px), so it now matches `gh-sidebar` and the React Native `Sidebar`.
+- b198a32: `Popover`, `HoverCard` and `Tooltip` open next to their trigger. Their panel was `position: relative`, so floating-ui's viewport offset was added to the spot the panel took in the page flow, and the open panel also pushed the content after it aside.
+- da8bed5: `Command` accepts two groups with the same heading without React duplicate-key warnings.
+- a8fa64c: `Checkbox` draws a new `indeterminate` value in the same frame that receives it. It used to paint one frame with the old mark and fill, and set the input's `indeterminate` property only after that frame.
+- eb446f5: `InputOTP` renders an id on each cell, so in server-rendered HTML its `label` already points at the first cell before React hydrates.
+- ec49f27: Clicking the trigger of an open `Menubar` menu or `NavigationMenu` panel closes it. The press on the trigger closed the menu and the click that followed opened it again. A click that comes right after a hover opened a `NavigationMenu` panel still leaves it open, so a mouse click or a touch tap on a closed entry opens it.
+
+  `Menubar` opens a menu on its first enabled item. When the first item was disabled, focus landed on it.
+
+- 486cf68: `ResizablePanelGroup` ends a drag when the browser cancels the pointer or the group unmounts mid-drag, as `gh-resizable-group` does, so it stops listening to the pointer and gives the page its text selection back. When a drag ends, the body's `user-select` goes back to what the page had set, where before it was cleared.
+- d282603: `NavigationMenu` and `Menubar` accept entries that share a label or link target, such as two `#` placeholders, without React duplicate-key warnings. The `MenubarMenu.items` docs now say that `Menubar` ignores an item's `href` and calls `onSelect` for every item, as the web-components and React Native menubars do.
+- 1529779: A callback ref passed to a component is called when the element mounts and is no longer called again on every render. Hand-drawn components also stop rebuilding their size observer each time they re-render.
+- 6e5d732: `Spinner`, `Skeleton`, `Progress` and the `Toaster` enter motion follow the reduced motion setting while they are on screen. Turning it on stops a running spinner, pulse or sweep and drops the toast transition, and turning it off brings them back. They used to read the setting only when they started.
+- Updated dependencies [99ee9ab]
+- Updated dependencies [4e94b1a]
+- Updated dependencies [29633e0]
+- Updated dependencies [138342d]
+  - @ghds/core@0.1.0
+  - @ghds/tokens@0.20.0
+
 ## 0.15.0
 
 ### Minor Changes

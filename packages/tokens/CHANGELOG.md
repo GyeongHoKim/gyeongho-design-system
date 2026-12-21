@@ -1,5 +1,12 @@
 # @ghds/tokens
 
+## 0.20.0
+
+### Minor Changes
+
+- 29633e0: New `comp.toast.maxWidth` token (384px) for the widest a toast gets. It reads `sys.toast.maxWidth`, which reads the new `ref.toast.maxWidth`.
+- 138342d: New stacking tokens for the popups that had none: `comp.popover.zIndex` and `comp.hoverCard.zIndex` on the overlay layer, and `comp.navigationMenu.panel.zIndex` on the dropdown layer.
+
 ## 0.19.0
 
 ### Minor Changes

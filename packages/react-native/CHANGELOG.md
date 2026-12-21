@@ -1,5 +1,32 @@
 # @ghds/react-native
 
+## 0.18.0
+
+### Minor Changes
+
+- eee0a2d: `ToggleGroup` is now exposed as a `group` for both `type="single"` and `type="multiple"`, as in React and Web Components. It used to be a `radiogroup` or a `toolbar`, and a screen reader announced a radio group that held toggle buttons instead of radios.
+
+  `Separator` now has `role="separator"` and `aria-orientation`, and `decorative` defaults to `false`, matching React and Web Components. A separator that only decorates needs `decorative` set; it stays hidden from assistive tech.
+
+- 3f686df: The theme has a new `sidebarWidth` key from `comp.sidebar.width`, and `Sidebar` uses it when no `width` is passed. The default width drops from 280 to 256, the same as the React and Web Components sidebars. A theme that spreads `lightTheme` or `darkTheme` gets the key for free; one built from scratch with `createTheme` has to add it.
+- 6a15a32: The theme has a new `toastMaxWidth` key from `comp.toast.maxWidth`, and `Toast` caps its width with it. The value is still 384, the same cap as the React and Web Components toasts. A theme that spreads `lightTheme` or `darkTheme` gets the key for free; one built from scratch with `createTheme` has to add it.
+- 0c3b5d3: The theme has four new spacing keys: `buttonGroupGap`, `toggleGroupGap`, `toggleHorizontal` and `toggleVertical`. They come from `comp.buttonGroup.gap`, `comp.toggleGroup.gap` and `comp.toggle.padding`, so `ButtonGroup`, `ToggleGroup` and `Toggle` now follow those tokens as the React and Web Components versions do. The values match the sys steps used before, so nothing looks different. A theme that spreads `lightTheme` or `darkTheme` gets the keys for free; one built from scratch with `createTheme` has to add them.
+
+### Patch Changes
+
+- 309112f: `Command` no longer matches a query against a command's `group`, as in React and Web Components. Typing a group heading shows only the commands whose label or keywords contain it.
+- 70c4cac: `Sheet` and `Drawer` with `title=""` no longer render an empty title line above their content. Their accessible name already ignored an empty title, and `Modal` and the React and Web Components panels show nothing for one.
+- 42bc6da: A controlled `Popover` that its parent opens through `open` now appears below its trigger. It used to measure the trigger only on a press, so the panel showed at the top left of the window.
+- 10879ac: Dragging a `ResizableHandle` now follows the finger. The split used to move by only the last step of a drag, so it lagged behind and stopped short of where the finger ended up.
+- 091f1e9: A toast and an open `Collapsible` now show their content when the app cannot read the OS "reduce motion" setting, which happens when React Native's native accessibility module is unavailable. The toast used to stay invisible and the content stayed at zero height.
+- 9decd1e: Two `Chart` data points with the same label no longer share a React key, which could make React drop or repeat a label when the data changed. Labels and sketched paths are keyed by position, as in the React `Chart`.
+- Updated dependencies [99ee9ab]
+- Updated dependencies [4e94b1a]
+- Updated dependencies [29633e0]
+- Updated dependencies [138342d]
+  - @ghds/core@0.1.0
+  - @ghds/tokens@0.20.0
+
 ## 0.17.0
 
 ### Minor Changes
